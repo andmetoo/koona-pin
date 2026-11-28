@@ -337,6 +337,16 @@ test("the App Store build: bought without an account, Paper, Sepia and the heart
   await paper.click();
   await expect(paper).toHaveAttribute("aria-checked", "true");
   await expect(sheet(page, "supporter")).toHaveCount(0);
+
+  // Opened again from You, the sheet shows what is theirs, with the heart's switch, not the email
+  // step: the email comes only through «Turn on sync».
+  while (await topScreen(page).locator("[data-account]").count() === 0) expect(await systemBack(page)).toBe(true);
+  await (await openYou(page)).locator('[data-supporter="entitled"]').click();
+  const again = sheet(page, "supporter");
+  await expect(again.locator("[data-supporter-entitled]")).toContainText("Supporter is active on this iPhone");
+  await expect(again.locator(".sp-heart-row").getByRole("switch")).toBeVisible();
+  await again.getByRole("button", { name: "Turn on sync" }).click();
+  await expect(again.getByRole("dialog", { name: "Paper, Sepia and the heart are on" })).toBeVisible();
 });
 
 test("the App Store build: owned by the Apple Account with nothing waiting here, nothing to buy and the sign-in turns on sync", async ({ page }) => {

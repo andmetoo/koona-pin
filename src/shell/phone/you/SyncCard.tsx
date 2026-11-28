@@ -6,6 +6,7 @@ import { describeError } from "../../../services/errors";
 import { usePhone } from "../PhoneContext";
 import { Button } from "../ui/buttons";
 import { CloudCheck, PhIcon } from "../ui/icons";
+import { askTurnOnSync } from "../supporter/playFlow";
 import { type SyncCard as Card, syncCard } from "./youText";
 
 const CIRCLE_ICONS = { synced: CloudCheck, syncing: RefreshCw, offline: CloudOff, error: CircleAlert } as const;
@@ -60,7 +61,14 @@ export function SyncCard({ card, devices = true }: { card: Card; devices?: boole
           </span>
         </div>
         <div className="ys-sync-actions">
-          <Button kind="clear" compact onClick={() => setSurface("supporter")}>
+          <Button
+            kind="clear"
+            compact
+            onClick={() => {
+              askTurnOnSync();
+              setSurface("supporter");
+            }}
+          >
             {t("phone.supporter.appstore.turnOnSync")}
           </Button>
         </div>

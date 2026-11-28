@@ -1,6 +1,6 @@
 import "../you/you.css";
 import "./supporter.css";
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { BookOpen, ExternalLink, Heart, RefreshCw } from "lucide-react";
 import { capabilities } from "../../../platform/capabilities";
 import { planBadge, planName, priceLine, useSupporterPurchase } from "../../../components/supporterFlow";
@@ -11,7 +11,9 @@ import { Shelf, ShelfRow } from "../ui/Shelf";
 import { AccountWell, CodeForm, Note, Notice, SeasonHeart } from "./parts";
 import { api } from "../../../services/api";
 import { storeEntitled } from "../../../services/readerLook";
-import { playBadge, playPlans, playPriceLine, playUnavailable, usePlayPurchase, type StoreChannel } from "./playFlow";
+import { playBadge, playPlans, playPriceLine, playUnavailable, takeTurnOnSync, usePlayPurchase, type StoreChannel } from "./playFlow";
+import { savePreference } from "../../../services/preferences";
+import { Toggle } from "../ui/controls";
 
 /** Apple's rules for subscriptions (App Review 3.1.2): the sheet links to both. */
 export const TERMS_URL = "https://koona.app/pin/terms";
@@ -61,9 +63,9 @@ function PerksSheet() {
  * The hero card, the perks on a phone and what stays free. The purchase leaves the hero out: the
  * plans need the room.
  */
-function Perks({ hero = true, plainFree = false }: { hero?: boolean; plainFree?: boolean }) {
+function Perks({ hero = true, plainFree = false, heartSwitch = false }: { hero?: boolean; plainFree?: boolean; heartSwitch?: boolean }) {
   const { app } = usePhone();
-  const { t, supporter, setSurface } = app;
+  const { t, supporter, setSurface, badge, setBadge } = app;
   return (
     <>
       {hero && (
@@ -80,7 +82,26 @@ function Perks({ hero = true, plainFree = false }: { hero?: boolean; plainFree?:
         <Shelf className="ys-shelf sp-shelf">
           <ShelfRow icon={RefreshCw} title={t("phone.supporter.perk.sync")} subtitle={t("phone.supporter.perk.syncHint")} />
           <ShelfRow icon={BookOpen} title={t("phone.supporter.perk.reading")} subtitle={t("phone.supporter.perk.readingHint")} />
-          <ShelfRow className="sp-heart-row" icon={Heart} title={t("phone.supporter.perk.badge")} subtitle={t("phone.supporter.perk.badgeHint")} />
+          <ShelfRow
+            className="sp-heart-row"
+            icon={Heart}
+            title={t("phone.supporter.perk.badge")}
+            subtitle={t("phone.supporter.perk.badgeHint")}
+            trailing={
+              // An owner without a plan here (the App Store build): the heart is theirs, with the same
+              // switch as the plan's sheet (PlanSheet).
+              heartSwitch && (
+                <Toggle
+                  label={t("phone.supporter.perk.badge")}
+                  checked={badge}
+                  onChange={(shown) => {
+                    setBadge(shown);
+                    savePreference("supporterBadge", shown ? "on" : "off");
+                  }}
+                />
+              )
+            }
+          />
         </Shelf>
       </section>
       {plainFree ? (
@@ -263,17 +284,29 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
   const { t, supporter, setSurface } = app;
   const close = useCloseSheet();
   const formId = useId();
-  const purchase = usePlayPurchase(supporter, channel);
-  const { step, setStep, error, busy, offer, offerFailed, askOffer, last, kept, retry, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore } = purchase;
-  const words = (key: StoreWord) => (channel === "appstore" ? t(`phone.supporter.appstore.${key}`) : t(`phone.supporter.play.${key}`));
   const apple = channel === "appstore";
-  const signIn = () => setSurface("signIn");
   // The App Store build: the Apple Account owns Supporter (StoreKit's entitlements), with no plan
   // here yet. Paper, Sepia and the heart are on already (App Review 5.1.1(v)); the email only turns
   // on sync and keeps the purchase for the person's other devices, now or later.
   const entitled = apple && !supporter?.plan && storeEntitled(supporter);
-  /** «Turn on sync»: the email step of the purchase waiting for one here, else the sign-in. */
-  const turnOnSync = () => (supporter?.appstore?.state === "email" ? setStep("email") : signIn());
+  const purchase = usePlayPurchase(supporter, channel, { overview: entitled });
+  const { step, setStep, error, busy, offer, offerFailed, askOffer, last, kept, retry, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore } = purchase;
+  const words = (key: StoreWord) => (channel === "appstore" ? t(`phone.supporter.appstore.${key}`) : t(`phone.supporter.play.${key}`));
+  const signIn = () => setSurface("signIn");
+  /**
+   * «Turn on sync»: the email step of the purchase waiting for one here; signed in already, the
+   * purchase asked about again (it binds to this account once the server confirms it); else the
+   * sign-in.
+   */
+  const turnOnSync = () => {
+    if (supporter?.appstore?.state === "email") setStep("email");
+    else if (supporter?.email) void retry();
+    else signIn();
+  };
+  // Asked from the sync card of You & sync: once, as the sheet opens.
+  useEffect(() => {
+    if (takeTurnOnSync() && entitled) turnOnSync();
+  }, []);
 
   if (step === "email" || step === "code") {
     // P2, P3: a compact sheet right above the keyboard; its one action under the field. «Use
@@ -406,7 +439,7 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
             </Notice>
           )}
         </div>
-        <Perks hero={false} plainFree />
+        <Perks hero={false} plainFree heartSwitch={entitled} />
         <p className="sp-hint sp-terms">{words("suspendedTerms")}</p>
         {apple && <Legal />}
       </Sheet>
@@ -436,7 +469,7 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
           {t("plan.already")}
         </Button>
       )}
-      <Perks hero={false} plainFree />
+      <Perks hero={false} plainFree heartSwitch={entitled} />
       <section className="ys-section sp-plan-section">
         <h3 className="ys-label">{t("phone.supporter.planLabel")}</h3>
         {supporter?.plan ? (
