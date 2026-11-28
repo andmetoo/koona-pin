@@ -40,6 +40,13 @@ play?: PlayProgress,
  */
 appstore?: PlayProgress, 
 /**
+ * The Apple Account here owns Supporter by StoreKit's current entitlements (verified on the
+ * phone; expired, refunded and revoked ones are not listed), with an account or without one.
+ * It unlocks what is not account-based (the reading themes, the heart); sync still needs the
+ * plan. Only the App Store build ever says true.
+ */
+store_entitled?: boolean, 
+/**
  * The account is deleted on this date unless kept (billing/deletion.rs).
  */
 delete_at?: string, 

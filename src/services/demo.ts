@@ -241,6 +241,8 @@ function currentDemoSupporter(): SupporterStatus {
     ...(kind === "deleting" && plan?.valid_until ? { delete_at: plan.valid_until } : {}),
     // A deletion sent before a restart whose answer did not come (billing/deletion.rs, deletion_sent).
     ...(demoSwitch("koonapin.demo.deletionPending") === "on" && plan ? { deletion_pending: "anna@example.com" } : {}),
+    // `koonapin.demo.storeEntitled` "on": the Apple Account owns Supporter (StoreKit's entitlements).
+    ...(demoSwitch("koonapin.demo.storeEntitled") === "on" ? { store_entitled: true } : {}),
   };
   return demoSupporter;
 }
@@ -267,7 +269,10 @@ function demoPlayVerdict(interval: PlanInterval, channel: "play" | "appstore" = 
   const state = (demoSwitch(DEMO_PLAY_KEY) as PlayState | null) ?? (now.email ? "paid" : "email");
   const plan = state === "paid" ? demoPlan(interval === "lifetime" ? "lifetime" : "supporter") : now.plan;
   const store = channel === "play" ? "play" : "appstore";
-  setDemoSupporter({ ...now, plan: plan && { ...plan, store }, [channel]: { state, email: null } });
+  // StoreKit lists what was bought (billing/appstore.rs, `store_entitled`), whatever the server says
+  // of it; a purchase that waits for approval or did not go through is not.
+  const entitled = channel === "appstore" && !["pending", "canceled", "error", "invalid", "unavailable", "nothing_to_restore"].includes(state);
+  setDemoSupporter({ ...now, plan: plan && { ...plan, store }, [channel]: { state, email: null }, ...(entitled ? { store_entitled: true } : {}) });
   return state;
 }
 const demoPlayPrice = (price: string, micros: number, period: string | null) => ({ price, currency: "EUR", micros, period });

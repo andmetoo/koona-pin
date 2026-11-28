@@ -2496,7 +2496,10 @@
       "backupsValue_one": "Dnevno · čuva se {{count, number}}",
       "backupsValue_few": "Dnevno · čuvaju se {{count, number}}",
       "backupsValue_other": "Dnevno · čuva se {{count, number}}",
-      "footer": "Koona Pin {{version}} · biblioteka ostaje na vašim uređajima"
+      "footer": "Koona Pin {{version}} · biblioteka ostaje na vašim uređajima",
+      "activeHere": "Hvala · aktivan na ovom iPhone-u",
+      "claimTitle": "Sinhronizacija još nije uključena",
+      "claimText": "Dodajte imejl da biste sinhronizovali sa računarima i zadržali Supporter na drugim uređajima."
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2570,7 +2573,12 @@
         "restore": "Vrati kupovine",
         "nothingToRestore": "Ovaj Apple nalog nema kupovinu Supporter-a za vraćanje.",
         "terms": "Uslovi korišćenja",
-        "privacy": "Politika privatnosti"
+        "privacy": "Politika privatnosti",
+        "unlockedTitle": "Papir, Sepija i srce su uključeni",
+        "emailOptional": "Supporter je aktivan na ovom iPhone-u. Imejl je potreban samo da uključite sinhronizaciju sa računarima i zadržite Supporter na drugim uređajima. Poslaćemo vam šestocifreni kod da ga potvrdite — ili to uradite kasnije.",
+        "activeTitle": "Supporter je aktivan na ovom iPhone-u",
+        "activeText": "Papir, Sepija i srce su uključeni. Dodajte imejl da biste sinhronizovali sa računarima.",
+        "turnOnSync": "Uključi sinhronizaciju"
       },
       "managed": "Planom se upravlja tamo gde ste ga započeli.",
       "pastDue": "Poslednja uplata nije prošla · Supporter do {{date}}",

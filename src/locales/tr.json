@@ -2362,7 +2362,10 @@
       "away": "çevrimdışı",
       "backupsValue_one": "Günlük · {{count, number}} kopya saklanır",
       "backupsValue_other": "Günlük · {{count, number}} kopya saklanır",
-      "footer": "Koona Pin {{version}} · kitaplığınız cihazlarınızda kalır"
+      "footer": "Koona Pin {{version}} · kitaplığınız cihazlarınızda kalır",
+      "activeHere": "Teşekkürler · bu iPhone'da etkin",
+      "claimTitle": "Eşitleme henüz açık değil",
+      "claimText": "Bilgisayarlarınızla eşitlemek ve Supporter'ı diğer cihazlarınızda korumak için e-postanızı ekleyin."
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2436,7 +2439,12 @@
         "restore": "Satın alınanları geri yükle",
         "nothingToRestore": "Bu Apple Hesabının geri yüklenecek bir Supporter satın alması yok.",
         "terms": "Kullanım Koşulları",
-        "privacy": "Gizlilik Politikası"
+        "privacy": "Gizlilik Politikası",
+        "unlockedTitle": "Kâğıt, Sepya ve kalp açık",
+        "emailOptional": "Supporter bu iPhone'da etkin. E-postanız yalnızca bilgisayarlarınızla eşitlemeyi açmak ve Supporter'ı diğer cihazlarınızda korumak için gerekli. Onaylamak için 6 haneli bir kod göndereceğiz; isterseniz bunu sonra yapın.",
+        "activeTitle": "Supporter bu iPhone'da etkin",
+        "activeText": "Kâğıt, Sepya ve kalp açık. Bilgisayarlarınızla eşitlemek için e-postanızı ekleyin.",
+        "turnOnSync": "Eşitlemeyi aç"
       },
       "managed": "Planınız, başlattığınız yerden yönetilir.",
       "pastDue": "Son ödeme gerçekleşmedi · {{date}} tarihine kadar Supporter",

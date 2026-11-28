@@ -164,11 +164,33 @@ const STORES = {
  * that follow it. The app follows a purchase by itself too (a slow payment confirmed, a purchase
  * verified again when the app comes back): `supporter.play` changing moves the open sheet on.
  */
-export function usePlayPurchase(supporter: SupporterStatus | null, channel: StoreChannel = "play") {
+/**
+ * «Turn on sync» asked from outside the Supporter sheet (the sync card of You & sync): the sheet,
+ * opened right after, takes the request once and goes straight to the email or the sign-in.
+ */
+let turnOnSyncAsked = false;
+export const askTurnOnSync = () => {
+  turnOnSyncAsked = true;
+};
+export const takeTurnOnSync = () => {
+  const asked = turnOnSyncAsked;
+  turnOnSyncAsked = false;
+  return asked;
+};
+
+/**
+ * `overview`: the App Store build's owner without an account. A purchase waiting for its email
+ * does not open the sheet on the email step: the email is optional there (App Review 5.1.1(v)),
+ * and «Turn on sync» leads to it.
+ */
+export function usePlayPurchase(supporter: SupporterStatus | null, channel: StoreChannel = "play", { overview = false } = {}) {
   const { t } = useTranslation();
   const store = STORES[channel];
   const play = store.progress(supporter);
-  const [step, setStep] = useState<PlayStep>(() => resumedStep(play));
+  const [step, setStep] = useState<PlayStep>(() => {
+    const resumed = resumedStep(play);
+    return overview && resumed === "email" ? "plans" : resumed;
+  });
   const [error, setError] = useState<string | null>(() => {
     const failure = resumedFailure(play);
     return failure ? failureLine(failure, t, channel) : null;

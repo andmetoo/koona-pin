@@ -2228,7 +2228,10 @@
       "online": "オンライン",
       "away": "オフライン",
       "backupsValue_other": "毎日 · {{count, number}} 件保管",
-      "footer": "Koona Pin {{version}} · ライブラリはあなたのデバイスに残ります"
+      "footer": "Koona Pin {{version}} · ライブラリはあなたのデバイスに残ります",
+      "activeHere": "ありがとうございます · この iPhone で有効",
+      "claimTitle": "同期はまだオフです",
+      "claimText": "メールアドレスを追加すると、コンピューターと同期し、ほかのデバイスでも Supporter を使えます。"
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2302,7 +2305,12 @@
         "restore": "購入を復元",
         "nothingToRestore": "このApple Accountには復元できるSupporterの購入がありません。",
         "terms": "利用規約",
-        "privacy": "プライバシーポリシー"
+        "privacy": "プライバシーポリシー",
+        "unlockedTitle": "ペーパー、セピア、ハートが使えるようになりました",
+        "emailOptional": "この iPhone で Supporter が有効になりました。メールアドレスは、コンピューターとの同期をオンにし、ほかのデバイスでも Supporter を使うためだけに使います。確認用の6桁のコードをお送りします。あとで行うこともできます。",
+        "activeTitle": "この iPhone で Supporter が有効です",
+        "activeText": "ペーパー、セピア、ハートが使えます。コンピューターと同期するには、メールアドレスを追加してください。",
+        "turnOnSync": "同期をオンにする"
       },
       "managed": "プランは開始した場所で管理されます。",
       "pastDue": "前回の支払いが完了しませんでした · {{date}} まで Supporter",

@@ -1,6 +1,6 @@
 import "../you/you.css";
 import "./supporter.css";
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { BookOpen, ExternalLink, Heart, RefreshCw } from "lucide-react";
 import { capabilities } from "../../../platform/capabilities";
 import { planBadge, planName, priceLine, useSupporterPurchase } from "../../../components/supporterFlow";
@@ -10,7 +10,10 @@ import { Sheet, useCloseSheet } from "../ui/Sheet";
 import { Shelf, ShelfRow } from "../ui/Shelf";
 import { AccountWell, CodeForm, Note, Notice, SeasonHeart } from "./parts";
 import { api } from "../../../services/api";
-import { playBadge, playPlans, playPriceLine, playUnavailable, usePlayPurchase, type StoreChannel } from "./playFlow";
+import { storeEntitled } from "../../../services/readerLook";
+import { playBadge, playPlans, playPriceLine, playUnavailable, takeTurnOnSync, usePlayPurchase, type StoreChannel } from "./playFlow";
+import { savePreference } from "../../../services/preferences";
+import { Toggle } from "../ui/controls";
 
 /** Apple's rules for subscriptions (App Review 3.1.2): the sheet links to both. */
 export const TERMS_URL = "https://koona.app/pin/terms";
@@ -60,9 +63,9 @@ function PerksSheet() {
  * The hero card, the perks on a phone and what stays free. The purchase leaves the hero out: the
  * plans need the room.
  */
-function Perks({ hero = true, plainFree = false }: { hero?: boolean; plainFree?: boolean }) {
+function Perks({ hero = true, plainFree = false, heartSwitch = false }: { hero?: boolean; plainFree?: boolean; heartSwitch?: boolean }) {
   const { app } = usePhone();
-  const { t, supporter, setSurface } = app;
+  const { t, supporter, setSurface, badge, setBadge } = app;
   return (
     <>
       {hero && (
@@ -79,7 +82,26 @@ function Perks({ hero = true, plainFree = false }: { hero?: boolean; plainFree?:
         <Shelf className="ys-shelf sp-shelf">
           <ShelfRow icon={RefreshCw} title={t("phone.supporter.perk.sync")} subtitle={t("phone.supporter.perk.syncHint")} />
           <ShelfRow icon={BookOpen} title={t("phone.supporter.perk.reading")} subtitle={t("phone.supporter.perk.readingHint")} />
-          <ShelfRow className="sp-heart-row" icon={Heart} title={t("phone.supporter.perk.badge")} subtitle={t("phone.supporter.perk.badgeHint")} />
+          <ShelfRow
+            className="sp-heart-row"
+            icon={Heart}
+            title={t("phone.supporter.perk.badge")}
+            subtitle={t("phone.supporter.perk.badgeHint")}
+            trailing={
+              // An owner without a plan here (the App Store build): the heart is theirs, with the same
+              // switch as the plan's sheet (PlanSheet).
+              heartSwitch && (
+                <Toggle
+                  label={t("phone.supporter.perk.badge")}
+                  checked={badge}
+                  onChange={(shown) => {
+                    setBadge(shown);
+                    savePreference("supporterBadge", shown ? "on" : "off");
+                  }}
+                />
+              )
+            }
+          />
         </Shelf>
       </section>
       {plainFree ? (
@@ -262,32 +284,65 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
   const { t, supporter, setSurface } = app;
   const close = useCloseSheet();
   const formId = useId();
-  const purchase = usePlayPurchase(supporter, channel);
-  const { step, error, busy, offer, offerFailed, askOffer, last, kept, retry, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore } = purchase;
-  const words = (key: StoreWord) => (channel === "appstore" ? t(`phone.supporter.appstore.${key}`) : t(`phone.supporter.play.${key}`));
   const apple = channel === "appstore";
+  // The App Store build: the Apple Account owns Supporter (StoreKit's entitlements), with no plan
+  // here yet. Paper, Sepia and the heart are on already (App Review 5.1.1(v)); the email only turns
+  // on sync and keeps the purchase for the person's other devices, now or later.
+  const entitled = apple && !supporter?.plan && storeEntitled(supporter);
+  const purchase = usePlayPurchase(supporter, channel, { overview: entitled });
+  const { step, setStep, error, busy, offer, offerFailed, askOffer, last, kept, retry, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore } = purchase;
+  const words = (key: StoreWord) => (channel === "appstore" ? t(`phone.supporter.appstore.${key}`) : t(`phone.supporter.play.${key}`));
   const signIn = () => setSurface("signIn");
+  /**
+   * «Turn on sync»: the email step of the purchase waiting for one here; signed in already, the
+   * purchase asked about again (it binds to this account once the server confirms it); else the
+   * sign-in.
+   */
+  const turnOnSync = () => {
+    if (supporter?.appstore?.state === "email") setStep("email");
+    else if (supporter?.email) void retry();
+    else signIn();
+  };
+  // Asked from the sync card of You & sync: once, as the sheet opens.
+  useEffect(() => {
+    if (takeTurnOnSync() && entitled) turnOnSync();
+  }, []);
 
   if (step === "email" || step === "code") {
     // P2, P3: a compact sheet right above the keyboard; its one action under the field. «Use
     // another email» is the way back, so there is no Back beside «Sign in».
+    // Bought through the App Store, the perks are on already: the email is optional, «Not now»
+    // keeps the purchase, which waits here for its email as long as it takes.
     const onEmail = step === "email";
-    const title = t(onEmail ? "phone.supporter.play.emailTitle" : "supporter.codeTitle");
+    const optional = onEmail && entitled;
+    const title = t(optional ? "phone.supporter.appstore.unlockedTitle" : onEmail ? "phone.supporter.play.emailTitle" : "supporter.codeTitle");
+    const send = (
+      <Button kind="primary" block={!optional} type="submit" form={formId} disabled={busy || (onEmail ? !email.trim() : !codeReady)}>
+        {t(onEmail ? "supporter.sendCode" : "supporter.signIn")}
+      </Button>
+    );
     return (
       <Sheet
         label={title}
         title={title}
         className="sp-sheet sp-play sp-play-form"
         footer={
-          <Button kind="primary" block type="submit" form={formId} disabled={busy || (onEmail ? !email.trim() : !codeReady)}>
-            {t(onEmail ? "supporter.sendCode" : "supporter.signIn")}
-          </Button>
+          optional ? (
+            <div className="sp-actions">
+              <Button kind="clear" onClick={close}>
+                {t("supporter.notNow")}
+              </Button>
+              {send}
+            </div>
+          ) : (
+            send
+          )
         }
       >
         <CodeForm
           id={formId}
           step={step}
-          text={onEmail ? words("emailText") : t("phone.supporter.play.codeText", { email: email.trim() })}
+          text={optional ? t("phone.supporter.appstore.emailOptional") : onEmail ? words("emailText") : t("phone.supporter.play.codeText", { email: email.trim() })}
           email={email}
           onEmail={setEmail}
           code={code}
@@ -384,7 +439,7 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
             </Notice>
           )}
         </div>
-        <Perks hero={false} plainFree />
+        <Perks hero={false} plainFree heartSwitch={entitled} />
         <p className="sp-hint sp-terms">{words("suspendedTerms")}</p>
         {apple && <Legal />}
       </Sheet>
@@ -394,10 +449,27 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
   // plans on one shelf and what renews. A failure is a notice in the plans' place or under them.
   return (
     <Sheet label={t("phone.supporter.title")} title={t("phone.supporter.title")} className="sp-sheet sp-play">
-      <Button kind="clear" compact block className="sp-already" onClick={signIn}>
-        {t("plan.already")}
-      </Button>
-      <Perks hero={false} plainFree />
+      {entitled ? (
+        // The App Store build's buyer without an account: it is theirs, nothing to buy; sync waits
+        // for the email.
+        <div data-supporter-entitled>
+          <div className="ys-card ys-supporter sp-hero">
+            <SeasonHeart />
+            <span className="ys-supporter-text">
+              <span className="ph-headline">{t("phone.supporter.appstore.activeTitle")}</span>
+              <span className="ph-meta">{t("phone.supporter.appstore.activeText")}</span>
+            </span>
+          </div>
+          <Button kind="primary" block icon={RefreshCw} className="sp-turn-on-sync" onClick={turnOnSync}>
+            {t("phone.supporter.appstore.turnOnSync")}
+          </Button>
+        </div>
+      ) : (
+        <Button kind="clear" compact block className="sp-already" onClick={signIn}>
+          {t("plan.already")}
+        </Button>
+      )}
+      <Perks hero={false} plainFree heartSwitch={entitled} />
       <section className="ys-section sp-plan-section">
         <h3 className="ys-label">{t("phone.supporter.planLabel")}</h3>
         {supporter?.plan ? (
@@ -423,6 +495,24 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
               </Notice>
             )}
           </>
+        ) : entitled ? (
+          // Owned by this Apple Account: no plan to buy again; a failure (Restore's, a purchase not
+          // confirmed yet with its Try again) still says so.
+          error && (
+            <Notice
+              tone={kept ? "amber" : "danger"}
+              live="alert"
+              action={
+                kept && (
+                  <Button kind="ghost" compact className="sp-notice-action" disabled={busy} onClick={() => void retry()}>
+                    {t("common.retry")}
+                  </Button>
+                )
+              }
+            >
+              {error}
+            </Notice>
+          )
         ) : playUnavailable(offer) ? (
           <Notice tone="amber" live="status">
             {words("notAvailable")}
@@ -507,7 +597,7 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
           </Button>
         )}
         {/* Where the plans are not shown, what Restore found is said here. */}
-        {apple && error && !supporter?.plan && (playUnavailable(offer) || (offerFailed && !offer)) && (
+        {apple && error && !supporter?.plan && !entitled && (playUnavailable(offer) || (offerFailed && !offer)) && (
           <Notice tone={kept ? "amber" : "danger"} live="alert">
             {error}
           </Notice>

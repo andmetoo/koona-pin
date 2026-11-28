@@ -1,13 +1,14 @@
+import { supporterUnlocked } from "../../../services/readerLook";
 import type { SupporterStatus, SyncStatus } from "../../../types";
 
 /** What the account cluster's green circle shows. */
 export type SyncState = "synced" | "syncing" | "offline" | "error";
 
 /**
- * A Supporter sees the heart (a plan here); everyone else, including a build that sells no plan,
- * the settings gear.
+ * A Supporter sees the heart (a plan here, or on the App Store build the purchase StoreKit lists,
+ * account or not); everyone else, including a build that sells no plan, the settings gear.
  */
-export const isSupporter = (supporter: SupporterStatus | null) => !!supporter?.plan;
+export const isSupporter = (supporter: SupporterStatus | null) => supporterUnlocked(supporter);
 
 /**
  * The circle's state from the sync status: an error first, then the phase; sync turned off or

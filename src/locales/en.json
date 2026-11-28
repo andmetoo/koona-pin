@@ -2362,7 +2362,10 @@
       "away": "offline",
       "backupsValue_one": "Daily · {{count, number}} kept",
       "backupsValue_other": "Daily · {{count, number}} kept",
-      "footer": "Koona Pin {{version}} · your library stays on your devices"
+      "footer": "Koona Pin {{version}} · your library stays on your devices",
+      "activeHere": "Thank you · active on this iPhone",
+      "claimTitle": "Sync isn't on yet",
+      "claimText": "Add your email to sync with your computers and keep Supporter on your other devices."
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2436,7 +2439,12 @@
         "restore": "Restore purchases",
         "nothingToRestore": "This Apple Account has no Supporter purchase to restore.",
         "terms": "Terms of Use",
-        "privacy": "Privacy Policy"
+        "privacy": "Privacy Policy",
+        "unlockedTitle": "Paper, Sepia and the heart are on",
+        "emailOptional": "Supporter is active on this iPhone. Your email is only for turning on sync with your computers and keeping Supporter on your other devices. We'll send a 6-digit code to confirm it — or do it later.",
+        "activeTitle": "Supporter is active on this iPhone",
+        "activeText": "Paper, Sepia and the heart are on. Add your email to sync with your computers.",
+        "turnOnSync": "Turn on sync"
       },
       "managed": "Your plan is managed where you started it.",
       "pastDue": "The last payment didn't go through · Supporter until {{date}}",

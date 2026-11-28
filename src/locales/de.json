@@ -2362,7 +2362,10 @@
       "away": "offline",
       "backupsValue_one": "Täglich · {{count, number}} aufbewahrt",
       "backupsValue_other": "Täglich · {{count, number}} aufbewahrt",
-      "footer": "Koona Pin {{version}} · Ihre Bibliothek bleibt auf Ihren Geräten"
+      "footer": "Koona Pin {{version}} · Ihre Bibliothek bleibt auf Ihren Geräten",
+      "activeHere": "Danke · aktiv auf diesem iPhone",
+      "claimTitle": "Synchronisierung ist noch nicht an",
+      "claimText": "Geben Sie Ihre E-Mail-Adresse an, um mit Ihren Computern zu synchronisieren und Supporter auf Ihren anderen Geräten zu behalten."
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2436,7 +2439,12 @@
         "restore": "Käufe wiederherstellen",
         "nothingToRestore": "Dieser Apple Account hat keinen Supporter-Kauf zum Wiederherstellen.",
         "terms": "Nutzungsbedingungen",
-        "privacy": "Datenschutzerklärung"
+        "privacy": "Datenschutzerklärung",
+        "unlockedTitle": "Papier, Sepia und das Herz sind an",
+        "emailOptional": "Supporter ist auf diesem iPhone aktiv. Ihre E-Mail-Adresse brauchen wir nur, um die Synchronisierung mit Ihren Computern einzuschalten und Supporter auf Ihren anderen Geräten zu behalten. Wir senden einen 6-stelligen Code zur Bestätigung – oder Sie machen das später.",
+        "activeTitle": "Supporter ist auf diesem iPhone aktiv",
+        "activeText": "Papier, Sepia und das Herz sind an. Geben Sie Ihre E-Mail-Adresse an, um mit Ihren Computern zu synchronisieren.",
+        "turnOnSync": "Synchronisierung einschalten"
       },
       "managed": "Ihr Tarif wird dort verwaltet, wo Sie ihn abgeschlossen haben.",
       "pastDue": "Die letzte Zahlung ist nicht durchgegangen · Supporter bis {{date}}",
