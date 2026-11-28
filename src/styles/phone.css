@@ -85,6 +85,8 @@
 
   /* Springs (Motion): response 0.35 s, damping 0.82 as a cubic-bezier with a small overshoot. */
   --ph-spring: cubic-bezier(0.32, 0.72, 0.24, 1.04);
+  /* The iOS keyboard's slide (UIKit's keyboard curve, approximated): what rises with it uses it. */
+  --ph-keyboard-curve: cubic-bezier(0.38, 0.7, 0.125, 1);
   --ph-spring-time: 350ms;
 
   --ph-reading-font: "Literata Variable", Literata, Georgia, serif;
@@ -1749,6 +1751,15 @@
 }
 .phone[data-fold] .ph-sheet[data-variant="detached"] {
   max-width: 480px;
+}
+/* iOS: the keyboard's height comes as its slide starts (koona-mobile, --kp-inset-bottom), so a
+   detached sheet rises with it, over the keyboard's own time and curve, instead of jumping there in
+   one frame and waiting for the keyboard to catch up. Android passes the inset frame by frame. */
+:root[data-platform="ios"] .phone .ph-sheet[data-variant="detached"] {
+  transition:
+    transform var(--ph-spring-time) var(--ph-spring),
+    bottom var(--kp-keyboard-time, 250ms) var(--ph-keyboard-curve),
+    max-height var(--kp-keyboard-time, 250ms) var(--ph-keyboard-curve);
 }
 /* A leaving sheet lets touches through at once: a tap right after closing reaches the screen. */
 .phone .ph-sheet-host[data-leaving],

@@ -165,11 +165,16 @@ class KoonaMobilePlugin: Plugin {
   private var pinned: NSKeyValueObservation?
   /// The keyboard's height over the WebView now, in points; 0 without it.
   private var keyboard: CGFloat = 0
+  /// How long the keyboard's own slide takes, in seconds (UIKit says it with each change).
+  private var keyboardTime: Double = 0.25
 
   @objc private func keyboardChanged(_ note: Notification) {
     DispatchQueue.main.async {
       guard let webView = self.webView else { return }
       var height: CGFloat = 0
+      if let time = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double, time > 0 {
+        self.keyboardTime = time
+      }
       if note.name != UIResponder.keyboardWillHideNotification,
         let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
       {
@@ -184,10 +189,15 @@ class KoonaMobilePlugin: Plugin {
     }
   }
 
-  /// Only the keyboard: the other sides come from `env(safe-area-inset-*)`, which iOS fills.
+  /// Only the keyboard: the other sides come from `env(safe-area-inset-*)`, which iOS fills. With
+  /// it, how long the keyboard's slide takes (`--kp-keyboard-time`): the height arrives as the slide
+  /// starts, and what rises with the keyboard moves over the same time (phone.css), not in one frame.
   @MainActor private func sendInsets() {
+    let time = Int((keyboardTime * 1000).rounded())
     webView?.evaluateJavaScript(
-      "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.insets(0,0,\(Int(keyboard.rounded())),0)", completionHandler: nil)
+      "document.documentElement.style.setProperty('--kp-keyboard-time','\(time)ms');"
+        + "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.insets(0,0,\(Int(keyboard.rounded())),0)",
+      completionHandler: nil)
   }
 
   /// Runs at the end of each page's document: the page asks for the signals, and the root's
