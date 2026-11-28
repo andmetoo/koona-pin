@@ -824,10 +824,26 @@ pub async fn send_feedback(app: AppHandle, feedback: feedback::Feedback) -> Resu
 #[tauri::command]
 pub fn open_url_external(app: AppHandle, url: String) -> Result<(), CommandError> {
     let url = capture::validate_url(&url).map_err(CommandError::from)?;
+    #[cfg(appstore)]
+    let url = app_store_link(&url);
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(CommandError::internal)
 }
+/// A koona.app page opened from the App Store build carries `from=appstore`: koona.app then hides
+/// everything that sells through the web for that visit (koona-site), since App Review refuses links
+/// from the app to a purchase outside in-app purchase. Other addresses pass unchanged.
+#[cfg(any(test, appstore))]
+fn app_store_link(url: &str) -> String {
+    let Ok(mut parsed) = url::Url::parse(url) else { return url.to_string() };
+    let ours = parsed.scheme() == "https" && matches!(parsed.host_str(), Some("koona.app" | "www.koona.app"));
+    if !ours || parsed.query_pairs().any(|(k, _)| k == "from") {
+        return url.to_string();
+    }
+    parsed.query_pairs_mut().append_pair("from", "appstore");
+    parsed.into()
+}
+
 /// What an export did (frame 29): nothing when the Save dialog was cancelled.
 #[derive(Serialize, TS)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
@@ -1525,6 +1541,17 @@ pub async fn restore_backup(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn the_app_store_build_marks_koona_app_links_only() {
+        assert_eq!(app_store_link("https://koona.app/pin/terms/"), "https://koona.app/pin/terms/?from=appstore");
+        assert_eq!(app_store_link("https://koona.app/pin/help/sync#manage"), "https://koona.app/pin/help/sync?from=appstore#manage");
+        assert_eq!(app_store_link("https://koona.app/pin/?lang=de"), "https://koona.app/pin/?lang=de&from=appstore");
+        assert_eq!(app_store_link("https://koona.app/?from=appstore"), "https://koona.app/?from=appstore", "marked once");
+        assert_eq!(app_store_link("https://example.com/pin/"), "https://example.com/pin/");
+        assert_eq!(app_store_link("http://koona.app/"), "http://koona.app/");
+        assert_eq!(app_store_link("https://koona.app.example.com/"), "https://koona.app.example.com/");
+    }
     use super::*;
 
     #[test]
