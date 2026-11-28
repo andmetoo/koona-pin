@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { capabilities } from "../../../platform/capabilities";
 import type { SupporterStatus, SyncStatus } from "../../../types";
 import { isSupporter, syncState } from "./accountState";
 import { atEdge, axisOf, landOn, liftVelocity, neighbour, offsetOf, pushSample, type Sample } from "./filterSwipe";
@@ -10,6 +11,16 @@ describe("the account cluster", () => {
     expect(isSupporter(null)).toBe(false);
     expect(isSupporter({ available: true, plan: null } as SupporterStatus)).toBe(false);
     expect(isSupporter({ available: true, plan: {} } as SupporterStatus)).toBe(true);
+  });
+
+  it("shows the heart for the App Store build's purchase, account or not", () => {
+    const was = capabilities.purchase;
+    try {
+      capabilities.purchase = "appstore";
+      expect(isSupporter({ available: true, plan: null, store_entitled: true } as SupporterStatus)).toBe(true);
+    } finally {
+      capabilities.purchase = was;
+    }
   });
 
   it("reads the sync circle from the phase, an error first", () => {

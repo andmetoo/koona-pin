@@ -2228,7 +2228,10 @@
       "online": "在线",
       "away": "离线",
       "backupsValue_other": "每天 · 保留 {{count, number}} 份",
-      "footer": "Koona Pin {{version}} · 你的资料库保留在你的设备上"
+      "footer": "Koona Pin {{version}} · 你的资料库保留在你的设备上",
+      "activeHere": "谢谢你 · 已在这台 iPhone 上生效",
+      "claimTitle": "同步尚未开启",
+      "claimText": "添加邮箱即可与电脑同步，并在你的其他设备上保留 Supporter。"
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2302,7 +2305,12 @@
         "restore": "恢复购买",
         "nothingToRestore": "此 Apple 账户没有可恢复的 Supporter 购买。",
         "terms": "使用条款",
-        "privacy": "隐私政策"
+        "privacy": "隐私政策",
+        "unlockedTitle": "纸张、棕褐和心形标志已开启",
+        "emailOptional": "Supporter 已在这台 iPhone 上生效。邮箱只用于开启与电脑的同步，并在你的其他设备上保留 Supporter。我们会发送 6 位验证码来确认，你也可以稍后再做。",
+        "activeTitle": "Supporter 已在这台 iPhone 上生效",
+        "activeText": "纸张、棕褐和心形标志已开启。添加邮箱即可与电脑同步。",
+        "turnOnSync": "开启同步"
       },
       "managed": "你的方案在开通它的地方管理。",
       "pastDue": "上次付款未成功 · Supporter 至 {{date}}",

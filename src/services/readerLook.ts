@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { SupporterStatus } from "../types";
 import { preference, savePreference, storedValue } from "./preferences";
+import { capabilities } from "../platform/capabilities";
 
 /**
  * How reading looks (NP-124, Р-69 points 7 and 9, frame B8): the theme, the
@@ -104,12 +105,22 @@ export function clearSupporterLook() {
 }
 
 /**
+ * The App Store build, where the Apple Account owns Supporter by StoreKit's own entitlements
+ * (billing/appstore.rs), with or without an account (App Review 5.1.1(v)): what is not
+ * account-based (the reading themes, the heart) unlocks with it. Sync stays the plan's.
+ */
+export function storeEntitled(supporter: SupporterStatus | null | undefined): boolean {
+  return capabilities.purchase === "appstore" && !!supporter?.store_entitled;
+}
+
+/**
  * The plan check (Р-64, point 6): like the backup folder, the app opens Supporter's
  * themes by the state of the plan it keeps, no request behind it. A plan that ended
- * locks them again; the choice stays and comes back with a new plan.
+ * locks them again; the choice stays and comes back with a new plan. On the App Store
+ * build, the purchase StoreKit lists opens them too (`storeEntitled`).
  */
 export function supporterUnlocked(supporter: SupporterStatus | null | undefined): boolean {
-  return !!supporter?.plan;
+  return !!supporter?.plan || storeEntitled(supporter);
 }
 
 const isSupporterTheme = (theme: ReaderTheme) => (SUPPORTER_THEMES as readonly string[]).includes(theme);

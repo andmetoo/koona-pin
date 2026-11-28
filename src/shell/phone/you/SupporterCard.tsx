@@ -1,5 +1,6 @@
 import { ChevronRight, Heart } from "lucide-react";
 import { capabilities } from "../../../platform/capabilities";
+import { storeEntitled } from "../../../services/readerLook";
 import { usePhone } from "../PhoneContext";
 import { PhIcon } from "../ui/icons";
 import { planLine } from "./youText";
@@ -16,9 +17,12 @@ export function SupporterCard() {
   const { t, i18n, supporter, badge, setSurface } = app;
   if (!supporter?.available) return null;
   const plan = supporter.plan;
+  // The App Store build: bought on this Apple Account, no account yet (sync waits for the email).
+  const entitled = !plan && storeEntitled(supporter);
+  const filled = (!!plan || entitled) && badge;
   const heart = (
-    <span className="ys-heart" data-badge={plan && badge ? "" : undefined} aria-hidden="true">
-      <Heart size={24} strokeWidth={1.75} absoluteStrokeWidth fill={plan && badge ? "currentColor" : "none"} />
+    <span className="ys-heart" data-badge={filled ? "" : undefined} aria-hidden="true">
+      <Heart size={24} strokeWidth={1.75} absoluteStrokeWidth fill={filled ? "currentColor" : "none"} />
     </span>
   );
   if (plan)
@@ -28,6 +32,18 @@ export function SupporterCard() {
         <span className="ys-supporter-text">
           <span className="ph-headline">{t("phone.you.supporter")}</span>
           <span className="ph-meta">{planLine(plan, t, i18n.language)}</span>
+        </span>
+        <PhIcon icon={ChevronRight} at="field" className="ys-chevron" />
+      </button>
+    );
+  // Supporter is theirs on this iPhone: the sheet offers to turn on sync, never to buy it again.
+  if (entitled)
+    return (
+      <button type="button" className="ys-card ys-supporter" data-supporter="entitled" onClick={() => setSurface("supporter")}>
+        {heart}
+        <span className="ys-supporter-text">
+          <span className="ph-headline">{t("phone.you.supporter")}</span>
+          <span className="ph-meta">{t("phone.you.activeHere")}</span>
         </span>
         <PhIcon icon={ChevronRight} at="field" className="ys-chevron" />
       </button>

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { SupporterStatus } from "../types";
+import { capabilities } from "../platform/capabilities";
 import {
   clearSupporterLook,
   contrast,
@@ -52,6 +53,21 @@ describe("the plan check (Р-64, point 6: the plan the app keeps, like the backu
     expect(supporterUnlocked(plan(null))).toBe(false);
     expect(supporterUnlocked(null)).toBe(false);
     expect(supporterUnlocked(undefined)).toBe(false);
+  });
+  test("the App Store build: what StoreKit lists unlocks without an account (App Review 5.1.1(v)); no other build reads it", () => {
+    const owned: SupporterStatus = { ...plan(null), store_entitled: true };
+    const was = capabilities.purchase;
+    try {
+      capabilities.purchase = "appstore";
+      expect(supporterUnlocked(owned)).toBe(true);
+      expect(supporterUnlocked(plan(null))).toBe(false);
+      for (const other of ["play", "paddle", "none"] as const) {
+        capabilities.purchase = other;
+        expect(supporterUnlocked(owned)).toBe(false);
+      }
+    } finally {
+      capabilities.purchase = was;
+    }
   });
   test("Paper and Sepia are locked without it, White and Dark never; no paid fonts (owner, 2026-10-15)", () => {
     for (const unlocked of [false, true]) {

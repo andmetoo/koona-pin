@@ -44,6 +44,14 @@ pub const ANNUAL: &str = "app.koona.pin.supporter.annual";
 pub const LIFETIME_PRODUCT: &str = "app.koona.pin.supporter.lifetime";
 pub const PRODUCTS: [&str; 3] = [MONTHLY, ANNUAL, LIFETIME_PRODUCT];
 
+/// A transaction that gives Supporter to this Apple Account: one of Supporter's products, its
+/// signature verified by StoreKit on the phone, not refunded or revoked. `currentEntitlements`
+/// already leaves out expired subscriptions.
+#[cfg(any(test, appstore))]
+fn entitles(transaction: &native::Transaction) -> bool {
+    transaction.verified && !transaction.revoked && PRODUCTS.contains(&transaction.product.as_str())
+}
+
 /// A purchase StoreKit never reported (the app ended over the sheet, Ask to Buy declined or never
 /// answered) is forgotten after this; one it reported waits until the server answers.
 const UNREPORTED: TimeDelta = TimeDelta::days(7);
@@ -246,6 +254,22 @@ impl Stored {
 
     /// What the sheet shows: the purchase it follows in this run, waiting or finished; with none
     /// followed (the app just started), the newest one waiting here.
+    /// StoreKit's current entitlements, all of them: whether the Apple Account owns Supporter now
+    /// (`store_entitled`), whatever account it is bound to, or none.
+    #[cfg(any(test, appstore))]
+    pub(super) fn take_entitlements(&mut self, entitlements: &[native::Transaction]) {
+        self.store_entitled = entitlements.iter().any(entitles);
+    }
+
+    /// A transaction StoreKit handed over by itself (a purchase, Ask to Buy approved): one that
+    /// entitles counts at once, before the entitlements are listed again.
+    #[cfg(any(test, appstore))]
+    fn entitled_by(&mut self, transaction: &native::Transaction) {
+        if entitles(transaction) {
+            self.store_entitled = true;
+        }
+    }
+
     pub(super) fn appstore_progress(&self) -> Option<PlayProgress> {
         let shown = |c: &AppStoreCheckout| c.state.filter(|s| s.waiting()).map(|state| PlayProgress { state, email: c.email.clone() });
         if let Some(followed) = &self.appstore_followed {
@@ -529,6 +553,7 @@ async fn purchase<A: Account, S: Store>(account: &A, store: &S, interval: PlanIn
         AfterBuy::Verify(transaction) => {
             account.update(|s| {
                 s.find_appstore([&transaction]);
+                s.entitled_by(&transaction);
             })?;
             let state = kept_after_payment(account, &secret, verify(account, &secret).await);
             settle(account, store, std::slice::from_ref(&transaction)).await;
@@ -544,6 +569,7 @@ async fn purchase<A: Account, S: Store>(account: &A, store: &S, interval: PlanIn
             let mut found = Vec::new();
             account.update(|s| {
                 s.appstore.retain(|c| c.secret != secret);
+                s.entitled_by(&transaction);
                 found = s.find_appstore([&transaction]);
                 if let Some(earlier) = found.last() {
                     s.appstore_followed = Some(earlier.clone());
@@ -584,13 +610,28 @@ async fn owned_here<A: Account>(account: &A) -> Result<PlayState, CommandError> 
 /// first failure at the end.
 #[cfg(any(test, appstore))]
 async fn resume<A: Account, S: Store>(account: &A, store: &S, reported: Option<Vec<native::Transaction>>, now: bool) -> Result<(), CommandError> {
-    let listed = reported.map(|unfinished| native::Transactions { unfinished, entitlements: Vec::new() });
-    resume_with(account, store, listed, now).await
+    let Some(unfinished) = reported else {
+        return resume_with(account, store, None, now, true).await;
+    };
+    // `Transaction.updates` brings the transactions, not the entitlements: one of Supporter's (a
+    // purchase approved, a renewal, a refund) has them listed again afterwards.
+    let ours = unfinished.iter().any(|t| PRODUCTS.contains(&t.product.as_str()));
+    account.update(|s| unfinished.iter().for_each(|t| s.entitled_by(t)))?;
+    let resumed = resume_with(account, store, Some(native::Transactions { unfinished, entitlements: Vec::new() }), now, false).await;
+    if ours {
+        match store.transactions(false).await {
+            Ok(listed) => account.update(|s| s.take_entitlements(&listed.entitlements))?,
+            Err(error) => eprintln!("Koona Pin: the App Store's entitlements could not be read: {error}"),
+        }
+    }
+    resumed
 }
 
-/// [`resume`] with StoreKit's transactions read already (`listed`), or read now when none.
+/// [`resume`] with StoreKit's transactions read already (`listed`), or read now when none. What
+/// StoreKit lists gives `store_entitled`: a listing read here, or one whose `entitlements` are all
+/// of them (`complete`, «Restore»'s); `Transaction.updates`' transactions come without them.
 #[cfg(any(test, appstore))]
-async fn resume_with<A: Account, S: Store>(account: &A, store: &S, listed: Option<native::Transactions>, now: bool) -> Result<(), CommandError> {
+async fn resume_with<A: Account, S: Store>(account: &A, store: &S, listed: Option<native::Transactions>, now: bool, complete: bool) -> Result<(), CommandError> {
     let billing = account.billing();
     account.update(|s| s.forget_old_appstore(Utc::now()))?;
     let _one = billing.playing.lock().await;
@@ -613,6 +654,9 @@ async fn resume_with<A: Account, S: Store>(account: &A, store: &S, listed: Optio
             // so the newest transaction is the one kept.
             s.adopt_appstore(listed.unfinished.iter().chain(&listed.entitlements), signed_in, Utc::now());
             s.find_appstore(listed.unfinished.iter().chain(&listed.entitlements));
+            if complete {
+                s.take_entitlements(&listed.entitlements);
+            }
         })?;
     }
     let at = Utc::now();
@@ -668,7 +712,7 @@ async fn restore<A: Account, S: Store>(account: &A, store: &S) -> Result<PlaySta
         Err(error) => return Err(store_failed(error)),
     };
     let entitlements = listed.entitlements.clone();
-    resume_with(account, store, Some(listed), true).await?;
+    resume_with(account, store, Some(listed), true, true).await?;
     let stored = account.billing().get();
     let ours: Vec<&native::Transaction> = entitlements.iter().filter(|t| !t.revoked).collect();
     // A purchase of this phone's among them: its own step (paid, email, sign in…).
@@ -1388,5 +1432,68 @@ mod tests {
             assert!(fake.billing.get().appstore.is_empty());
             assert_eq!(fake.finished(), ["9001"]);
         }
+    }
+
+    #[test]
+    fn a_supporter_entitlement_listed_unlocks_without_an_account_and_none_or_a_refund_does_not() {
+        let now = Utc::now();
+        // Bought signed out: StoreKit lists it, the email has not been given yet.
+        let fake = Fake::new(|_, _| Ok((200, json!({ "status": "email" }))));
+        fake.lists(vec![], vec![transaction("9900", LIFETIME_PRODUCT, None)]);
+        run(resume(&fake, &fake, None, false)).unwrap();
+        let stored = fake.billing.get();
+        assert!(stored.session.is_none() && stored.plan.is_none());
+        assert_eq!(super::super::status(&stored, now).store_entitled, Some(true));
+        // Refunded, revoked, unverified, another app's product, or nothing at all: not entitled.
+        for listed in [
+            vec![],
+            vec![native::Transaction { revoked: true, ..transaction("9900", LIFETIME_PRODUCT, None) }],
+            vec![native::Transaction { verified: false, ..transaction("9900", LIFETIME_PRODUCT, None) }],
+            vec![transaction("9901", "app.koona.other", None)],
+        ] {
+            fake.lists(vec![], listed.clone());
+            run(resume(&fake, &fake, None, false)).unwrap();
+            assert_eq!(super::super::status(&fake.billing.get(), now).store_entitled, None, "{listed:?}");
+        }
+        // StoreKit out of reach: what was listed last stays.
+        fake.set(|s| s.store_entitled = true);
+        *fake.listed.lock().unwrap() = Err(native::Error::Failed("no answer".into()));
+        assert!(run(resume(&fake, &fake, None, false)).is_err());
+        assert!(fake.billing.get().store_entitled);
+    }
+
+    #[test]
+    fn the_entitlement_survives_a_restart_and_sign_out() {
+        let fake = Fake::new(|_, _| Ok((200, json!({ "status": "email" }))));
+        fake.lists(vec![], vec![transaction("9910", MONTHLY, None)]);
+        run(resume(&fake, &fake, None, false)).unwrap();
+        // The next start, offline: read from the file before StoreKit is asked.
+        let restarted = Billing::load(fake.folder.join("account.json"));
+        assert_eq!(super::super::status(&restarted.get(), Utc::now()).store_entitled, Some(true));
+        fake.set(|s| {
+            s.session = Some(anna());
+            s.signed_out();
+        });
+        assert!(fake.billing.get().store_entitled, "the Apple Account's, not the account's");
+    }
+
+    #[test]
+    fn a_purchase_or_an_approval_entitles_at_once_and_a_refund_reported_later_does_not() {
+        // Bought signed out: entitled as soon as StoreKit hands the transaction over, before the email.
+        let fake = Fake::new(|_, _| Ok((200, json!({ "status": "email" }))));
+        fake.buys(bought("9920"));
+        assert_eq!(run(purchase(&fake, &fake, PlanInterval::Year)).ok(), Some(PlayState::Email));
+        assert!(fake.billing.get().store_entitled);
+        // Ask to Buy approved through `Transaction.updates`, the entitlements listed again after it.
+        let approved = Fake::new(|_, _| Ok((200, json!({ "status": "email" }))));
+        let transaction = transaction("9930", ANNUAL, None);
+        approved.lists(vec![], vec![transaction.clone()]);
+        run(resume(&approved, &approved, Some(vec![transaction.clone()]), false)).unwrap();
+        assert!(approved.billing.get().store_entitled);
+        // Refunded later: reported revoked, and no longer among the entitlements.
+        let refunded = native::Transaction { revoked: true, ..transaction };
+        approved.lists(vec![refunded.clone()], vec![]);
+        run(resume(&approved, &approved, Some(vec![refunded]), false)).unwrap();
+        assert!(!approved.billing.get().store_entitled);
     }
 }

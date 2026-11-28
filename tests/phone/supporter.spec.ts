@@ -286,8 +286,10 @@ test("the App Store build: StoreKit's prices, what renews and how to cancel, Res
 test("the App Store build: bought signed out, the email claims it, the code signs in, managed in the App Store, and Ask to Buy persists", async ({ page }) => {
   const supporter = await openAppStore(page);
   await supporter.getByRole("button", { name: "Subscribe · Monthly" }).click();
-  await expect(supporter.getByRole("dialog", { name: "Where should we send your code?" })).toBeVisible();
-  await expect(supporter).toContainText("The App Store has your payment");
+  // The perks are on before any email (App Review 5.1.1(v)): the email only turns on sync.
+  await expect(supporter.getByRole("dialog", { name: "Paper, Sepia and the heart are on" })).toBeVisible();
+  await expect(supporter).toContainText("Your email is only for turning on sync with your computers");
+  await expect(supporter.getByRole("button", { name: "Not now" })).toBeVisible();
   await supporter.getByLabel("Email").fill("anna@example.com");
   await supporter.getByLabel("Email").press("Enter");
   await expect(supporter.getByRole("dialog", { name: "Check your email" })).toBeVisible();
@@ -307,6 +309,48 @@ test("the App Store build: bought signed out, the email claims it, the code sign
   await expect(sheet(page, "supporter")).toHaveCount(0);
   await reopenPlay(page);
   await expect(sheet(page, "supporter").getByRole("status")).toHaveText("Waiting for the purchase to be approved…");
+});
+
+test("the App Store build: bought without an account, Paper, Sepia and the heart are on, sync waits for the email", async ({ page }) => {
+  const supporter = await openAppStore(page);
+  await supporter.getByRole("button", { name: "Buy · One-time" }).click();
+  await expect(supporter.getByRole("dialog", { name: "Paper, Sepia and the heart are on" })).toBeVisible();
+  for (const text of [/Google/, /Paddle/, /browser/i, /koona\.app/]) await expect(supporter).not.toContainText(text);
+  await supporter.getByRole("button", { name: "Not now" }).click();
+  await expect(sheet(page, "supporter")).toHaveCount(0);
+
+  // The heart at the top, Supporter active on You, and sync offered through the email.
+  await expect(topScreen(page).locator('[data-account="supporter"]')).toBeVisible();
+  const you = await openYou(page);
+  await expect(you.locator('[data-supporter="entitled"]')).toContainText("Thank you · active on this iPhone");
+  await expect(you.locator('[data-sync-card="claim"]')).toContainText("Sync isn't on yet");
+  await expect(you.locator('[data-supporter="free"]')).toHaveCount(0);
+  // The purchase still waits for its email: Supporter's sheet opens on it again.
+  await you.locator('[data-sync-card="claim"]').getByRole("button", { name: "Turn on sync" }).click();
+  await expect(sheet(page, "supporter").getByRole("dialog", { name: "Paper, Sepia and the heart are on" })).toBeVisible();
+  expect(await systemBack(page)).toBe(true);
+
+  // Paper is chosen, not offered.
+  await (await openYou(page)).getByRole("button", { name: "Settings", exact: true }).click();
+  await topScreen(page).getByRole("button", { name: /Text size/ }).click();
+  const paper = topScreen(page).getByRole("radio", { name: /Paper/ });
+  await paper.click();
+  await expect(paper).toHaveAttribute("aria-checked", "true");
+  await expect(sheet(page, "supporter")).toHaveCount(0);
+});
+
+test("the App Store build: owned by the Apple Account with nothing waiting here, nothing to buy and the sign-in turns on sync", async ({ page }) => {
+  await openPhone(page, { settings: { ...FREE, "demo.storeEntitled": "on" }, capabilities: APP_STORE, platform: "ios" });
+  const you = await openYou(page);
+  await you.locator('[data-supporter="entitled"]').click();
+  const supporter = sheet(page, "supporter");
+  await expect(supporter.getByRole("dialog", { name: "Koona Pin Supporter" })).toBeVisible();
+  await expect(supporter.locator("[data-supporter-entitled]")).toContainText("Supporter is active on this iPhone");
+  await expect(supporter.getByRole("button", { name: /^(Subscribe|Buy) · / })).toHaveCount(0);
+  await expect(supporter.getByRole("button", { name: "I'm already a Supporter" })).toHaveCount(0);
+  await expect(supporter.getByRole("button", { name: "Restore purchases" })).toBeVisible();
+  await supporter.getByRole("button", { name: "Turn on sync" }).click();
+  await expect(sheet(page, "signIn").getByRole("dialog", { name: "Sign in as a Supporter" })).toBeVisible();
 });
 
 // ── The Play build (NP-154) ─────────────────────────────────────────────────

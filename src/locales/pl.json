@@ -2630,7 +2630,10 @@
       "backupsValue_few": "Codziennie · przechowywane: {{count, number}}",
       "backupsValue_many": "Codziennie · przechowywane: {{count, number}}",
       "backupsValue_other": "Codziennie · przechowywane: {{count, number}}",
-      "footer": "Koona Pin {{version}} · biblioteka zostaje na twoich urządzeniach"
+      "footer": "Koona Pin {{version}} · biblioteka zostaje na twoich urządzeniach",
+      "activeHere": "Dziękujemy · aktywny na tym iPhonie",
+      "claimTitle": "Synchronizacja nie jest jeszcze włączona",
+      "claimText": "Dodaj e-mail, żeby synchronizować z komputerami i zachować Supportera na innych urządzeniach."
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2704,7 +2707,12 @@
         "restore": "Przywróć zakupy",
         "nothingToRestore": "To konto Apple nie ma zakupu Supportera do przywrócenia.",
         "terms": "Warunki korzystania",
-        "privacy": "Polityka prywatności"
+        "privacy": "Polityka prywatności",
+        "unlockedTitle": "Papier, Sepia i serce są włączone",
+        "emailOptional": "Supporter jest aktywny na tym iPhonie. E-mail jest potrzebny tylko do włączenia synchronizacji z komputerami i zachowania Supportera na innych urządzeniach. Wyślemy 6-cyfrowy kod, żeby go potwierdzić — możesz też zrobić to później.",
+        "activeTitle": "Supporter jest aktywny na tym iPhonie",
+        "activeText": "Papier, Sepia i serce są włączone. Dodaj e-mail, żeby synchronizować z komputerami.",
+        "turnOnSync": "Włącz synchronizację"
       },
       "managed": "Planem zarządza się tam, gdzie został rozpoczęty.",
       "pastDue": "Ostatnia płatność nie przeszła · Supporter do {{date}}",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import i18n from "../../../i18n";
+import { capabilities } from "../../../platform/capabilities";
 import type { Plan, SupporterStatus, SyncDevice, SyncStatus } from "../../../types";
 import { deviceChips, planLine, sizeName, syncCard } from "./youText";
 
@@ -109,6 +110,20 @@ describe("the Sync shelf", () => {
     expect(syncCard(supporter({ plan: null }), sync(), t, "en").kind).toBe("free");
     expect(syncCard(supporter(), sync({ enabled: false }), t, "en").kind).toBe("off");
     expect(syncCard(supporter(), sync({ phase: { state: "off" } }), t, "en").kind).toBe("off");
+  });
+
+  it("asks the App Store build's buyer without an account for the email, and only there", () => {
+    const owned = supporter({ plan: null, store_entitled: true });
+    const was = capabilities.purchase;
+    try {
+      capabilities.purchase = "appstore";
+      expect(syncCard(owned, sync(), t, "en").kind).toBe("claim");
+      expect(syncCard(supporter({ store_entitled: true }), sync(), t, "en").kind).toBe("on");
+      capabilities.purchase = "play";
+      expect(syncCard(owned, sync(), t, "en").kind).toBe("free");
+    } finally {
+      capabilities.purchase = was;
+    }
   });
 
   it("says when it synced, how many devices and which is the main computer", () => {

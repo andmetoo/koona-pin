@@ -46,6 +46,26 @@ export function SyncCard({ card, devices = true }: { card: Card; devices?: boole
   const { t, setSurface } = app;
   const syncNow = useSyncNow();
   if (card.kind === "hidden") return null;
+  if (card.kind === "claim")
+    // Supporter bought on this iPhone, no account yet: the email turns sync on, in Supporter's sheet.
+    return (
+      <div className="ys-card ys-sync" data-sync-card="claim">
+        <div className="ys-sync-status">
+          <span className="ys-sync-circle" data-state="offline" aria-hidden="true">
+            <PhIcon icon={CloudOff} at="field" />
+          </span>
+          <span className="ys-sync-text">
+            <span className="ys-sync-title">{t("phone.you.claimTitle")}</span>
+            <span className="ph-meta">{t("phone.you.claimText")}</span>
+          </span>
+        </div>
+        <div className="ys-sync-actions">
+          <Button kind="clear" compact onClick={() => setSurface("supporter")}>
+            {t("phone.supporter.appstore.turnOnSync")}
+          </Button>
+        </div>
+      </div>
+    );
   if (card.kind !== "on") {
     const free = card.kind === "free";
     const paddle = capabilities.purchase === "paddle";

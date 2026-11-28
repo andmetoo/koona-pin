@@ -204,6 +204,13 @@
 .phone .sp-play .sp-already + .ys-section {
   margin-top: 16px;
 }
+/* The App Store build's buyer without an account: Supporter is on here, sync waits for the email. */
+.phone .ph-button.sp-turn-on-sync {
+  margin-top: 12px;
+}
+.phone .sp-play [data-supporter-entitled] + .ys-section {
+  margin-top: 24px;
+}
 /* The kit's sheet keeps clear of the gesture bar, the frames do not: the rows give back the
    difference so the plans sheet still fits a phone (P1). */
 .phone .sp-play .sp-shelf .ph-shelf-row {

@@ -2496,7 +2496,10 @@
       "backupsValue_one": "Diário · {{count, number}} guardado",
       "backupsValue_many": "Diário · {{count, number}} de guardados",
       "backupsValue_other": "Diário · {{count, number}} guardados",
-      "footer": "Koona Pin {{version}} · sua biblioteca fica nos seus dispositivos"
+      "footer": "Koona Pin {{version}} · sua biblioteca fica nos seus dispositivos",
+      "activeHere": "Obrigado · ativo neste iPhone",
+      "claimTitle": "A sincronização ainda não está ativada",
+      "claimText": "Adicione seu e-mail para sincronizar com seus computadores e manter o Supporter nos seus outros dispositivos."
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2570,7 +2573,12 @@
         "restore": "Restaurar compras",
         "nothingToRestore": "Esta Conta Apple não tem nenhuma compra do Supporter para restaurar.",
         "terms": "Termos de Uso",
-        "privacy": "Política de Privacidade"
+        "privacy": "Política de Privacidade",
+        "unlockedTitle": "Papel, Sépia e o coração estão ativados",
+        "emailOptional": "O Supporter está ativo neste iPhone. Seu e-mail serve só para ativar a sincronização com seus computadores e manter o Supporter nos seus outros dispositivos. Enviaremos um código de 6 dígitos para confirmá-lo — ou faça isso depois.",
+        "activeTitle": "O Supporter está ativo neste iPhone",
+        "activeText": "Papel, Sépia e o coração estão ativados. Adicione seu e-mail para sincronizar com seus computadores.",
+        "turnOnSync": "Ativar a sincronização"
       },
       "managed": "Seu plano é gerenciado onde você o iniciou.",
       "pastDue": "O último pagamento não foi aprovado · Supporter até {{date}}",

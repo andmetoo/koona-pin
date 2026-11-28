@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { activeDevices, hubDevice, statusBanner } from "../../../components/commercial/syncText";
 import { capabilities } from "../../../platform/capabilities";
+import { storeEntitled } from "../../../services/readerLook";
 import type { Plan, SupporterStatus, SyncDevice, SyncStatus } from "../../../types";
 import { type SyncState, syncState } from "../ui/accountState";
 
@@ -41,17 +42,20 @@ export function planLine(plan: Plan, t: TFunction, language: string, sells = cap
 /**
  * What the Sync shelf shows. `hidden`: the build sells no Supporter or has no relay; `free`: sync
  * is a Supporter perk, explained with the way to it; `off`: a Supporter who has not turned sync on
- * here; `on`: the state with its circle, a title, a line and the devices.
+ * here; `on`: the state with its circle, a title, a line and the devices. `claim`: the App Store
+ * build's buyer without an account (Supporter is theirs on this iPhone), whose sync waits for the
+ * email that makes the account.
  */
 export type SyncCard =
   | { kind: "hidden" }
   | { kind: "free" }
+  | { kind: "claim" }
   | { kind: "off" }
   | { kind: "on"; circle: SyncState; title: string; body?: string; devices: SyncDevice[]; busy: boolean };
 
 export function syncCard(supporter: SupporterStatus | null, sync: SyncStatus | null, t: TFunction, language: string): SyncCard {
   if (!supporter?.available || !sync?.available) return { kind: "hidden" };
-  if (!supporter.plan) return { kind: "free" };
+  if (!supporter.plan) return { kind: storeEntitled(supporter) ? "claim" : "free" };
   if (!sync.enabled || sync.phase.state === "off") return { kind: "off" };
   const banner = statusBanner(sync, t, language);
   let body = banner.body;

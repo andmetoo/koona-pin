@@ -305,6 +305,12 @@ struct Stored {
     appstore_outcome: Option<(String, play::PlayState)>,
     #[serde(skip)]
     appstore_followed: Option<String>,
+    /// StoreKit's current entitlements, as last listed, include one of Supporter's products
+    /// (billing/appstore.rs): the Apple Account owns Supporter, bound to an account or not. Only the
+    /// App Store build sets it. Kept in the file so it holds from the first frame after a restart,
+    /// before StoreKit is asked again, and over Sign out: it is the Apple Account's, not the account's.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    store_entitled: bool,
     /// The account is deleted on this date unless kept (billing/deletion.rs): what the server said last.
     #[serde(default)]
     delete_at: Option<DateTime<Utc>>,
@@ -326,9 +332,10 @@ struct Checkout {
 
 impl Stored {
     /// Signed out, as «Sign out» leaves the file: the environment stays, and Play purchases not bound
-    /// yet (NP-154), whose secrets are their only claim; the account and all of its state go.
+    /// yet (NP-154), whose secrets are their only claim, and what the Apple Account owns; the
+    /// account and all of its state go.
     fn signed_out(&mut self) {
-        *self = Stored { sandbox: self.sandbox, play: std::mem::take(&mut self.play), appstore: std::mem::take(&mut self.appstore), appstore_adopted: std::mem::take(&mut self.appstore_adopted), ..Stored::default() };
+        *self = Stored { sandbox: self.sandbox, play: std::mem::take(&mut self.play), appstore: std::mem::take(&mut self.appstore), appstore_adopted: std::mem::take(&mut self.appstore_adopted), store_entitled: self.store_entitled, ..Stored::default() };
     }
 
     /// Keeps the server's signed plan and what of it verifies for the account signed in here.
@@ -496,6 +503,13 @@ pub struct SupporterStatus {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub appstore: Option<play::PlayProgress>,
+    /// The Apple Account here owns Supporter by StoreKit's current entitlements (verified on the
+    /// phone; expired, refunded and revoked ones are not listed), with an account or without one.
+    /// It unlocks what is not account-based (the reading themes, the heart); sync still needs the
+    /// plan. Only the App Store build ever says true.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub store_entitled: Option<bool>,
     /// The account is deleted on this date unless kept (billing/deletion.rs).
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "string")]
@@ -603,6 +617,7 @@ fn status(stored: &Stored, now: DateTime<Utc>) -> SupporterStatus {
         awaiting_sign_in: stored.awaiting_sign_in && stored.session.is_none(),
         play: stored.play_progress(),
         appstore: stored.appstore_progress(),
+        store_entitled: stored.store_entitled.then_some(true),
         delete_at: stored.delete_at.filter(|_| stored.session.is_some()),
         deletion_pending: deletion::pending(stored, now),
         paid_again: stored.paid_again.then_some(true),
