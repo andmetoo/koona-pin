@@ -8,6 +8,7 @@
 //   bun scripts/appstore-shots.mjs --shoot <file.png> a screenshot of the screen as it is now
 //   … --device <name or UDID>                          another Simulator (default: "iPhone 17 Pro Max")
 //   … --app <Koona Pin.app>                            install this build first (`bun run build:ios:sim`)
+//   … --display <n>                                    the display to shoot where there are two (iPhone Duo: 1, the inner one)
 //
 // The device is an iPhone 17 Pro Max (6.9-inch, 1320 × 2868), made with `xcrun simctl create` when
 // missing and booted. What it writes, with the app stopped (`xcrun simctl terminate`):
@@ -56,6 +57,8 @@ const { values: args } = parseArgs({
     shoot: { type: "string" },
     device: { type: "string", default: MODEL },
     app: { type: "string" },
+    // iPhone Duo has two displays and simctl will not choose: 1 is the inner display (466 × 678 pt).
+    display: { type: "string" },
   },
 });
 
@@ -175,7 +178,7 @@ if (args.shoot) {
   // The framebuffer without the screen's rounded mask: a full rectangle, as App Store Connect wants.
   await mkdir(path.dirname(path.resolve(args.shoot)), { recursive: true });
   const file = path.resolve(args.shoot);
-  simctl("io", udid, "screenshot", "--type=png", "--mask=ignored", file);
+  simctl("io", udid, "screenshot", "--type=png", "--mask=ignored", ...(args.display ? [`--display=${args.display}`] : []), file);
   // simctl writes RGBA though every pixel is opaque; App Store Connect refuses alpha. oxipng
   // (`brew install oxipng`) drops the channel without changing a pixel.
   execFileSync("oxipng", ["-q", "-o", "2", "--strip", "safe", file]);
