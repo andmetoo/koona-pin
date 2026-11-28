@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { capabilities } from "../platform/capabilities";
 import i18n from "../i18n";
 import { api } from "../services/api";
 import { describeError } from "../services/errors";
@@ -271,7 +272,7 @@ export function useLibrary(
     void api
       .createStarterLibrary(
         starters.map((key) => i18n.t(key)),
-        starterLinks(i18n.t),
+        starterLinks(i18n.t, capabilities.purchase === "appstore"),
       )
       .then((made) => {
         if (made.links.length > 0 && alive.current) {
