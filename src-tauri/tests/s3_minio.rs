@@ -114,9 +114,12 @@ async fn s3_client_against_minio() {
     assert!(matches!(missing, Err(S3Error::NoBucket) | Err(S3Error::Refused(403))), "a missing bucket: {missing:?}");
     assert!(s3.list("").await.unwrap().is_empty(), "the test object is gone");
 
-    // A small file in one PUT, a large one in parts.
+    // A small file in one PUT, a large one in parts. `KOONAPIN_S3_SMALL` keeps a run against a
+    // provider with a quota small: the second file stays under one part, and the multipart, resume
+    // and abort checks below are left to MinIO.
+    let small_only = std::env::var_os("KOONAPIN_S3_SMALL").is_some();
     let small = content(1000, 1);
-    let large = content(40 * MIB + 123, 2);
+    let large = content(if small_only { 100 * 1024 } else { 40 * MIB + 123 }, 2);
     std::fs::write(dir.join("small.zip"), &small).unwrap();
     std::fs::write(dir.join("large.kpa"), &large).unwrap();
     s3.upload("pc/small.zip", &dir.join("small.zip"), &dir.join("small.upload.json")).await.unwrap();
@@ -132,6 +135,14 @@ async fn s3_client_against_minio() {
     s3.download("pc/large.kpa", &dir.join("large.back")).await.unwrap();
     assert!(std::fs::read(dir.join("small.back")).unwrap() == small);
     assert!(std::fs::read(dir.join("large.back")).unwrap() == large);
+    if small_only {
+        for object in s3.list("").await.unwrap() {
+            s3.delete(&object.key).await.unwrap();
+        }
+        assert!(s3.list("").await.unwrap().is_empty());
+        let _ = std::fs::remove_dir_all(dir);
+        return;
+    }
 
     // A multipart upload cut halfway (the future dropped, as when the app quits), then resumed
     // from the state file. `KOONAPIN_S3_RESUME_MB` makes it larger, e.g. 500 for the issue's check.
