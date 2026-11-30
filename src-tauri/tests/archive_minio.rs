@@ -25,6 +25,7 @@ struct Setup {
     key: String,
     secret: String,
     bucket: String,
+    region: String,
 }
 
 fn setup() -> Option<Setup> {
@@ -34,13 +35,19 @@ fn setup() -> Option<Setup> {
         key: var("KOONAPIN_MINIO_KEY")?,
         secret: var("KOONAPIN_MINIO_SECRET")?,
         bucket: var("KOONAPIN_MINIO_BUCKET").unwrap_or_else(|| "koonapin-test".into()),
+        region: var("KOONAPIN_MINIO_REGION").unwrap_or_else(|| "us-east-1".into()),
     })
 }
 
-/// The bucket is made when it is not there (MinIO answers 409 when it is).
+/// The bucket is made when it is not there (MinIO answers 409 when it is). A bucket that already
+/// answers a listing is used as it is: a real provider's key often may not create buckets.
 async fn ensure_bucket(setup: &Setup) {
-    let bucket = rusty_s3::Bucket::new(setup.url.parse().unwrap(), rusty_s3::UrlStyle::Path, setup.bucket.clone(), "us-east-1").unwrap();
+    let bucket = rusty_s3::Bucket::new(setup.url.parse().unwrap(), rusty_s3::UrlStyle::Path, setup.bucket.clone(), setup.region.clone()).unwrap();
     let credentials = rusty_s3::Credentials::new(setup.key.clone(), setup.secret.clone());
+    let listing = rusty_s3::actions::ListObjectsV2::new(&bucket, Some(&credentials)).sign(Duration::from_secs(600));
+    if reqwest::Client::builder().no_proxy().build().unwrap().get(listing).send().await.is_ok_and(|r| r.status().is_success()) {
+        return;
+    }
     let url = rusty_s3::actions::CreateBucket::new(&bucket, &credentials).sign(Duration::from_secs(600));
     let http = reqwest::Client::builder().no_proxy().build().unwrap();
     let status = http.put(url).send().await.expect("MinIO answers").status();
@@ -80,7 +87,7 @@ async fn an_archive_goes_up_sealed_and_comes_back_into_a_fresh_library() {
     ensure_bucket(&setup).await;
     let settings = BucketSettings {
         endpoint: setup.url.clone(),
-        region: "us-east-1".into(),
+        region: setup.region.clone(),
         bucket: setup.bucket.clone(),
         prefix: format!("archive-test-{}", uuid::Uuid::new_v4().simple()),
         path_style: true,

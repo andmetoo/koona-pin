@@ -27,6 +27,7 @@ struct Setup {
     key: String,
     secret: String,
     bucket: String,
+    region: String,
 }
 
 fn setup() -> Option<Setup> {
@@ -36,6 +37,7 @@ fn setup() -> Option<Setup> {
         key: var("KOONAPIN_MINIO_KEY")?,
         secret: var("KOONAPIN_MINIO_SECRET")?,
         bucket: var("KOONAPIN_MINIO_BUCKET").unwrap_or_else(|| "koonapin-test".into()),
+        region: var("KOONAPIN_MINIO_REGION").unwrap_or_else(|| "us-east-1".into()),
     })
 }
 
@@ -46,7 +48,7 @@ fn http() -> reqwest::Client {
 fn client(setup: &Setup, name: &str, prefix: &str, secret: &str) -> Client {
     let bucket = Bucket {
         endpoint: setup.url.clone(),
-        region: "us-east-1".into(),
+        region: setup.region.clone(),
         name: name.into(),
         prefix: prefix.into(),
         path_style: true,
@@ -55,10 +57,15 @@ fn client(setup: &Setup, name: &str, prefix: &str, secret: &str) -> Client {
     Client::new(bucket, secret, http()).unwrap().plain_http_warned(setup.url.scheme() == "http")
 }
 
-/// The bucket is made when it is not there (MinIO answers 409 when it is).
+/// The bucket is made when it is not there (MinIO answers 409 when it is). A bucket that already
+/// answers a listing is used as it is: a real provider's key often may not create buckets.
 async fn ensure_bucket(setup: &Setup) {
-    let bucket = rusty_s3::Bucket::new(setup.url.clone(), rusty_s3::UrlStyle::Path, setup.bucket.clone(), "us-east-1").unwrap();
+    let bucket = rusty_s3::Bucket::new(setup.url.clone(), rusty_s3::UrlStyle::Path, setup.bucket.clone(), setup.region.clone()).unwrap();
     let credentials = rusty_s3::Credentials::new(setup.key.clone(), setup.secret.clone());
+    let listing = rusty_s3::actions::ListObjectsV2::new(&bucket, Some(&credentials)).sign(Duration::from_secs(600));
+    if reqwest::Client::builder().no_proxy().build().unwrap().get(listing).send().await.is_ok_and(|r| r.status().is_success()) {
+        return;
+    }
     let url = rusty_s3::actions::CreateBucket::new(&bucket, &credentials).sign(Duration::from_secs(600));
     let status = http().put(url).send().await.expect("MinIO answers").status();
     assert!(status.is_success() || status.as_u16() == 409, "create bucket: HTTP {status}");
@@ -101,7 +108,10 @@ async fn s3_client_against_minio() {
     // The connection test, and the kinds of failure the row shows.
     s3.test().await.unwrap();
     assert_eq!(client(&setup, &setup.bucket, &prefix, "not-the-secret").test().await, Err(S3Error::WrongKeys));
-    assert_eq!(client(&setup, &format!("koonapin-missing-{run}"), &prefix, &setup.secret).test().await, Err(S3Error::NoBucket));
+    // MinIO says the bucket is not there; a key scoped to one bucket (R2's tokens) is refused for
+    // any other, so it cannot tell.
+    let missing = client(&setup, &format!("koonapin-missing-{run}"), &prefix, &setup.secret).test().await;
+    assert!(matches!(missing, Err(S3Error::NoBucket) | Err(S3Error::Refused(403))), "a missing bucket: {missing:?}");
     assert!(s3.list("").await.unwrap().is_empty(), "the test object is gone");
 
     // A small file in one PUT, a large one in parts.
@@ -123,9 +133,12 @@ async fn s3_client_against_minio() {
     assert!(std::fs::read(dir.join("small.back")).unwrap() == small);
     assert!(std::fs::read(dir.join("large.back")).unwrap() == large);
 
-    // A multipart upload cut after two parts (the future dropped, as when the app quits), then
-    // resumed from the state file.
-    let resumed = content(4 * 16 * MIB - 1000, 3);
+    // A multipart upload cut halfway (the future dropped, as when the app quits), then resumed
+    // from the state file. `KOONAPIN_S3_RESUME_MB` makes it larger, e.g. 500 for the issue's check.
+    let size = std::env::var("KOONAPIN_S3_RESUME_MB").ok().and_then(|mb| mb.parse::<usize>().ok()).map_or(4 * 16 * MIB, |mb| mb * MIB) - 1000;
+    let parts = size.div_ceil(16 * MIB);
+    let half = (parts / 2).max(2);
+    let resumed = content(size, 3);
     let file = dir.join("resumed.kpa");
     let resume = dir.join("resumed.upload.json");
     std::fs::write(&file, &resumed).unwrap();
@@ -133,7 +146,7 @@ async fn s3_client_against_minio() {
         let upload = s3.upload("pc/resumed.kpa", &file, &resume);
         tokio::pin!(upload);
         let cut = async {
-            while parts_done(&resume) < 2 {
+            while parts_done(&resume) < half {
                 tokio::time::sleep(Duration::from_millis(1)).await;
             }
         };
@@ -143,9 +156,11 @@ async fn s3_client_against_minio() {
         }
     }
     let done = parts_done(&resume);
-    assert!((2..4).contains(&done), "cut after {done} parts");
+    assert!((half..parts).contains(&done), "cut after {done} of {parts} parts");
+    let started = std::time::Instant::now();
     assert!(!s3.list("pc/").await.unwrap().iter().any(|o| o.key == "pc/resumed.kpa"), "nothing visible before completion");
     s3.upload("pc/resumed.kpa", &file, &resume).await.unwrap();
+    eprintln!("resumed {} MiB from part {} of {parts} in {:?}", size / MIB, done + 1, started.elapsed());
     assert!(!resume.exists());
     s3.download("pc/resumed.kpa", &dir.join("resumed.back")).await.unwrap();
     assert!(std::fs::read(dir.join("resumed.back")).unwrap() == resumed);
