@@ -3,4 +3,5 @@
 
 pub mod archive;
 pub mod backup_folder;
+pub mod s3;
 pub mod sync;
