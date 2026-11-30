@@ -1490,6 +1490,23 @@ pub async fn restore_backup(
         BackupSource::Picked => picked.0.lock().map_err(CommandError::internal)?.clone(),
     }
     .ok_or_else(|| CommandError::detailed(ErrorCode::NotFound, ErrorDetail::CopyGone, "The copy is gone"))?;
+    restore_from(app, library, path, None).await
+}
+
+/// What a restore puts back beside the library once the library itself is back (an archive's
+/// offline copies and feed cache): under the library lock when it is open, before the offline
+/// copies are swept against the restored rows.
+pub(crate) type AfterRestore = Box<dyn FnOnce(&AppHandle) + Send>;
+
+/// The restore of a library copy at `path`, for «Restore» from a backup and from an archive: into
+/// the open library in place, or the files of one that did not open replaced. `after` runs only
+/// when the library was restored.
+pub(crate) async fn restore_from(
+    app: AppHandle,
+    library: Arc<Library>,
+    path: std::path::PathBuf,
+    after: Option<AfterRestore>,
+) -> Result<BackupRestoreOutcome, CommandError> {
     let db = app.try_state::<Arc<DbState>>().map(|state| state.inner().clone());
     let closed = matches!(library.status(), LibraryStatus::Failed(_));
     if db.is_none() && !closed {
@@ -1509,12 +1526,21 @@ pub async fn restore_backup(
                 handle.state::<linkcheck::Checker>().abandon();
                 handle.state::<refresh::Refresher>().abandon();
                 db.reload_settings(&conn);
+                if let Some(after) = after {
+                    after(&handle);
+                }
                 // Copies the restored library has no rows for, and rows of copies since removed.
                 let _ = offline::sweep(&conn);
             }
             Ok::<_, CommandError>(result)
         }
-        None => Ok(crate::library::restore_closed(&paths, &path)),
+        None => {
+            let result = crate::library::restore_closed(&paths, &path);
+            if let (Ok(_), Some(after)) = (&result, after) {
+                after(&handle);
+            }
+            Ok(result)
+        }
     })
     .await
     .map_err(CommandError::internal)??;

@@ -95,6 +95,19 @@ pub struct FeedCache {
     pub path: PathBuf,
 }
 
+impl FeedCache {
+    /// Replaces what the cache holds with the cache at `source` (a restored archive's), in place:
+    /// the copy is checked and brought to this build's version on a connection of its own, then
+    /// SQLite's backup copies it into the open connection under the cache's lock, so every reader
+    /// and writer, which all go through that lock, sees the old cache or the new one whole. A copy
+    /// that is damaged, foreign or newer is refused and the cache stays as it was.
+    pub fn replace_with(&self, source: &Path) -> Result<(), String> {
+        drop(open_as_is(source)?);
+        let mut conn = self.conn.lock().map_err(|e| e.to_string())?;
+        conn.restore(rusqlite::MAIN_DB, source, None::<fn(rusqlite::backup::Progress)>).map_err(|e| e.to_string())
+    }
+}
+
 /// The cache, ready to use, and where a damaged one went.
 pub struct Opened {
     pub conn: Connection,
@@ -800,6 +813,31 @@ mod tests {
         assert!(opened.moved_aside.is_none());
         assert_eq!(count(&opened.conn), 1);
         opened.conn.execute("INSERT INTO feed_state (feed_uid, ttl_minutes) VALUES ('f', 180)", []).unwrap();
+    }
+
+    /// A restored archive's cache goes into the open one in place, through its lock; a file that
+    /// is not a feed cache is refused and the open one keeps what it had.
+    #[test]
+    fn an_open_cache_takes_a_restored_one_in_place() {
+        let live = folder("feed-cache-live");
+        let restored = folder("feed-cache-restored");
+        let cache = FeedCache { conn: Mutex::new(open(&live).unwrap().conn), path: live.join(FILE) };
+        post(&cache.conn.lock().unwrap(), "now", "1");
+        {
+            let other = open(&restored).unwrap().conn;
+            post(&other, "then", "1");
+            post(&other, "then", "2");
+        }
+        cache.replace_with(&restored.join(FILE)).unwrap();
+        let conn = cache.conn.lock().unwrap();
+        assert_eq!(count(&conn), 2);
+        let feeds: Vec<String> = conn.prepare("SELECT DISTINCT feed_uid FROM feed_items").unwrap().query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+        assert_eq!(feeds, ["then"]);
+        drop(conn);
+        let foreign = restored.join("foreign.db");
+        Connection::open(&foreign).unwrap().execute_batch("PRAGMA application_id = 7; CREATE TABLE t (x);").unwrap();
+        assert!(cache.replace_with(&foreign).is_err());
+        assert_eq!(count(&cache.conn.lock().unwrap()), 2);
     }
 
     fn count(conn: &Connection) -> i64 {

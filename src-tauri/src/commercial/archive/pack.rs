@@ -228,10 +228,15 @@ fn collect(paths: &Paths, snapshots: &Path) -> Result<Vec<Source>, ArchiveError>
         sources.push(Source { path: crate::feeds::cache::FILE.into(), from: copy });
     }
 
-    // task D: take `backup-folder.json` without the bucket's own entry (and never its secret).
+    // The backup settings with the folders only: the buckets, their computer id and the removed
+    // buckets stay out (`backup_folder::for_archive`); their secrets are never in the file. One
+    // that does not read is left out.
     let settings = folder.join(crate::commercial::backup_folder::FILE);
-    if settings.is_file() {
-        sources.push(Source { path: crate::commercial::backup_folder::FILE.into(), from: settings });
+    if let Some(text) = fs::read_to_string(&settings).ok().and_then(|text| crate::commercial::backup_folder::for_archive(&text)) {
+        fs::create_dir_all(snapshots).map_err(|e| io_error(snapshots, e))?;
+        let copy = snapshots.join(crate::commercial::backup_folder::FILE);
+        fs::write(&copy, text).map_err(|e| io_error(&copy, e))?;
+        sources.push(Source { path: crate::commercial::backup_folder::FILE.into(), from: copy });
     }
 
     // Offline copies live beside the library on every platform (`offline::root`); only the
