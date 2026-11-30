@@ -1444,7 +1444,9 @@
       "payments_not_stopped": "les paiements n’ont pas pu être arrêtés",
       "payment_pending": "un paiement est encore en cours de traitement",
       "deletion_unknown": "la réponse n’est pas arrivée",
-      "already_supporter": "ce compte a déjà l’achat unique"
+      "already_supporter": "ce compte a déjà l’achat unique",
+      "backup_folder_taken": "le dossier est déjà dans la liste",
+      "backup_folder_in_library": "le dossier fait partie de la bibliothèque"
     },
     "code": {
       "not_found": "Cela n’existe plus — peut-être supprimé entre-temps.",
@@ -1487,7 +1489,9 @@
       "payments_not_stopped": "Impossible d’arrêter les paiements, rien n’a donc été supprimé. Réessayez.",
       "payment_pending": "Un paiement est encore en cours de traitement. Réessayez plus tard.",
       "deletion_unknown": "Nous ne savons pas encore si votre compte a été supprimé. Vérifiez de nouveau.",
-      "already_supporter": "Ce compte a déjà l’achat unique, il n’y a donc rien à payer."
+      "already_supporter": "Ce compte a déjà l’achat unique, il n’y a donc rien à payer.",
+      "backup_folder_taken": "Ce dossier est déjà dans la liste.",
+      "backup_folder_in_library": "Ce dossier fait partie de la bibliothèque Koona Pin. Choisissez-en un en dehors."
     }
   },
   "tray": {
@@ -1610,7 +1614,7 @@
     "intro": "Koona Pin reste gratuit : la bibliothèque, le bouton du navigateur, la recherche, les sauvegardes et les assistants IA. Les Supporters font vivre le projet et reçoivent :",
     "perks": {
       "sync": "Votre bibliothèque sur chaque ordinateur, À lire et la progression compris",
-      "backups": "Des sauvegardes automatiques dans le dossier de votre choix, comme Dropbox",
+      "backups": "Des sauvegardes automatiques dans les dossiers de votre choix, comme Dropbox",
       "reading": "Les thèmes de lecture Papier et Sépia",
       "badge": "Un badge Supporter dans l’app"
     },
@@ -1681,22 +1685,22 @@
       "readingHint": "Papier et Sépia dans le panneau Aa du mode lecture",
       "sync": "Synchronisation, À lire compris",
       "syncHint": "Bibliothèque, À lire et progression sur chaque ordinateur",
-      "backups": "Sauvegardes automatiques dans un dossier",
-      "backupsHint": "Dans le dossier de votre choix, comme Dropbox ou Google Drive",
+      "backups": "Sauvegardes automatiques dans des dossiers",
+      "backupsHint": "Dans les dossiers de votre choix, comme Dropbox ou Google Drive",
       "badge": "Badge Supporter",
       "badgeHint": "Le cœur de la barre latérale, à la couleur de la saison"
     },
     "folder": {
       "hint": "Comme Dropbox ou Google Drive",
-      "choose": "Choisir un dossier…",
-      "change": "Changer…",
-      "chooseAgain": "Choisir…",
+      "add": "Ajouter un dossier…",
       "open": "Ouvrir le dossier",
       "stop": "Ne plus copier ici",
       "last": "dernière copie {{when}}",
       "none": "pas encore de copie",
       "unreachable": "Impossible d'accéder à {{path}}",
-      "pickerTitle": "Dossier des sauvegardes automatiques"
+      "pickerTitle": "Dossier des sauvegardes automatiques",
+      "empty": "Pas encore de dossier",
+      "list": "Dossiers de sauvegarde"
     }
   },
   "deleteAccount": {

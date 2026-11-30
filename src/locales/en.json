@@ -1364,7 +1364,9 @@
       "payments_not_stopped": "the payments couldn't be stopped",
       "payment_pending": "a payment is still being processed",
       "deletion_unknown": "the answer didn't arrive",
-      "already_supporter": "this account already has the one-time purchase"
+      "already_supporter": "this account already has the one-time purchase",
+      "backup_folder_taken": "the folder is in the list already",
+      "backup_folder_in_library": "the folder belongs to the library"
     },
     "code": {
       "not_found": "It no longer exists — it may have been deleted meanwhile.",
@@ -1407,7 +1409,9 @@
       "payments_not_stopped": "Couldn't stop the payments, so nothing was deleted. Try again.",
       "payment_pending": "A payment is still being processed. Try again later.",
       "deletion_unknown": "We don't know yet whether your account was deleted. Check again.",
-      "already_supporter": "This account already has the one-time purchase, so there is nothing to pay for."
+      "already_supporter": "This account already has the one-time purchase, so there is nothing to pay for.",
+      "backup_folder_taken": "This folder is in the list already.",
+      "backup_folder_in_library": "This folder belongs to the Koona Pin library. Choose one outside it."
     }
   },
   "tray": {
@@ -1505,7 +1509,7 @@
     "intro": "Koona Pin stays free: the library, the browser button, search, backups and AI assistants. Supporters keep it going and get:",
     "perks": {
       "sync": "Your library on every computer, Reading and progress included",
-      "backups": "Automatic backups to a folder of your choice, like Dropbox",
+      "backups": "Automatic backups to folders of your choice, like Dropbox",
       "reading": "Paper and Sepia themes for reading",
       "badge": "A Supporter badge in the app"
     },
@@ -1576,22 +1580,22 @@
       "readingHint": "Paper and Sepia in the Aa panel of reading mode",
       "sync": "Sync, Reading included",
       "syncHint": "Your library, Reading and progress on every computer",
-      "backups": "Automatic backups to a folder",
-      "backupsHint": "To a folder you choose, like Dropbox or Google Drive",
+      "backups": "Automatic backups to folders",
+      "backupsHint": "To folders you choose, like Dropbox or Google Drive",
       "badge": "Supporter badge",
       "badgeHint": "The heart in the sidebar, in the color of the season"
     },
     "folder": {
       "hint": "Like Dropbox or Google Drive",
-      "choose": "Choose folder…",
-      "change": "Change…",
-      "chooseAgain": "Choose…",
+      "add": "Add folder…",
       "open": "Open folder",
       "stop": "Stop copying here",
       "last": "last copy {{when}}",
       "none": "no copy yet",
       "unreachable": "Can't reach {{path}}",
-      "pickerTitle": "Folder for automatic backups"
+      "pickerTitle": "Folder for automatic backups",
+      "empty": "No folders yet",
+      "list": "Backup folders"
     }
   },
   "deleteAccount": {

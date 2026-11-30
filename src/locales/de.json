@@ -1364,7 +1364,9 @@
       "payments_not_stopped": "die Zahlungen konnten nicht beendet werden",
       "payment_pending": "eine Zahlung wird noch verarbeitet",
       "deletion_unknown": "die Antwort kam nicht an",
-      "already_supporter": "dieses Konto hat den Einmalkauf bereits"
+      "already_supporter": "dieses Konto hat den Einmalkauf bereits",
+      "backup_folder_taken": "der Ordner ist schon in der Liste",
+      "backup_folder_in_library": "der Ordner gehört zur Bibliothek"
     },
     "code": {
       "not_found": "Es existiert nicht mehr — vielleicht wurde es inzwischen gelöscht.",
@@ -1407,7 +1409,9 @@
       "payments_not_stopped": "Die Zahlungen konnten nicht beendet werden, daher wurde nichts gelöscht. Versuchen Sie es erneut.",
       "payment_pending": "Eine Zahlung wird noch verarbeitet. Versuchen Sie es später erneut.",
       "deletion_unknown": "Wir wissen noch nicht, ob Ihr Konto gelöscht wurde. Prüfen Sie es erneut.",
-      "already_supporter": "Dieses Konto hat den Einmalkauf bereits, es gibt also nichts zu bezahlen."
+      "already_supporter": "Dieses Konto hat den Einmalkauf bereits, es gibt also nichts zu bezahlen.",
+      "backup_folder_taken": "Dieser Ordner ist schon in der Liste.",
+      "backup_folder_in_library": "Dieser Ordner gehört zur Koona-Pin-Bibliothek. Wählen Sie einen außerhalb davon."
     }
   },
   "tray": {
@@ -1505,7 +1509,7 @@
     "intro": "Koona Pin bleibt kostenlos: die Bibliothek, der Browser-Button, die Suche, Sicherungen und KI-Assistenten. Supporter halten das Projekt am Laufen und bekommen:",
     "perks": {
       "sync": "Ihre Bibliothek auf jedem Computer, mit Leseliste und Lesefortschritt",
-      "backups": "Automatische Sicherungen in einen Ordner Ihrer Wahl, etwa Dropbox",
+      "backups": "Automatische Sicherungen in Ordner Ihrer Wahl, etwa Dropbox",
       "reading": "Die Lesedesigns Papier und Sepia",
       "badge": "Ein Supporter-Abzeichen in der App"
     },
@@ -1576,22 +1580,22 @@
       "readingHint": "Papier und Sepia im Aa-Menü des Lesemodus",
       "sync": "Sync, Leseliste inklusive",
       "syncHint": "Bibliothek, Leseliste und Fortschritt auf jedem Computer",
-      "backups": "Automatische Sicherungen in einen Ordner",
-      "backupsHint": "In einen Ordner Ihrer Wahl, etwa Dropbox oder Google Drive",
+      "backups": "Automatische Sicherungen in Ordner",
+      "backupsHint": "In Ordner Ihrer Wahl, etwa Dropbox oder Google Drive",
       "badge": "Supporter-Abzeichen",
       "badgeHint": "Das Herz in der Seitenleiste, in der Farbe der Jahreszeit"
     },
     "folder": {
       "hint": "Etwa Dropbox oder Google Drive",
-      "choose": "Ordner wählen…",
-      "change": "Ändern…",
-      "chooseAgain": "Wählen…",
+      "add": "Ordner hinzufügen…",
       "open": "Ordner öffnen",
       "stop": "Nicht mehr hierher kopieren",
       "last": "letzte Sicherung {{when}}",
       "none": "noch keine Sicherung",
       "unreachable": "{{path}} ist nicht erreichbar",
-      "pickerTitle": "Ordner für automatische Sicherungen"
+      "pickerTitle": "Ordner für automatische Sicherungen",
+      "empty": "Noch keine Ordner",
+      "list": "Sicherungsordner"
     }
   },
   "deleteAccount": {

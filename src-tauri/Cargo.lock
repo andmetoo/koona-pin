@@ -2468,13 +2468,14 @@ dependencies = [
 
 [[package]]
 name = "koonapin"
-version = "2.27.1"
+version = "2.28.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
  "core-foundation 0.10.1",
  "crc32fast",
  "dirs 7.0.0",
+ "dunce",
  "encoding_rs",
  "feed-rs",
  "flate2",

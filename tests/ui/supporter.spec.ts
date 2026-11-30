@@ -27,7 +27,7 @@ test("Supporter: nothing in a build that does not sell it; the row, the plan, th
   await row.click();
   const plans = page.getByRole("dialog", { name: "Support Koona Pin" });
   await expect(plans).toContainText("Test payments");
-  // Sync, backups to a folder, the reading themes (NP-124), the badge.
+  // Sync, backups to folders, the reading themes (NP-124), the badge.
   await expect(plans.getByRole("listitem")).toHaveCount(4);
   // The yearly plan is chosen first; prices drop only ".00".
   await expect(plans.getByRole("radio", { name: /Yearly/ })).toHaveAttribute("aria-checked", "true");
@@ -52,11 +52,11 @@ test("Supporter: nothing in a build that does not sell it; the row, the plan, th
   await expect(plan.locator("[data-plan-dialog]")).toHaveAttribute("data-plan-dialog", "active");
   await expect(plan).toContainText("anna@example.com");
   await expect(plan).toContainText("Renews on");
-  // Every perk works already: sync (tests/ui/sync.spec.ts), backups to a folder, the reading themes and the badge.
+  // Every perk works already: sync (tests/ui/sync.spec.ts), backups to folders, the reading themes and the badge.
   await expect(plan.getByText("Soon")).toHaveCount(0);
-  await expect(plan.getByRole("listitem")).toHaveCount(4);
+  await expect(plan.getByRole("list").first().locator(":scope > li")).toHaveCount(4);
   await expect(plan.getByRole("button", { name: "Set up…" })).toBeVisible();
-  await expect(plan.getByRole("button", { name: "Choose folder…" })).toBeVisible();
+  await expect(plan.getByRole("button", { name: "Add folder…" })).toBeVisible();
   // The badge is a perk: turned off, the row keeps a plain heart and still opens the dialog.
   const badge = plan.getByRole("switch", { name: "Supporter badge" });
   await expect(badge).toHaveAttribute("aria-checked", "true");
@@ -182,36 +182,55 @@ test("Supporter: the dialog asks for the plan when it opens and when the window 
   await expect(page.getByRole("dialog", { name: "Support Koona Pin" })).toBeVisible();
 });
 
-test("Supporter: backups to a folder — choose, change, stop, and a folder out of reach, at one height (NP-066)", async ({ page }) => {
+test("Supporter: backups to folders — add, remove, refuse a folder twice, one out of reach, at one height (NP-156)", async ({ page }) => {
   await page.evaluate(() => localStorage.setItem("koonapin.demo.supporter", "supporter"));
+  await page.evaluate(() => localStorage.setItem("koonapin.demo.backupFolder", "none"));
   await page.reload();
   await page.locator("[data-plan-row]").click();
   const plan = page.getByRole("dialog", { name: "Supporter" });
-  const row = plan.locator("[data-backup-folder]");
+  const perk = plan.locator("[data-backup-folders]");
+  const folders = plan.getByRole("list", { name: "Backup folders" }).locator("[data-backup-folder]");
+  const add = plan.getByRole("button", { name: "Add folder…" });
   const heights: number[] = [];
   const height = async () => heights.push(Math.round((await plan.boundingBox())!.height));
 
-  await expect(row).toHaveAttribute("data-backup-folder", "none");
-  await expect(row).toContainText("Like Dropbox or Google Drive");
+  await expect(perk).toHaveAttribute("data-backup-folders", "0");
+  await expect(perk).toContainText("No folders yet");
   await height();
-  await plan.getByRole("button", { name: "Choose folder…" }).click();
-  await expect(row).toHaveAttribute("data-backup-folder", "chosen");
-  await expect(row).toContainText("D:\\Dropbox\\Koona Pin · last copy today,");
-  await expect(row.locator("[title]")).toHaveAttribute("title", "D:\\Dropbox\\Koona Pin");
-  await expect(plan.getByRole("button", { name: "Open folder" })).toBeVisible();
-  await expect(plan.getByRole("button", { name: "Change…" })).toBeVisible();
+  // Three folders, each with its first copy: a Dropbox folder, an external disk and a NAS share.
+  for (const count of [1, 2, 3]) {
+    await add.click();
+    await expect(perk).toHaveAttribute("data-backup-folders", String(count));
+    await height();
+  }
+  await expect(folders.nth(0)).toContainText("D:\\Dropbox\\Koona Pin · last copy today,");
+  await expect(folders.nth(1)).toContainText("E:\\Koona Pin backups · last copy today,");
+  await expect(folders.nth(2).locator("span[title]")).toHaveAttribute("title", "\\\\nas\\backups\\Koona Pin");
+  await expect(folders.nth(0).getByRole("button", { name: "Open folder" })).toBeVisible();
+  // A fourth makes the list scroll inside the dialog, which keeps its height.
+  await add.click();
+  await expect(perk).toHaveAttribute("data-backup-folders", "4");
   await height();
-  await plan.getByRole("button", { name: "Stop copying here" }).click();
-  await expect(row).toHaveAttribute("data-backup-folder", "none");
+  // Every folder of the preview is in the list now: the next pick is one already there.
+  await add.click();
+  await expect(plan.getByText("This folder is in the list already.")).toBeVisible();
+  await expect(perk).toHaveAttribute("data-backup-folders", "4");
+  // «×» on the disk: the others stay.
+  await folders.nth(1).getByRole("button", { name: "Stop copying here" }).click();
+  await expect(perk).toHaveAttribute("data-backup-folders", "3");
+  await expect(plan.getByRole("list", { name: "Backup folders" })).not.toContainText("E:\\Koona Pin backups");
+  await expect(folders.nth(0)).toContainText("D:\\Dropbox\\Koona Pin");
+  await height();
 
+  // The preview's two folders, the disk out of reach: only its line says so.
   await page.evaluate(() => localStorage.setItem("koonapin.demo.backupFolder", "unreachable"));
   await page.reload();
   await page.locator("[data-plan-row]").click();
-  await expect(row).toHaveAttribute("data-backup-folder", "unreachable");
-  await expect(row).toContainText("Can't reach D:\\Dropbox\\Koona Pin");
+  await expect(perk).toHaveAttribute("data-backup-folders", "2");
+  await expect(folders.nth(0)).toHaveAttribute("data-backup-folder", "reachable");
+  await expect(folders.nth(1)).toHaveAttribute("data-backup-folder", "unreachable");
+  await expect(folders.nth(1)).toContainText("Can't reach E:\\Koona Pin backups");
   await height();
-  await plan.getByRole("button", { name: "Choose…", exact: true }).click();
-  await expect(row).toHaveAttribute("data-backup-folder", "chosen");
   expect(new Set(heights).size, `heights ${heights.join(", ")}`).toBe(1);
 });
 

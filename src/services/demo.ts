@@ -279,25 +279,40 @@ const demoPlayPrice = (price: string, micros: number, period: string | null) => 
 /** The plan of the last purchase started: the one-time purchase becomes that plan. */
 let demoBought: PlanInterval | null = null;
 
-/** Backups to a folder (commercial/backup_folder.rs): `koonapin.demo.backupFolder` = `unreachable` starts with a folder that cannot be reached. */
-const folderListeners = new Set<(folder: BackupFolder) => void>();
-let demoFolder: BackupFolder | null = null;
-function currentDemoFolder(): BackupFolder {
+/**
+ * Backups to folders (commercial/backup_folder.rs): two folders, a Dropbox one and an external disk.
+ * `koonapin.demo.backupFolder` = `none` starts with none, `unreachable` with the disk out of reach,
+ * `many` with more than the list shows at once. «Add folder…» picks the next of `DEMO_PICKS` not in
+ * the list yet, and the first one again when all are, which the app refuses as a folder added twice.
+ */
+const DEMO_PICKS = ["D:\\Dropbox\\Koona Pin", "E:\\Koona Pin backups", "\\\\nas\\backups\\Koona Pin", "F:\\Koona Pin"];
+const folderListeners = new Set<(folders: BackupFolder[]) => void>();
+let demoFolders: BackupFolder[] | null = null;
+let demoFolderId = 0;
+const demoBackupFolder = (path: string, last_copy_at: string | null = new Date().toISOString(), unreachable = false): BackupFolder => ({
+  id: `folder-${++demoFolderId}`,
+  path,
+  last_copy_at,
+  unreachable,
+});
+function currentDemoFolders(): BackupFolder[] {
   let kind: string | null = null;
   try {
     kind = localStorage.getItem("koonapin.demo.backupFolder");
   } catch {
     kind = null;
   }
-  demoFolder ??=
-    kind === "unreachable"
-      ? { path: "D:\\Dropbox\\Koona Pin", last_copy_at: inDays(-3), unreachable: true }
-      : { path: null, last_copy_at: null, unreachable: false };
-  return demoFolder;
+  demoFolders ??=
+    kind === "none"
+      ? []
+      : kind === "many"
+        ? DEMO_PICKS.map((path, i) => demoBackupFolder(path, inDays(-i)))
+        : [demoBackupFolder(DEMO_PICKS[0], inDays(-1)), demoBackupFolder(DEMO_PICKS[1], inDays(-3), kind === "unreachable")];
+  return demoFolders;
 }
-function setDemoFolder(folder: BackupFolder) {
-  demoFolder = folder;
-  folderListeners.forEach((fn) => fn(folder));
+function setDemoFolders(folders: BackupFolder[]) {
+  demoFolders = folders;
+  folderListeners.forEach((fn) => fn(folders));
 }
 
 /**
@@ -3027,24 +3042,27 @@ export const demo = {
     setDemoSupporter({ ...currentDemoSupporter(), email: email.trim(), plan, check_failed: unknown, plan_unknown: unknown, awaiting_sign_in: false, paid_again: undefined, [channel]: play });
     return currentDemoSupporter();
   },
-  async getBackupFolder(): Promise<BackupFolder> {
-    return currentDemoFolder();
+  async getBackupFolders(): Promise<BackupFolder[]> {
+    return currentDemoFolders();
   },
-  onBackupFolder(fn: (folder: BackupFolder) => void) {
+  onBackupFolders(fn: (folders: BackupFolder[]) => void) {
     folderListeners.add(fn);
     return () => void folderListeners.delete(fn);
   },
-  /** The preview's «picker» chooses a Dropbox folder at once and makes the first copy there. */
-  async chooseBackupFolder(_title: string): Promise<BackupFolder> {
+  /** The preview's «picker» picks the next folder at once and makes the first copy there. */
+  async addBackupFolder(_title: string): Promise<BackupFolder[]> {
     await new Promise((resolve) => setTimeout(resolve, 300));
-    setDemoFolder({ path: "D:\\Dropbox\\Koona Pin", last_copy_at: new Date().toISOString(), unreachable: false });
-    return currentDemoFolder();
+    const folders = currentDemoFolders();
+    const path = DEMO_PICKS.find((p) => !folders.some((f) => f.path === p));
+    if (!path) throw new CommandError("invalid_request", "The folder is in the list already", "backup_folder_taken");
+    setDemoFolders([...folders, demoBackupFolder(path)]);
+    return currentDemoFolders();
   },
-  async stopBackupFolder(): Promise<BackupFolder> {
-    setDemoFolder({ path: null, last_copy_at: null, unreachable: false });
-    return currentDemoFolder();
+  async removeBackupFolder(id: string): Promise<BackupFolder[]> {
+    setDemoFolders(currentDemoFolders().filter((f) => f.id !== id));
+    return currentDemoFolders();
   },
-  async openBackupFolder() {},
+  async openBackupFolder(_id: string) {},
   async getSyncStatus(): Promise<SyncStatus> {
     return currentDemoSync();
   },

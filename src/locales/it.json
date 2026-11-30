@@ -1444,7 +1444,9 @@
       "payments_not_stopped": "non è stato possibile fermare i pagamenti",
       "payment_pending": "un pagamento è ancora in elaborazione",
       "deletion_unknown": "la risposta non è arrivata",
-      "already_supporter": "questo account ha già l’acquisto singolo"
+      "already_supporter": "questo account ha già l’acquisto singolo",
+      "backup_folder_taken": "la cartella è già nell’elenco",
+      "backup_folder_in_library": "la cartella fa parte della libreria"
     },
     "code": {
       "not_found": "Non esiste più: forse è stato eliminato nel frattempo.",
@@ -1487,7 +1489,9 @@
       "payments_not_stopped": "Non è stato possibile fermare i pagamenti, quindi non è stato eliminato nulla. Riprova.",
       "payment_pending": "Un pagamento è ancora in elaborazione. Riprova più tardi.",
       "deletion_unknown": "Non sappiamo ancora se il tuo account è stato eliminato. Controlla di nuovo.",
-      "already_supporter": "Questo account ha già l’acquisto singolo, quindi non c’è nulla da pagare."
+      "already_supporter": "Questo account ha già l’acquisto singolo, quindi non c’è nulla da pagare.",
+      "backup_folder_taken": "Questa cartella è già nell’elenco.",
+      "backup_folder_in_library": "Questa cartella fa parte della libreria di Koona Pin. Scegline una al di fuori."
     }
   },
   "tray": {
@@ -1610,7 +1614,7 @@
     "intro": "Koona Pin resta gratuito: la libreria, il pulsante del browser, la ricerca, i backup e gli assistenti IA. I Supporter mandano avanti il progetto e ricevono:",
     "perks": {
       "sync": "La tua libreria su ogni computer, con Da leggere e i progressi di lettura",
-      "backups": "Backup automatici in una cartella a tua scelta, come Dropbox",
+      "backups": "Backup automatici in cartelle a tua scelta, come Dropbox",
       "reading": "I temi di lettura Carta e Seppia",
       "badge": "Un badge Supporter nell’app"
     },
@@ -1681,22 +1685,22 @@
       "readingHint": "Carta e Seppia nel pannello Aa della modalità lettura",
       "sync": "Sincronizzazione, Da leggere incluso",
       "syncHint": "Libreria, Da leggere e progressi su ogni computer",
-      "backups": "Backup automatici in una cartella",
-      "backupsHint": "Nella cartella che scegli, come Dropbox o Google Drive",
+      "backups": "Backup automatici in cartelle",
+      "backupsHint": "Nelle cartelle che scegli, come Dropbox o Google Drive",
       "badge": "Badge Supporter",
       "badgeHint": "Il cuore nella barra laterale, del colore della stagione"
     },
     "folder": {
       "hint": "Come Dropbox o Google Drive",
-      "choose": "Scegli cartella…",
-      "change": "Cambia…",
-      "chooseAgain": "Scegli…",
+      "add": "Aggiungi cartella…",
       "open": "Apri cartella",
       "stop": "Smetti di copiare qui",
       "last": "ultima copia {{when}}",
       "none": "ancora nessuna copia",
       "unreachable": "Impossibile raggiungere {{path}}",
-      "pickerTitle": "Cartella per i backup automatici"
+      "pickerTitle": "Cartella per i backup automatici",
+      "empty": "Ancora nessuna cartella",
+      "list": "Cartelle di backup"
     }
   },
   "deleteAccount": {

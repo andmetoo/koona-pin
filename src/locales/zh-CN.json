@@ -1284,7 +1284,9 @@
       "payments_not_stopped": "无法停止付款",
       "payment_pending": "有一笔付款仍在处理中",
       "deletion_unknown": "没有收到回复",
-      "already_supporter": "此账户已有一次性购买"
+      "already_supporter": "此账户已有一次性购买",
+      "backup_folder_taken": "文件夹已在列表中",
+      "backup_folder_in_library": "文件夹属于资料库"
     },
     "code": {
       "not_found": "它已不存在 — 可能在此期间被删除了。",
@@ -1327,7 +1329,9 @@
       "payments_not_stopped": "无法停止付款，因此没有删除任何内容。请重试。",
       "payment_pending": "有一笔付款仍在处理中。请稍后重试。",
       "deletion_unknown": "我们还不知道你的账户是否已删除。请再次检查。",
-      "already_supporter": "此账户已有一次性购买，无需再付款。"
+      "already_supporter": "此账户已有一次性购买，无需再付款。",
+      "backup_folder_taken": "此文件夹已在列表中。",
+      "backup_folder_in_library": "此文件夹属于 Koona Pin 资料库。请选择资料库以外的文件夹。"
     }
   },
   "tray": {
@@ -1478,15 +1482,15 @@
     },
     "folder": {
       "hint": "例如 Dropbox 或 Google 云端硬盘",
-      "choose": "选择文件夹…",
-      "change": "更改…",
-      "chooseAgain": "选择…",
+      "add": "添加文件夹…",
       "open": "打开文件夹",
       "stop": "停止复制到这里",
       "last": "上次备份 {{when}}",
       "none": "尚无备份",
       "unreachable": "无法访问 {{path}}",
-      "pickerTitle": "自动备份文件夹"
+      "pickerTitle": "自动备份文件夹",
+      "empty": "还没有文件夹",
+      "list": "备份文件夹"
     }
   },
   "deleteAccount": {
