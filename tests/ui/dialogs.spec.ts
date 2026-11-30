@@ -213,6 +213,40 @@ for (const code of ["en", "de", "ru"]) {
       await track.same("refused");
       await page.keyboard.press("Escape");
 
+      // Restore from an archive (NP-155), in the restore dialog's place: the saved bucket or another
+      // one's fields, every computer's archives, a wrong passphrase, the right one, the report.
+      await page.getByRole("button", { name: t("settings.restore"), exact: true }).click();
+      await expect(dialog.getByRole("radio").first()).toBeVisible();
+      await button("archive.open").click();
+      await expect(dialog.locator("[data-archive-step=source]")).toBeVisible();
+      await track.open("archive");
+      await expect(dialog.locator("[data-choice=saved]")).toHaveAttribute("aria-checked", "true");
+      await dialog.locator("[data-choice=other]").click();
+      await dialog.getByLabel(t("bucket.endpoint")).fill("http://192.168.1.20:9000");
+      await expect(dialog.locator("[data-plain-http]")).toBeVisible();
+      await expect(button("archive.find")).toBeDisabled();
+      await track.same("another bucket over plain http");
+      await dialog.locator("[data-choice=saved]").click();
+      await button("archive.find").click();
+      await expect(dialog.locator("[data-choice=archive]")).toHaveCount(6);
+      await expect(dialog.locator("[data-choice=archive]").first()).toHaveAttribute("aria-checked", "true");
+      await expect(dialog.locator("[data-choice=archive]").nth(1)).toContainText("office-laptop");
+      await track.same("archives");
+      await button("archive.run").click();
+      const passphrase = dialog.getByLabel(t("archive.passphrase"), { exact: true });
+      await passphrase.fill("wrong");
+      await button("backup.confirm").click();
+      await expect(dialog.getByText(t("errors.detail.wrong_passphrase"))).toBeVisible();
+      await expect(passphrase).toHaveAttribute("aria-invalid", "true");
+      await track.same("wrong passphrase");
+      await passphrase.fill("correct horse battery");
+      await button("backup.confirm").click();
+      await expect(dialog.getByRole("status")).toBeVisible();
+      await expect(dialog.locator("[data-archive-step=done]")).toBeVisible();
+      await track.same("restored");
+      await button("import.done").click();
+      await expect(dialog).toHaveCount(0);
+
       // A list (K10, K3): asked, a failed download, the preview with its rows, the report.
       await page.evaluate(async (text) => {
         const { api } = await import("/src/services/api.ts");

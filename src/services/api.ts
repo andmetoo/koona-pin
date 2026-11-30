@@ -4,9 +4,13 @@ import { getVersion } from "@tauri-apps/api/app";
 import {
   AddedLink,
   AppSettings,
+  ArchiveEntry,
   BackupCopy,
   BackupRestoreOutcome,
   BackupSource,
+  BucketRef,
+  BucketSettings,
+  BucketTest,
   Bookmark,
   BookmarkChange,
   BookmarkPage,
@@ -88,10 +92,6 @@ import {
 } from "../types";
 import type { ReaderPage } from "../bindings/ReaderPage";
 import type { ListCheck } from "../bindings/ListCheck";
-import type { ArchiveEntry } from "../bindings/ArchiveEntry";
-import type { BucketRef } from "../bindings/BucketRef";
-import type { BucketSettings } from "../bindings/BucketSettings";
-import type { BucketTest } from "../bindings/BucketTest";
 import type { ListDownload } from "../bindings/ListDownload";
 import type { ListDownloadProgress } from "../bindings/ListDownloadProgress";
 import type { ListFile } from "../bindings/ListFile";

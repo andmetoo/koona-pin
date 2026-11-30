@@ -650,6 +650,58 @@
     "backupFailed": "无法保存当前资料库的备份：{{detail}}。未做任何更改。",
     "failed": "无法恢复副本：{{detail}}。未做任何更改。"
   },
+  "archive": {
+    "open": "从归档恢复…",
+    "title": "从归档恢复",
+    "sourceLead": "选择存放归档的兼容 S3 的存储。",
+    "other": "其他存储",
+    "otherHint": "输入它的地址和密钥",
+    "givenLead": "输入 Koona Pin 上传归档的兼容 S3 的存储。这台电脑上不会保存任何内容。",
+    "find": "查找归档",
+    "finding": "正在查找…",
+    "listLead": "选择一个归档。资料库会回到当时的状态，之后的更改都会丢失。",
+    "empty": "此前缀下还没有归档。",
+    "list": "归档",
+    "sealed": "已加密",
+    "back": "返回",
+    "run": "恢复…",
+    "confirmTitle": "恢复 {{when}} 的归档？",
+    "confirmText_other": "资料库现在有 {{count}} 个书签。{{when}} 之后的所有更改都会丢失。会先保存当前资料库的备份。",
+    "confirmClosed": "无法打开的资料库会原样移到备份文件夹，由归档取代。",
+    "passphrase": "口令",
+    "passphraseHint": "开启加密归档时设置的口令。",
+    "summary_other": "来自 {{when}} 归档的 {{count}} 个书签"
+  },
+  "bucket": {
+    "title": "添加兼容 S3 的存储",
+    "lead": "每次备份时，Koona Pin 都会把资料库的归档上传到这个存储桶。密钥只保留在这台电脑上。",
+    "endpoint": "端点",
+    "endpointHint": "存储的地址，例如 https://s3.example.com",
+    "region": "区域",
+    "bucket": "存储桶",
+    "prefix": "前缀",
+    "pathStyle": "路径式寻址",
+    "keyId": "访问密钥 ID",
+    "secret": "私有访问密钥",
+    "httpWarning": "此地址使用未加密的 http：密钥和归档会以明文传输。请仅在你自己的网络中使用。",
+    "httpOk": "仍然使用 http",
+    "encrypt": "加密归档",
+    "encryptHint": "只有你的口令能打开。仅在恢复时才会询问。",
+    "plainWarning": "归档不会加密：任何能读取存储桶的人都能读取你的资料库。",
+    "passphrase": "口令",
+    "passphraseAgain": "再次输入口令",
+    "passphraseShort": "至少 {{min}} 个字符。",
+    "passphraseMismatch": "两次输入的口令不一致。",
+    "lostWarning": "口令一旦丢失，归档也就打不开了：任何人都无法打开，Koona 也不行。",
+    "existingKey": "这个存储桶里，另一台电脑已经在加密它的归档。请输入在那里设置的口令：一个口令可以打开所有电脑的归档。",
+    "test": "测试连接",
+    "testing": "正在测试…",
+    "tested": "已连接",
+    "testFirst": "请先测试连接，再保存。",
+    "save": "保存",
+    "saving": "正在保存…",
+    "taken": "此存储已在列表中。"
+  },
   "duplicates": {
     "title": "重复项",
     "note": "同一页面被保存了多次：www、http、末尾斜杠、#片段和 utm_ 参数都不计入。合并会保留所有笔记和标签。",
@@ -1287,7 +1339,16 @@
       "already_supporter": "此账户已有一次性购买",
       "backup_folder_taken": "文件夹已在列表中",
       "backup_folder_in_library": "文件夹属于资料库",
-      "backups_for_supporters": "备份到文件夹仅限 Supporter"
+      "backups_for_supporters": "备份到文件夹仅限 Supporter",
+      "bucket_wrong_keys": "密钥不正确",
+      "bucket_missing": "没有这个存储桶",
+      "bucket_offline": "没有网络连接",
+      "bucket_refused": "存储拒绝了请求",
+      "bucket_plain_http": "此地址不允许使用未加密的 http",
+      "bucket_bad_endpoint": "端点不是有效的地址",
+      "wrong_passphrase": "口令不正确",
+      "archive_damaged": "归档已损坏",
+      "archive_other_key": "归档的密钥不在此存储桶中"
     },
     "code": {
       "not_found": "它已不存在 — 可能在此期间被删除了。",
@@ -1333,7 +1394,16 @@
       "already_supporter": "此账户已有一次性购买，无需再付款。",
       "backup_folder_taken": "此文件夹已在列表中。",
       "backup_folder_in_library": "此文件夹属于 Koona Pin 资料库。请选择资料库以外的文件夹。",
-      "backups_for_supporters": "备份到文件夹仅限 Supporter。"
+      "backups_for_supporters": "备份到文件夹仅限 Supporter。",
+      "bucket_wrong_keys": "存储不接受这些密钥。请检查访问密钥 ID 和私有访问密钥。",
+      "bucket_missing": "此端点上没有这个名称的存储桶。",
+      "bucket_offline": "无法连接到存储。请检查网络连接和端点。",
+      "bucket_refused": "存储拒绝了请求。请检查此密钥在这个存储桶中的权限。",
+      "bucket_plain_http": "未加密的 http 只能用于这台电脑或你的本地网络。",
+      "bucket_bad_endpoint": "端点不是有效的地址。它应类似 https://s3.example.com。",
+      "wrong_passphrase": "口令不正确。",
+      "archive_damaged": "归档已损坏，无法恢复。没有更改任何内容。",
+      "archive_other_key": "无法打开此归档：它的密钥不在此存储桶中，或它是用另一个密钥加密的。"
     }
   },
   "tray": {
@@ -1492,7 +1562,20 @@
       "unreachable": "无法访问 {{path}}",
       "pickerTitle": "自动备份文件夹",
       "empty": "还没有文件夹",
-      "list": "备份文件夹"
+      "list": "备份文件夹",
+      "addMenu": "添加…",
+      "addFolder": "文件夹…",
+      "addFolderHint": "同步文件夹或磁盘",
+      "addBucket": "兼容 S3 的存储…",
+      "addBucketHint": "把归档存到你自己的存储桶"
+    },
+    "bucket": {
+      "last": "上次归档 {{when}}",
+      "none": "尚无归档",
+      "unreachable": "无法访问 {{path}}：{{reason}}",
+      "sealed": "归档已加密",
+      "stop": "停止归档到这里",
+      "notMade": "无法在这台电脑上为 {{path}} 创建归档"
     }
   },
   "deleteAccount": {

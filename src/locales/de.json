@@ -695,6 +695,60 @@
     "backupFailed": "Die Sicherung der aktuellen Bibliothek ist fehlgeschlagen: {{detail}}. Nichts wurde geändert.",
     "failed": "Die Kopie konnte nicht wiederhergestellt werden: {{detail}}. Nichts wurde geändert."
   },
+  "archive": {
+    "open": "Aus einem Archiv wiederherstellen…",
+    "title": "Aus einem Archiv wiederherstellen",
+    "sourceLead": "Wählen Sie den S3-kompatiblen Speicher mit den Archiven.",
+    "other": "Anderer Speicher",
+    "otherHint": "Adresse und Schlüssel eingeben",
+    "givenLead": "Geben Sie den S3-kompatiblen Speicher ein, in den Koona Pin seine Archive hochlädt. Auf diesem Computer wird nichts gespeichert.",
+    "find": "Archive suchen",
+    "finding": "Wird gesucht…",
+    "listLead": "Wählen Sie ein Archiv. Die Bibliothek wird auf diesen Stand zurückgesetzt; spätere Änderungen gehen verloren.",
+    "empty": "Unter diesem Präfix gibt es noch keine Archive.",
+    "list": "Archive",
+    "sealed": "Verschlüsselt",
+    "back": "Zurück",
+    "run": "Wiederherstellen…",
+    "confirmTitle": "Archiv vom {{when}} wiederherstellen?",
+    "confirmText_one": "Die Bibliothek enthält jetzt {{count}} Lesezeichen. Alles, was sich seit {{when}} geändert hat, geht verloren. Vorher wird eine Sicherung der aktuellen Bibliothek gespeichert.",
+    "confirmText_other": "Die Bibliothek enthält jetzt {{count}} Lesezeichen. Alles, was sich seit {{when}} geändert hat, geht verloren. Vorher wird eine Sicherung der aktuellen Bibliothek gespeichert.",
+    "confirmClosed": "Die Bibliothek, die sich nicht öffnen ließ, wird unverändert in den Sicherungsordner verschoben, und das Archiv tritt an ihre Stelle.",
+    "passphrase": "Passphrase",
+    "passphraseHint": "Die, die beim Einschalten der verschlüsselten Archive gewählt wurde.",
+    "summary_one": "{{count}} Lesezeichen aus dem Archiv vom {{when}}",
+    "summary_other": "{{count}} Lesezeichen aus dem Archiv vom {{when}}"
+  },
+  "bucket": {
+    "title": "S3-kompatiblen Speicher hinzufügen",
+    "lead": "Bei jeder Sicherung lädt Koona Pin ein Archiv der Bibliothek in diesen Bucket hoch. Die Schlüssel bleiben auf diesem Computer.",
+    "endpoint": "Endpunkt",
+    "endpointHint": "Die Adresse des Speichers, etwa https://s3.example.com",
+    "region": "Region",
+    "bucket": "Bucket",
+    "prefix": "Präfix",
+    "pathStyle": "Adressierung im Pfadstil",
+    "keyId": "Zugriffsschlüssel-ID",
+    "secret": "Geheimer Zugriffsschlüssel",
+    "httpWarning": "Diese Adresse nutzt einfaches http: Schlüssel und Archive werden unverschlüsselt übertragen. Verwenden Sie sie nur im eigenen Netzwerk.",
+    "httpOk": "Trotzdem einfaches http verwenden",
+    "encrypt": "Archive verschlüsseln",
+    "encryptHint": "Nur Ihre Passphrase öffnet sie. Sie wird nur beim Wiederherstellen abgefragt.",
+    "plainWarning": "Die Archive werden nicht verschlüsselt: Wer den Bucket lesen kann, kann Ihre Bibliothek lesen.",
+    "passphrase": "Passphrase",
+    "passphraseAgain": "Passphrase wiederholen",
+    "passphraseShort": "Mindestens {{min}} Zeichen.",
+    "passphraseMismatch": "Die Passphrasen stimmen nicht überein.",
+    "lostWarning": "Wenn Sie die Passphrase verlieren, sind die Archive verloren: Niemand kann sie öffnen, auch Koona nicht.",
+    "existingKey": "Ein anderer Computer verschlüsselt seine Archive schon in diesem Bucket. Geben Sie die dort gewählte Passphrase ein: Eine Passphrase öffnet die Archive aller Computer.",
+    "test": "Verbindung testen",
+    "testing": "Wird getestet…",
+    "tested": "Verbunden",
+    "testFirst": "Testen Sie die Verbindung, um zu speichern.",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "taken": "Dieser Speicher ist schon in der Liste."
+  },
   "duplicates": {
     "title": "Duplikate",
     "note": "Dieselbe Seite mehrfach gespeichert: www, http, der Schrägstrich am Ende, #Abschnitt und utm_-Parameter zählen nicht. Zusammenführen behält jede Notiz und jeden Tag.",
@@ -1367,7 +1421,16 @@
       "already_supporter": "dieses Konto hat den Einmalkauf bereits",
       "backup_folder_taken": "der Ordner ist schon in der Liste",
       "backup_folder_in_library": "der Ordner gehört zur Bibliothek",
-      "backups_for_supporters": "Sicherungen in Ordner gibt es nur für Supporter"
+      "backups_for_supporters": "Sicherungen in Ordner gibt es nur für Supporter",
+      "bucket_wrong_keys": "die Schlüssel sind falsch",
+      "bucket_missing": "es gibt keinen solchen Bucket",
+      "bucket_offline": "keine Verbindung",
+      "bucket_refused": "der Speicher hat die Anfrage abgelehnt",
+      "bucket_plain_http": "einfaches http ist für diese Adresse nicht erlaubt",
+      "bucket_bad_endpoint": "der Endpunkt ist keine Adresse",
+      "wrong_passphrase": "die Passphrase ist falsch",
+      "archive_damaged": "das Archiv ist beschädigt",
+      "archive_other_key": "der Schlüssel des Archivs liegt nicht in diesem Bucket"
     },
     "code": {
       "not_found": "Es existiert nicht mehr — vielleicht wurde es inzwischen gelöscht.",
@@ -1413,7 +1476,16 @@
       "already_supporter": "Dieses Konto hat den Einmalkauf bereits, es gibt also nichts zu bezahlen.",
       "backup_folder_taken": "Dieser Ordner ist schon in der Liste.",
       "backup_folder_in_library": "Dieser Ordner gehört zur Koona-Pin-Bibliothek. Wählen Sie einen außerhalb davon.",
-      "backups_for_supporters": "Sicherungen in Ordner gibt es nur für Supporter."
+      "backups_for_supporters": "Sicherungen in Ordner gibt es nur für Supporter.",
+      "bucket_wrong_keys": "Der Speicher hat diese Schlüssel nicht akzeptiert. Prüfen Sie die Zugriffsschlüssel-ID und den geheimen Schlüssel.",
+      "bucket_missing": "An diesem Endpunkt gibt es keinen Bucket mit diesem Namen.",
+      "bucket_offline": "Der Speicher ist nicht erreichbar. Prüfen Sie die Verbindung und den Endpunkt.",
+      "bucket_refused": "Der Speicher hat die Anfrage abgelehnt. Prüfen Sie, was der Schlüssel in diesem Bucket darf.",
+      "bucket_plain_http": "Einfaches http ist nur für diesen Computer oder Ihr lokales Netzwerk erlaubt.",
+      "bucket_bad_endpoint": "Der Endpunkt ist keine Adresse. Sie sieht etwa so aus: https://s3.example.com.",
+      "wrong_passphrase": "Die Passphrase ist falsch.",
+      "archive_damaged": "Das Archiv ist beschädigt und kann nicht wiederhergestellt werden. Es wurde nichts geändert.",
+      "archive_other_key": "Dieses Archiv lässt sich nicht öffnen: Sein Schlüssel liegt nicht in diesem Bucket, oder es wurde mit einem anderen Schlüssel verschlüsselt."
     }
   },
   "tray": {
@@ -1597,7 +1669,20 @@
       "unreachable": "{{path}} ist nicht erreichbar",
       "pickerTitle": "Ordner für automatische Sicherungen",
       "empty": "Noch keine Ordner",
-      "list": "Sicherungsordner"
+      "list": "Sicherungsordner",
+      "addMenu": "Hinzufügen…",
+      "addFolder": "Ordner…",
+      "addFolderHint": "Ein synchronisierter Ordner oder ein Laufwerk",
+      "addBucket": "S3-kompatibler Speicher…",
+      "addBucketHint": "Archive in Ihrem eigenen Bucket"
+    },
+    "bucket": {
+      "last": "letztes Archiv {{when}}",
+      "none": "noch kein Archiv",
+      "unreachable": "{{path}} ist nicht erreichbar: {{reason}}",
+      "sealed": "Archive sind verschlüsselt",
+      "stop": "Hier nicht mehr archivieren",
+      "notMade": "Das Archiv für {{path}} konnte auf diesem Computer nicht erstellt werden"
     }
   },
   "deleteAccount": {

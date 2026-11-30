@@ -7,6 +7,7 @@ import { api, desktopApi } from "../services/api";
 import { capabilities } from "../platform/capabilities";
 import { describeError } from "../services/errors";
 import { shortcut } from "../services/keys";
+import { ArchiveRestoreDialog } from "./ArchiveRestoreDialog";
 import { Icon } from "./icons";
 import { Button } from "./ui/Button";
 import { StatePanels } from "./ui/Controls";
@@ -30,7 +31,7 @@ export function copyTime(iso: string, t: TFunction, language: string, inline = f
 }
 
 /** Why a copy cannot be restored, in words (sheet 33). */
-function problemText(problem: CopyProblem, t: TFunction): string {
+export function problemText(problem: CopyProblem, t: TFunction): string {
   switch (problem.problem) {
     case "not_database":
       return t("backup.notDatabase");
@@ -72,6 +73,8 @@ export function BackupRestoreDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [report, setReport] = useState<{ copy: BackupCopy; previous: string } | null>(null);
+  // «Restore from an archive…» (NP-155): that dialog in this one's place, «Back» returns here.
+  const [archive, setArchive] = useState(false);
   const number = (n: number) => n.toLocaleString(i18n.language);
   const size = (bytes: number) =>
     new Intl.NumberFormat(i18n.language, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }).format(bytes / 1_000_000);
@@ -135,41 +138,12 @@ export function BackupRestoreDialog({
   const when = chosen ? copyTime(chosen.copy.created_at, t, i18n.language, true) : "";
 
   const donePanel = ({ copy, previous }: { copy: BackupCopy; previous: string }) => (
-    <>
-      <Scrolling>
-        <div className="flex gap-2.5">
-          <Icon icon={CircleCheck} size={18} className="mt-px shrink-0 text-accent" />
-          <div className="min-w-0">
-            <p role="status" className="text-md font-semibold">
-              {t("backup.summary", { count: copy.bookmarks ?? 0, when: copyTime(copy.created_at, t, i18n.language, true) })}
-            </p>
-            {current !== undefined && <p className="mt-0.5 text-xs text-muted">{t("backup.journalCleared")}</p>}
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-3 border-y border-divider py-2.5">
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-sm">{t("backup.previous")}</span>
-            <span className="text-xs text-subtle [overflow-wrap:anywhere]">{previous}</span>
-          </span>
-          {/* A phone has no file manager to show it in (NP-151). */}
-          {capabilities.file_manager && (
-            <button
-              type="button"
-              onClick={() => void desktopApi?.revealBackup(previous).catch((err) => setError(describeError(err)))}
-              className="shrink-0 text-sm font-medium text-accent hover:underline"
-            >
-              {t("export.show")}
-            </button>
-          )}
-        </div>
-        <Failure error={error} />
-      </Scrolling>
-      <Footer>
-        <Button variant="primary" size="lg" autoFocus onClick={onClose}>
-          {t("import.done")}
-        </Button>
-      </Footer>
-    </>
+    <RestoredPanel
+      summary={t("backup.summary", { count: copy.bookmarks ?? 0, when: copyTime(copy.created_at, t, i18n.language, true) })}
+      previous={previous}
+      journalCleared={current !== undefined}
+      onDone={onClose}
+    />
   );
 
   const rejectedPanel = ({ fileName, problem }: { fileName: string; problem: string }) => (
@@ -268,6 +242,12 @@ export function BackupRestoreDialog({
             })}
           </div>
         )}
+        {/* Archives in S3-compatible storage: a saved bucket or one given here, with no plan needed. */}
+        <p className="shrink-0 text-sm">
+          <button type="button" disabled={busy} onClick={() => setArchive(true)} className="font-medium text-accent hover:underline">
+            {t("archive.open")}
+          </button>
+        </p>
         {!sizing && <Failure error={error} />}
         <footer className="mt-auto flex shrink-0 gap-2 pt-1">
           <Button variant="outline" size="lg" disabled={busy} onClick={() => void choose()}>
@@ -284,6 +264,8 @@ export function BackupRestoreDialog({
       </>
     );
   };
+
+  if (archive) return <ArchiveRestoreDialog current={current} onRestored={onRestored} onClose={onClose} onBack={() => setArchive(false)} />;
 
   const title = { list: t("backup.title"), rejected: t("backup.title"), confirm: t("backup.confirmTitle", { when }), done: t("backup.done") }[state];
   return (
@@ -306,7 +288,53 @@ export function BackupRestoreDialog({
   );
 }
 
-const Failure = ({ error }: { error: string }) =>
+/**
+ * The report of a restore (sheet 33): how many bookmarks came back from when, and the copy of the
+ * replaced library, shown in the file manager where there is one. A backup or an archive alike.
+ */
+export function RestoredPanel({ summary, previous, journalCleared, onDone }: { summary: string; previous: string; journalCleared: boolean; onDone: () => void }) {
+  const { t } = useTranslation();
+  const [error, setError] = useState("");
+  return (
+    <>
+      <Scrolling>
+        <div className="flex gap-2.5">
+          <Icon icon={CircleCheck} size={18} className="mt-px shrink-0 text-accent" />
+          <div className="min-w-0">
+            <p role="status" className="text-md font-semibold">
+              {summary}
+            </p>
+            {journalCleared && <p className="mt-0.5 text-xs text-muted">{t("backup.journalCleared")}</p>}
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-3 border-y border-divider py-2.5">
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-sm">{t("backup.previous")}</span>
+            <span className="text-xs text-subtle [overflow-wrap:anywhere]">{previous}</span>
+          </span>
+          {/* A phone has no file manager to show it in (NP-151). */}
+          {capabilities.file_manager && (
+            <button
+              type="button"
+              onClick={() => void desktopApi?.revealBackup(previous).catch((err) => setError(describeError(err)))}
+              className="shrink-0 text-sm font-medium text-accent hover:underline"
+            >
+              {t("export.show")}
+            </button>
+          )}
+        </div>
+        <Failure error={error} />
+      </Scrolling>
+      <Footer>
+        <Button variant="primary" size="lg" autoFocus onClick={onDone}>
+          {t("import.done")}
+        </Button>
+      </Footer>
+    </>
+  );
+}
+
+export const Failure = ({ error }: { error: string }) =>
   error ? (
     <p role="alert" className="shrink-0 rounded-xl bg-danger-soft px-3 py-2.5 text-sm text-on-danger-soft">
       {error}

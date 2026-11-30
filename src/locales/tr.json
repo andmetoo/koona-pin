@@ -695,6 +695,60 @@
     "backupFailed": "Mevcut kitaplığın yedeği kaydedilemedi: {{detail}}. Hiçbir şey değişmedi.",
     "failed": "Kopya geri yüklenemedi: {{detail}}. Hiçbir şey değişmedi."
   },
+  "archive": {
+    "open": "Bir arşivden geri yükle…",
+    "title": "Bir arşivden geri yükle",
+    "sourceLead": "Arşivlerin bulunduğu S3 uyumlu depolamayı seçin.",
+    "other": "Başka depolama",
+    "otherHint": "Adresini ve anahtarlarını girin",
+    "givenLead": "Koona Pin'in arşivleri yüklediği S3 uyumlu depolamayı girin. Bu bilgisayara hiçbir şey kaydedilmez.",
+    "find": "Arşivleri bul",
+    "finding": "Aranıyor…",
+    "listLead": "Bir arşiv seçin. Kitaplık o günkü haline döner; sonrasındaki değişiklikler kaybolur.",
+    "empty": "Bu önekin altında henüz arşiv yok.",
+    "list": "Arşivler",
+    "sealed": "Şifreli",
+    "back": "Geri",
+    "run": "Geri yükle…",
+    "confirmTitle": "{{when}} tarihli arşiv geri yüklensin mi?",
+    "confirmText_one": "Kitaplıkta şu an {{count}} yer imi var. {{when}} sonrasındaki tüm değişiklikler kaybolacak. Önce mevcut kitaplığın yedeği kaydedilir.",
+    "confirmText_other": "Kitaplıkta şu an {{count}} yer imi var. {{when}} sonrasındaki tüm değişiklikler kaybolacak. Önce mevcut kitaplığın yedeği kaydedilir.",
+    "confirmClosed": "Açılamayan kitaplık olduğu gibi yedekler klasörüne taşınır ve yerini arşiv alır.",
+    "passphrase": "Parola",
+    "passphraseHint": "Şifreli arşivler açılırken seçilen parola.",
+    "summary_one": "{{when}} tarihli arşivden {{count}} yer imi",
+    "summary_other": "{{when}} tarihli arşivden {{count}} yer imi"
+  },
+  "bucket": {
+    "title": "S3 uyumlu depolama ekle",
+    "lead": "Her yedeklemede Koona Pin, kitaplığın bir arşivini bu bucket'a yükler. Anahtarlar bu bilgisayarda kalır.",
+    "endpoint": "Uç nokta",
+    "endpointHint": "Depolamanın adresi, örneğin https://s3.example.com",
+    "region": "Bölge",
+    "bucket": "Bucket",
+    "prefix": "Önek",
+    "pathStyle": "Yol biçimli adresleme",
+    "keyId": "Erişim anahtarı kimliği",
+    "secret": "Gizli erişim anahtarı",
+    "httpWarning": "Bu adres şifresiz http kullanıyor: anahtarlar ve arşivler korumasız gider. Yalnızca kendi ağınızda kullanın.",
+    "httpOk": "Yine de şifresiz http kullan",
+    "encrypt": "Arşivleri şifrele",
+    "encryptHint": "Yalnızca parolanız açar. Sadece geri yüklerken sorulur.",
+    "plainWarning": "Arşivler şifrelenmeyecek: bucket'ı okuyabilen herkes kitaplığınızı okuyabilir.",
+    "passphrase": "Parola",
+    "passphraseAgain": "Parola tekrar",
+    "passphraseShort": "En az {{min}} karakter.",
+    "passphraseMismatch": "Parolalar eşleşmiyor.",
+    "lostWarning": "Parolayı kaybederseniz arşivler de kaybolur: Koona dahil kimse açamaz.",
+    "existingKey": "Başka bir bilgisayar bu bucket'taki arşivlerini zaten şifreliyor. Orada seçilen parolayı girin: tek parola, tüm bilgisayarların arşivlerini açar.",
+    "test": "Bağlantıyı dene",
+    "testing": "Deneniyor…",
+    "tested": "Bağlandı",
+    "testFirst": "Kaydetmek için önce bağlantıyı deneyin.",
+    "save": "Kaydet",
+    "saving": "Kaydediliyor…",
+    "taken": "Bu depolama zaten listede."
+  },
   "duplicates": {
     "title": "Yinelenenler",
     "note": "Aynı sayfa birden fazla kez kaydedilmiş: www, http, sondaki eğik çizgi, #bölüm ve utm_ parametreleri sayılmaz. Birleştirme her notu ve etiketi korur.",
@@ -1367,7 +1421,16 @@
       "already_supporter": "bu hesapta tek seferlik satın alma zaten var",
       "backup_folder_taken": "klasör zaten listede",
       "backup_folder_in_library": "klasör kitaplığa ait",
-      "backups_for_supporters": "klasörlere yedekler yalnızca Supporter'lar için"
+      "backups_for_supporters": "klasörlere yedekler yalnızca Supporter'lar için",
+      "bucket_wrong_keys": "anahtarlar yanlış",
+      "bucket_missing": "böyle bir bucket yok",
+      "bucket_offline": "bağlantı yok",
+      "bucket_refused": "depolama isteği reddetti",
+      "bucket_plain_http": "bu adres için şifresiz http'ye izin verilmiyor",
+      "bucket_bad_endpoint": "uç nokta bir adres değil",
+      "wrong_passphrase": "parola yanlış",
+      "archive_damaged": "arşiv hasarlı",
+      "archive_other_key": "arşivin anahtarı bu bucket'ta yok"
     },
     "code": {
       "not_found": "Artık yok — bu arada silinmiş olabilir.",
@@ -1413,7 +1476,16 @@
       "already_supporter": "Bu hesapta tek seferlik satın alma zaten var, bu yüzden ödenecek bir şey yok.",
       "backup_folder_taken": "Bu klasör zaten listede.",
       "backup_folder_in_library": "Bu klasör Koona Pin kitaplığına ait. Onun dışında bir klasör seçin.",
-      "backups_for_supporters": "Klasörlere yedekler yalnızca Supporter'lar için."
+      "backups_for_supporters": "Klasörlere yedekler yalnızca Supporter'lar için.",
+      "bucket_wrong_keys": "Depolama bu anahtarları kabul etmedi. Erişim anahtarı kimliğini ve gizli anahtarı kontrol edin.",
+      "bucket_missing": "Bu uç noktada bu adda bir bucket yok.",
+      "bucket_offline": "Depolamaya ulaşılamadı. Bağlantıyı ve uç noktayı kontrol edin.",
+      "bucket_refused": "Depolama isteği reddetti. Anahtarın bu bucket'ta nelere izni olduğunu kontrol edin.",
+      "bucket_plain_http": "Şifresiz http yalnızca bu bilgisayar veya yerel ağınız için kullanılabilir.",
+      "bucket_bad_endpoint": "Uç nokta bir adres değil. https://s3.example.com gibi görünmeli.",
+      "wrong_passphrase": "Parola yanlış.",
+      "archive_damaged": "Arşiv hasarlı ve geri yüklenemiyor. Hiçbir şey değişmedi.",
+      "archive_other_key": "Bu arşiv açılamıyor: anahtarı bu bucket'ta yok ya da başka bir anahtarla şifrelenmiş."
     }
   },
   "tray": {
@@ -1597,7 +1669,20 @@
       "unreachable": "{{path}} konumuna erişilemiyor",
       "pickerTitle": "Otomatik yedekler için klasör",
       "empty": "Henüz klasör yok",
-      "list": "Yedek klasörleri"
+      "list": "Yedek klasörleri",
+      "addMenu": "Ekle…",
+      "addFolder": "Klasör…",
+      "addFolderHint": "Eşitlenen bir klasör veya bir disk",
+      "addBucket": "S3 uyumlu depolama…",
+      "addBucketHint": "Kendi bucket'ınıza arşivler"
+    },
+    "bucket": {
+      "last": "son arşiv {{when}}",
+      "none": "henüz arşiv yok",
+      "unreachable": "{{path}} konumuna erişilemiyor: {{reason}}",
+      "sealed": "Arşivler şifreli",
+      "stop": "Buraya arşivlemeyi durdur",
+      "notMade": "{{path}} için arşiv bu bilgisayarda oluşturulamadı"
     }
   },
   "deleteAccount": {
