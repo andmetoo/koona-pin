@@ -82,7 +82,9 @@ export function useFeedItems(feedUid: string | null, typed: string, changed: unk
   }, [key]);
   useEffect(() => {
     let alive = true;
-    listFeedRange(listFeedItems, query(), loaded.current).then(
+    // The count is read after each page: a page `loadMore` added meanwhile is read too, and a
+    // reload superseded by the next change stops at the page it is on.
+    listFeedRange(listFeedItems, query(), () => (alive ? loaded.current : 0)).then(
       (page) => alive && setState({ key, items: page.items, next: page.next, loaded: true }),
       () => alive && setState({ key, items: [], next: null, loaded: true }),
     );
