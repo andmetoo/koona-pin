@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Feed, FeedItem } from "../../types";
 import { api } from "../../services/api";
 import { listFeedItems, listFeeds, onFeedsChanged, onFeedsRefresh } from "../../services/feeds";
+import { listFeedRange } from "./feedRange";
 
 /**
  * The subscriptions and their counts, live (NP-132): `feeds-changed` after every fetch,
@@ -34,7 +35,8 @@ const SEARCH_MS = 250;
 
 /**
  * The posts of one feed or of all (NP-132), newest first, a page at a time. Every change of
- * the feeds (`changed`) reads the loaded range again, so read marks and saves show at once.
+ * the feeds (`changed`) reads the loaded range again, a page of at most 500 at a time
+ * (`listFeedRange`), so read marks and saves show at once and a long list keeps its rows.
  * `unreadOnly`: only the posts not read yet (the Unread | All switch). `keep`: posts opened from
  * the list, listed by the query among the unread once read (2.17.0); a reload asks with the ones
  * kept then, so a post no longer kept goes at the next change.
@@ -80,7 +82,7 @@ export function useFeedItems(feedUid: string | null, typed: string, changed: unk
   }, [key]);
   useEffect(() => {
     let alive = true;
-    listFeedItems({ ...query(), limit: loaded.current }).then(
+    listFeedRange(listFeedItems, query(), loaded.current).then(
       (page) => alive && setState({ key, items: page.items, next: page.next, loaded: true }),
       () => alive && setState({ key, items: [], next: null, loaded: true }),
     );
