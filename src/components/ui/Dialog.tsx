@@ -80,7 +80,8 @@ export function Dialog({
       }
       onCancel={(e) => {
         e.preventDefault();
-        closeRef.current();
+        // Only its own: React carries a dialog's cancel up to a dialog it was opened over (the bucket form over Supporter).
+        if (e.target === ref.current) closeRef.current();
       }}
       onClick={(e) => {
         // Only the backdrop: the padding belongs to the inner block.

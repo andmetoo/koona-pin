@@ -695,6 +695,60 @@
     "backupFailed": "Couldn't save a backup of the current library: {{detail}}. Nothing was changed.",
     "failed": "Couldn't restore the copy: {{detail}}. Nothing was changed."
   },
+  "archive": {
+    "open": "Restore from an archive…",
+    "title": "Restore from an archive",
+    "sourceLead": "Choose the S3-compatible storage that holds the archives.",
+    "other": "Other storage",
+    "otherHint": "Enter its address and keys",
+    "givenLead": "Enter the S3-compatible storage where Koona Pin uploads its archives. Nothing is saved on this computer.",
+    "find": "Find archives",
+    "finding": "Looking…",
+    "listLead": "Pick an archive. The library goes back to how it was then; changes made after it are lost.",
+    "empty": "No archives under this prefix yet.",
+    "list": "Archives",
+    "sealed": "Encrypted",
+    "back": "Back",
+    "run": "Restore…",
+    "confirmTitle": "Restore the archive from {{when}}?",
+    "confirmText_one": "The library has {{count}} bookmark now. Everything changed after {{when}} will be lost. A backup of the current library is saved first.",
+    "confirmText_other": "The library has {{count}} bookmarks now. Everything changed after {{when}} will be lost. A backup of the current library is saved first.",
+    "confirmClosed": "The library that didn't open is moved to the backups folder as it is, and the archive takes its place.",
+    "passphrase": "Passphrase",
+    "passphraseHint": "The one chosen when encrypted archives were turned on.",
+    "summary_one": "{{count}} bookmark from the archive of {{when}}",
+    "summary_other": "{{count}} bookmarks from the archive of {{when}}"
+  },
+  "bucket": {
+    "title": "Add S3-compatible storage",
+    "lead": "With every backup, Koona Pin uploads an archive of the library to this bucket. The keys stay on this computer.",
+    "endpoint": "Endpoint",
+    "endpointHint": "The storage's address, such as https://s3.example.com",
+    "region": "Region",
+    "bucket": "Bucket",
+    "prefix": "Prefix",
+    "pathStyle": "Path-style addressing",
+    "keyId": "Access key ID",
+    "secret": "Secret access key",
+    "httpWarning": "This address uses plain http: the keys and archives travel unencrypted. Use it only on your own network.",
+    "httpOk": "Use plain http anyway",
+    "encrypt": "Encrypt archives",
+    "encryptHint": "Only your passphrase opens them. It's asked only when you restore.",
+    "plainWarning": "Archives won't be encrypted: anyone who can read the bucket can read your library.",
+    "passphrase": "Passphrase",
+    "passphraseAgain": "Passphrase again",
+    "passphraseShort": "At least {{min}} characters.",
+    "passphraseMismatch": "The passphrases don't match.",
+    "lostWarning": "If you lose the passphrase, the archives are lost: nobody can open them, not even Koona.",
+    "existingKey": "Another computer already encrypts its archives in this bucket. Enter the passphrase chosen there: one passphrase opens every computer's archives.",
+    "test": "Test connection",
+    "testing": "Testing…",
+    "tested": "Connected",
+    "testFirst": "Test the connection to save.",
+    "save": "Save",
+    "saving": "Saving…",
+    "taken": "This storage is in the list already."
+  },
   "duplicates": {
     "title": "Duplicates",
     "note": "Same page saved more than once: www, http, the final slash, #part and utm_ tags don't count. Merge keeps every note and tag.",
@@ -1367,7 +1421,16 @@
       "already_supporter": "this account already has the one-time purchase",
       "backup_folder_taken": "the folder is in the list already",
       "backup_folder_in_library": "the folder belongs to the library",
-      "backups_for_supporters": "backups to folders are only for Supporters"
+      "backups_for_supporters": "backups to folders are only for Supporters",
+      "bucket_wrong_keys": "the keys are wrong",
+      "bucket_missing": "there's no such bucket",
+      "bucket_offline": "no connection",
+      "bucket_refused": "the storage refused the request",
+      "bucket_plain_http": "plain http isn't allowed for this address",
+      "bucket_bad_endpoint": "the endpoint isn't an address",
+      "wrong_passphrase": "the passphrase is wrong",
+      "archive_damaged": "the archive is damaged",
+      "archive_other_key": "the archive's key isn't in this bucket"
     },
     "code": {
       "not_found": "It no longer exists — it may have been deleted meanwhile.",
@@ -1413,7 +1476,16 @@
       "already_supporter": "This account already has the one-time purchase, so there is nothing to pay for.",
       "backup_folder_taken": "This folder is in the list already.",
       "backup_folder_in_library": "This folder belongs to the Koona Pin library. Choose one outside it.",
-      "backups_for_supporters": "Backups to folders are only for Supporters."
+      "backups_for_supporters": "Backups to folders are only for Supporters.",
+      "bucket_wrong_keys": "The storage didn't accept these keys. Check the access key ID and the secret.",
+      "bucket_missing": "There's no bucket with this name at this endpoint.",
+      "bucket_offline": "Couldn't reach the storage. Check the connection and the endpoint.",
+      "bucket_refused": "The storage refused the request. Check what the key is allowed to do in this bucket.",
+      "bucket_plain_http": "Plain http is allowed only for this computer or your local network.",
+      "bucket_bad_endpoint": "The endpoint isn't an address. It looks like https://s3.example.com.",
+      "wrong_passphrase": "The passphrase is wrong.",
+      "archive_damaged": "The archive is damaged and can't be restored. Nothing was changed.",
+      "archive_other_key": "This archive can't be opened: its key isn't in this bucket, or it was encrypted with another key."
     }
   },
   "tray": {
@@ -1597,7 +1669,20 @@
       "unreachable": "Can't reach {{path}}",
       "pickerTitle": "Folder for automatic backups",
       "empty": "No folders yet",
-      "list": "Backup folders"
+      "list": "Backup folders",
+      "addMenu": "Add…",
+      "addFolder": "Folder…",
+      "addFolderHint": "A synced folder or a disk",
+      "addBucket": "S3-compatible storage…",
+      "addBucketHint": "Archives in a bucket of your own"
+    },
+    "bucket": {
+      "last": "last archive {{when}}",
+      "none": "no archive yet",
+      "unreachable": "Can't reach {{path}}: {{reason}}",
+      "sealed": "Archives are encrypted",
+      "stop": "Stop archiving here",
+      "notMade": "Couldn't make the archive for {{path}} on this computer"
     }
   },
   "deleteAccount": {

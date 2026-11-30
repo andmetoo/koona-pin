@@ -74,6 +74,10 @@ import {
   PlayOffer,
   PlayState,
   BackupFolder,
+  ArchiveEntry,
+  BucketRef,
+  BucketSettings,
+  BucketTest,
   SyncAccount,
   SyncDevice,
   SyncStatus,
@@ -280,10 +284,13 @@ const demoPlayPrice = (price: string, micros: number, period: string | null) => 
 let demoBought: PlanInterval | null = null;
 
 /**
- * Backups to folders (commercial/backup_folder.rs): two folders, a Dropbox one and an external disk.
- * `koonapin.demo.backupFolder` = `none` starts with none, `unreachable` with the disk out of reach,
- * `many` with more than the list shows at once. «Add folder…» picks the next of `DEMO_PICKS` not in
- * the list yet, and the first one again when all are, which the app refuses as a folder added twice.
+ * Backups to folders and buckets (commercial/backup_folder.rs): two folders, a Dropbox one and an
+ * external disk, and a bucket of S3-compatible storage with encrypted archives.
+ * `koonapin.demo.backupFolder` = `none` starts with none, `unreachable` with the disk out of reach
+ * (two folders), `many` with more folders than the list shows at once, and `bucket_<problem>`
+ * (`bucket_wrong_keys`, `bucket_no_bucket`, `bucket_offline`, `bucket_refused`) with the bucket
+ * failing so, `bucket_local` with its archive failing on this computer. «Add folder…» picks the next of `DEMO_PICKS` not in the list yet, and the first one
+ * again when all are, which the app refuses as a folder added twice.
  */
 const DEMO_PICKS = ["D:\\Dropbox\\Koona Pin", "E:\\Koona Pin backups", "\\\\nas\\backups\\Koona Pin", "F:\\Koona Pin"];
 const folderListeners = new Set<(folders: BackupFolder[]) => void>();
@@ -291,10 +298,41 @@ let demoFolders: BackupFolder[] | null = null;
 let demoFolderId = 0;
 const demoBackupFolder = (path: string, last_copy_at: string | null = new Date().toISOString(), unreachable = false): BackupFolder => ({
   id: `folder-${++demoFolderId}`,
+  kind: "folder",
   path,
   last_copy_at,
+  size: null,
   unreachable,
+  problem: null,
+  sealed: null,
 });
+/** «<bucket>/<prefix> · <endpoint host>», as the app shows a bucket. */
+const bucketPath = (settings: BucketSettings) => {
+  let host = settings.endpoint;
+  try {
+    host = new URL(settings.endpoint).host;
+  } catch {
+    /* As typed. */
+  }
+  return `${settings.bucket}/${settings.prefix} · ${host}`;
+};
+/** Today at 09:05: the bucket's last archive in the preview. */
+const todayAt = (hours: number, minutes: number) => {
+  const time = new Date();
+  time.setHours(hours, minutes, 0, 0);
+  return time.toISOString();
+};
+const demoBucket = (problem: BackupFolder["problem"] = null): BackupFolder => ({
+  id: `bucket-${++demoFolderId}`,
+  kind: "bucket",
+  path: "koona-backups/koona-pin/ · s3.eu-central.example.com",
+  last_copy_at: todayAt(9, 5),
+  size: 12_400_000,
+  unreachable: problem !== null,
+  problem,
+  sealed: true,
+});
+const BUCKET_PROBLEMS = ["wrong_keys", "no_bucket", "offline", "refused"] as const;
 function currentDemoFolders(): BackupFolder[] {
   let kind: string | null = null;
   try {
@@ -302,13 +340,58 @@ function currentDemoFolders(): BackupFolder[] {
   } catch {
     kind = null;
   }
+  const problem = BUCKET_PROBLEMS.find((p) => kind === `bucket_${p}`) ?? null;
+  // `bucket_local`: the archive failed on this computer (packing or disk), no reason from the storage.
+  const failedHere = kind === "bucket_local";
   demoFolders ??=
     kind === "none"
       ? []
       : kind === "many"
         ? DEMO_PICKS.map((path, i) => demoBackupFolder(path, inDays(-i)))
-        : [demoBackupFolder(DEMO_PICKS[0], inDays(-1)), demoBackupFolder(DEMO_PICKS[1], inDays(-3), kind === "unreachable")];
+        : kind === "unreachable"
+          ? [demoBackupFolder(DEMO_PICKS[0], inDays(-1)), demoBackupFolder(DEMO_PICKS[1], inDays(-3), true)]
+          : [demoBackupFolder(DEMO_PICKS[0], inDays(-1)), demoBackupFolder(DEMO_PICKS[1], inDays(-3)), failedHere ? { ...demoBucket(), unreachable: true } : demoBucket(problem)];
   return demoFolders;
+}
+/**
+ * The preview's storage answers by what was typed: an endpoint that isn't an address, plain http
+ * without consent, the secret `wrong`, the bucket `missing`, an endpoint with `offline` in it, or
+ * `refused` for a key without rights. A key exists already when the prefix is `shared/`.
+ */
+async function demoBucketCheck(settings: BucketSettings, secret: string): Promise<BucketTest> {
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  let url: URL;
+  try {
+    url = new URL(settings.endpoint);
+  } catch {
+    throw new CommandError("invalid_request", "The endpoint is not a URL", "bucket_bad_endpoint");
+  }
+  if (url.protocol === "http:" && !settings.plain_http_ok) throw new CommandError("invalid_request", "Plain http needs consent", "bucket_plain_http");
+  if (settings.endpoint.includes("offline")) throw new CommandError("network", "No connection", "bucket_offline");
+  if (secret === "wrong") throw new CommandError("invalid_request", "The keys were refused", "bucket_wrong_keys");
+  if (settings.bucket === "missing") throw new CommandError("not_found", "No such bucket", "bucket_missing");
+  if (settings.bucket === "refused") throw new CommandError("invalid_request", "Refused (403)", "bucket_refused");
+  return { key_exists: settings.prefix === "shared/" };
+}
+/** Archives from two computers, newest first: this one's encrypted, an older one's plain. */
+function demoArchives(): ArchiveEntry[] {
+  const at = (daysAgo: number, hours: number, minutes: number) => {
+    const time = new Date();
+    time.setDate(time.getDate() - daysAgo);
+    time.setHours(hours, minutes, 0, 0);
+    return time.toISOString();
+  };
+  const name = (computer: string, iso: string, sealed: boolean) => `${computer}/koonapin-${computer}-${iso.replace(/[-:]/g, "").slice(0, 15)}Z.${sealed ? "kpa" : "zip"}`;
+  // `computer` is the name in the file's name, as the app reads it back.
+  const archive = (computer: string, iso: string, size: number, sealed = true): ArchiveEntry => ({ key: name(computer, iso, sealed), computer, created_at: iso, size, sealed });
+  return [
+    archive("home-imac", at(0, 9, 5), 12_400_000),
+    archive("office-laptop", at(0, 8, 40), 9_850_000),
+    archive("home-imac", at(1, 9, 2), 12_300_000),
+    archive("office-laptop", at(3, 18, 15), 9_700_000),
+    archive("home-imac", at(8, 9, 0), 11_900_000),
+    archive("office-laptop", at(30, 12, 30), 8_100_000, false),
+  ];
 }
 function setDemoFolders(folders: BackupFolder[]) {
   demoFolders = folders;
@@ -3065,6 +3148,37 @@ export const demo = {
     return currentDemoFolders();
   },
   async openBackupFolder(_id: string) {},
+  async testBackupBucket(settings: BucketSettings, secret: string): Promise<BucketTest> {
+    if (!currentDemoSupporter().plan) throw new CommandError("invalid_request", "Backups are for Supporters", "backups_for_supporters");
+    return demoBucketCheck(settings, secret);
+  },
+  /** Tests again, checks the passphrase against a key already there (`wrong` is wrong); the first archive follows as an event. */
+  async addBackupBucket(settings: BucketSettings, secret: string, passphrase: string | null): Promise<BackupFolder[]> {
+    if (!currentDemoSupporter().plan) throw new CommandError("invalid_request", "Backups are for Supporters", "backups_for_supporters");
+    const { key_exists } = await demoBucketCheck(settings, secret);
+    if (currentDemoFolders().some((f) => f.kind === "bucket" && f.path === bucketPath(settings)))
+      throw new CommandError("conflict", "The bucket is in the list already", "backup_folder_taken");
+    if (key_exists && passphrase === "wrong") throw new CommandError("invalid_request", "Wrong passphrase", "wrong_passphrase");
+    const added: BackupFolder = { ...demoBucket(), path: bucketPath(settings), last_copy_at: null, size: null, sealed: passphrase !== null };
+    setDemoFolders([...currentDemoFolders(), added]);
+    setTimeout(() => setDemoFolders(currentDemoFolders().map((f) => (f.id === added.id ? { ...f, last_copy_at: new Date().toISOString(), size: 12_400_000 } : f))), 300);
+    return currentDemoFolders();
+  },
+  /** A saved bucket, or one given with its fields, answers as `testBackupBucket` does; no plan needed. */
+  async listArchives(bucket: BucketRef): Promise<ArchiveEntry[]> {
+    if ("given" in bucket) await demoBucketCheck(bucket.given, bucket.secret);
+    else await new Promise((resolve) => setTimeout(resolve, 300));
+    if ("given" in bucket && bucket.given.prefix === "empty/") return [];
+    return demoArchives();
+  },
+  /** The passphrase `wrong` (or none for an encrypted archive) fails; the demo library stays as it is. */
+  async restoreArchive(bucket: BucketRef, key: string, passphrase: string | null): Promise<BackupRestoreOutcome> {
+    const archive = (await this.listArchives(bucket)).find((a) => a.key === key);
+    if (!archive) throw new CommandError("not_found", "The archive is gone", "copy_gone");
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    if (archive.sealed && (!passphrase || passphrase === "wrong")) throw new CommandError("invalid_request", "Wrong passphrase", "wrong_passphrase");
+    return { outcome: "restored", bookmarks: sample.bookmarks.length, previous: "koonapin.before-restore-demo.db" };
+  },
   async getSyncStatus(): Promise<SyncStatus> {
     return currentDemoSync();
   },

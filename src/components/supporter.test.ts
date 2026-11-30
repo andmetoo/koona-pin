@@ -175,7 +175,19 @@ describe("the folders of the backups perk (NP-156)", () => {
     day.setHours(9, 5, 0, 0);
     return day.toISOString();
   };
-  const folder = (more: Partial<BackupFolder> = {}): BackupFolder => ({ id: "a", path: "D:\\Dropbox\\Koona Pin", last_copy_at: at(0), unreachable: false, ...more });
+  const folder = (more: Partial<BackupFolder> = {}): BackupFolder => ({
+    id: "a",
+    kind: "folder",
+    path: "D:\\Dropbox\\Koona Pin",
+    last_copy_at: at(0),
+    size: null,
+    unreachable: false,
+    problem: null,
+    sealed: null,
+    ...more,
+  });
+  const bucket = (more: Partial<BackupFolder> = {}) =>
+    folder({ id: "b", kind: "bucket", path: "koona-backups/koona-pin/ · s3.example.com", size: 12_400_000, sealed: true, ...more });
 
   it("is loading until the list is known, then the count of folders", () => {
     expect(foldersState(null)).toBe("loading");
@@ -189,7 +201,22 @@ describe("the folders of the backups perk (NP-156)", () => {
     expect(folderLine(folder({ last_copy_at: null }), t, "en")).toMatchObject({ when: "no copy yet" });
   });
   it("says a folder out of reach by its path, whatever its last copy", () => {
-    expect(folderLine(folder({ path: "E:\\Koona Pin backups", unreachable: true }), t, "en")).toEqual({ unreachable: true, text: "Can't reach E:\\Koona Pin backups" });
-    expect(folderLine(folder({ unreachable: true, last_copy_at: null }), i18n.getFixedT("ru"), "ru")).toEqual({ unreachable: true, text: "Нет доступа к D:\\Dropbox\\Koona Pin" });
+    expect(folderLine(folder({ path: "E:\\Koona Pin backups", unreachable: true }), t, "en")).toEqual({ unreachable: true, text: "Can't reach E:\\Koona Pin backups", before: "Can't reach ", after: "" });
+    expect(folderLine(folder({ unreachable: true, last_copy_at: null }), i18n.getFixedT("ru"), "ru")).toMatchObject({ unreachable: true, text: "Нет доступа к D:\\Dropbox\\Koona Pin" });
+  });
+  it("says a bucket's last archive with its size, or that there is none yet", () => {
+    expect(folderLine(bucket(), t, "en")).toEqual({ unreachable: false, path: "koona-backups/koona-pin/ · s3.example.com", when: expect.stringMatching(/^last archive today, .* · 12\.4 MB$/) });
+    expect(folderLine(bucket({ size: 840_000 }), t, "en")).toMatchObject({ when: expect.stringMatching(/ · 840 kB$/) });
+    expect(folderLine(bucket({ last_copy_at: null, size: null }), t, "en")).toMatchObject({ when: "no archive yet" });
+  });
+  it("says why a bucket can't be reached, in the interface's language", () => {
+    const path = "koona-backups/koona-pin/ · s3.example.com";
+    expect(folderLine(bucket({ unreachable: true, problem: "wrong_keys" }), t, "en")).toEqual({ unreachable: true, text: `Can't reach ${path}: the keys are wrong`, before: "Can't reach ", after: ": the keys are wrong" });
+    expect(folderLine(bucket({ unreachable: true, problem: "no_bucket" }), t, "en")).toMatchObject({ text: `Can't reach ${path}: there's no such bucket` });
+    expect(folderLine(bucket({ unreachable: true, problem: "offline" }), t, "en")).toMatchObject({ text: `Can't reach ${path}: no connection` });
+    expect(folderLine(bucket({ unreachable: true, problem: "refused" }), t, "en")).toMatchObject({ text: `Can't reach ${path}: the storage refused the request` });
+    // No reason from the storage: the archive failed on this computer.
+    expect(folderLine(bucket({ unreachable: true }), t, "en")).toMatchObject({ text: `Couldn't make the archive for ${path} on this computer` });
+    expect(folderLine(bucket({ unreachable: true, problem: "offline" }), i18n.getFixedT("ru"), "ru")).toMatchObject({ text: `Нет доступа к ${path}: нет подключения` });
   });
 });

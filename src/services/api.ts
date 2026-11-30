@@ -4,9 +4,13 @@ import { getVersion } from "@tauri-apps/api/app";
 import {
   AddedLink,
   AppSettings,
+  ArchiveEntry,
   BackupCopy,
   BackupRestoreOutcome,
   BackupSource,
+  BucketRef,
+  BucketSettings,
+  BucketTest,
   Bookmark,
   BookmarkChange,
   BookmarkPage,
@@ -385,6 +389,11 @@ const native = {
   onBackupFolders: (callback: (folders: BackupFolder[]) => void) => subscription("backup-folder", callback),
   /** «×»: no more copies into that folder; what is there stays. */
   removeBackupFolder: (id: string) => call<BackupFolder[]>("remove_backup_folder", { id }),
+  /** «Restore from archive…»: every computer's archives under the bucket's prefix, newest first. No plan needed. */
+  listArchives: (bucket: BucketRef) => call<ArchiveEntry[]>("list_archives", { bucket }),
+  /** Restores the library from an archive, as `restoreBackup` does; `passphrase` for a sealed one. No plan needed. */
+  restoreArchive: (bucket: BucketRef, key: string, passphrase: string | null) =>
+    call<BackupRestoreOutcome>("restore_archive", { bucket, key, passphrase }),
   // Sync between a Supporter's computers (commercial/sync, NP-059); every command answers the new status.
   getSyncStatus: () => call<SyncStatus>("get_sync_status"),
   /** Before the first turn-on: whether the account has a main computer already; fails like the connection. */
@@ -498,6 +507,11 @@ const nativeDesktop = {
   /** «Add folder…»: the system's folder picker with this title; answers the list with the folder in it, and its first copy follows as a `backup-folder` event. Cancelling it changes nothing. */
   addBackupFolder: (title: string) => call<BackupFolder[]>("add_backup_folder", { title }),
   openBackupFolder: (id: string) => call<void>("open_backup_folder", { id }),
+  /** «Test connection» of the bucket form: puts and deletes a small object; `key_exists` when another computer set up a key there. */
+  testBackupBucket: (settings: BucketSettings, secret: string) => call<BucketTest>("test_backup_bucket", { settings, secret }),
+  /** Saves the bucket after testing it again; a null passphrase means archives aren't encrypted. Its first archive follows as a `backup-folder` event. */
+  addBackupBucket: (settings: BucketSettings, secret: string, passphrase: string | null) =>
+    call<BackupFolder[]>("add_backup_bucket", { settings, secret, passphrase }),
 };
 /** The calls every build has. */
 export type Api = typeof native;
