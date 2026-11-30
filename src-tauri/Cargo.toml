@@ -95,6 +95,11 @@ quick-xml = "0.42"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "ico", "bmp"] }
 sha2 = "0.10"
 percent-encoding = "2.3"
+# S3 archives (NP-155, commercial/s3): builds and signs S3 requests (SigV4, presigned) without any
+# I/O; they go through the app's own reqwest. BSD-2-Clause. Only `xml` (multipart, ListObjectsV2)
+# on top of the RustCrypto signing; `full` would add serde_json, md-5 and base64 0.23 for actions
+# we do not use.
+rusty-s3 = { version = "0.12", default-features = false, features = ["rustcrypto", "xml"] }
 
 # Desktop only (NP-151): a phone has no second instance, no start at sign-in, no self-update (the
 # stores update it) and no `koonapin://` links or `.kpin` files yet.
