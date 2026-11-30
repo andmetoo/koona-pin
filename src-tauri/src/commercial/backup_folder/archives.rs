@@ -747,11 +747,12 @@ pub fn put_back_offline_retrying(library_folder: &Path, unpacked: &Path) -> bool
 
 /// Puts the restored feed cache back: into the open cache in place under its own lock
 /// (`FeedCache::replace_with`), or as the file of a closed one. A cache that cannot is left as
-/// it is, and fills again. Never under the library's lock: a large cache takes a while.
+/// it is, and fills again. Never under the library's lock: a large cache takes a while. True
+/// when it came back, or the archive had none (feeds never used there); false when it was left out.
 pub fn put_back_feeds(app: &AppHandle, library_folder: &Path, unpacked: &Path) -> bool {
     let restored = unpacked.join(crate::feeds::cache::FILE);
-    restored.is_file()
-        && match app.try_state::<Arc<crate::feeds::cache::FeedCache>>() {
+    !restored.is_file()
+        || match app.try_state::<Arc<crate::feeds::cache::FeedCache>>() {
             Some(cache) => cache.replace_with(&restored),
             None => put_back_feeds_file(library_folder, &restored).map_err(|e| e.to_string()),
         }

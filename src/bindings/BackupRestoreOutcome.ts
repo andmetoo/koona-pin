@@ -13,4 +13,9 @@ previous: string,
  * A restore from an archive whose offline copies could not be put back (a copy held open
  * on Windows): the library is back, and restoring again brings the copies.
  */
-offline_left_out?: boolean, } | { "outcome": "rejected", problem: CopyProblem, } | { "outcome": "backup_failed", detail: string, } | { "outcome": "failed", detail: string, };
+offline_left_out?: boolean, 
+/**
+ * A restore from an archive whose feed cache could not be put back (one from a newer
+ * build, say): the feeds fill again from their sites, without the archive's read marks.
+ */
+feeds_left_out?: boolean, } | { "outcome": "rejected", problem: CopyProblem, } | { "outcome": "backup_failed", detail: string, } | { "outcome": "failed", detail: string, };

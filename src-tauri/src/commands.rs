@@ -1473,6 +1473,11 @@ pub enum BackupRestoreOutcome {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         offline_left_out: Option<bool>,
+        /// A restore from an archive whose feed cache could not be put back (one from a newer
+        /// build, say): the feeds fill again from their sites, without the archive's read marks.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        feeds_left_out: Option<bool>,
     },
     Rejected { problem: crate::library::CopyProblem },
     BackupFailed { detail: String },
@@ -1566,6 +1571,7 @@ pub(crate) async fn restore_from(
                 bookmarks: restored.bookmarks,
                 previous: restored.previous.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
                 offline_left_out: (!complete).then_some(true),
+                feeds_left_out: None,
             }
         }
         Err(crate::library::RestoreFailure::Rejected(problem)) => BackupRestoreOutcome::Rejected { problem },

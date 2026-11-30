@@ -765,7 +765,8 @@
     "summary_one": "{{count}} marcador del archivo del {{when}}",
     "summary_many": "{{count}} de marcadores del archivo del {{when}}",
     "summary_other": "{{count}} marcadores del archivo del {{when}}",
-    "offlineLeftOut": "No se pudieron devolver las copias sin conexión de los artículos: una estaba en uso. Cierra los artículos abiertos y vuelve a restaurar este archivo para recuperarlas."
+    "offlineLeftOut": "No se pudieron devolver las copias sin conexión de los artículos: una estaba en uso. Cierra los artículos abiertos y vuelve a restaurar este archivo para recuperarlas.",
+    "feedsLeftOut": "No se pudieron devolver las publicaciones guardadas de los feeds del archivo; los feeds se vuelven a llenar desde sus sitios."
   },
   "bucket": {
     "title": "Añadir almacenamiento compatible con S3",

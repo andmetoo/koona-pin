@@ -552,20 +552,33 @@ pub async fn restore_archive(
     }
     let restored = unpacked.clone();
     let (after_folder, handle) = (folder.clone(), app.clone());
+    let feeds_back = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let feeds_back_closed = feeds_back.clone();
     // The offline copies under the library's lock; the feed cache too when the library is closed
     // (before it opens again), else after the restore, outside that lock.
     let after: crate::commands::AfterRestore = Box::new(move |app: &AppHandle| {
         let offline = archives::put_back_offline_retrying(&after_folder, &restored);
         if app.try_state::<Arc<crate::db::DbState>>().is_none() {
-            archives::put_back_feeds(app, &after_folder, &restored);
+            feeds_back_closed.store(archives::put_back_feeds(app, &after_folder, &restored), std::sync::atomic::Ordering::Relaxed);
         }
         offline
     });
     let open = app.try_state::<Arc<crate::db::DbState>>().is_some();
-    let outcome = crate::commands::restore_from(app, library, database, Some(after)).await;
+    let mut outcome = crate::commands::restore_from(app, library, database, Some(after)).await;
     if open && matches!(outcome, Ok(crate::commands::BackupRestoreOutcome::Restored { .. })) {
-        let (folder, unpacked) = (folder.clone(), unpacked.clone());
-        let _ = tauri::async_runtime::spawn_blocking(move || archives::put_back_feeds(&handle, &folder, &unpacked)).await;
+        let (folder, unpacked, worker) = (folder.clone(), unpacked.clone(), handle.clone());
+        let back = tauri::async_runtime::spawn_blocking(move || archives::put_back_feeds(&worker, &folder, &unpacked)).await.unwrap_or(false);
+        feeds_back.store(back, std::sync::atomic::Ordering::Relaxed);
+        // The Feeds column reloads on this, not on `library-invalidated`, which came before the
+        // cache did.
+        if let Some(state) = handle.try_state::<Arc<crate::db::DbState>>() {
+            if let Ok(list) = crate::feeds::all_feeds(&handle, &state).await {
+                crate::feeds::emit_changed(&handle, list);
+            }
+        }
+    }
+    if let Ok(crate::commands::BackupRestoreOutcome::Restored { feeds_left_out, .. }) = &mut outcome {
+        *feeds_left_out = (!feeds_back.load(std::sync::atomic::Ordering::Relaxed)).then_some(true);
     }
     let _ = std::fs::remove_dir_all(&dir);
     outcome

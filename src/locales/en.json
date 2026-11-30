@@ -718,7 +718,8 @@
     "passphraseHint": "The one chosen when encrypted archives were turned on.",
     "summary_one": "{{count}} bookmark from the archive of {{when}}",
     "summary_other": "{{count}} bookmarks from the archive of {{when}}",
-    "offlineLeftOut": "The offline copies of articles couldn't be put back: one was in use. Close any open article and restore this archive again to bring them."
+    "offlineLeftOut": "The offline copies of articles couldn't be put back: one was in use. Close any open article and restore this archive again to bring them.",
+    "feedsLeftOut": "The feeds' saved posts from the archive couldn't be put back; the feeds fill again from their sites."
   },
   "bucket": {
     "title": "Add S3-compatible storage",

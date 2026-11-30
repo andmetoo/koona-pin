@@ -69,7 +69,7 @@ export function ArchiveRestoreDialog({
   const [wrongPassphrase, setWrongPassphrase] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [report, setReport] = useState<{ bookmarks: number; previous: string; offlineLeftOut: boolean } | null>(null);
+  const [report, setReport] = useState<{ bookmarks: number; previous: string; offlineLeftOut: boolean; feedsLeftOut: boolean } | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
 
   // The buckets saved here; none, or no plan to list them, is a fresh install's fields.
@@ -117,7 +117,12 @@ export function ArchiveRestoreDialog({
       const outcome: BackupRestoreOutcome = await api.restoreArchive(ref(), chosen.key, chosen.sealed ? passphrase : null);
       if (outcome.outcome === "restored") {
         setPassphrase("");
-        setReport({ bookmarks: outcome.bookmarks, previous: outcome.previous, offlineLeftOut: outcome.offline_left_out === true });
+        setReport({
+          bookmarks: outcome.bookmarks,
+          previous: outcome.previous,
+          offlineLeftOut: outcome.offline_left_out === true,
+          feedsLeftOut: outcome.feeds_left_out === true,
+        });
         setStep("done");
         await onRestored();
       } else if (outcome.outcome === "rejected") {
@@ -316,7 +321,9 @@ export function ArchiveRestoreDialog({
                       summary={t("archive.summary", { count: report.bookmarks, when })}
                       previous={report.previous}
                       journalCleared={current !== undefined}
-                      note={report.offlineLeftOut ? t("archive.offlineLeftOut") : undefined}
+                      note={
+                        [report.offlineLeftOut && t("archive.offlineLeftOut"), report.feedsLeftOut && t("archive.feedsLeftOut")].filter(Boolean).join(" ") || undefined
+                      }
                       onDone={onClose}
                     />
                   )

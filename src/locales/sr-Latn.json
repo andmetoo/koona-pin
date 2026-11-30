@@ -765,7 +765,8 @@
     "summary_one": "{{count}} obeleživač iz arhive ({{when}})",
     "summary_few": "{{count}} obeleživača iz arhive ({{when}})",
     "summary_other": "{{count}} obeleživača iz arhive ({{when}})",
-    "offlineLeftOut": "Oflajn kopije članaka nisu mogle da se vrate jer je jedna bila u upotrebi. Zatvorite otvorene članke i ponovo vratite ovu arhivu da biste ih dobili."
+    "offlineLeftOut": "Oflajn kopije članaka nisu mogle da se vrate jer je jedna bila u upotrebi. Zatvorite otvorene članke i ponovo vratite ovu arhivu da biste ih dobili.",
+    "feedsLeftOut": "Sačuvane objave fidova iz arhive nisu mogle da se vrate; fidovi će se ponovo popuniti sa svojih sajtova."
   },
   "bucket": {
     "title": "Dodaj S3-kompatibilno skladište",

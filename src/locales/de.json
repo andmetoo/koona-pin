@@ -718,7 +718,8 @@
     "passphraseHint": "Die, die beim Einschalten der verschlüsselten Archive gewählt wurde.",
     "summary_one": "{{count}} Lesezeichen aus dem Archiv vom {{when}}",
     "summary_other": "{{count}} Lesezeichen aus dem Archiv vom {{when}}",
-    "offlineLeftOut": "Die Offline-Kopien der Artikel konnten nicht zurückgelegt werden, weil eine gerade benutzt wurde. Schließen Sie geöffnete Artikel und stellen Sie dieses Archiv erneut wieder her, um sie zurückzuholen."
+    "offlineLeftOut": "Die Offline-Kopien der Artikel konnten nicht zurückgelegt werden, weil eine gerade benutzt wurde. Schließen Sie geöffnete Artikel und stellen Sie dieses Archiv erneut wieder her, um sie zurückzuholen.",
+    "feedsLeftOut": "Die gespeicherten Beiträge der Feeds aus dem Archiv konnten nicht zurückgelegt werden; die Feeds füllen sich wieder von ihren Websites."
   },
   "bucket": {
     "title": "S3-kompatiblen Speicher hinzufügen",

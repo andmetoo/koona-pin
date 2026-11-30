@@ -765,7 +765,8 @@
     "summary_one": "{{count}} signet de l’archive du {{when}}",
     "summary_many": "{{count}} de signets de l’archive du {{when}}",
     "summary_other": "{{count}} signets de l’archive du {{when}}",
-    "offlineLeftOut": "Les copies hors ligne des articles n’ont pas pu être remises : l’une était utilisée. Fermez les articles ouverts et restaurez de nouveau cette archive pour les récupérer."
+    "offlineLeftOut": "Les copies hors ligne des articles n’ont pas pu être remises : l’une était utilisée. Fermez les articles ouverts et restaurez de nouveau cette archive pour les récupérer.",
+    "feedsLeftOut": "Les billets des flux enregistrés dans l’archive n’ont pas pu être remis ; les flux se remplissent de nouveau depuis leurs sites."
   },
   "bucket": {
     "title": "Ajouter un stockage compatible S3",

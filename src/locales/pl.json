@@ -812,7 +812,8 @@
     "summary_few": "{{count}} zakładki z archiwum ({{when}})",
     "summary_many": "{{count}} zakładek z archiwum ({{when}})",
     "summary_other": "{{count}} zakładki z archiwum ({{when}})",
-    "offlineLeftOut": "Nie udało się przywrócić kopii offline artykułów: jedna była w użyciu. Zamknij otwarte artykuły i przywróć to archiwum ponownie, aby je odzyskać."
+    "offlineLeftOut": "Nie udało się przywrócić kopii offline artykułów: jedna była w użyciu. Zamknij otwarte artykuły i przywróć to archiwum ponownie, aby je odzyskać.",
+    "feedsLeftOut": "Nie udało się przywrócić zapisanych wpisów kanałów z archiwum; kanały wypełnią się ponownie ze swoich stron."
   },
   "bucket": {
     "title": "Dodaj magazyn zgodny z S3",

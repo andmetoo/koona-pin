@@ -765,7 +765,8 @@
     "summary_one": "{{count}} segnalibro dall’archivio del {{when}}",
     "summary_many": "{{count}} di segnalibri dall’archivio del {{when}}",
     "summary_other": "{{count}} segnalibri dall’archivio del {{when}}",
-    "offlineLeftOut": "Le copie offline degli articoli non sono state rimesse a posto: una era in uso. Chiudi gli articoli aperti e ripristina di nuovo questo archivio per recuperarle."
+    "offlineLeftOut": "Le copie offline degli articoli non sono state rimesse a posto: una era in uso. Chiudi gli articoli aperti e ripristina di nuovo questo archivio per recuperarle.",
+    "feedsLeftOut": "I post dei feed salvati nell’archivio non sono stati rimessi a posto; i feed si riempiono di nuovo dai loro siti."
   },
   "bucket": {
     "title": "Aggiungi archiviazione compatibile S3",
