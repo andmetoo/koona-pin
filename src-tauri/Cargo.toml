@@ -95,6 +95,17 @@ quick-xml = "0.42"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "ico", "bmp"] }
 sha2 = "0.10"
 percent-encoding = "2.3"
+# Sealed archives (NP-155, `commercial/archive/seal.rs`), after age: X25519 to the owner's key
+# (BSD-3-Clause), HKDF-SHA256, XChaCha20-Poly1305 in STREAM chunks, Argon2id for the passphrase
+# that wraps the private key, zeroed secrets. Randomness comes from `ring`, so no `getrandom`.
+x25519-dalek = { version = "3", default-features = false, features = ["precomputed-tables", "zeroize", "static_secrets"] }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"] }
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
+hkdf = "0.13"
+zeroize = "1.9"
+# HKDF 0.13 takes SHA-256 from sha2 0.11, already in the tree through Tauri and rmcp; the rest of
+# the app stays on 0.10 above until it moves as a whole.
+sha2-v011 = { package = "sha2", version = "0.11" }
 
 # Desktop only (NP-151): a phone has no second instance, no start at sign-in, no self-update (the
 # stores update it) and no `koonapin://` links or `.kpin` files yet.
