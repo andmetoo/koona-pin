@@ -292,7 +292,20 @@ export function BackupRestoreDialog({
  * The report of a restore (sheet 33): how many bookmarks came back from when, and the copy of the
  * replaced library, shown in the file manager where there is one. A backup or an archive alike.
  */
-export function RestoredPanel({ summary, previous, journalCleared, onDone }: { summary: string; previous: string; journalCleared: boolean; onDone: () => void }) {
+export function RestoredPanel({
+  summary,
+  previous,
+  journalCleared,
+  note,
+  onDone,
+}: {
+  summary: string;
+  previous: string;
+  journalCleared: boolean;
+  /** What did not come back with the library, said under the summary. */
+  note?: string;
+  onDone: () => void;
+}) {
   const { t } = useTranslation();
   const [error, setError] = useState("");
   return (
@@ -305,6 +318,7 @@ export function RestoredPanel({ summary, previous, journalCleared, onDone }: { s
               {summary}
             </p>
             {journalCleared && <p className="mt-0.5 text-xs text-muted">{t("backup.journalCleared")}</p>}
+            {note && <p className="mt-0.5 text-xs font-medium text-amber">{note}</p>}
           </div>
         </div>
         <div className="flex items-center justify-between gap-3 border-y border-divider py-2.5">

@@ -764,7 +764,8 @@
     "passphraseHint": "A escolhida ao ativar os arquivos criptografados.",
     "summary_one": "{{count}} marcador do arquivo de {{when}}",
     "summary_many": "{{count}} de marcadores do arquivo de {{when}}",
-    "summary_other": "{{count}} marcadores do arquivo de {{when}}"
+    "summary_other": "{{count}} marcadores do arquivo de {{when}}",
+    "offlineLeftOut": "Não foi possível devolver as cópias offline dos artigos: uma estava em uso. Feche os artigos abertos e restaure este arquivo de novo para recuperá-las."
   },
   "bucket": {
     "title": "Adicionar armazenamento compatível com S3",

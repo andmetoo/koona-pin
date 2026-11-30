@@ -192,7 +192,10 @@ pub struct BucketEntry {
     pub problem: Option<BucketProblem>,
     /// The object keys this computer wrote there, relative to the prefix: only these are pruned.
     #[serde(default)]
-    pub written: Vec<String>,
+    pub written: Vec<String>,    /// What the last archive sent here held (`Manifest::fingerprint`): a run with the same
+    /// sends nothing.
+    #[serde(default)]
+    pub fingerprint: Option<String>,
 }
 
 /// A bucket taken out of the list, with the archives this computer put there.
@@ -234,6 +237,7 @@ fn push_bucket(stored: &mut Stored, id: String, settings: BucketSettings, public
         failed: false,
         problem: None,
         written,
+        fingerprint: None,
     };
     stored.destinations.push(Destination::Bucket(entry));
 }
@@ -545,6 +549,7 @@ pub async fn restore_archive(
     let after: crate::commands::AfterRestore = Box::new(move |app: &AppHandle| {
         let put = archives::put_back(app, &folder, &restored);
         eprintln!("Restored from an archive: offline copies {}, feed cache {}", put.offline, put.feeds);
+        put.offline
     });
     let outcome = crate::commands::restore_from(app, library, database, Some(after)).await;
     let _ = std::fs::remove_dir_all(&dir);

@@ -670,7 +670,8 @@
     "confirmClosed": "无法打开的资料库会原样移到备份文件夹，由归档取代。",
     "passphrase": "口令",
     "passphraseHint": "开启加密归档时设置的口令。",
-    "summary_other": "来自 {{when}} 归档的 {{count}} 个书签"
+    "summary_other": "来自 {{when}} 归档的 {{count}} 个书签",
+    "offlineLeftOut": "无法放回文章的离线副本：其中一个正在使用。请关闭打开的文章，然后再次恢复此归档以取回它们。"
   },
   "bucket": {
     "title": "添加兼容 S3 的存储",

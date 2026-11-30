@@ -764,7 +764,8 @@
     "passphraseHint": "Celle choisie à l’activation des archives chiffrées.",
     "summary_one": "{{count}} signet de l’archive du {{when}}",
     "summary_many": "{{count}} de signets de l’archive du {{when}}",
-    "summary_other": "{{count}} signets de l’archive du {{when}}"
+    "summary_other": "{{count}} signets de l’archive du {{when}}",
+    "offlineLeftOut": "Les copies hors ligne des articles n’ont pas pu être remises : l’une était utilisée. Fermez les articles ouverts et restaurez de nouveau cette archive pour les récupérer."
   },
   "bucket": {
     "title": "Ajouter un stockage compatible S3",

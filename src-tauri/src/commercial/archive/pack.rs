@@ -71,6 +71,20 @@ pub struct Manifest {
     pub files: Vec<ManifestFile>,
 }
 
+impl Manifest {
+    /// What the archive holds, apart from when and by which build it was made: the same for two
+    /// archives of an unchanged library, so a run can skip sending the same bytes again.
+    pub fn fingerprint(&self) -> String {
+        let mut files: Vec<&ManifestFile> = self.files.iter().collect();
+        files.sort_by(|a, b| a.path.cmp(&b.path));
+        let mut hash = Sha256::new();
+        for f in files {
+            hash.update(format!("{}\0{}\0{}\n", f.path, f.size, f.sha256).as_bytes());
+        }
+        hash.finalize().iter().map(|b| format!("{b:02x}")).collect()
+    }
+}
+
 /// Why an archive was not made or not unpacked. Texts name paths inside the archive or the
 /// library, never file contents.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -775,5 +789,19 @@ mod tests {
         assert!(!excluded("offline/7/article.html"));
         // Only inside `offline/`: a name like that elsewhere is not a save in progress.
         assert!(!excluded("backup-folder.json"));
+    }
+
+    #[test]
+    fn an_unchanged_library_packs_to_the_same_fingerprint_and_a_changed_one_does_not() {
+        let paths = full_library("fingerprint");
+        let staging = paths.folder().join(STAGING);
+        let first = pack(&paths, &computer(), &staging.join("1.zip")).unwrap();
+        let again = pack(&paths, &computer(), &staging.join("2.zip")).unwrap();
+        assert_ne!(first.created_at.timestamp_nanos_opt(), None);
+        assert_eq!(first.fingerprint(), again.fingerprint(), "the same library holds the same");
+        write(&paths.folder(), "offline/7/article.html", b"<p>changed</p>");
+        let changed = pack(&paths, &computer(), &staging.join("3.zip")).unwrap();
+        assert_ne!(first.fingerprint(), changed.fingerprint());
+        let _ = fs::remove_dir_all(paths.folder());
     }
 }

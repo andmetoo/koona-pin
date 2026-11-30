@@ -764,7 +764,8 @@
     "confirmText_other": "Biblioteka sada ima {{count}} obeleživača. Sve što je promenjeno posle {{when}} biće izgubljeno. Prvo se čuva rezervna kopija trenutne biblioteke.",
     "summary_one": "{{count}} obeleživač iz arhive ({{when}})",
     "summary_few": "{{count}} obeleživača iz arhive ({{when}})",
-    "summary_other": "{{count}} obeleživača iz arhive ({{when}})"
+    "summary_other": "{{count}} obeleživača iz arhive ({{when}})",
+    "offlineLeftOut": "Oflajn kopije članaka nisu mogle da se vrate jer je jedna bila u upotrebi. Zatvorite otvorene članke i ponovo vratite ovu arhivu da biste ih dobili."
   },
   "bucket": {
     "title": "Dodaj S3-kompatibilno skladište",

@@ -45,6 +45,8 @@ const STAMP: &str = "%Y%m%dT%H%M%SZ";
 pub const KEYS: &str = "keys/";
 /// A staging file or folder this old belongs to a run cut short long ago.
 pub const STALE: Duration = Duration::from_secs(24 * 60 * 60);
+/// How often a running upload looks whether its bucket was removed meanwhile.
+const REMOVED_CHECK: Duration = Duration::from_secs(2);
 /// The resume file of an upload, beside its archive.
 const RESUME: &str = ".upload.json";
 
@@ -390,8 +392,17 @@ pub async fn list(client: &s3::Client) -> Result<Vec<ArchiveEntry>, S3Error> {
     Ok(entries(&client.list("").await?))
 }
 
-/// What one run did for one bucket: the archive sent and the keys still its own.
-pub type Outcome = Result<(Archived, Vec<String>), Failure>;
+/// What one run did for one bucket.
+#[derive(Debug)]
+pub enum Sent {
+    /// An archive went up: it, the keys still this computer's own, and what it held (none for an
+    /// earlier archive resumed, which the next run then compares with nothing).
+    New { archived: Archived, written: Vec<String>, fingerprint: Option<String> },
+    /// The library held the same as the last archive sent there: nothing went up.
+    Unchanged,
+}
+
+pub type Outcome = Result<Sent, Failure>;
 
 /// Records a run's outcome on the bucket it was made for only: one removed meanwhile wins.
 pub(super) fn record(stored: &mut Stored, id: &str, outcome: &Outcome) {
@@ -401,12 +412,17 @@ pub(super) fn record(stored: &mut Stored, id: &str, outcome: &Outcome) {
     });
     let Some(b) = found else { return };
     match outcome {
-        Ok((archived, written)) => {
+        Ok(Sent::New { archived, written, fingerprint }) => {
             b.failed = false;
             b.problem = None;
             b.last_copy = Some(archived.at);
             b.size = Some(archived.size);
             b.written = written.clone();
+            b.fingerprint = fingerprint.clone();
+        }
+        Ok(Sent::Unchanged) => {
+            b.failed = false;
+            b.problem = None;
         }
         Err(failure) => {
             b.failed = true;
@@ -495,9 +511,9 @@ pub(super) fn run(app: &AppHandle, buckets: Vec<BucketEntry>) {
     let at = Utc::now();
     let host = crate::commercial::sync::identity::host_name();
     let zip = staging.join(format!("pack-{}.zip", super::new_id()));
-    let packed: Option<Result<(), ArchiveError>> = resumed.iter().any(Option::is_none).then(|| {
+    let packed: Option<Result<String, ArchiveError>> = resumed.iter().any(Option::is_none).then(|| {
         let computer = Computer { id: claimed[0].computer.clone(), name: host.clone() };
-        pack::pack(&paths, &computer, &zip).map(|_| ())
+        pack::pack(&paths, &computer, &zip).map(|manifest| manifest.fingerprint())
     });
 
     std::thread::scope(|scope| {
@@ -525,7 +541,7 @@ async fn archive_one(
     http: &reqwest::Client,
     staging: &Path,
     resume: Option<PathBuf>,
-    packed: Option<(&Result<(), ArchiveError>, &Path)>,
+    packed: Option<(&Result<String, ArchiveError>, &Path)>,
     host: &str,
     at: DateTime<Utc>,
     still_listed: &dyn Fn() -> bool,
@@ -533,33 +549,48 @@ async fn archive_one(
     let secret = secret.ok_or_else(|| Failure::Local("the bucket's secret is missing".into()))?;
     let client = bucket::connect(&b.bucket, secret, http.clone())?;
     let dir = staging.join(&b.id);
-    let file = match resume {
-        Some(file) => file,
+    let (file, fingerprint) = match resume {
+        Some(file) => (file, None),
         None => {
             // An upload cut more than a day ago: aborted, and a fresh archive instead.
             abandon(&client, &dir).await;
-            let zip = match packed {
-                Some((Ok(()), zip)) => zip,
+            let (fingerprint, zip) = match packed {
+                Some((Ok(fingerprint), zip)) => (fingerprint, zip),
                 Some((Err(error), _)) => return Err(Failure::Archive(error.clone())),
                 None => return Err(Failure::Local("no archive was made".into())),
             };
+            // The same library as the last archive that got there: not sent again, so a quiet
+            // week does not fill the bucket (or a quota) with copies of one archive.
+            if !b.failed && b.fingerprint.as_deref() == Some(fingerprint.as_str()) {
+                return Ok(Sent::Unchanged);
+            }
             fs::create_dir_all(&dir)?;
             let out = dir.join(archive_name(host, at, b.public_key.is_some()));
             prepare(zip, b.public_key.as_ref(), &out)?;
-            out
+            (out, Some(fingerprint.clone()))
         }
     };
-    if !still_listed() {
-        abandon(&client, &dir).await;
-        return Err(Failure::Local("the bucket was removed".into()));
-    }
-    let archived = send(&client, &b.computer, &file).await?;
+    // A bucket removed before or while the archive goes up gets nothing more: the upload stops at
+    // the next check (every couple of seconds) and its parts are aborted on the server.
+    let removed = async {
+        while still_listed() {
+            tokio::time::sleep(REMOVED_CHECK).await;
+        }
+    };
+    let archived = tokio::select! {
+        biased;
+        () = removed => {
+            abandon(&client, &dir).await;
+            return Err(Failure::Local("the bucket was removed".into()));
+        }
+        sent = send(&client, &b.computer, &file) => sent?,
+    };
     let mut ours = b.written.clone();
     if !ours.contains(&archived.key) {
         ours.push(archived.key.clone());
     }
     if !still_listed() {
-        return Ok((archived, ours));
+        return Ok(Sent::New { archived, written: ours, fingerprint });
     }
     let kept = match prune(&client, &b.computer, ours.clone(), &archived.key).await {
         Ok(kept) => kept,
@@ -568,7 +599,7 @@ async fn archive_one(
             ours
         }
     };
-    Ok((archived, kept))
+    Ok(Sent::New { archived, written: kept, fingerprint })
 }
 
 // ── Restoring ────────────────────────────────────────────────────────────────
@@ -691,7 +722,13 @@ pub struct PutBack {
 /// cache takes the restored one in place under its own lock (`FeedCache::replace_with`); a cache
 /// that cannot is left as it is, and fills again.
 pub(crate) fn put_back(app: &AppHandle, library_folder: &Path, unpacked: &Path) -> PutBack {
-    let offline = match put_back_offline(library_folder, &unpacked.join(crate::offline::FOLDER)) {
+    // A copy folder held open a moment (the reader, an antivirus scan) fails a rename: one more
+    // try after a short wait before the restore says the copies were left out.
+    let restored = unpacked.join(crate::offline::FOLDER);
+    let offline = match put_back_offline(library_folder, &restored).or_else(|_| {
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        put_back_offline(library_folder, &restored)
+    }) {
         Ok(()) => true,
         Err(error) => {
             eprintln!("The offline copies of the archive could not be put back: {error}");
@@ -795,9 +832,14 @@ mod tests {
             failed: false,
             problem: None,
             written: vec![],
+            fingerprint: None,
         };
         stored.destinations.push(Destination::Bucket(entry));
-        let sent: Outcome = Ok((Archived { key: "me/a.kpa".into(), size: 42, at: at("2026-11-30T09:00:00Z") }, vec!["me/a.kpa".into()]));
+        let sent: Outcome = Ok(Sent::New {
+            archived: Archived { key: "me/a.kpa".into(), size: 42, at: at("2026-11-30T09:00:00Z") },
+            written: vec!["me/a.kpa".into()],
+            fingerprint: Some("f1".into()),
+        });
         record(&mut stored, "gone", &sent);
         assert_eq!(stored.destinations[0].bucket().unwrap().last_copy, None);
         record(&mut stored, "b", &sent);
@@ -806,6 +848,10 @@ mod tests {
         record(&mut stored, "b", &Err(Failure::S3(S3Error::Offline)));
         let b = stored.destinations[0].bucket().unwrap();
         assert_eq!((b.failed, b.problem, b.size), (true, Some(BucketProblem::Offline), Some(42)), "the last archive stays shown");
+        // Nothing new to send: the row recovers and keeps the last archive and what it held.
+        record(&mut stored, "b", &Ok(Sent::Unchanged));
+        let b = stored.destinations[0].bucket().unwrap();
+        assert_eq!((b.failed, b.problem, b.size, b.fingerprint.as_deref()), (false, None, Some(42), Some("f1")));
     }
 
     #[test]

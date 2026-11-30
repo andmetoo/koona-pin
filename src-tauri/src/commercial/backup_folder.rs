@@ -898,6 +898,7 @@ mod tests {
             failed: true,
             problem: Some(BucketProblem::Offline),
             written: vec!["c0ffee/koonapin-desk-20261130T090000Z.kpa".into()],
+            fingerprint: None,
         }
     }
 

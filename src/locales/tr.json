@@ -717,7 +717,8 @@
     "passphrase": "Parola",
     "passphraseHint": "Şifreli arşivler açılırken seçilen parola.",
     "summary_one": "{{when}} tarihli arşivden {{count}} yer imi",
-    "summary_other": "{{when}} tarihli arşivden {{count}} yer imi"
+    "summary_other": "{{when}} tarihli arşivden {{count}} yer imi",
+    "offlineLeftOut": "Makalelerin çevrimdışı kopyaları geri konamadı: biri kullanımdaydı. Açık makaleleri kapatın ve onları geri almak için bu arşivi yeniden geri yükleyin."
   },
   "bucket": {
     "title": "S3 uyumlu depolama ekle",
