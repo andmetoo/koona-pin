@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bucketSettings, byteSize, canSave, canTest, emptyBucket, isPlainHttp, passphraseProblem, testedWith, type BucketValues } from "./archives";
+import type { ArchiveEntry } from "../types";
+import { archiveComputer, bucketSettings, byteSize, canSave, canTest, emptyBucket, isPlainHttp, passphraseProblem, testedWith, type BucketValues } from "./archives";
 
 const filled = (more: Partial<BucketValues> = {}): BucketValues => ({
   ...emptyBucket(),
@@ -66,5 +67,18 @@ describe("the bucket form (NP-155)", () => {
     expect(byteSize(840_000, "en")).toBe("840 kB");
     expect(byteSize(12, "en")).toBe("1 kB");
     expect(byteSize(2_300_000_000, "en")).toBe("2.3 GB");
+  });
+});
+
+describe("who made an archive (restore list)", () => {
+  const archive = (computer: string, computer_id: string): ArchiveEntry => ({ key: `${computer_id}/x`, computer, computer_id, created_at: "2026-11-30T09:00:00Z", size: 1, sealed: true });
+  it("is the computer's name, with the start of its id only when another computer has the same name", () => {
+    const home = archive("macbook-pro", "a1b2c3d4e5");
+    const office = archive("macbook-pro", "f6e5d4c3b2");
+    const studio = archive("studio-pc", "0123456789");
+    expect(archiveComputer(studio, [home, office, studio])).toBe("studio-pc");
+    expect(archiveComputer(home, [home, office, studio])).toBe("macbook-pro (a1b2c3)");
+    expect(archiveComputer(office, [home, office])).toBe("macbook-pro (f6e5d4)");
+    expect(archiveComputer(home, [home, archive("macbook-pro", "a1b2c3d4e5")])).toBe("macbook-pro");
   });
 });

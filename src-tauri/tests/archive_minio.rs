@@ -169,8 +169,8 @@ async fn an_archive_goes_up_sealed_and_comes_back_into_a_fresh_library() {
         Err(Failure::Seal(SealError::WrongPassphrase))
     ));
     let unpacked = archives::fetch(&client, &archived.key, Some("correct horse battery".into()), &staging.join("restore-ok")).await.unwrap();
-    let settings_back = fs::read_to_string(unpacked.join("backup-folder.json")).unwrap();
-    assert!(!settings_back.contains("bucket") && settings_back.contains("/Volumes/Disk"), "{settings_back}");
+    // The backup settings stay with the computer: their folders are its own paths.
+    assert!(!unpacked.join("backup-folder.json").exists());
     assert!(!unpacked.join(bucket::KEYS_FILE).exists());
 
     let fresh = library("fresh", 0);

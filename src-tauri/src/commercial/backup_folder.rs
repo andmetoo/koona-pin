@@ -468,22 +468,6 @@ pub fn mirror(app: &AppHandle, copy: &Path) {
     mirror_into(app, copy, None);
 }
 
-/// `backup-folder.json` as an archive takes it (`archive::pack`): the folders only. The buckets,
-/// the library's computer id and the removed buckets stay out, so a library restored elsewhere
-/// never writes into this computer's archives; no secret is in the file anyway. None for a file
-/// that does not read.
-pub(crate) fn for_archive(text: &str) -> Option<String> {
-    let serde_json::Value::Object(mut map) = serde_json::from_str::<serde_json::Value>(text).ok()? else {
-        return None;
-    };
-    map.remove("computer");
-    map.remove("removed_buckets");
-    if let Some(serde_json::Value::Array(items)) = map.get_mut("destinations") {
-        items.retain(|item| item.get("kind").and_then(|k| k.as_str()) != Some("bucket"));
-    }
-    serde_json::to_string_pretty(&serde_json::Value::Object(map)).ok()
-}
-
 #[cfg(any(desktop, test))]
 /// The same place on disk: symbolic links resolved, and without regard to case where the file
 /// system usually ignores it (Windows, macOS).
@@ -976,24 +960,5 @@ mod tests {
         assert!(rewrite);
         assert_eq!(old.destinations.len(), 1);
         assert!(old.computer.is_none() && old.removed_buckets.is_empty());
-    }
-
-    #[test]
-    fn an_archive_takes_the_settings_without_any_bucket() {
-        let stored = Stored {
-            destinations: vec![Destination::Bucket(bucket_entry("b")), Destination::Folder(FolderEntry::new(PathBuf::from("/Volumes/Disk")))],
-            computer: Some("c0ffee".into()),
-            ..Stored::default()
-        };
-        let mut with_removed = stored.clone();
-        drop_folder(&mut with_removed, "b");
-        with_removed.destinations.insert(0, Destination::Bucket(bucket_entry("b2")));
-        let text = serde_json::to_string(&to_disk(&with_removed)).unwrap();
-        let archived = for_archive(&text).unwrap();
-        assert!(!archived.contains("bucket") && !archived.contains("c0ffee"), "{archived}");
-        let (back, _) = parse(&archived);
-        assert_eq!(back.destinations.len(), 1);
-        assert!(back.destinations[0].folder().is_some());
-        assert_eq!(for_archive("not json"), None);
     }
 }

@@ -120,7 +120,14 @@ pub fn entries(objects: &[Object]) -> Vec<ArchiveEntry> {
         .iter()
         .filter_map(|o| {
             let parsed = parse_key(&o.key)?;
-            Some(ArchiveEntry { key: o.key.clone(), computer: parsed.name.computer_name, created_at: parsed.name.at, size: o.size, sealed: parsed.name.sealed })
+            Some(ArchiveEntry {
+                key: o.key.clone(),
+                computer: parsed.name.computer_name,
+                computer_id: parsed.computer_id,
+                created_at: parsed.name.at,
+                size: o.size,
+                sealed: parsed.name.sealed,
+            })
         })
         .collect();
     entries.sort_by(|a, b| b.created_at.cmp(&a.created_at).then_with(|| a.key.cmp(&b.key)));
@@ -332,10 +339,18 @@ pub async fn abandon(client: &s3::Client, dir: &Path) {
 pub fn prepare(zip: &Path, to: Option<&PublicKey>, out: &Path) -> Result<(), Failure> {
     match to {
         Some(key) => Ok(seal::seal(key, zip, out)?),
+        // Under a temporary name first, as `seal` does: a copy cut short (a full disk) never
+        // carries an archive's name, which `pending` would take as whole and send.
         None => {
-            let _ = fs::remove_file(out);
-            fs::hard_link(zip, out).or_else(|_| fs::copy(zip, out).map(|_| ()))?;
-            Ok(())
+            let name = out.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let temporary = out.with_file_name(format!(".{name}.{}.tmp", super::new_id()));
+            let made = fs::hard_link(zip, &temporary)
+                .or_else(|_| fs::copy(zip, &temporary).map(|_| ()))
+                .and_then(|()| fs::rename(&temporary, out));
+            if made.is_err() {
+                let _ = fs::remove_file(&temporary);
+            }
+            Ok(made?)
         }
     }
 }
@@ -489,7 +504,9 @@ pub(super) fn run(app: &AppHandle, buckets: Vec<BucketEntry>) {
         for (b, resume) in claimed.iter().zip(resumed) {
             let (secret, http, staging, zip, packed, host) = (secrets.get(&b.id), &http, &staging, &zip, packed.as_ref(), &host);
             scope.spawn(move || {
-                let outcome = tauri::async_runtime::block_on(archive_one(b, secret.map(String::as_str), http, staging, resume, packed.map(|p| (p, zip.as_path())), host, at));
+                // A bucket removed while the run goes on gets nothing more: no upload, no pruning.
+                let still_listed = || state.get().destinations.iter().filter_map(Destination::bucket).any(|listed| listed.id == b.id);
+                let outcome = tauri::async_runtime::block_on(archive_one(b, secret.map(String::as_str), http, staging, resume, packed.map(|p| (p, zip.as_path())), host, at, &still_listed));
                 if let Err(failure) = &outcome {
                     eprintln!("An archive for a bucket failed: {failure}");
                 }
@@ -511,6 +528,7 @@ async fn archive_one(
     packed: Option<(&Result<(), ArchiveError>, &Path)>,
     host: &str,
     at: DateTime<Utc>,
+    still_listed: &dyn Fn() -> bool,
 ) -> Outcome {
     let secret = secret.ok_or_else(|| Failure::Local("the bucket's secret is missing".into()))?;
     let client = bucket::connect(&b.bucket, secret, http.clone())?;
@@ -531,10 +549,17 @@ async fn archive_one(
             out
         }
     };
+    if !still_listed() {
+        abandon(&client, &dir).await;
+        return Err(Failure::Local("the bucket was removed".into()));
+    }
     let archived = send(&client, &b.computer, &file).await?;
     let mut ours = b.written.clone();
     if !ours.contains(&archived.key) {
         ours.push(archived.key.clone());
+    }
+    if !still_listed() {
+        return Ok((archived, ours));
     }
     let kept = match prune(&client, &b.computer, ours.clone(), &archived.key).await {
         Ok(kept) => kept,
@@ -582,29 +607,68 @@ pub async fn fetch(client: &s3::Client, key: &str, passphrase: Option<String>, d
     Ok(unpacked)
 }
 
-/// Puts the restored offline copies in place of the current ones: those move aside into
-/// `offline/.old-restore-<id>/`, which `offline::sweep` removes after a day, and the restored ones
-/// move in. Under the library lock when the library is open.
+/// Puts the restored offline copies in place of the current ones, all or nothing. The restored
+/// ones first move into `offline/.partial-restore-<id>/`, then the current ones move aside into
+/// `offline/.old-restore-<id>/` (which `offline::sweep` removes after a day), then the restored
+/// ones move in. A failure at any step moves back what already moved, so the current copies are
+/// never left aside to be swept while the restored set is incomplete. Under the library lock when
+/// the library is open.
 pub fn put_back_offline(library_folder: &Path, restored: &Path) -> io::Result<()> {
     let root = library_folder.join(crate::offline::FOLDER);
     fs::create_dir_all(&root)?;
-    let aside = root.join(format!("{}restore-{}", crate::offline::REPLACED, super::new_id()));
-    for entry in fs::read_dir(&root)?.filter_map(Result::ok) {
-        if entry.file_name().to_string_lossy().starts_with('.') {
-            continue;
-        }
-        fs::create_dir_all(&aside)?;
-        fs::rename(entry.path(), aside.join(entry.file_name()))?;
+    let id = super::new_id();
+    let incoming = root.join(format!("{}restore-{id}", crate::offline::STAGING));
+    let aside = root.join(format!("{}restore-{id}", crate::offline::REPLACED));
+
+    // 1. The restored copies beside the current ones, on the same disk, out of sight.
+    let mut moved_incoming = Vec::new();
+    let names = if restored.is_dir() { visible(restored)? } else { Vec::new() };
+    if let Err(error) = move_all(&names, restored, &incoming, &mut moved_incoming) {
+        undo(&moved_incoming, restored, &incoming);
+        let _ = fs::remove_dir(&incoming);
+        return Err(error);
     }
-    if restored.is_dir() {
-        for entry in fs::read_dir(restored)?.filter_map(Result::ok) {
-            if entry.file_name().to_string_lossy().starts_with('.') {
-                continue;
-            }
-            fs::rename(entry.path(), root.join(entry.file_name()))?;
-        }
+    // 2. The current copies aside.
+    let mut moved_aside = Vec::new();
+    if let Err(error) = visible(&root).and_then(|current| move_all(&current, &root, &aside, &mut moved_aside)) {
+        undo(&moved_aside, &root, &aside);
+        let _ = fs::remove_dir(&aside);
+        let _ = fs::remove_dir_all(&incoming);
+        return Err(error);
+    }
+    // 3. The restored copies in.
+    let mut moved_in = Vec::new();
+    if let Err(error) = visible(&incoming).and_then(|restoring| move_all(&restoring, &incoming, &root, &mut moved_in)) {
+        undo(&moved_in, &incoming, &root);
+        undo(&moved_aside, &root, &aside);
+        let _ = fs::remove_dir(&aside);
+        let _ = fs::remove_dir_all(&incoming);
+        return Err(error);
+    }
+    let _ = fs::remove_dir(&incoming);
+    Ok(())
+}
+
+/// The names in `dir` that are copies: not the hidden folders of a save or a swap in progress.
+fn visible(dir: &Path) -> io::Result<Vec<std::ffi::OsString>> {
+    Ok(fs::read_dir(dir)?.filter_map(Result::ok).map(|e| e.file_name()).filter(|n| !n.to_string_lossy().starts_with('.')).collect())
+}
+
+/// Moves `names` from `from` into `to`, noting each in `moved` so that `undo` can take them back.
+fn move_all(names: &[std::ffi::OsString], from: &Path, to: &Path, moved: &mut Vec<std::ffi::OsString>) -> io::Result<()> {
+    fs::create_dir_all(to)?;
+    for name in names {
+        fs::rename(from.join(name), to.join(name))?;
+        moved.push(name.clone());
     }
     Ok(())
+}
+
+/// Moves back what `move_all` moved from `from` into `to`, the last first.
+fn undo(moved: &[std::ffi::OsString], from: &Path, to: &Path) {
+    for name in moved.iter().rev() {
+        let _ = fs::rename(to.join(name), from.join(name));
+    }
 }
 
 /// Puts the restored feed cache in place of a closed one: its journal files go with it.
@@ -765,6 +829,28 @@ mod tests {
         assert_eq!(file, dir.join("koonapin-desk-20261130T090000Z.kpa"));
         assert!(!stale);
         let _ = fs::remove_dir_all(staging);
+    }
+
+    #[test]
+    fn a_move_that_fails_halfway_is_taken_back() {
+        let dir = std::env::temp_dir().join(format!("koonapin-move-all-{}", super::super::new_id()));
+        let (from, to) = (dir.join("from"), dir.join("to"));
+        for name in ["1", "2", "3"] {
+            fs::create_dir_all(from.join(name)).unwrap();
+            fs::write(from.join(name).join("article.html"), name).unwrap();
+        }
+        // "2" cannot move: a folder with something in it is in its place there.
+        fs::create_dir_all(to.join("2/taken")).unwrap();
+        let names: Vec<std::ffi::OsString> = ["1", "2", "3"].map(Into::into).to_vec();
+        let mut moved = Vec::new();
+        assert!(move_all(&names, &from, &to, &mut moved).is_err());
+        assert_eq!(moved, ["1"]);
+        undo(&moved, &from, &to);
+        for name in ["1", "2", "3"] {
+            assert_eq!(fs::read(from.join(name).join("article.html")).unwrap(), name.as_bytes(), "{name} is back");
+        }
+        assert!(!to.join("1").exists());
+        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]

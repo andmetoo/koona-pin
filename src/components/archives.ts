@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { BackupFolder, BucketSettings, ErrorDetail } from "../types";
+import type { ArchiveEntry, BackupFolder, BucketSettings, ErrorDetail } from "../types";
 
 // S3 archives (NP-155): what the bucket form and «Restore from archive…» decide, apart from how they
 // look. The secret and the passphrase pass through here only as arguments, never kept or logged.
@@ -98,3 +98,12 @@ export function passphraseProblem({ encrypt, keyExists, passphrase, again }: Pas
 /** Save waits for a test passed with the values as they are now, and a ready passphrase. */
 export const canSave = (values: BucketValues, tested: string | null, pass: PassphraseState) =>
   tested !== null && tested === testedWith(values) && passphraseProblem(pass) === null;
+
+/**
+ * Who made an archive, as the restore list shows it: the computer's name, and the start of its id
+ * when another computer in the list has the same name, so two «macbook-pro» are told apart.
+ */
+export function archiveComputer(archive: ArchiveEntry, all: ArchiveEntry[]): string {
+  const twin = all.some((other) => other.computer === archive.computer && other.computer_id !== archive.computer_id);
+  return twin ? `${archive.computer} (${archive.computer_id.slice(0, 6)})` : archive.computer;
+}

@@ -135,6 +135,8 @@ pub struct ArchiveEntry {
     pub key: String,
     /// The computer's name, from the archive's name.
     pub computer: String,
+    /// The computer's id, the key's first part: it tells apart two computers of one name.
+    pub computer_id: String,
     #[ts(type = "string")]
     pub created_at: DateTime<Utc>,
     #[ts(type = "number")]
@@ -428,6 +430,11 @@ pub async fn add_backup_bucket(
 ) -> Result<Vec<BackupFolder>, CommandError> {
     require_plan(&app, Work::Add)?;
     let settings = settings.normalized();
+    // Before the network and the passphrase: a bucket already in the list is refused at once
+    // (and again under the `adding` lock, in `add_checked`).
+    if listed(&app.state::<BackupFolderState>(), &settings) {
+        return Err(taken());
+    }
     let client = connect(&settings, &secret, http()?).map_err(|e| s3_error(&e))?;
     client.test().await.map_err(|e| s3_error(&e))?;
     let public_key = match passphrase {
@@ -460,15 +467,26 @@ pub async fn add_backup_bucket(
     Ok(super::shown(&app.state::<BackupFolderState>().get()))
 }
 
+/// Whether the list already has a bucket at the same place (endpoint, bucket and prefix).
+#[cfg(desktop)]
+fn listed(state: &BackupFolderState, settings: &BucketSettings) -> bool {
+    let place = settings.place();
+    state.get().destinations.iter().filter_map(Destination::bucket).any(|b| b.bucket.place() == place)
+}
+
+#[cfg(desktop)]
+fn taken() -> CommandError {
+    CommandError::detailed(ErrorCode::InvalidRequest, ErrorDetail::BackupFolderTaken, "The bucket is in the list already")
+}
+
 /// The bucket in the list, one add at a time; returns its id. The secret is kept first, and
 /// taken back when the list cannot be written.
 #[cfg(desktop)]
 fn add_checked(app: &AppHandle, settings: BucketSettings, secret: String, public_key: Option<PublicKey>) -> Result<String, CommandError> {
     let state = app.state::<BackupFolderState>();
     let _adding = state.adding.lock().map_err(CommandError::internal)?;
-    let place = settings.place();
-    if state.get().destinations.iter().filter_map(Destination::bucket).any(|b| b.bucket.place() == place) {
-        return Err(CommandError::detailed(ErrorCode::InvalidRequest, ErrorDetail::BackupFolderTaken, "The bucket is in the list already"));
+    if listed(&state, &settings) {
+        return Err(taken());
     }
     // The secret is in place before the list names the bucket, so no archive run misses it.
     let id = super::new_id();

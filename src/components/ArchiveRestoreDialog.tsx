@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { ArchiveEntry, BackupFolder, BackupRestoreOutcome, BucketRef } from "../types";
 import { api } from "../services/api";
 import { describeError, reasonOf, toCommandError } from "../services/errors";
-import { bucketSettings, byteSize, canTest, emptyBucket, type BucketValues } from "./archives";
+import { archiveComputer, bucketSettings, byteSize, canTest, emptyBucket, type BucketValues } from "./archives";
 import { copyTime, Failure, problemText, RestoredPanel } from "./BackupRestoreDialog";
 import { ARCHIVE_DIALOG_HEIGHT, BucketFields } from "./BucketDialog";
 import { Icon } from "./icons";
@@ -197,7 +197,7 @@ export function ArchiveRestoreDialog({
                 disabled={busy}
                 onSelect={() => setChosen(archive)}
                 title={copyTime(archive.created_at, t, i18n.language)}
-                detail={`${archive.computer} · ${byteSize(archive.size, i18n.language)}`}
+                detail={`${archiveComputer(archive, archives)} · ${byteSize(archive.size, i18n.language)}`}
                 aside={
                   archive.sealed ? (
                     <span className="flex shrink-0 items-center gap-1 text-xs text-muted">
@@ -239,7 +239,7 @@ export function ArchiveRestoreDialog({
         <p className="text-sm text-muted [overflow-wrap:anywhere]">
           {current === undefined ? t("archive.confirmClosed") : t("archive.confirmText", { count: current, when })}
         </p>
-        <p className="text-xs text-subtle">{`${archive.computer} · ${byteSize(archive.size, i18n.language)}`}</p>
+        <p className="text-xs text-subtle">{`${archiveComputer(archive, archives)} · ${byteSize(archive.size, i18n.language)}`}</p>
         {archive.sealed && (
           <Field label={t("archive.passphrase")} hint={t("archive.passphraseHint")} error={wrongPassphrase ? t("errors.detail.wrong_passphrase") : undefined}>
             {(id, describedBy) => (

@@ -11,4 +11,8 @@ key: string,
 /**
  * The computer's name, from the archive's name.
  */
-computer: string, created_at: string, size: number, sealed: boolean, };
+computer: string, 
+/**
+ * The computer's id, the key's first part: it tells apart two computers of one name.
+ */
+computer_id: string, created_at: string, size: number, sealed: boolean, };

@@ -1,8 +1,8 @@
 //! Koona Pin Commercial License (LICENSE-COMMERCIAL.md, see NOTICE.md in `commercial`).
 //!
 //! The zip inside an archive (NP-155): `manifest.json` first, then consistent snapshots of
-//! `koonapin.db` and `feeds.db`, the offline copies as they are and `backup-folder.json`. Only
-//! those are taken; within them, secrets, the device-bound sync files, the picture cache, the
+//! `koonapin.db` and `feeds.db`, and the offline copies as they are. Only those are taken: the
+//! backup settings stay with each computer, as their folders are its own paths; within them, secrets, the device-bound sync files, the picture cache, the
 //! backups, the archive staging folder and the files of a write in progress (`*-wal`, `*-shm`,
 //! `*.part`, `*.tmp`) never go in ([`excluded`]).
 //!
@@ -226,17 +226,6 @@ fn collect(paths: &Paths, snapshots: &Path) -> Result<Vec<Source>, ArchiveError>
         && snapshot(&feeds, &copy).map_err(|detail| eprintln!("The archive leaves out the feed cache: {detail}")).is_ok();
     if feeds_copied {
         sources.push(Source { path: crate::feeds::cache::FILE.into(), from: copy });
-    }
-
-    // The backup settings with the folders only: the buckets, their computer id and the removed
-    // buckets stay out (`backup_folder::for_archive`); their secrets are never in the file. One
-    // that does not read is left out.
-    let settings = folder.join(crate::commercial::backup_folder::FILE);
-    if let Some(text) = fs::read_to_string(&settings).ok().and_then(|text| crate::commercial::backup_folder::for_archive(&text)) {
-        fs::create_dir_all(snapshots).map_err(|e| io_error(snapshots, e))?;
-        let copy = snapshots.join(crate::commercial::backup_folder::FILE);
-        fs::write(&copy, text).map_err(|e| io_error(&copy, e))?;
-        sources.push(Source { path: crate::commercial::backup_folder::FILE.into(), from: copy });
     }
 
     // Offline copies live beside the library on every platform (`offline::root`); only the
@@ -555,7 +544,7 @@ mod tests {
         assert_eq!(manifest.app_version, env!("CARGO_PKG_VERSION"));
         assert_eq!(
             names(&manifest),
-            ["koonapin.db", "feeds.db", "backup-folder.json", "offline/7/article.html", "offline/7/article.json", "offline/7/images/01.png"]
+            ["koonapin.db", "feeds.db", "offline/7/article.html", "offline/7/article.json", "offline/7/images/01.png"]
         );
         let mut entries = entries(&out);
         assert_eq!(entries.remove(0), MANIFEST, "the manifest comes first");
@@ -732,7 +721,7 @@ mod tests {
         rewrite(&out, &extra, |name, bytes| match name {
             MANIFEST => {
                 let mut manifest: Manifest = serde_json::from_slice(&bytes).unwrap();
-                manifest.files.retain(|f| f.path != "backup-folder.json");
+                manifest.files.retain(|f| f.path != "feeds.db");
                 (name.to_string(), serde_json::to_vec(&manifest).unwrap())
             }
             _ => (name.to_string(), bytes),

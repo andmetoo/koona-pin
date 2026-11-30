@@ -383,7 +383,7 @@ function demoArchives(): ArchiveEntry[] {
   };
   const name = (computer: string, iso: string, sealed: boolean) => `${computer}/koonapin-${computer}-${iso.replace(/[-:]/g, "").slice(0, 15)}Z.${sealed ? "kpa" : "zip"}`;
   // `computer` is the name in the file's name, as the app reads it back.
-  const archive = (computer: string, iso: string, size: number, sealed = true): ArchiveEntry => ({ key: name(computer, iso, sealed), computer, created_at: iso, size, sealed });
+  const archive = (computer: string, iso: string, size: number, sealed = true): ArchiveEntry => ({ key: name(computer, iso, sealed), computer, computer_id: computer, created_at: iso, size, sealed });
   return [
     archive("home-imac", at(0, 9, 5), 12_400_000),
     archive("office-laptop", at(0, 8, 40), 9_850_000),
