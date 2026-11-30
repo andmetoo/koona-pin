@@ -100,6 +100,13 @@ pub enum ErrorDetail {
     DeletionUnknown,
     /// Supporter's one-time purchase, bought again by an account that has it: nothing to pay for.
     AlreadySupporter,
+    /// Backups to folders (NP-156): the picked folder is in the list already.
+    BackupFolderTaken,
+    /// Backups to folders (NP-156): the picked folder is the app's own backups folder or inside
+    /// the library folder.
+    BackupFolderInLibrary,
+    /// Backups to folders (NP-156) are a Supporter's: no active plan.
+    BackupsForSupporters,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]

@@ -1364,7 +1364,10 @@
       "payments_not_stopped": "ödemeler durdurulamadı",
       "payment_pending": "bir ödeme hâlâ işleniyor",
       "deletion_unknown": "yanıt gelmedi",
-      "already_supporter": "bu hesapta tek seferlik satın alma zaten var"
+      "already_supporter": "bu hesapta tek seferlik satın alma zaten var",
+      "backup_folder_taken": "klasör zaten listede",
+      "backup_folder_in_library": "klasör kitaplığa ait",
+      "backups_for_supporters": "klasörlere yedekler yalnızca Supporter'lar için"
     },
     "code": {
       "not_found": "Artık yok — bu arada silinmiş olabilir.",
@@ -1407,7 +1410,10 @@
       "payments_not_stopped": "Ödemeler durdurulamadı, bu yüzden hiçbir şey silinmedi. Yeniden deneyin.",
       "payment_pending": "Bir ödeme hâlâ işleniyor. Daha sonra yeniden deneyin.",
       "deletion_unknown": "Hesabınızın silinip silinmediğini henüz bilmiyoruz. Yeniden kontrol edin.",
-      "already_supporter": "Bu hesapta tek seferlik satın alma zaten var, bu yüzden ödenecek bir şey yok."
+      "already_supporter": "Bu hesapta tek seferlik satın alma zaten var, bu yüzden ödenecek bir şey yok.",
+      "backup_folder_taken": "Bu klasör zaten listede.",
+      "backup_folder_in_library": "Bu klasör Koona Pin kitaplığına ait. Onun dışında bir klasör seçin.",
+      "backups_for_supporters": "Klasörlere yedekler yalnızca Supporter'lar için."
     }
   },
   "tray": {
@@ -1505,7 +1511,7 @@
     "intro": "Koona Pin ücretsiz kalır: kütüphane, tarayıcı düğmesi, arama, yedekler ve yapay zekâ asistanları. Supporter'lar projeyi sürdürür ve şunları alır:",
     "perks": {
       "sync": "Kitaplığınız her bilgisayarda, Okuma Listesi ve ilerleme dahil",
-      "backups": "Seçtiğiniz klasöre otomatik yedekler, örneğin Dropbox",
+      "backups": "Seçtiğiniz klasörlere otomatik yedekler, örneğin Dropbox",
       "reading": "Kâğıt ve Sepya okuma temaları",
       "badge": "Uygulamada Supporter rozeti"
     },
@@ -1576,22 +1582,22 @@
       "readingHint": "Okuma modunun Aa panelinde Kâğıt ve Sepya",
       "sync": "Eşitleme, Okuma Listesi dahil",
       "syncHint": "Kitaplık, Okuma Listesi ve ilerleme her bilgisayarda",
-      "backups": "Bir klasöre otomatik yedekler",
-      "backupsHint": "Seçtiğiniz klasöre, örneğin Dropbox veya Google Drive",
+      "backups": "Klasörlere otomatik yedekler",
+      "backupsHint": "Seçtiğiniz klasörlere, örneğin Dropbox veya Google Drive",
       "badge": "Supporter rozeti",
       "badgeHint": "Kenar çubuğundaki kalp, mevsimin renginde"
     },
     "folder": {
       "hint": "Örneğin Dropbox veya Google Drive",
-      "choose": "Klasör seç…",
-      "change": "Değiştir…",
-      "chooseAgain": "Seç…",
+      "add": "Klasör ekle…",
       "open": "Klasörü aç",
       "stop": "Buraya kopyalamayı durdur",
       "last": "son yedek {{when}}",
       "none": "henüz yedek yok",
       "unreachable": "{{path}} konumuna erişilemiyor",
-      "pickerTitle": "Otomatik yedekler için klasör"
+      "pickerTitle": "Otomatik yedekler için klasör",
+      "empty": "Henüz klasör yok",
+      "list": "Yedek klasörleri"
     }
   },
   "deleteAccount": {

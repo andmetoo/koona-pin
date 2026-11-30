@@ -4,12 +4,13 @@ import { useTranslation } from "react-i18next";
 import type { BackupFolder, Plan, SupporterStatus, SyncStatus } from "../types";
 import { api, desktopOnly } from "../services/api";
 import { capabilities } from "../platform/capabilities";
-import { copyTime } from "./BackupRestoreDialog";
 import { SyncPerkRow } from "./commercial/SyncRows";
 import { Icon } from "./icons";
 import {
   failureText,
   FALLBACK,
+  folderLine,
+  foldersState,
   longDate,
   planBadge,
   planName,
@@ -539,92 +540,89 @@ function SizingField({ label, note }: { label: string; note: string | null }) {
   );
 }
 /**
- * The backups perk with its folder (sheet 45, frames «копии в папку»): not chosen yet, chosen with
- * its last copy, or chosen but out of reach. The full path is in the hint of the line.
+ * The backups perk with its folders (sheet 45, frames «копии в папку»; several since NP-156): «Add
+ * folder…» on the perk's line, then one line a folder with its last copy or «Can't reach», its
+ * folder icon and «×». The list keeps the room of three lines whatever it holds and scrolls past
+ * them, so the dialog keeps its height. The full path is in the hint of each line.
  */
-function FolderRow({ onError }: { onError: (text: string | null) => void }) {
+function FoldersRow({ onError }: { onError: (text: string | null) => void }) {
   const { t, i18n } = useTranslation();
-  const [folder, setFolder] = useState<BackupFolder | null>(null);
+  const [folders, setFolders] = useState<BackupFolder[] | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    void api.getBackupFolder().then((current) => alive && setFolder(current), () => {});
-    const off = api.onBackupFolder(setFolder);
+    void api.getBackupFolders().then((current) => alive && setFolders(current), () => {});
+    const off = api.onBackupFolders(setFolders);
     return () => {
       alive = false;
       off();
     };
   }, []);
 
-  const act = async (action: () => Promise<BackupFolder | void>) => {
+  const act = async (action: () => Promise<BackupFolder[] | void>) => {
     setBusy(true);
     onError(null);
     try {
       const next = await action();
-      if (next) setFolder(next);
+      if (next) setFolders(next);
     } catch (err) {
       onError(failureText(err, t));
     } finally {
       setBusy(false);
     }
   };
-  const choose = () => act(() => desktopOnly().chooseBackupFolder(t("supporter.folder.pickerTitle")));
-
-  const path = folder?.path ?? null;
-  let line;
-  if (!folder || !path) {
-    line = <span className="block text-xs leading-[17px] text-muted">{t("supporter.folder.hint")}</span>;
-  } else if (folder?.unreachable) {
-    line = (
-      <span role="status" title={path} className="block truncate text-xs leading-[17px] font-medium text-danger">
-        {t("supporter.folder.unreachable", { path })}
-      </span>
-    );
-  } else {
-    const when = folder?.last_copy_at
-      ? t("supporter.folder.last", { when: copyTime(folder.last_copy_at, t, i18n.language, true) })
-      : t("supporter.folder.none");
-    line = (
-      <span title={path} className="flex text-xs leading-[17px] text-muted">
-        <span className="truncate">{path}</span>
-        <span className="shrink-0 whitespace-pre"> · {when}</span>
-      </span>
-    );
-  }
 
   return (
-    <>
-      <span
-        className="min-w-0 flex-1"
-        data-backup-folder={!folder ? "loading" : !path ? "none" : folder.unreachable ? "unreachable" : "chosen"}
-      >
-        <span className="block text-sm font-medium">{t("supporter.perk.backups")}</span>
-        {line}
-      </span>
-      {/* No control until the folder is known: a chosen one must not look unset for a moment. */}
-      {!folder ? null : !path ? (
-        <Button variant="outline" disabled={busy} onClick={() => void choose()}>
-          {t("supporter.folder.choose")}
-        </Button>
-      ) : folder?.unreachable ? (
-        <Button variant="outline" disabled={busy} onClick={() => void choose()}>
-          {t("supporter.folder.chooseAgain")}
-        </Button>
-      ) : (
-        <span className="flex shrink-0 items-center gap-1">
-          <IconButton label={t("supporter.folder.open")} title={t("supporter.folder.open")} disabled={busy} onClick={() => void act(() => desktopOnly().openBackupFolder())}>
-            <Icon icon={Folder} />
-          </IconButton>
-          <Button variant="outline" disabled={busy} onClick={() => void choose()}>
-            {t("supporter.folder.change")}
-          </Button>
-          <IconButton label={t("supporter.folder.stop")} title={t("supporter.folder.stop")} disabled={busy} onClick={() => void act(api.stopBackupFolder)}>
-            <Icon icon={X} />
-          </IconButton>
+    <span className="min-w-0 flex-1" data-backup-folders={foldersState(folders)}>
+      <span className="flex items-center gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">{t("supporter.perk.backups")}</span>
+          <span className="block text-xs leading-[17px] text-muted">{t("supporter.folder.hint")}</span>
         </span>
-      )}
-    </>
+        {/* No control until the list is known. */}
+        <Button
+          variant="outline"
+          disabled={busy || !folders}
+          className={folders ? undefined : "invisible"}
+          onClick={() => void act(() => desktopOnly().addBackupFolder(t("supporter.folder.pickerTitle")))}
+        >
+          {t("supporter.folder.add")}
+        </Button>
+      </span>
+      <ul aria-label={t("supporter.folder.list")} className="mt-1.5 h-[84px] overflow-y-auto">
+        {folders?.length === 0 && <li className="flex h-7 items-center text-xs text-muted">{t("supporter.folder.empty")}</li>}
+        {folders?.map((folder) => {
+          const line = folderLine(folder, t, i18n.language);
+          return (
+            <li key={folder.id} className="flex h-7 items-center gap-1" data-backup-folder={line.unreachable ? "unreachable" : "reachable"}>
+              {line.unreachable ? (
+                <span role="status" title={folder.path} className="min-w-0 flex-1 truncate text-xs font-medium text-danger">
+                  {line.text}
+                </span>
+              ) : (
+                <span title={folder.path} className="flex min-w-0 flex-1 text-xs text-muted">
+                  <span className="truncate">{line.path}</span>
+                  <span className="shrink-0 whitespace-pre">
+                    {" · "}
+                    {line.when}
+                  </span>
+                </span>
+              )}
+              {/* A folder out of reach has nothing to open; its line comes back with the next copy once it is. */}
+              {!line.unreachable && (
+                <IconButton size={26} label={t("supporter.folder.open")} title={t("supporter.folder.open")} disabled={busy} onClick={() => void act(() => desktopOnly().openBackupFolder(folder.id))}>
+                  <Icon icon={Folder} />
+                </IconButton>
+              )}
+              <IconButton size={26} label={t("supporter.folder.stop")} title={t("supporter.folder.stop")} disabled={busy} onClick={() => void act(() => api.removeBackupFolder(folder.id))}>
+                <Icon icon={X} />
+              </IconButton>
+            </li>
+          );
+        })}
+      </ul>
+    </span>
   );
 }
 
@@ -738,7 +736,7 @@ export function PlanDialog({
                 </span>
                 {/* The folder picker is a desktop's (NP-151): a phone shows the perk as text. */}
                 {perk === "backups" && plan && capabilities.folder_picker ? (
-                  <FolderRow onError={setError} />
+                  <FoldersRow onError={setError} />
                 ) : perk === "sync" ? (
                   <SyncPerkRow status={sync} onOpen={onSync} />
                 ) : (

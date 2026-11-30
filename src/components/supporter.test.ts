@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
-import type { Plan, SupporterPrices, SupporterStatus } from "../types";
+import type { BackupFolder, Plan, SupporterPrices, SupporterStatus } from "../types";
 import { cancelsPlay, paymentsKey, refundKey } from "./accountDeletion";
-import { planLink, planState, rememberedPrices, rememberPrices } from "./supporterFlow";
+import { folderLine, foldersState, planLink, planState, rememberedPrices, rememberPrices } from "./supporterFlow";
 
 const t = i18n.getFixedT("en");
 
@@ -165,5 +165,31 @@ describe("deleting the account", () => {
     // A plan not checked, or a failed payment, still says so.
     expect(planState(supporterStatus({ delete_at: "2027-10-09T12:00:00Z", check_failed: true }), t, "en").action).toBe("retry");
     expect(planState(supporterStatus({ delete_at: "2027-10-09T12:00:00Z", plan: plan({ status: "past_due" }) }), t, "en").tone).toBe("danger");
+  });
+});
+
+describe("the folders of the backups perk (NP-156)", () => {
+  const at = (days: number) => {
+    const day = new Date();
+    day.setDate(day.getDate() + days);
+    day.setHours(9, 5, 0, 0);
+    return day.toISOString();
+  };
+  const folder = (more: Partial<BackupFolder> = {}): BackupFolder => ({ id: "a", path: "D:\\Dropbox\\Koona Pin", last_copy_at: at(0), unreachable: false, ...more });
+
+  it("is loading until the list is known, then the count of folders", () => {
+    expect(foldersState(null)).toBe("loading");
+    expect(foldersState([])).toBe("0");
+    expect(foldersState([folder(), folder({ id: "b", path: "E:\\Koona Pin backups" })])).toBe("2");
+  });
+  it("says each folder's last copy, or that there is none yet", () => {
+    const line = folderLine(folder(), t, "en");
+    expect(line).toEqual({ unreachable: false, path: "D:\\Dropbox\\Koona Pin", when: expect.stringMatching(/^last copy today, /) });
+    expect(folderLine(folder({ last_copy_at: at(-1) }), t, "en")).toMatchObject({ when: expect.stringMatching(/^last copy yesterday, /) });
+    expect(folderLine(folder({ last_copy_at: null }), t, "en")).toMatchObject({ when: "no copy yet" });
+  });
+  it("says a folder out of reach by its path, whatever its last copy", () => {
+    expect(folderLine(folder({ path: "E:\\Koona Pin backups", unreachable: true }), t, "en")).toEqual({ unreachable: true, text: "Can't reach E:\\Koona Pin backups" });
+    expect(folderLine(folder({ unreachable: true, last_copy_at: null }), i18n.getFixedT("ru"), "ru")).toEqual({ unreachable: true, text: "Нет доступа к D:\\Dropbox\\Koona Pin" });
   });
 });

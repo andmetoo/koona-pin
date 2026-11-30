@@ -380,10 +380,11 @@ const native = {
   restoreAppStorePurchases: () => call<PlayState>("restore_appstore_purchases"),
   /** The system's sheet of this app's subscriptions. */
   manageAppStoreSubscriptions: () => call<void>("manage_appstore_subscriptions"),
-  // Supporter's backups to a folder of one's choice (commercial/backup_folder.rs).
-  getBackupFolder: () => call<BackupFolder>("get_backup_folder"),
-  onBackupFolder: (callback: (folder: BackupFolder) => void) => subscription("backup-folder", callback),
-  stopBackupFolder: () => call<BackupFolder>("stop_backup_folder"),
+  // Supporter's backups to folders of one's choice (commercial/backup_folder.rs); every call answers the whole list.
+  getBackupFolders: () => call<BackupFolder[]>("get_backup_folders"),
+  onBackupFolders: (callback: (folders: BackupFolder[]) => void) => subscription("backup-folder", callback),
+  /** «×»: no more copies into that folder; what is there stays. */
+  removeBackupFolder: (id: string) => call<BackupFolder[]>("remove_backup_folder", { id }),
   // Sync between a Supporter's computers (commercial/sync, NP-059); every command answers the new status.
   getSyncStatus: () => call<SyncStatus>("get_sync_status"),
   /** Before the first turn-on: whether the account has a main computer already; fails like the connection. */
@@ -494,9 +495,9 @@ const nativeDesktop = {
   getMcpSetup: () => call<McpSetup>("get_mcp_setup"),
   /** «Save for Claude Desktop…»: the .mcpb package where the person saves it; its file name, none when cancelled. */
   saveMcpb: () => call<string | null>("save_mcpb"),
-  /** The system's folder picker with this title; cancelling it changes nothing. */
-  chooseBackupFolder: (title: string) => call<BackupFolder>("choose_backup_folder", { title }),
-  openBackupFolder: () => call<void>("open_backup_folder"),
+  /** «Add folder…»: the system's folder picker with this title; answers the list with the folder in it, and its first copy follows as a `backup-folder` event. Cancelling it changes nothing. */
+  addBackupFolder: (title: string) => call<BackupFolder[]>("add_backup_folder", { title }),
+  openBackupFolder: (id: string) => call<void>("open_backup_folder", { id }),
 };
 /** The calls every build has. */
 export type Api = typeof native;

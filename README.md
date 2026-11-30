@@ -4,7 +4,7 @@ Your bookmarks and reading list, in one file on your computer. Koona Pin is a bo
 
 - **Where your data lives:** in a SQLite file on your device, with automatic backups next to it ([paths](#privacy-and-where-your-data-lives)). No Koona server holds a copy of your library.
 - **What the app sends out:** no analytics, telemetry or crash reports. It connects to the sites you save, read and follow; on a computer, to Google's favicon service for missing site icons and to koona.app once a day for updates; with Supporter, to the Koona server about your plan and to the sync relay, which passes end-to-end encrypted changes and stores none of them ([full list](#privacy-and-where-your-data-lives)).
-- **What it costs:** nothing. Everything in [What it does](#what-it-does) is free, local backups included. [Supporter](#supporter), optional ($1.49 a month, $9.99 a year or $29.99 once), adds sync, backups to a folder you choose and two more reading themes.
+- **What it costs:** nothing. Everything in [What it does](#what-it-does) is free, local backups included. [Supporter](#supporter), optional ($1.49 a month, $9.99 a year or $29.99 once), adds sync, backups to folders you choose and two more reading themes.
 
 **[Download for Windows, macOS and Linux](https://koona.app/pin/downloads/)** · [Android on Google Play](https://play.google.com/store/apps/details?id=app.koona.pin) · [koona.app/pin](https://koona.app/pin/)
 
@@ -43,7 +43,7 @@ Your bookmarks and reading list, in one file on your computer. Koona Pin is a bo
 Koona Pin is free, and everything above stays free. **Supporter**, an optional subscription ($1.49 or €1.49 a month, $9.99 or €9.99 a year, or $29.99 or €29.99 as a one-time purchase), funds the project and adds:
 
 - **Sync between your devices**: bookmarks, collections, tags, the Reading list and where you stopped reading, and the feeds you follow. Posts and read marks stay on each device. Sync is end-to-end encrypted and passes through a relay that stores nothing, so **it works only while Koona Pin is running on both devices at the same time**: changes wait on a device until another one is online. One device is the main one; another joins when you confirm a 6-digit code on the main one. Keep every device up to date: after some updates sync pauses until all of them have the new version.
-- **Automatic backups to a folder you choose**, such as a cloud drive.
+- **Automatic backups to folders you choose**, such as a cloud drive, an external disk and a network share.
 - **The Paper and Sepia reading themes** and a Supporter badge.
 
 See [pricing](https://koona.app/pin/pricing/).

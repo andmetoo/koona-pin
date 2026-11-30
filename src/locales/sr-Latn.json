@@ -1444,7 +1444,10 @@
       "payments_not_stopped": "plaćanja nije bilo moguće zaustaviti",
       "payment_pending": "plaćanje se još obrađuje",
       "deletion_unknown": "odgovor nije stigao",
-      "already_supporter": "ovaj nalog već ima jednokratnu kupovinu"
+      "already_supporter": "ovaj nalog već ima jednokratnu kupovinu",
+      "backup_folder_taken": "fascikla je već na spisku",
+      "backup_folder_in_library": "fascikla pripada biblioteci",
+      "backups_for_supporters": "kopije u fascikle su samo za Supporter"
     },
     "code": {
       "not_found": "Više ne postoji — možda je u međuvremenu obrisano.",
@@ -1487,7 +1490,10 @@
       "payments_not_stopped": "Plaćanja nije bilo moguće zaustaviti, pa ništa nije obrisano. Pokušajte ponovo.",
       "payment_pending": "Plaćanje se još obrađuje. Pokušajte kasnije.",
       "deletion_unknown": "Još ne znamo da li je nalog obrisan. Proverite ponovo.",
-      "already_supporter": "Ovaj nalog već ima jednokratnu kupovinu, pa nema šta da se plati."
+      "already_supporter": "Ovaj nalog već ima jednokratnu kupovinu, pa nema šta da se plati.",
+      "backup_folder_taken": "Ova fascikla je već na spisku.",
+      "backup_folder_in_library": "Ova fascikla pripada biblioteci Koona Pin. Izaberite fasciklu van nje.",
+      "backups_for_supporters": "Kopije u fascikle su samo za Supporter."
     }
   },
   "tray": {
@@ -1610,7 +1616,7 @@
     "intro": "Koona Pin ostaje besplatan: biblioteka, dugme u pregledaču, pretraga, kopije i II asistenti. Supporter podržava projekat i dobija:",
     "perks": {
       "sync": "Biblioteku na svakom računaru, sa „Za čitanje“ i napretkom",
-      "backups": "Automatske kopije u fasciklu po izboru, na primer Dropbox",
+      "backups": "Automatske kopije u fascikle po izboru, na primer Dropbox",
       "reading": "Teme za čitanje Papir i Sepija",
       "badge": "Oznaku Supporter u aplikaciji"
     },
@@ -1681,22 +1687,22 @@
       "readingHint": "Papir i Sepija u panelu Aa režima čitanja",
       "sync": "Sinhronizacija, zajedno sa „Za čitanje“",
       "syncHint": "Biblioteka i napredak čitanja na svakom računaru",
-      "backups": "Automatske kopije u fasciklu",
-      "backupsHint": "U fasciklu po izboru, na primer Dropbox ili Google Disk",
+      "backups": "Automatske kopije u fascikle",
+      "backupsHint": "U fascikle po izboru, na primer Dropbox ili Google Disk",
       "badge": "Oznaka Supporter",
       "badgeHint": "Srce u bočnoj traci, u boji godišnjeg doba"
     },
     "folder": {
       "hint": "Na primer Dropbox ili Google Disk",
-      "choose": "Izaberi fasciklu…",
-      "change": "Promeni…",
-      "chooseAgain": "Izaberi…",
+      "add": "Dodaj fasciklu…",
       "open": "Otvori fasciklu",
       "stop": "Ne kopiraj više ovde",
       "last": "kopija {{when}}",
       "none": "još nema kopije",
       "unreachable": "Nema pristupa {{path}}",
-      "pickerTitle": "Fascikla za automatske kopije"
+      "pickerTitle": "Fascikla za automatske kopije",
+      "empty": "Još nema fascikli",
+      "list": "Fascikle za kopije"
     }
   },
   "deleteAccount": {

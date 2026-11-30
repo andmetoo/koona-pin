@@ -1444,7 +1444,10 @@
       "payments_not_stopped": "não foi possível parar os pagamentos",
       "payment_pending": "um pagamento ainda está sendo processado",
       "deletion_unknown": "a resposta não chegou",
-      "already_supporter": "esta conta já tem a compra única"
+      "already_supporter": "esta conta já tem a compra única",
+      "backup_folder_taken": "a pasta já está na lista",
+      "backup_folder_in_library": "a pasta faz parte da biblioteca",
+      "backups_for_supporters": "backups em pastas são só para Supporters"
     },
     "code": {
       "not_found": "Não existe mais — talvez tenha sido excluído nesse meio-tempo.",
@@ -1487,7 +1490,10 @@
       "payments_not_stopped": "Não foi possível parar os pagamentos, então nada foi excluído. Tente de novo.",
       "payment_pending": "Um pagamento ainda está sendo processado. Tente mais tarde.",
       "deletion_unknown": "Ainda não sabemos se sua conta foi excluída. Verifique de novo.",
-      "already_supporter": "Esta conta já tem a compra única, então não há nada a pagar."
+      "already_supporter": "Esta conta já tem a compra única, então não há nada a pagar.",
+      "backup_folder_taken": "Esta pasta já está na lista.",
+      "backup_folder_in_library": "Esta pasta faz parte da biblioteca do Koona Pin. Escolha uma fora dela.",
+      "backups_for_supporters": "Backups em pastas são só para Supporters."
     }
   },
   "tray": {
@@ -1610,7 +1616,7 @@
     "intro": "O Koona Pin continua gratuito: a biblioteca, o botão do navegador, a busca, os backups e os assistentes de IA. Quem apoia mantém o projeto e recebe:",
     "perks": {
       "sync": "Sua biblioteca em cada computador, com Para ler e o progresso de leitura",
-      "backups": "Backups automáticos na pasta que você escolher, como o Dropbox",
+      "backups": "Backups automáticos nas pastas que você escolher, como o Dropbox",
       "reading": "Temas de leitura Papel e Sépia",
       "badge": "Um selo de Supporter no app"
     },
@@ -1681,22 +1687,22 @@
       "readingHint": "Papel e Sépia no painel Aa do modo de leitura",
       "sync": "Sincronização, Para ler incluído",
       "syncHint": "Biblioteca, Para ler e progresso em cada computador",
-      "backups": "Backups automáticos em uma pasta",
-      "backupsHint": "Na pasta que você escolher, como Dropbox ou Google Drive",
+      "backups": "Backups automáticos em pastas",
+      "backupsHint": "Nas pastas que você escolher, como Dropbox ou Google Drive",
       "badge": "Selo de Supporter",
       "badgeHint": "O coração da barra lateral, na cor da estação"
     },
     "folder": {
       "hint": "Como Dropbox ou Google Drive",
-      "choose": "Escolher pasta…",
-      "change": "Alterar…",
-      "chooseAgain": "Escolher…",
+      "add": "Adicionar pasta…",
       "open": "Abrir pasta",
       "stop": "Parar de copiar aqui",
       "last": "último backup {{when}}",
       "none": "nenhum backup ainda",
       "unreachable": "Não foi possível acessar {{path}}",
-      "pickerTitle": "Pasta para os backups automáticos"
+      "pickerTitle": "Pasta para os backups automáticos",
+      "empty": "Nenhuma pasta ainda",
+      "list": "Pastas de backup"
     }
   },
   "deleteAccount": {

@@ -1524,7 +1524,10 @@
       "payments_not_stopped": "nie udało się zatrzymać płatności",
       "payment_pending": "płatność jest jeszcze przetwarzana",
       "deletion_unknown": "odpowiedź nie dotarła",
-      "already_supporter": "to konto ma już jednorazowy zakup"
+      "already_supporter": "to konto ma już jednorazowy zakup",
+      "backup_folder_taken": "folder jest już na liście",
+      "backup_folder_in_library": "folder należy do biblioteki",
+      "backups_for_supporters": "kopie do folderów są tylko dla Supporterów"
     },
     "code": {
       "not_found": "To już nie istnieje — mogło zostać usunięte w międzyczasie.",
@@ -1567,7 +1570,10 @@
       "payments_not_stopped": "Nie udało się zatrzymać płatności, więc nic nie zostało usunięte. Spróbuj ponownie.",
       "payment_pending": "Płatność jest jeszcze przetwarzana. Spróbuj później.",
       "deletion_unknown": "Jeszcze nie wiemy, czy konto zostało usunięte. Sprawdź ponownie.",
-      "already_supporter": "To konto ma już jednorazowy zakup, więc nie ma za co płacić."
+      "already_supporter": "To konto ma już jednorazowy zakup, więc nie ma za co płacić.",
+      "backup_folder_taken": "Ten folder jest już na liście.",
+      "backup_folder_in_library": "Ten folder należy do biblioteki Koona Pin. Wybierz folder poza nią.",
+      "backups_for_supporters": "Kopie do folderów są tylko dla Supporterów."
     }
   },
   "tray": {
@@ -1715,7 +1721,7 @@
     "intro": "Koona Pin pozostaje darmowa: biblioteka, przycisk w przeglądarce, wyszukiwanie, kopie i asystenci AI. Supporterzy utrzymują projekt i dostają:",
     "perks": {
       "sync": "Twoją bibliotekę na każdym komputerze, razem z Do przeczytania i postępem",
-      "backups": "Automatyczne kopie do wybranego folderu, np. Dropbox",
+      "backups": "Automatyczne kopie do wybranych folderów, np. Dropbox",
       "reading": "Motywy czytania Papier i Sepia",
       "badge": "Odznakę Supporter w aplikacji"
     },
@@ -1786,22 +1792,22 @@
       "readingHint": "Papier i Sepia w panelu Aa trybu czytania",
       "sync": "Synchronizacja razem z Do przeczytania",
       "syncHint": "Biblioteka i postęp czytania na każdym komputerze",
-      "backups": "Automatyczne kopie do folderu",
-      "backupsHint": "Do wybranego folderu, np. Dropbox albo Dysk Google",
+      "backups": "Automatyczne kopie do folderów",
+      "backupsHint": "Do wybranych folderów, np. Dropbox albo Dysk Google",
       "badge": "Odznaka Supporter",
       "badgeHint": "Serce w panelu bocznym, w kolorze pory roku"
     },
     "folder": {
       "hint": "Np. Dropbox albo Dysk Google",
-      "choose": "Wybierz folder…",
-      "change": "Zmień…",
-      "chooseAgain": "Wybierz…",
+      "add": "Dodaj folder…",
       "open": "Otwórz folder",
       "stop": "Nie kopiuj już tutaj",
       "last": "kopia {{when}}",
       "none": "jeszcze bez kopii",
       "unreachable": "Brak dostępu do {{path}}",
-      "pickerTitle": "Folder na automatyczne kopie"
+      "pickerTitle": "Folder na automatyczne kopie",
+      "empty": "Jeszcze nie ma folderów",
+      "list": "Foldery kopii"
     }
   },
   "deleteAccount": {

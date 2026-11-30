@@ -91,8 +91,8 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         billing::deletion::delete_account,
         billing::deletion::keep_account,
         billing::deletion::check_account_deletion,
-        commercial::backup_folder::get_backup_folder,
-        commercial::backup_folder::stop_backup_folder,
+        commercial::backup_folder::get_backup_folders,
+        commercial::backup_folder::remove_backup_folder,
         commercial::sync::get_sync_status,
         commercial::sync::enable_sync,
         commercial::sync::disable_sync,
@@ -215,7 +215,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         #[cfg(desktop)]
         billing::open_supporter_portal,
         #[cfg(desktop)]
-        commercial::backup_folder::choose_backup_folder,
+        commercial::backup_folder::add_backup_folder,
         #[cfg(desktop)]
         commercial::backup_folder::open_backup_folder,
         #[cfg(desktop)]

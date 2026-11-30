@@ -1444,7 +1444,10 @@
       "payments_not_stopped": "no se pudieron detener los pagos",
       "payment_pending": "un pago aún se está procesando",
       "deletion_unknown": "la respuesta no llegó",
-      "already_supporter": "esta cuenta ya tiene el pago único"
+      "already_supporter": "esta cuenta ya tiene el pago único",
+      "backup_folder_taken": "la carpeta ya está en la lista",
+      "backup_folder_in_library": "la carpeta es de la biblioteca",
+      "backups_for_supporters": "las copias en carpetas son solo para Supporters"
     },
     "code": {
       "not_found": "Ya no existe; puede que se haya eliminado mientras tanto.",
@@ -1487,7 +1490,10 @@
       "payments_not_stopped": "No se pudieron detener los pagos, así que no se eliminó nada. Inténtalo de nuevo.",
       "payment_pending": "Un pago aún se está procesando. Inténtalo más tarde.",
       "deletion_unknown": "Aún no sabemos si tu cuenta se eliminó. Vuelve a comprobarlo.",
-      "already_supporter": "Esta cuenta ya tiene el pago único, así que no hay nada que pagar."
+      "already_supporter": "Esta cuenta ya tiene el pago único, así que no hay nada que pagar.",
+      "backup_folder_taken": "Esta carpeta ya está en la lista.",
+      "backup_folder_in_library": "Esta carpeta es de la biblioteca de Koona Pin. Elige una fuera de ella.",
+      "backups_for_supporters": "Las copias en carpetas son solo para Supporters."
     }
   },
   "tray": {
@@ -1610,7 +1616,7 @@
     "intro": "Koona Pin sigue siendo gratis: la biblioteca, el botón del navegador, la búsqueda, las copias y los asistentes de IA. Quienes la apoyan mantienen el proyecto y reciben:",
     "perks": {
       "sync": "Tu biblioteca en cada ordenador, con Para leer y el progreso de lectura",
-      "backups": "Copias automáticas en la carpeta que elijas, como Dropbox",
+      "backups": "Copias automáticas en las carpetas que elijas, como Dropbox",
       "reading": "Temas de lectura Papel y Sepia",
       "badge": "Una insignia de Supporter en la app"
     },
@@ -1681,22 +1687,22 @@
       "readingHint": "Papel y Sepia en el panel Aa del modo lectura",
       "sync": "Sincronización, Para leer incluido",
       "syncHint": "Biblioteca, Para leer y progreso en cada ordenador",
-      "backups": "Copias automáticas en una carpeta",
-      "backupsHint": "En la carpeta que elijas, como Dropbox o Google Drive",
+      "backups": "Copias automáticas en carpetas",
+      "backupsHint": "En las carpetas que elijas, como Dropbox o Google Drive",
       "badge": "Insignia de Supporter",
       "badgeHint": "El corazón de la barra lateral, del color de la estación"
     },
     "folder": {
       "hint": "Como Dropbox o Google Drive",
-      "choose": "Elegir carpeta…",
-      "change": "Cambiar…",
-      "chooseAgain": "Elegir…",
+      "add": "Añadir carpeta…",
       "open": "Abrir carpeta",
       "stop": "Dejar de copiar aquí",
       "last": "última copia {{when}}",
       "none": "aún sin copias",
       "unreachable": "No se puede acceder a {{path}}",
-      "pickerTitle": "Carpeta para las copias automáticas"
+      "pickerTitle": "Carpeta para las copias automáticas",
+      "empty": "Aún no hay carpetas",
+      "list": "Carpetas de copias"
     }
   },
   "deleteAccount": {

@@ -1284,7 +1284,10 @@
       "payments_not_stopped": "支払いを停止できませんでした",
       "payment_pending": "支払いがまだ処理中です",
       "deletion_unknown": "応答が届きませんでした",
-      "already_supporter": "このアカウントにはすでに買い切りがあります"
+      "already_supporter": "このアカウントにはすでに買い切りがあります",
+      "backup_folder_taken": "フォルダーはすでにリストにあります",
+      "backup_folder_in_library": "フォルダーはライブラリの一部です",
+      "backups_for_supporters": "フォルダーへのバックアップは Supporter 専用です"
     },
     "code": {
       "not_found": "もう存在しません。その間に削除された可能性があります。",
@@ -1327,7 +1330,10 @@
       "payments_not_stopped": "支払いを停止できなかったため、何も削除していません。もう一度お試しください。",
       "payment_pending": "支払いがまだ処理中です。しばらくしてからもう一度お試しください。",
       "deletion_unknown": "アカウントが削除されたかどうかまだわかりません。もう一度確認してください。",
-      "already_supporter": "このアカウントにはすでに買い切りがあるため、お支払いは不要です。"
+      "already_supporter": "このアカウントにはすでに買い切りがあるため、お支払いは不要です。",
+      "backup_folder_taken": "このフォルダーはすでにリストにあります。",
+      "backup_folder_in_library": "このフォルダーは Koona Pin のライブラリの一部です。その外のフォルダーを選んでください。",
+      "backups_for_supporters": "フォルダーへのバックアップは Supporter 専用です。"
     }
   },
   "tray": {
@@ -1478,15 +1484,15 @@
     },
     "folder": {
       "hint": "Dropbox や Google ドライブなど",
-      "choose": "フォルダーを選択…",
-      "change": "変更…",
-      "chooseAgain": "選択…",
+      "add": "フォルダーを追加…",
       "open": "フォルダーを開く",
       "stop": "ここへのコピーを停止",
       "last": "最終コピー {{when}}",
       "none": "まだコピーなし",
       "unreachable": "{{path}} にアクセスできません",
-      "pickerTitle": "自動バックアップのフォルダー"
+      "pickerTitle": "自動バックアップのフォルダー",
+      "empty": "フォルダーはまだありません",
+      "list": "バックアップ先のフォルダー"
     }
   },
   "deleteAccount": {

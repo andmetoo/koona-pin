@@ -1,6 +1,6 @@
 [package]
 name = "koonapin"
-version = "2.27.1"
+version = "2.28.0"
 description = "Koona Pin desktop bookmark library"
 license = "GPL-3.0-only"
 edition = "2021"
@@ -45,6 +45,9 @@ rusqlite = { version = "0.41", features = ["bundled", "functions", "backup"] }
 # 2.7 is on rusqlite 0.41: rusqlite moves on when rusqlite_migration does.
 rusqlite_migration = "2.7"
 uuid = { version = "1", features = ["v4", "v7"] }
+# Backup folders (NP-156): the same folder twice compared as real paths, without `\\?\` on
+# Windows. Already in the tree through Tauri.
+dunce = "1.0"
 # `system-proxy`: feedback (NP-088) goes through the Windows proxy settings; metadata and the
 # link check refuse any proxy (`no_proxy`) so their address check cannot be bypassed.
 # `gzip` (NP-128): only the feed client turns it on; every other client says `.gzip(false)`.
