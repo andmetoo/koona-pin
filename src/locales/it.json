@@ -1446,7 +1446,8 @@
       "deletion_unknown": "la risposta non è arrivata",
       "already_supporter": "questo account ha già l’acquisto singolo",
       "backup_folder_taken": "la cartella è già nell’elenco",
-      "backup_folder_in_library": "la cartella fa parte della libreria"
+      "backup_folder_in_library": "la cartella fa parte della libreria",
+      "backups_for_supporters": "i backup in cartelle sono solo per i Supporter"
     },
     "code": {
       "not_found": "Non esiste più: forse è stato eliminato nel frattempo.",
@@ -1491,7 +1492,8 @@
       "deletion_unknown": "Non sappiamo ancora se il tuo account è stato eliminato. Controlla di nuovo.",
       "already_supporter": "Questo account ha già l’acquisto singolo, quindi non c’è nulla da pagare.",
       "backup_folder_taken": "Questa cartella è già nell’elenco.",
-      "backup_folder_in_library": "Questa cartella fa parte della libreria di Koona Pin. Scegline una al di fuori."
+      "backup_folder_in_library": "Questa cartella fa parte della libreria di Koona Pin. Scegline una al di fuori.",
+      "backups_for_supporters": "I backup in cartelle sono solo per i Supporter."
     }
   },
   "tray": {

@@ -1286,7 +1286,8 @@
       "deletion_unknown": "没有收到回复",
       "already_supporter": "此账户已有一次性购买",
       "backup_folder_taken": "文件夹已在列表中",
-      "backup_folder_in_library": "文件夹属于资料库"
+      "backup_folder_in_library": "文件夹属于资料库",
+      "backups_for_supporters": "备份到文件夹仅限 Supporter"
     },
     "code": {
       "not_found": "它已不存在 — 可能在此期间被删除了。",
@@ -1331,7 +1332,8 @@
       "deletion_unknown": "我们还不知道你的账户是否已删除。请再次检查。",
       "already_supporter": "此账户已有一次性购买，无需再付款。",
       "backup_folder_taken": "此文件夹已在列表中。",
-      "backup_folder_in_library": "此文件夹属于 Koona Pin 资料库。请选择资料库以外的文件夹。"
+      "backup_folder_in_library": "此文件夹属于 Koona Pin 资料库。请选择资料库以外的文件夹。",
+      "backups_for_supporters": "备份到文件夹仅限 Supporter。"
     }
   },
   "tray": {

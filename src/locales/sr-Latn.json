@@ -1446,7 +1446,8 @@
       "deletion_unknown": "odgovor nije stigao",
       "already_supporter": "ovaj nalog već ima jednokratnu kupovinu",
       "backup_folder_taken": "fascikla je već na spisku",
-      "backup_folder_in_library": "fascikla pripada biblioteci"
+      "backup_folder_in_library": "fascikla pripada biblioteci",
+      "backups_for_supporters": "kopije u fascikle su samo za Supporter"
     },
     "code": {
       "not_found": "Više ne postoji — možda je u međuvremenu obrisano.",
@@ -1491,7 +1492,8 @@
       "deletion_unknown": "Još ne znamo da li je nalog obrisan. Proverite ponovo.",
       "already_supporter": "Ovaj nalog već ima jednokratnu kupovinu, pa nema šta da se plati.",
       "backup_folder_taken": "Ova fascikla je već na spisku.",
-      "backup_folder_in_library": "Ova fascikla pripada biblioteci Koona Pin. Izaberite fasciklu van nje."
+      "backup_folder_in_library": "Ova fascikla pripada biblioteci Koona Pin. Izaberite fasciklu van nje.",
+      "backups_for_supporters": "Kopije u fascikle su samo za Supporter."
     }
   },
   "tray": {

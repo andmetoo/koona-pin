@@ -1446,7 +1446,8 @@
       "deletion_unknown": "a resposta não chegou",
       "already_supporter": "esta conta já tem a compra única",
       "backup_folder_taken": "a pasta já está na lista",
-      "backup_folder_in_library": "a pasta faz parte da biblioteca"
+      "backup_folder_in_library": "a pasta faz parte da biblioteca",
+      "backups_for_supporters": "backups em pastas são só para Supporters"
     },
     "code": {
       "not_found": "Não existe mais — talvez tenha sido excluído nesse meio-tempo.",
@@ -1491,7 +1492,8 @@
       "deletion_unknown": "Ainda não sabemos se sua conta foi excluída. Verifique de novo.",
       "already_supporter": "Esta conta já tem a compra única, então não há nada a pagar.",
       "backup_folder_taken": "Esta pasta já está na lista.",
-      "backup_folder_in_library": "Esta pasta faz parte da biblioteca do Koona Pin. Escolha uma fora dela."
+      "backup_folder_in_library": "Esta pasta faz parte da biblioteca do Koona Pin. Escolha uma fora dela.",
+      "backups_for_supporters": "Backups em pastas são só para Supporters."
     }
   },
   "tray": {

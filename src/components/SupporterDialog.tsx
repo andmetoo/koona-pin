@@ -609,9 +609,12 @@ function FoldersRow({ onError }: { onError: (text: string | null) => void }) {
                   </span>
                 </span>
               )}
-              <IconButton size={26} label={t("supporter.folder.open")} title={t("supporter.folder.open")} disabled={busy} onClick={() => void act(() => desktopOnly().openBackupFolder(folder.id))}>
-                <Icon icon={Folder} />
-              </IconButton>
+              {/* A folder out of reach has nothing to open; its line comes back with the next copy once it is. */}
+              {!line.unreachable && (
+                <IconButton size={26} label={t("supporter.folder.open")} title={t("supporter.folder.open")} disabled={busy} onClick={() => void act(() => desktopOnly().openBackupFolder(folder.id))}>
+                  <Icon icon={Folder} />
+                </IconButton>
+              )}
               <IconButton size={26} label={t("supporter.folder.stop")} title={t("supporter.folder.stop")} disabled={busy} onClick={() => void act(() => api.removeBackupFolder(folder.id))}>
                 <Icon icon={X} />
               </IconButton>

@@ -495,7 +495,7 @@ const nativeDesktop = {
   getMcpSetup: () => call<McpSetup>("get_mcp_setup"),
   /** «Save for Claude Desktop…»: the .mcpb package where the person saves it; its file name, none when cancelled. */
   saveMcpb: () => call<string | null>("save_mcpb"),
-  /** «Add folder…»: the system's folder picker with this title, then a first copy there; cancelling it changes nothing. */
+  /** «Add folder…»: the system's folder picker with this title; answers the list with the folder in it, and its first copy follows as a `backup-folder` event. Cancelling it changes nothing. */
   addBackupFolder: (title: string) => call<BackupFolder[]>("add_backup_folder", { title }),
   openBackupFolder: (id: string) => call<void>("open_backup_folder", { id }),
 };

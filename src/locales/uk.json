@@ -1526,7 +1526,8 @@
       "deletion_unknown": "відповідь не надійшла",
       "already_supporter": "в цього акаунта вже є разова покупка",
       "backup_folder_taken": "тека вже у списку",
-      "backup_folder_in_library": "тека належить до бібліотеки"
+      "backup_folder_in_library": "тека належить до бібліотеки",
+      "backups_for_supporters": "копії в теки доступні лише Supporter"
     },
     "code": {
       "not_found": "Цього вже немає — можливо, його тим часом видалили.",
@@ -1571,7 +1572,8 @@
       "deletion_unknown": "Ми ще не знаємо, чи видалено акаунт. Перевірте ще раз.",
       "already_supporter": "В цього акаунта вже є разова покупка, платити нема за що.",
       "backup_folder_taken": "Ця тека вже у списку.",
-      "backup_folder_in_library": "Ця тека належить до бібліотеки Koona Pin. Оберіть теку поза нею."
+      "backup_folder_in_library": "Ця тека належить до бібліотеки Koona Pin. Оберіть теку поза нею.",
+      "backups_for_supporters": "Копії в теки доступні лише Supporter."
     }
   },
   "tray": {

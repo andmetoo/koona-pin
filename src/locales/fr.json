@@ -1446,7 +1446,8 @@
       "deletion_unknown": "la réponse n’est pas arrivée",
       "already_supporter": "ce compte a déjà l’achat unique",
       "backup_folder_taken": "le dossier est déjà dans la liste",
-      "backup_folder_in_library": "le dossier fait partie de la bibliothèque"
+      "backup_folder_in_library": "le dossier fait partie de la bibliothèque",
+      "backups_for_supporters": "les sauvegardes dans des dossiers sont réservées aux Supporters"
     },
     "code": {
       "not_found": "Cela n’existe plus — peut-être supprimé entre-temps.",
@@ -1491,7 +1492,8 @@
       "deletion_unknown": "Nous ne savons pas encore si votre compte a été supprimé. Vérifiez de nouveau.",
       "already_supporter": "Ce compte a déjà l’achat unique, il n’y a donc rien à payer.",
       "backup_folder_taken": "Ce dossier est déjà dans la liste.",
-      "backup_folder_in_library": "Ce dossier fait partie de la bibliothèque Koona Pin. Choisissez-en un en dehors."
+      "backup_folder_in_library": "Ce dossier fait partie de la bibliothèque Koona Pin. Choisissez-en un en dehors.",
+      "backups_for_supporters": "Les sauvegardes dans des dossiers sont réservées aux Supporters."
     }
   },
   "tray": {

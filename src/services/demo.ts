@@ -3049,13 +3049,15 @@ export const demo = {
     folderListeners.add(fn);
     return () => void folderListeners.delete(fn);
   },
-  /** The preview's «picker» picks the next folder at once and makes the first copy there. */
+  /** The preview's «picker» picks the next folder at once; its first copy follows as an event, as in the app. */
   async addBackupFolder(_title: string): Promise<BackupFolder[]> {
     await new Promise((resolve) => setTimeout(resolve, 300));
     const folders = currentDemoFolders();
     const path = DEMO_PICKS.find((p) => !folders.some((f) => f.path === p));
     if (!path) throw new CommandError("invalid_request", "The folder is in the list already", "backup_folder_taken");
-    setDemoFolders([...folders, demoBackupFolder(path)]);
+    const added = demoBackupFolder(path, null);
+    setDemoFolders([...folders, added]);
+    setTimeout(() => setDemoFolders(currentDemoFolders().map((f) => (f.id === added.id ? { ...f, last_copy_at: new Date().toISOString() } : f))), 300);
     return currentDemoFolders();
   },
   async removeBackupFolder(id: string): Promise<BackupFolder[]> {

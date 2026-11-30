@@ -1366,7 +1366,8 @@
       "deletion_unknown": "die Antwort kam nicht an",
       "already_supporter": "dieses Konto hat den Einmalkauf bereits",
       "backup_folder_taken": "der Ordner ist schon in der Liste",
-      "backup_folder_in_library": "der Ordner gehört zur Bibliothek"
+      "backup_folder_in_library": "der Ordner gehört zur Bibliothek",
+      "backups_for_supporters": "Sicherungen in Ordner gibt es nur für Supporter"
     },
     "code": {
       "not_found": "Es existiert nicht mehr — vielleicht wurde es inzwischen gelöscht.",
@@ -1411,7 +1412,8 @@
       "deletion_unknown": "Wir wissen noch nicht, ob Ihr Konto gelöscht wurde. Prüfen Sie es erneut.",
       "already_supporter": "Dieses Konto hat den Einmalkauf bereits, es gibt also nichts zu bezahlen.",
       "backup_folder_taken": "Dieser Ordner ist schon in der Liste.",
-      "backup_folder_in_library": "Dieser Ordner gehört zur Koona-Pin-Bibliothek. Wählen Sie einen außerhalb davon."
+      "backup_folder_in_library": "Dieser Ordner gehört zur Koona-Pin-Bibliothek. Wählen Sie einen außerhalb davon.",
+      "backups_for_supporters": "Sicherungen in Ordner gibt es nur für Supporter."
     }
   },
   "tray": {

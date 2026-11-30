@@ -1526,7 +1526,8 @@
       "deletion_unknown": "odpowiedź nie dotarła",
       "already_supporter": "to konto ma już jednorazowy zakup",
       "backup_folder_taken": "folder jest już na liście",
-      "backup_folder_in_library": "folder należy do biblioteki"
+      "backup_folder_in_library": "folder należy do biblioteki",
+      "backups_for_supporters": "kopie do folderów są tylko dla Supporterów"
     },
     "code": {
       "not_found": "To już nie istnieje — mogło zostać usunięte w międzyczasie.",
@@ -1571,7 +1572,8 @@
       "deletion_unknown": "Jeszcze nie wiemy, czy konto zostało usunięte. Sprawdź ponownie.",
       "already_supporter": "To konto ma już jednorazowy zakup, więc nie ma za co płacić.",
       "backup_folder_taken": "Ten folder jest już na liście.",
-      "backup_folder_in_library": "Ten folder należy do biblioteki Koona Pin. Wybierz folder poza nią."
+      "backup_folder_in_library": "Ten folder należy do biblioteki Koona Pin. Wybierz folder poza nią.",
+      "backups_for_supporters": "Kopie do folderów są tylko dla Supporterów."
     }
   },
   "tray": {

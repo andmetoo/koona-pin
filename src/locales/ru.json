@@ -1526,7 +1526,8 @@
       "deletion_unknown": "ответ не пришёл",
       "already_supporter": "у этого аккаунта уже есть разовая покупка",
       "backup_folder_taken": "папка уже в списке",
-      "backup_folder_in_library": "папка относится к библиотеке"
+      "backup_folder_in_library": "папка относится к библиотеке",
+      "backups_for_supporters": "копии в папки доступны только Supporter"
     },
     "code": {
       "not_found": "Этого больше нет — возможно, удалено в другом месте.",
@@ -1571,7 +1572,8 @@
       "deletion_unknown": "Мы пока не знаем, удалён ли аккаунт. Проверьте ещё раз.",
       "already_supporter": "У этого аккаунта уже есть разовая покупка, платить не за что.",
       "backup_folder_taken": "Эта папка уже в списке.",
-      "backup_folder_in_library": "Эта папка относится к библиотеке Koona Pin. Выберите папку вне её."
+      "backup_folder_in_library": "Эта папка относится к библиотеке Koona Pin. Выберите папку вне её.",
+      "backups_for_supporters": "Копии в папки доступны только Supporter."
     }
   },
   "tray": {

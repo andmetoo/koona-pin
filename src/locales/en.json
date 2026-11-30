@@ -1366,7 +1366,8 @@
       "deletion_unknown": "the answer didn't arrive",
       "already_supporter": "this account already has the one-time purchase",
       "backup_folder_taken": "the folder is in the list already",
-      "backup_folder_in_library": "the folder belongs to the library"
+      "backup_folder_in_library": "the folder belongs to the library",
+      "backups_for_supporters": "backups to folders are only for Supporters"
     },
     "code": {
       "not_found": "It no longer exists — it may have been deleted meanwhile.",
@@ -1411,7 +1412,8 @@
       "deletion_unknown": "We don't know yet whether your account was deleted. Check again.",
       "already_supporter": "This account already has the one-time purchase, so there is nothing to pay for.",
       "backup_folder_taken": "This folder is in the list already.",
-      "backup_folder_in_library": "This folder belongs to the Koona Pin library. Choose one outside it."
+      "backup_folder_in_library": "This folder belongs to the Koona Pin library. Choose one outside it.",
+      "backups_for_supporters": "Backups to folders are only for Supporters."
     }
   },
   "tray": {

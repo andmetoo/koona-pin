@@ -1446,7 +1446,8 @@
       "deletion_unknown": "одговор није стигао",
       "already_supporter": "овај налог већ има једнократну куповину",
       "backup_folder_taken": "фасцикла је већ на списку",
-      "backup_folder_in_library": "фасцикла припада библиотеци"
+      "backup_folder_in_library": "фасцикла припада библиотеци",
+      "backups_for_supporters": "копије у фасцикле су само за Supporter"
     },
     "code": {
       "not_found": "Више не постоји — можда је у међувремену обрисано.",
@@ -1491,7 +1492,8 @@
       "deletion_unknown": "Још не знамо да ли је налог обрисан. Проверите поново.",
       "already_supporter": "Овај налог већ има једнократну куповину, па нема шта да се плати.",
       "backup_folder_taken": "Ова фасцикла је већ на списку.",
-      "backup_folder_in_library": "Ова фасцикла припада библиотеци Koona Pin. Изаберите фасциклу ван ње."
+      "backup_folder_in_library": "Ова фасцикла припада библиотеци Koona Pin. Изаберите фасциклу ван ње.",
+      "backups_for_supporters": "Копије у фасцикле су само за Supporter."
     }
   },
   "tray": {

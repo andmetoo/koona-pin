@@ -1366,7 +1366,8 @@
       "deletion_unknown": "yanıt gelmedi",
       "already_supporter": "bu hesapta tek seferlik satın alma zaten var",
       "backup_folder_taken": "klasör zaten listede",
-      "backup_folder_in_library": "klasör kitaplığa ait"
+      "backup_folder_in_library": "klasör kitaplığa ait",
+      "backups_for_supporters": "klasörlere yedekler yalnızca Supporter'lar için"
     },
     "code": {
       "not_found": "Artık yok — bu arada silinmiş olabilir.",
@@ -1411,7 +1412,8 @@
       "deletion_unknown": "Hesabınızın silinip silinmediğini henüz bilmiyoruz. Yeniden kontrol edin.",
       "already_supporter": "Bu hesapta tek seferlik satın alma zaten var, bu yüzden ödenecek bir şey yok.",
       "backup_folder_taken": "Bu klasör zaten listede.",
-      "backup_folder_in_library": "Bu klasör Koona Pin kitaplığına ait. Onun dışında bir klasör seçin."
+      "backup_folder_in_library": "Bu klasör Koona Pin kitaplığına ait. Onun dışında bir klasör seçin.",
+      "backups_for_supporters": "Klasörlere yedekler yalnızca Supporter'lar için."
     }
   },
   "tray": {

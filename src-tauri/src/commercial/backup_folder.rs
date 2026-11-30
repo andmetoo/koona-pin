@@ -363,7 +363,7 @@ fn need_plan(app: &AppHandle) -> Result<(), CommandError> {
     if billing::has_plan(app) {
         Ok(())
     } else {
-        Err(CommandError::detailed(ErrorCode::InvalidRequest, ErrorDetail::NotSupporter, "Backups to a folder are for Supporters"))
+        Err(CommandError::detailed(ErrorCode::InvalidRequest, ErrorDetail::BackupsForSupporters, "Backups to folders are for Supporters"))
     }
 }
 
@@ -386,8 +386,8 @@ pub fn get_backup_folders(state: State<'_, BackupFolderState>) -> Vec<BackupFold
     shown(&state.get())
 }
 
-/// «Add folder…»: the system's folder picker, then a first copy there. Cancelling the picker
-/// changes nothing.
+/// «Add folder…»: the system's folder picker, then the folder in the list and a first copy there,
+/// which the answer does not wait for. Cancelling the picker changes nothing.
 #[cfg(desktop)]
 #[tauri::command]
 pub async fn add_backup_folder(app: AppHandle, title: String) -> Result<Vec<BackupFolder>, CommandError> {
@@ -403,15 +403,13 @@ pub async fn add_backup_folder(app: AppHandle, title: String) -> Result<Vec<Back
         return Ok(shown(&state.get()));
     };
     // The checks look on disk, where a network share gone quiet can take a while: off the
-    // async runtime, like the first copy.
+    // async runtime.
     let worker = app.clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        let id = add_checked(&worker, folder)?;
-        copy_now(&worker, &id);
-        Ok::<_, CommandError>(())
-    })
-    .await
-    .map_err(CommandError::internal)??;
+    let id = tauri::async_runtime::spawn_blocking(move || add_checked(&worker, folder)).await.map_err(CommandError::internal)??;
+    // The first copy goes on without holding the dialog: a big library into a slow folder takes
+    // a while, and its line says how it went through the `backup-folder` event.
+    let worker = app.clone();
+    std::thread::spawn(move || copy_now(&worker, &id));
     Ok(shown(&app.state::<BackupFolderState>().get()))
 }
 

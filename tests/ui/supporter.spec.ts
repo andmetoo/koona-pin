@@ -197,7 +197,7 @@ test("Supporter: backups to folders — add, remove, refuse a folder twice, one 
   await expect(perk).toHaveAttribute("data-backup-folders", "0");
   await expect(perk).toContainText("No folders yet");
   await height();
-  // Three folders, each with its first copy: a Dropbox folder, an external disk and a NAS share.
+  // Three folders, each with its first copy, which follows the add: a Dropbox folder, an external disk and a NAS share.
   for (const count of [1, 2, 3]) {
     await add.click();
     await expect(perk).toHaveAttribute("data-backup-folders", String(count));
@@ -230,6 +230,9 @@ test("Supporter: backups to folders — add, remove, refuse a folder twice, one 
   await expect(folders.nth(0)).toHaveAttribute("data-backup-folder", "reachable");
   await expect(folders.nth(1)).toHaveAttribute("data-backup-folder", "unreachable");
   await expect(folders.nth(1)).toContainText("Can't reach E:\\Koona Pin backups");
+  // Nothing to open there; «×» stays.
+  await expect(folders.nth(1).getByRole("button", { name: "Open folder" })).toHaveCount(0);
+  await expect(folders.nth(1).getByRole("button", { name: "Stop copying here" })).toBeVisible();
   await height();
   expect(new Set(heights).size, `heights ${heights.join(", ")}`).toBe(1);
 });

@@ -1286,7 +1286,8 @@
       "deletion_unknown": "応答が届きませんでした",
       "already_supporter": "このアカウントにはすでに買い切りがあります",
       "backup_folder_taken": "フォルダーはすでにリストにあります",
-      "backup_folder_in_library": "フォルダーはライブラリの一部です"
+      "backup_folder_in_library": "フォルダーはライブラリの一部です",
+      "backups_for_supporters": "フォルダーへのバックアップは Supporter 専用です"
     },
     "code": {
       "not_found": "もう存在しません。その間に削除された可能性があります。",
@@ -1331,7 +1332,8 @@
       "deletion_unknown": "アカウントが削除されたかどうかまだわかりません。もう一度確認してください。",
       "already_supporter": "このアカウントにはすでに買い切りがあるため、お支払いは不要です。",
       "backup_folder_taken": "このフォルダーはすでにリストにあります。",
-      "backup_folder_in_library": "このフォルダーは Koona Pin のライブラリの一部です。その外のフォルダーを選んでください。"
+      "backup_folder_in_library": "このフォルダーは Koona Pin のライブラリの一部です。その外のフォルダーを選んでください。",
+      "backups_for_supporters": "フォルダーへのバックアップは Supporter 専用です。"
     }
   },
   "tray": {

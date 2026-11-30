@@ -1446,7 +1446,8 @@
       "deletion_unknown": "la respuesta no llegó",
       "already_supporter": "esta cuenta ya tiene el pago único",
       "backup_folder_taken": "la carpeta ya está en la lista",
-      "backup_folder_in_library": "la carpeta es de la biblioteca"
+      "backup_folder_in_library": "la carpeta es de la biblioteca",
+      "backups_for_supporters": "las copias en carpetas son solo para Supporters"
     },
     "code": {
       "not_found": "Ya no existe; puede que se haya eliminado mientras tanto.",
@@ -1491,7 +1492,8 @@
       "deletion_unknown": "Aún no sabemos si tu cuenta se eliminó. Vuelve a comprobarlo.",
       "already_supporter": "Esta cuenta ya tiene el pago único, así que no hay nada que pagar.",
       "backup_folder_taken": "Esta carpeta ya está en la lista.",
-      "backup_folder_in_library": "Esta carpeta es de la biblioteca de Koona Pin. Elige una fuera de ella."
+      "backup_folder_in_library": "Esta carpeta es de la biblioteca de Koona Pin. Elige una fuera de ella.",
+      "backups_for_supporters": "Las copias en carpetas son solo para Supporters."
     }
   },
   "tray": {
