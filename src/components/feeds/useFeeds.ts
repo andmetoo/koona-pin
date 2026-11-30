@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { Feed, FeedItem } from "../../types";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Feed, FeedItem, FeedItemPage } from "../../types";
 import { api } from "../../services/api";
 import { listFeedItems, listFeeds, onFeedsChanged, onFeedsRefresh } from "../../services/feeds";
 import { listFeedRange } from "./feedRange";
@@ -30,8 +30,12 @@ export function useFeeds() {
 }
 
 const PAGE = 50;
+
+type List = { key: string; items: FeedItem[]; next: string | null; loaded: boolean };
 /** How long typing settles before the search asks. */
 const SEARCH_MS = 250;
+/** How long a failed reload waits before it is tried once more. */
+export const RETRY_MS = 2000;
 
 /**
  * The posts of one feed or of all (NP-132), newest first, a page at a time. Every change of
@@ -50,12 +54,20 @@ export function useFeedItems(feedUid: string | null, typed: string, changed: unk
     return () => window.clearTimeout(timer);
   }, [typed]);
   const key = `${feedUid ?? ""}\n${search}\n${unreadOnly}\n${since ?? ""}`;
-  const [state, setState] = useState<{ key: string; items: FeedItem[]; next: string | null; loaded: boolean }>({
-    key,
-    items: [],
-    next: null,
-    loaded: false,
-  });
+  const [state, setState] = useState<List>({ key, items: [], next: null, loaded: false });
+  // The list as last set, at once: a reload and a page arriving together decide on it, not on a
+  // render that may not have happened yet.
+  const shown = useRef(state);
+  const show = (list: List) => {
+    shown.current = list;
+    setState(list);
+  };
+  // The view on screen: set when a render commits, not by one React may throw away.
+  const keyNow = useRef(key);
+  useLayoutEffect(() => {
+    keyNow.current = key;
+  }, [key]);
+  /** How many posts the list holds: what a reload reads again. Grows only with a page shown. */
   const loaded = useRef(PAGE);
   // The posts kept are not part of the key: opening one must not reload the list.
   const kept = useRef(keep);
@@ -82,12 +94,31 @@ export function useFeedItems(feedUid: string | null, typed: string, changed: unk
   }, [key]);
   useEffect(() => {
     let alive = true;
-    listFeedRange(listFeedItems, query(), loaded.current).then(
-      (page) => alive && setState({ key, items: page.items, next: page.next, loaded: true }),
-      () => alive && setState({ key, items: [], next: null, loaded: true }),
-    );
+    const asked = query();
+    // The count is read after each page, and once more before the answer is shown: a page
+    // `loadMore` added meanwhile is read too, and a reload superseded by the next change stops
+    // at the page it is on.
+    let wanted = 0;
+    const count = () => (wanted = alive ? loaded.current : 0);
+    const read = (from?: FeedItemPage): Promise<void> =>
+      listFeedRange(listFeedItems, asked, count, from).then((page) => {
+        if (!alive) return;
+        if (page.next && loaded.current > wanted) return read(page);
+        show({ key, items: page.items, next: page.next, loaded: true });
+      });
+    // A reload that fails keeps the rows shown (the list is empty only when it had none yet)
+    // and is tried once more a moment later, so read marks and saves do not wait for the next change.
+    let retry = 0;
+    const attempt = (again: boolean) =>
+      read().catch(() => {
+        if (!alive) return;
+        if (shown.current.key !== key) show({ key, items: [], next: null, loaded: true });
+        if (again) retry = window.setTimeout(() => attempt(false), RETRY_MS);
+      });
+    attempt(true);
     return () => {
       alive = false;
+      window.clearTimeout(retry);
     };
   }, [key, changed, bookmarks]);
   const current = state.key === key ? state : { key, items: [], next: null, loaded: false };
@@ -101,8 +132,12 @@ export function useFeedItems(feedUid: string | null, typed: string, changed: unk
     const after = current.next;
     loadingMore.current = listFeedItems({ ...query(), limit: PAGE, after })
       .then((page) => {
-        loaded.current += PAGE;
-        setState((prev) => (prev.key === key && prev.next === after ? { key, items: [...prev.items, ...page.items], next: page.next, loaded: true } : prev));
+        // A reload that answered meanwhile moved the end of the list: this page is not its next.
+        // A page not shown brought nothing: the caller waiting on it (moving on) stops waiting.
+        const prev = shown.current;
+        if (key !== keyNow.current || prev.key !== key || prev.next !== after) return false;
+        loaded.current = Math.max(loaded.current, prev.items.length + page.items.length);
+        show({ key, items: [...prev.items, ...page.items], next: page.next, loaded: true });
         return page.items.length > 0;
       })
       .catch(() => false)
