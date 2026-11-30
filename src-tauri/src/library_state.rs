@@ -164,8 +164,13 @@ fn maintain(app: &AppHandle, library: &Library, db: &DbState, moved_aside: Optio
                 );
                 continue;
             }
-            // A Supporter's chosen folder gets the same copy (commercial/backup_folder.rs).
-            Ok(Health::Intact { copied: Some(copy) }) => crate::commercial::backup_folder::mirror(app, &copy),
+            // A Supporter's chosen folders get the same copy (commercial/backup_folder.rs), on a
+            // thread of its own: a cloud or network folder can be slow, and the tidying below and
+            // the next checks do not wait for it.
+            Ok(Health::Intact { copied: Some(copy) }) => {
+                let app = app.clone();
+                std::thread::spawn(move || crate::commercial::backup_folder::mirror(&app, &copy));
+            }
             Ok(Health::Intact { copied: None }) => {}
             Err(error) => eprintln!("Automatic backup failed: {error}"),
         }

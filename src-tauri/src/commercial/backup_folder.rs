@@ -131,21 +131,39 @@ fn to_disk(stored: &Stored) -> serde_json::Value {
     value
 }
 
-/// Adds a folder that `refusal` let through and returns its id; one that was in the list before
-/// gets back the copies this computer put there.
+/// The removed folders that are the same place as `folder`, under any spelling. It looks on
+/// disk, so it runs before `update`, never under the lock of the state.
 #[cfg(any(desktop, test))]
-fn push_folder(stored: &mut Stored, folder: PathBuf) -> String {
+fn same_place_removed(removed: &[Removed], folder: &Path) -> Vec<PathBuf> {
+    let here = place(folder);
+    removed.iter().filter(|r| place(&r.folder) == here).map(|r| r.folder.clone()).collect()
+}
+
+/// Adds a folder that `refusal` let through and returns its id. `was` are its earlier entries
+/// among the removed ones (`same_place_removed`): the copies this computer put there come back,
+/// from all of them.
+#[cfg(any(desktop, test))]
+fn push_folder(stored: &mut Stored, folder: PathBuf, was: &[PathBuf]) -> String {
     let mut added = Destination::new(folder);
-    let here = place(&added.folder);
-    if let Some(index) = stored.removed.iter().position(|r| place(&r.folder) == here) {
-        added.written = stored.removed.remove(index).written;
-    }
+    stored.removed.retain(|r| {
+        if !was.contains(&r.folder) {
+            return true;
+        }
+        for name in &r.written {
+            if !added.written.contains(name) {
+                added.written.push(name.clone());
+            }
+        }
+        false
+    });
     let id = added.id.clone();
     stored.destinations.push(added);
     id
 }
 
-/// Takes a folder out of the list and remembers what this computer put there.
+/// Takes a folder out of the list and remembers what this computer put there. Nothing here looks
+/// on disk: the same folder under another spelling may be remembered twice, and `push_folder`
+/// takes both back.
 fn drop_folder(stored: &mut Stored, id: &str) {
     let Some(index) = stored.destinations.iter().position(|d| d.id == id) else {
         return;
@@ -181,7 +199,8 @@ pub struct BackupFolderState {
     path: PathBuf,
     stored: Mutex<Stored>,
     /// Held from the check of a picked folder to its place in the list, so two adds of one folder
-    /// cannot both pass; the folders are looked at on disk outside the lock of `stored`.
+    /// cannot both pass. The folders are looked at on disk under this lock only, never under the
+    /// lock of `stored`, which the list, the rows and every copy wait on.
     #[cfg(desktop)]
     adding: Mutex<()>,
 }
@@ -383,24 +402,38 @@ pub async fn add_backup_folder(app: AppHandle, title: String) -> Result<Vec<Back
     let Some(folder) = picked.and_then(|p| p.into_path().ok()) else {
         return Ok(shown(&state.get()));
     };
-    let paths = &app.state::<Arc<Library>>().paths;
-    let id = {
-        let _adding = state.adding.lock().map_err(CommandError::internal)?;
-        let chosen: Vec<PathBuf> = state.get().destinations.into_iter().map(|d| d.folder).collect();
-        if let Some(detail) = refusal(&folder, &chosen, &paths.folder(), &paths.backups) {
-            let message = match detail {
-                ErrorDetail::BackupFolderTaken => "The folder is in the list already",
-                _ => "The folder is the library's own",
-            };
-            return Err(CommandError::detailed(ErrorCode::InvalidRequest, detail, message));
-        }
-        let mut id = String::new();
-        state.update(&app, |s| id = push_folder(s, folder))?;
-        id
-    };
+    // The checks look on disk, where a network share gone quiet can take a while: off the
+    // async runtime, like the first copy.
     let worker = app.clone();
-    tauri::async_runtime::spawn_blocking(move || copy_now(&worker, &id)).await.map_err(CommandError::internal)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let id = add_checked(&worker, folder)?;
+        copy_now(&worker, &id);
+        Ok::<_, CommandError>(())
+    })
+    .await
+    .map_err(CommandError::internal)??;
     Ok(shown(&app.state::<BackupFolderState>().get()))
+}
+
+/// The checks of a picked folder and its place in the list, one add at a time; returns its id.
+#[cfg(desktop)]
+fn add_checked(app: &AppHandle, folder: PathBuf) -> Result<String, CommandError> {
+    let state = app.state::<BackupFolderState>();
+    let paths = &app.state::<Arc<Library>>().paths;
+    let _adding = state.adding.lock().map_err(CommandError::internal)?;
+    let current = state.get();
+    let chosen: Vec<PathBuf> = current.destinations.into_iter().map(|d| d.folder).collect();
+    if let Some(detail) = refusal(&folder, &chosen, &paths.folder(), &paths.backups) {
+        let message = match detail {
+            ErrorDetail::BackupFolderTaken => "The folder is in the list already",
+            _ => "The folder is the library's own",
+        };
+        return Err(CommandError::detailed(ErrorCode::InvalidRequest, detail, message));
+    }
+    let was = same_place_removed(&current.removed, &folder);
+    let mut id = String::new();
+    state.update(app, |s| id = push_folder(s, folder, &was))?;
+    Ok(id)
 }
 
 /// «×»: no more copies there; what is there stays. Allowed without a plan.
@@ -630,19 +663,22 @@ mod tests {
     fn a_folder_added_again_prunes_the_copies_this_computer_put_there_before() {
         let disk = folder("disk-again");
         let mut stored = Stored::default();
-        let id = push_folder(&mut stored, disk.clone());
+        let id = push_folder(&mut stored, disk.clone(), &[]);
         stored.destinations[0].written = vec!["koonapin.auto-20261101-090000.db".into()];
         drop_folder(&mut stored, &id);
         assert!(stored.destinations.is_empty());
         assert_eq!(stored.removed.len(), 1);
         // The same folder, through a path with `..` in it.
         let again = disk.join("..").join(disk.file_name().unwrap());
-        push_folder(&mut stored, again);
+        let was = same_place_removed(&stored.removed, &again);
+        assert_eq!(was, [disk.clone()]);
+        push_folder(&mut stored, again, &was);
         assert_eq!(stored.destinations[0].written, ["koonapin.auto-20261101-090000.db"]);
         assert!(stored.removed.is_empty());
         // A folder never in the list starts with nothing of its own.
         let other = folder("disk-other");
-        push_folder(&mut stored, other.clone());
+        assert!(same_place_removed(&stored.removed, &other).is_empty());
+        push_folder(&mut stored, other.clone(), &[]);
         assert!(stored.destinations[1].written.is_empty());
         for dir in [disk, other] {
             let _ = fs::remove_dir_all(dir);
@@ -650,10 +686,31 @@ mod tests {
     }
 
     #[test]
+    fn one_folder_remembered_under_two_spellings_gives_back_the_copies_of_both() {
+        let disk = folder("disk-spellings");
+        let roundabout = disk.join("..").join(disk.file_name().unwrap());
+        let mut stored = Stored::default();
+        for (path, name) in [(&disk, "koonapin.auto-20261101-090000.db"), (&roundabout, "koonapin.auto-20261102-090000.db")] {
+            let id = push_folder(&mut stored, path.clone(), &[]);
+            stored.destinations[0].written = vec![name.into()];
+            drop_folder(&mut stored, &id);
+        }
+        assert_eq!(stored.removed.len(), 2, "removing never looks on disk");
+        let was = same_place_removed(&stored.removed, &disk);
+        assert_eq!(was.len(), 2);
+        push_folder(&mut stored, disk.clone(), &was);
+        let mut written = stored.destinations[0].written.clone();
+        written.sort();
+        assert_eq!(written, ["koonapin.auto-20261101-090000.db", "koonapin.auto-20261102-090000.db"]);
+        assert!(stored.removed.is_empty());
+        let _ = fs::remove_dir_all(disk);
+    }
+
+    #[test]
     fn removed_folders_are_remembered_up_to_a_limit_the_latest_first() {
         let mut stored = Stored::default();
         for n in 0..REMEMBERED + 5 {
-            let id = push_folder(&mut stored, PathBuf::from(format!("/Volumes/Disk{n}")));
+            let id = push_folder(&mut stored, PathBuf::from(format!("/Volumes/Disk{n}")), &[]);
             drop_folder(&mut stored, &id);
         }
         assert_eq!(stored.removed.len(), REMEMBERED);
