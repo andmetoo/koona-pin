@@ -199,7 +199,7 @@ test("Supporter: backups to folders — add, remove, refuse a folder twice, one 
   const height = async () => heights.push(Math.round((await plan.boundingBox())!.height));
 
   await expect(perk).toHaveAttribute("data-backup-folders", "0");
-  await expect(perk).toContainText("No folders yet");
+  await expect(perk).toContainText("Nothing added yet");
   await height();
   // Three folders, each with its first copy, which follows the add: a Dropbox folder, an external disk and a NAS share.
   for (const count of [1, 2, 3]) {
