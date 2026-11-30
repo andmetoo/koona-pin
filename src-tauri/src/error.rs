@@ -105,8 +105,27 @@ pub enum ErrorDetail {
     /// Backups to folders (NP-156): the picked folder is the app's own backups folder or inside
     /// the library folder.
     BackupFolderInLibrary,
-    /// Backups to folders (NP-156) are a Supporter's: no active plan.
+    /// Backups to folders (NP-156) and archives to buckets (NP-155) are a Supporter's: no active
+    /// plan.
     BackupsForSupporters,
+    /// Archives to buckets (NP-155): the bucket refused the key id or the secret.
+    BucketWrongKeys,
+    /// No such bucket at the endpoint.
+    BucketMissing,
+    /// The bucket's endpoint cannot be reached.
+    BucketOffline,
+    /// The bucket refused the request otherwise (no permission, a server error).
+    BucketRefused,
+    /// Plain `http://` to a public address, or without the warning.
+    BucketPlainHttp,
+    /// The endpoint is not a usable address.
+    BucketBadEndpoint,
+    /// The passphrase does not open the archives' key.
+    WrongPassphrase,
+    /// The archive is cut, changed or not an archive of this app.
+    ArchiveDamaged,
+    /// The archive is sealed to a key that is not in the bucket.
+    ArchiveOtherKey,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]

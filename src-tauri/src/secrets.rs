@@ -1,5 +1,6 @@
 //! Where the account and the sync secrets are kept (NP-153): `account.json`, `sync-device.json`
-//! and `sync-key.json` beside the library. One seam for them: read, write (atomically), delete.
+//! and `sync-key.json` beside the library, and the secrets of backup buckets,
+//! `backup-bucket-keys.json` (NP-155). One seam for them: read, write (atomically), delete.
 //!
 //! On a computer and on Android they are files, as they always were. On an iPhone they live in the
 //! Keychain, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (`keychain.rs`), so they never reach
@@ -18,7 +19,12 @@ use std::path::{Path, PathBuf};
 mod keychain;
 
 /// The secrets, by the file name they have on a computer.
-pub const NAMES: [&str; 3] = [crate::billing::FILE, crate::commercial::sync::identity::FILE, crate::commercial::sync::identity::KEY_FILE];
+pub const NAMES: [&str; 4] = [
+    crate::billing::FILE,
+    crate::commercial::sync::identity::FILE,
+    crate::commercial::sync::identity::KEY_FILE,
+    crate::commercial::backup_folder::bucket::KEYS_FILE,
+];
 
 /// Written in the app's folder once the Keychain is the owner of the secrets (iOS).
 const MARKER: &str = ".secrets-in-keychain";
