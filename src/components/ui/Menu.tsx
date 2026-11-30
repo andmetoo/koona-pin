@@ -92,7 +92,11 @@ export function Menu({
     let top = nested ? rect.top - 6 : rect.bottom + 6;
     if (left + width > maxRight) left = nested ? rect.left - width - 4 : maxRight - width;
     if (top + menu.height > maxBottom) top = Math.max(minTop, (nested ? rect.bottom + 6 : rect.top - 6) - menu.height);
-    setPosition({ left: Math.max(minLeft, left), top });
+    // In a dialog whose transform, filter or backdrop makes it the box of fixed elements, the menu's
+    // left and top count from the dialog, not the window: the place it has now (-9999) says by how much.
+    const dx = menu.left + 9999;
+    const dy = menu.top + 9999;
+    setPosition({ left: Math.max(minLeft, left) - dx, top: top - dy });
     // A list with a search field starts in the field: typing narrows it at once.
     if (field.current) field.current.focus();
     else focusItem(0);

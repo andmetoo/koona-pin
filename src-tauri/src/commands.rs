@@ -1468,6 +1468,16 @@ pub enum BackupRestoreOutcome {
         bookmarks: u32,
         /// The copy of the library as it was, in the backups folder.
         previous: String,
+        /// A restore from an archive whose offline copies could not be put back (a copy held open
+        /// on Windows): the library is back, and restoring again brings the copies.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        offline_left_out: Option<bool>,
+        /// A restore from an archive whose feed cache could not be put back (one from a newer
+        /// build, say): the feeds fill again from their sites, without the archive's read marks.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        feeds_left_out: Option<bool>,
     },
     Rejected { problem: crate::library::CopyProblem },
     BackupFailed { detail: String },
@@ -1490,6 +1500,24 @@ pub async fn restore_backup(
         BackupSource::Picked => picked.0.lock().map_err(CommandError::internal)?.clone(),
     }
     .ok_or_else(|| CommandError::detailed(ErrorCode::NotFound, ErrorDetail::CopyGone, "The copy is gone"))?;
+    restore_from(app, library, path, None).await
+}
+
+/// What a restore puts back beside the library once the library itself is back (an archive's
+/// offline copies): under the library's lock when it is open, so no offline copy is installed
+/// meanwhile (`offline::install` takes that lock), and before the copies are swept against the
+/// restored rows. False when something could not be put back.
+pub(crate) type AfterRestore = Box<dyn FnOnce(&AppHandle) -> bool + Send>;
+
+/// The restore of a library copy at `path`, for «Restore» from a backup and from an archive: into
+/// the open library in place, or the files of one that did not open replaced. `after` runs only
+/// when the library was restored.
+pub(crate) async fn restore_from(
+    app: AppHandle,
+    library: Arc<Library>,
+    path: std::path::PathBuf,
+    after: Option<AfterRestore>,
+) -> Result<BackupRestoreOutcome, CommandError> {
     let db = app.try_state::<Arc<DbState>>().map(|state| state.inner().clone());
     let closed = matches!(library.status(), LibraryStatus::Failed(_));
     if db.is_none() && !closed {
@@ -1497,11 +1525,12 @@ pub async fn restore_backup(
     }
     let paths = library.paths.clone();
     let handle = app.clone();
-    let result = tauri::async_runtime::spawn_blocking(move || match db {
+    let (result, complete) = tauri::async_runtime::spawn_blocking(move || match db {
         Some(db) => {
             let mut conn = db.conn.lock().map_err(CommandError::internal)?;
             let mut journal = db.journal.lock().map_err(CommandError::internal)?;
             let result = crate::library::restore_into(&mut conn, &paths, &path);
+            let mut complete = true;
             if result.is_ok() {
                 // Its commands point at bookmarks of the replaced library.
                 journal.clear();
@@ -1509,12 +1538,22 @@ pub async fn restore_backup(
                 handle.state::<linkcheck::Checker>().abandon();
                 handle.state::<refresh::Refresher>().abandon();
                 db.reload_settings(&conn);
+                // Renames of whole folders only, quick even for many copies; anything slow (the
+                // feed cache) is the caller's, after this returns.
+                complete = after.is_none_or(|after| after(&handle));
                 // Copies the restored library has no rows for, and rows of copies since removed.
                 let _ = offline::sweep(&conn);
             }
-            Ok::<_, CommandError>(result)
+            Ok::<_, CommandError>((result, complete))
         }
-        None => Ok(crate::library::restore_closed(&paths, &path)),
+        None => {
+            let result = crate::library::restore_closed(&paths, &path);
+            let complete = match (&result, after) {
+                (Ok(_), Some(after)) => after(&handle),
+                _ => true,
+            };
+            Ok((result, complete))
+        }
     })
     .await
     .map_err(CommandError::internal)??;
@@ -1531,6 +1570,8 @@ pub async fn restore_backup(
             BackupRestoreOutcome::Restored {
                 bookmarks: restored.bookmarks,
                 previous: restored.previous.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+                offline_left_out: (!complete).then_some(true),
+                feeds_left_out: None,
             }
         }
         Err(crate::library::RestoreFailure::Rejected(problem)) => BackupRestoreOutcome::Rejected { problem },

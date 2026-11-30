@@ -1,6 +1,6 @@
 [package]
 name = "koonapin"
-version = "2.28.0"
+version = "2.29.0"
 description = "Koona Pin desktop bookmark library"
 license = "GPL-3.0-only"
 edition = "2021"
@@ -74,6 +74,8 @@ rmcp = { version = "3.4", default-features = false, features = ["server", "trans
 # The one-click package for Claude Desktop (`.mcpb`, a zip). Both already in the tree.
 crc32fast = "1.5"
 flate2 = "1.1"
+# Archives for S3 buckets (NP-155): zip64 for archives past 4 GiB, deflate through the `flate2` above.
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2"] }
 # The plan signed by the server (Supporter, billing.rs): Ed25519 from `ring`, already in the tree
 # through rustls; base64 0.22 through reqwest 0.12 (Tauri is on 0.23: move with reqwest).
 ring = "0.17"
@@ -95,6 +97,25 @@ quick-xml = "0.42"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "ico", "bmp"] }
 sha2 = "0.10"
 percent-encoding = "2.3"
+# Sealed archives (NP-155, `commercial/archive/seal.rs`), after age: X25519 to the owner's key
+# (BSD-3-Clause), HKDF-SHA256, XChaCha20-Poly1305 in STREAM chunks, Argon2id for the passphrase
+# that wraps the private key, zeroed secrets. Randomness comes from `ring`, so no `getrandom`.
+x25519-dalek = { version = "3", default-features = false, features = ["precomputed-tables", "zeroize", "static_secrets"] }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"] }
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
+hkdf = "0.13"
+zeroize = "1.9"
+# HKDF 0.13 takes SHA-256 from sha2 0.11, already in the tree through Tauri and rmcp; the rest of
+# the app stays on 0.10 above until it moves as a whole.
+sha2-v011 = { package = "sha2", version = "0.11" }
+# S3 archives (NP-155, commercial/s3): builds and signs S3 requests (SigV4, presigned) without any
+# I/O; they go through the app's own reqwest. BSD-2-Clause. Only `xml` (multipart, ListObjectsV2)
+# on top of the RustCrypto signing; `full` would add serde_json, md-5 and base64 0.23 for actions
+# we do not use.
+rusty-s3 = { version = "0.12", default-features = false, features = ["rustcrypto", "xml"] }
+# Content-MD5 of every part and small upload (NP-155), so the bucket refuses a body changed on the
+# way instead of keeping it until a restore finds it. MIT OR Apache-2.0; digest 0.11 is in the tree.
+md-5 = "0.11"
 
 # Desktop only (NP-151): a phone has no second instance, no start at sign-in, no self-update (the
 # stores update it) and no `koonapin://` links or `.kpin` files yet.

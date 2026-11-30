@@ -93,6 +93,8 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         billing::deletion::check_account_deletion,
         commercial::backup_folder::get_backup_folders,
         commercial::backup_folder::remove_backup_folder,
+        commercial::backup_folder::bucket::list_archives,
+        commercial::backup_folder::bucket::restore_archive,
         commercial::sync::get_sync_status,
         commercial::sync::enable_sync,
         commercial::sync::disable_sync,
@@ -218,6 +220,10 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         commercial::backup_folder::add_backup_folder,
         #[cfg(desktop)]
         commercial::backup_folder::open_backup_folder,
+        #[cfg(desktop)]
+        commercial::backup_folder::bucket::test_backup_bucket,
+        #[cfg(desktop)]
+        commercial::backup_folder::bucket::add_backup_bucket,
         #[cfg(desktop)]
         desktop::tray::set_tray_labels,
         #[cfg(desktop)]

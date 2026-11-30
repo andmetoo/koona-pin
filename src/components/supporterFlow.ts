@@ -7,6 +7,7 @@ import { capabilities } from "../platform/capabilities";
 import { describeError, toCommandError } from "../services/errors";
 import { savePreference, storedValue } from "../services/preferences";
 import { copyTime } from "./BackupRestoreDialog";
+import { byteSize, problemReason } from "./archives";
 
 // What Supporter's dialogs do, apart from how they look (NP-066, sheet 45): the purchase and its
 // steps, the sign-in with the email code, the plan's state. The desktop's dialogs
@@ -458,14 +459,31 @@ export function usePlan({ supporter, onClose, onUpgrade }: { supporter: Supporte
 }
 
 /**
- * One line of the backups perk's folders (NP-156): «Can't reach …» for a folder out of reach,
- * otherwise its path with the last copy, or that none was made there yet.
+ * One line of the backups perk's destinations (NP-156, NP-155): «Can't reach …» for one out of reach
+ * (a bucket says why), otherwise its path with the last copy, or that none was made there yet; a
+ * bucket's last archive comes with its size.
  */
-export type FolderLine = { unreachable: true; text: string } | { unreachable: false; path: string; when: string };
+export type FolderLine =
+  /** `text` whole; `before` and `after` around the path, so a narrow line cuts the path, never the reason. */
+  | { unreachable: true; text: string; before: string; after: string }
+  | { unreachable: false; path: string; when: string };
 export function folderLine(folder: BackupFolder, t: TFunction, language: string): FolderLine {
-  if (folder.unreachable) return { unreachable: true, text: t("supporter.folder.unreachable", { path: folder.path }) };
-  const when = folder.last_copy_at ? t("supporter.folder.last", { when: copyTime(folder.last_copy_at, t, language, true) }) : t("supporter.folder.none");
-  return { unreachable: false, path: folder.path, when };
+  const bucket = folder.kind === "bucket";
+  if (folder.unreachable) {
+    const reason = bucket ? problemReason(folder.problem, t) : null;
+    // A bucket that failed with no reason from the storage failed here: the archive was never made.
+    const say = (path: string) =>
+      reason ? t("supporter.bucket.unreachable", { path, reason }) : bucket ? t("supporter.bucket.notMade", { path }) : t("supporter.folder.unreachable", { path });
+    const [before, after = ""] = say("\u0000").split("\u0000");
+    return { unreachable: true, text: say(folder.path), before, after };
+  }
+  if (!folder.last_copy_at) return { unreachable: false, path: folder.path, when: t(bucket ? "supporter.bucket.none" : "supporter.folder.none") };
+  const at = copyTime(folder.last_copy_at, t, language, true);
+  if (!bucket) return { unreachable: false, path: folder.path, when: t("supporter.folder.last", { when: at }) };
+  const last = t("supporter.bucket.last", { when: at });
+  // Checked since and nothing new to send: the last archive still holds the library.
+  if (folder.checked_at && folder.checked_at > folder.last_copy_at) return { unreachable: false, path: folder.path, when: `${last} · ${t("supporter.bucket.upToDate")}` };
+  return { unreachable: false, path: folder.path, when: folder.size === null ? last : `${last} · ${byteSize(folder.size, language)}` };
 }
 
 /** The perk's state for tests and styles: the folders' count, or `loading` until the list is known. */

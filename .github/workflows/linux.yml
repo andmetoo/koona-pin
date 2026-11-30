@@ -161,8 +161,22 @@ jobs:
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
+    # The S3 client of the archives (NP-155, src-tauri/tests/s3_minio.rs) against a real MinIO, reached
+    # from the job's container as `minio` (a private address: plain http after the warning). MinIO no
+    # longer publishes its own images; Bitnami's last build starts the server without arguments, which
+    # a service needs, and makes the bucket.
+    services:
+      minio:
+        image: bitnamilegacy/minio:2025.7.23-debian-12-r5
+        env:
+          MINIO_ROOT_USER: koonapin
+          MINIO_ROOT_PASSWORD: koonapin-minio-secret
+          MINIO_DEFAULT_BUCKETS: koonapin-test
     env:
       CARGO_HOME: /usr/local/cargo
+      KOONAPIN_MINIO_URL: http://minio:9000
+      KOONAPIN_MINIO_KEY: koonapin
+      KOONAPIN_MINIO_SECRET: koonapin-minio-secret
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2

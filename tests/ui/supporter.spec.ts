@@ -56,7 +56,7 @@ test("Supporter: nothing in a build that does not sell it; the row, the plan, th
   await expect(plan.getByText("Soon")).toHaveCount(0);
   await expect(plan.getByRole("list").first().locator(":scope > li")).toHaveCount(4);
   await expect(plan.getByRole("button", { name: "Set up…" })).toBeVisible();
-  await expect(plan.getByRole("button", { name: "Add folder…" })).toBeVisible();
+  await expect(plan.getByRole("button", { name: "Add…" })).toBeVisible();
   // The badge is a perk: turned off, the row keeps a plain heart and still opens the dialog.
   const badge = plan.getByRole("switch", { name: "Supporter badge" });
   await expect(badge).toHaveAttribute("aria-checked", "true");
@@ -190,12 +190,16 @@ test("Supporter: backups to folders — add, remove, refuse a folder twice, one 
   const plan = page.getByRole("dialog", { name: "Supporter" });
   const perk = plan.locator("[data-backup-folders]");
   const folders = plan.getByRole("list", { name: "Backup folders" }).locator("[data-backup-folder]");
-  const add = plan.getByRole("button", { name: "Add folder…" });
+  // «Add…» → «Folder…»: the perk's one button opens a menu of a folder or a bucket.
+  const add = { click: async () => {
+    await plan.getByRole("button", { name: "Add…" }).click();
+    await page.getByRole("menuitem", { name: /^Folder…/ }).click();
+  } };
   const heights: number[] = [];
   const height = async () => heights.push(Math.round((await plan.boundingBox())!.height));
 
   await expect(perk).toHaveAttribute("data-backup-folders", "0");
-  await expect(perk).toContainText("No folders yet");
+  await expect(perk).toContainText("Nothing added yet");
   await height();
   // Three folders, each with its first copy, which follows the add: a Dropbox folder, an external disk and a NAS share.
   for (const count of [1, 2, 3]) {
@@ -233,6 +237,155 @@ test("Supporter: backups to folders — add, remove, refuse a folder twice, one 
   // Nothing to open there; «×» stays.
   await expect(folders.nth(1).getByRole("button", { name: "Open folder" })).toHaveCount(0);
   await expect(folders.nth(1).getByRole("button", { name: "Stop copying here" })).toBeVisible();
+  await height();
+  expect(new Set(heights).size, `heights ${heights.join(", ")}`).toBe(1);
+});
+
+test("Supporter: a bucket of S3-compatible storage — test before save, the passphrase twice, plain http, its line and why it fails, at one height (NP-155)", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("koonapin.demo.supporter", "supporter"));
+  await page.evaluate(() => localStorage.setItem("koonapin.demo.backupFolder", "none"));
+  await page.reload();
+  await page.locator("[data-plan-row]").click();
+  const plan = page.getByRole("dialog", { name: "Supporter" });
+  const perk = plan.locator("[data-backup-folders]");
+  const lines = plan.getByRole("list", { name: "Backup folders" }).locator("[data-backup-folder]");
+  const heights: number[] = [];
+  const height = async () => heights.push(Math.round((await plan.boundingBox())!.height));
+  await expect(perk).toHaveAttribute("data-backup-folders", "0");
+  await height();
+
+  await plan.getByRole("button", { name: "Add…" }).click();
+  await page.getByRole("menuitem", { name: /^S3-compatible storage…/ }).click();
+  const form = page.getByRole("dialog", { name: "Add S3-compatible storage" });
+  await expect(form).toBeVisible();
+  const formHeight = Math.round((await form.boundingBox())!.height);
+  const save = form.getByRole("button", { name: "Save" });
+  const test = form.getByRole("button", { name: "Test connection" });
+  // The defaults: the prefix, path-style addressing, encryption on with the passphrase twice and its warning.
+  await expect(form.getByLabel("Prefix")).toHaveValue("koona-pin/");
+  await expect(form.getByLabel("Path-style addressing")).toBeChecked();
+  await expect(form.getByRole("switch", { name: "Encrypt archives" })).toHaveAttribute("aria-checked", "true");
+  await expect(form.getByLabel("Passphrase", { exact: true })).toBeVisible();
+  await expect(form.getByLabel("Passphrase again")).toBeVisible();
+  await expect(form).toContainText("If you lose the passphrase, the archives are lost");
+  await expect(form.getByLabel("Secret access key")).toHaveAttribute("type", "password");
+  await expect(test).toBeDisabled();
+  await expect(save).toBeDisabled();
+
+  // Plain http: a warning, and no test until it is agreed to.
+  await form.getByLabel("Endpoint").fill("http://192.168.1.20:9000");
+  await form.getByLabel("Bucket").fill("koona-backups");
+  await form.getByLabel("Access key ID").fill("AKIAEXAMPLE");
+  await form.getByLabel("Secret access key").fill("wrong");
+  await expect(form.locator("[data-plain-http]")).toContainText("This address uses plain http");
+  await expect(test).toBeDisabled();
+  await form.getByLabel("Use plain http anyway").check();
+  // Wrong keys: said in the form, nothing saved.
+  await test.click();
+  await expect(form.getByRole("alert")).toHaveText("The storage didn't accept these keys. Check the access key ID and the secret.");
+  await expect(save).toBeDisabled();
+  await form.getByLabel("Endpoint").fill("https://s3.eu-central.example.com");
+  await expect(form.locator("[data-plain-http]")).toHaveCount(0);
+  await form.getByLabel("Secret access key").fill("not-a-real-secret");
+  await test.click();
+  await expect(form.getByRole("status")).toHaveText("Connected");
+  // Tested, but the passphrase isn't ready: twice, long enough, the same.
+  await expect(save).toBeDisabled();
+  await form.getByLabel("Passphrase", { exact: true }).fill("short");
+  await expect(form).toContainText("At least 8 characters.");
+  await form.getByLabel("Passphrase", { exact: true }).fill("correct horse battery");
+  await form.getByLabel("Passphrase again").fill("correct horse batterz");
+  await expect(form).toContainText("The passphrases don't match.");
+  await expect(save).toBeDisabled();
+  await form.getByLabel("Passphrase again").fill("correct horse battery");
+  await expect(save).toBeEnabled();
+  // A change after the test asks for another one.
+  await form.getByLabel("Prefix").fill("archives/");
+  await expect(form.getByRole("status")).toHaveCount(0);
+  await expect(save).toBeDisabled();
+  await form.getByLabel("Prefix").fill("koona-pin/");
+  await test.click();
+  await expect(save).toBeEnabled();
+  expect(Math.round((await form.boundingBox())!.height), "the form keeps its height").toBe(formHeight);
+  await save.click();
+  await expect(form).toHaveCount(0);
+  // Its line: the path, then its first archive with its size; a lock, no folder to open.
+  await expect(perk).toHaveAttribute("data-backup-folders", "1");
+  const line = lines.nth(0);
+  await expect(line).toHaveAttribute("data-kind", "bucket");
+  await expect(line).toContainText(/koona-backups\/koona-pin\/ · s3\.eu-central\.example\.com · last archive today, .* · 12\.4 MB/);
+  await expect(line.getByRole("img", { name: "Archives are encrypted" })).toBeVisible();
+  await expect(line.getByRole("button", { name: "Open folder" })).toHaveCount(0);
+  await height();
+
+  // The same endpoint, bucket and prefix again: refused in a bucket's words.
+  await plan.getByRole("button", { name: "Add…" }).click();
+  await page.getByRole("menuitem", { name: /^S3-compatible storage…/ }).click();
+  await form.getByLabel("Endpoint").fill("https://s3.eu-central.example.com");
+  await form.getByLabel("Bucket").fill("koona-backups");
+  await form.getByLabel("Access key ID").fill("AKIAEXAMPLE");
+  await form.getByLabel("Secret access key").fill("not-a-real-secret");
+  await form.getByRole("switch", { name: "Encrypt archives" }).click();
+  await expect(form).toContainText("Archives won't be encrypted");
+  await test.click();
+  await save.click();
+  await expect(form.getByRole("alert")).toHaveText("This storage is in the list already.");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(perk).toHaveAttribute("data-backup-folders", "1");
+
+  // A bucket where another computer made the key: its passphrase once, and a wrong one is said there.
+  await plan.getByRole("button", { name: "Add…" }).click();
+  await page.getByRole("menuitem", { name: /^S3-compatible storage…/ }).click();
+  await form.getByLabel("Endpoint").fill("https://s3.eu-central.example.com");
+  await form.getByLabel("Bucket").fill("family");
+  await form.getByLabel("Prefix").fill("shared/");
+  await form.getByLabel("Access key ID").fill("AKIAEXAMPLE");
+  await form.getByLabel("Secret access key").fill("not-a-real-secret");
+  await test.click();
+  await expect(form.locator("[data-existing-key]")).toContainText("Another computer already encrypts its archives in this bucket.");
+  await expect(form.getByLabel("Passphrase again")).toHaveCount(0);
+  await expect(save).toBeDisabled();
+  await form.getByLabel("Passphrase", { exact: true }).fill("wrong");
+  await save.click();
+  await expect(form.getByText("The passphrase is wrong.")).toBeVisible();
+  // Escape closes the form only.
+  await page.keyboard.press("Escape");
+  await expect(form).toHaveCount(0);
+  await expect(plan).toBeVisible();
+  await expect(perk).toHaveAttribute("data-backup-folders", "1");
+
+  // «×» removes it, as for a folder.
+  await line.getByRole("button", { name: "Stop archiving here" }).click();
+  await expect(perk).toHaveAttribute("data-backup-folders", "0");
+
+  // The preview's list with the bucket failing: only its line says why, at the same height.
+  for (const [state, why] of [
+    ["bucket_wrong_keys", "the keys are wrong"],
+    ["bucket_no_bucket", "there's no such bucket"],
+    ["bucket_offline", "no connection"],
+    ["bucket_refused", "the storage refused the request"],
+  ]) {
+    await page.evaluate((value) => localStorage.setItem("koonapin.demo.backupFolder", value), state);
+    await page.reload();
+    await page.locator("[data-plan-row]").click();
+    await expect(perk).toHaveAttribute("data-backup-folders", "3");
+    await expect(lines.nth(2)).toHaveAttribute("data-backup-folder", "unreachable");
+    await expect(lines.nth(2)).toHaveText(`Can't reach koona-backups/koona-pin/ · s3.eu-central.example.com: ${why}`);
+    await expect(lines.nth(2).getByRole("button", { name: "Stop archiving here" })).toBeVisible();
+    await height();
+  }
+  // The archive failed on this computer: no reason from the storage, its own words.
+  await page.evaluate(() => localStorage.setItem("koonapin.demo.backupFolder", "bucket_local"));
+  await page.reload();
+  await page.locator("[data-plan-row]").click();
+  await expect(lines.nth(2)).toHaveText("Couldn't make the archive for koona-backups/koona-pin/ · s3.eu-central.example.com on this computer");
+  await height();
+  // The default preview: two folders and the bucket, all reached.
+  await page.evaluate(() => localStorage.removeItem("koonapin.demo.backupFolder"));
+  await page.reload();
+  await page.locator("[data-plan-row]").click();
+  await expect(lines.nth(2)).toContainText("last archive today, ");
+  await expect(lines.nth(2)).toHaveAttribute("data-backup-folder", "reachable");
   await height();
   expect(new Set(heights).size, `heights ${heights.join(", ")}`).toBe(1);
 });

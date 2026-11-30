@@ -8,6 +8,15 @@
 //! the folder, are never touched. A folder that is gone, offline or read-only is marked unreachable
 //! and does not stop the others. Without an active plan nothing is copied; the list stays for when
 //! the plan comes back.
+//!
+//! A destination is a folder or an S3 bucket (NP-155, `bucket.rs`): a bucket gets an archive of
+//! the whole library with every copy (`archives.rs`), sealed to the owner's key when its archives
+//! are encrypted.
+
+pub mod archives;
+pub mod bucket;
+
+use bucket::{BucketEntry, BucketProblem, RemovedBucket};
 
 use crate::backup;
 use crate::billing;
@@ -32,11 +41,12 @@ use ts_rs::TS;
 
 /// Carries the whole list, `Vec<BackupFolder>`.
 pub const EVENT: &str = "backup-folder";
-const FILE: &str = "backup-folder.json";
+/// Its settings beside the library; an archive takes it along (`archive::pack`).
+pub(crate) const FILE: &str = "backup-folder.json";
 
 /// One chosen folder in `backup-folder.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-struct Destination {
+struct FolderEntry {
     id: String,
     folder: PathBuf,
     last_copy: Option<DateTime<Utc>>,
@@ -49,13 +59,49 @@ struct Destination {
     written: Vec<String>,
 }
 
-impl Destination {
+impl FolderEntry {
     fn new(folder: PathBuf) -> Self {
-        Destination { id: uuid::Uuid::new_v4().simple().to_string(), folder, last_copy: None, failed: false, written: Vec::new() }
+        FolderEntry { id: new_id(), folder, last_copy: None, failed: false, written: Vec::new() }
     }
 }
 
-/// `backup-folder.json` next to the library: the folders in the order they were added.
+fn new_id() -> String {
+    uuid::Uuid::new_v4().simple().to_string()
+}
+
+/// One destination in `backup-folder.json`. A folder is written as it always was, so 2.28 reads
+/// it; a bucket carries `"kind": "bucket"` and is left out by a version that does not know it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+enum Destination {
+    Bucket(BucketEntry),
+    Folder(FolderEntry),
+}
+
+impl Destination {
+    fn id(&self) -> &str {
+        match self {
+            Destination::Folder(f) => &f.id,
+            Destination::Bucket(b) => &b.id,
+        }
+    }
+
+    fn folder(&self) -> Option<&FolderEntry> {
+        match self {
+            Destination::Folder(f) => Some(f),
+            Destination::Bucket(_) => None,
+        }
+    }
+
+    fn bucket(&self) -> Option<&BucketEntry> {
+        match self {
+            Destination::Bucket(b) => Some(b),
+            Destination::Folder(_) => None,
+        }
+    }
+}
+
+/// `backup-folder.json` next to the library: the destinations in the order they were added.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 struct Stored {
     destinations: Vec<Destination>,
@@ -63,6 +109,13 @@ struct Stored {
     /// prunes those as its own instead of keeping them for good as another computer's.
     #[serde(default)]
     removed: Vec<Removed>,
+    /// This library's id in buckets, `<prefix><computer>/`: made with the first bucket, kept for
+    /// good. Never in an archive, so a library restored elsewhere makes its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    computer: Option<String>,
+    /// Buckets taken out of the list, with the archives this computer put there.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    removed_buckets: Vec<RemovedBucket>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -105,7 +158,12 @@ fn parse(text: &str) -> (Stored, bool) {
             .collect()
     }
     if map.contains_key("destinations") {
-        let stored = Stored { destinations: entries(map.remove("destinations")), removed: entries(map.remove("removed")) };
+        let stored = Stored {
+            destinations: entries(map.remove("destinations")),
+            removed: entries(map.remove("removed")),
+            computer: map.remove("computer").and_then(|c| serde_json::from_value(c).ok()),
+            removed_buckets: entries(map.remove("removed_buckets")),
+        };
         return (stored, false);
     }
     let Ok(single) = serde_json::from_value::<Single>(serde_json::Value::Object(map)) else {
@@ -113,16 +171,17 @@ fn parse(text: &str) -> (Stored, bool) {
     };
     let destinations = single
         .folder
-        .map(|folder| Destination { last_copy: single.last_copy, failed: single.failed, written: single.written, ..Destination::new(folder) })
+        .map(|folder| Destination::Folder(FolderEntry { last_copy: single.last_copy, failed: single.failed, written: single.written, ..FolderEntry::new(folder) }))
         .into_iter()
         .collect();
-    (Stored { destinations, removed: Vec::new() }, true)
+    (Stored { destinations, ..Stored::default() }, true)
 }
 
-/// What is written: the list, and its first folder in the single-folder shape for earlier versions.
+/// What is written: the list, and its first folder in the single-folder shape for earlier versions,
+/// never a bucket.
 fn to_disk(stored: &Stored) -> serde_json::Value {
     let mut value = serde_json::json!(stored);
-    if let (Some(first), serde_json::Value::Object(map)) = (stored.destinations.first(), &mut value) {
+    if let (Some(first), serde_json::Value::Object(map)) = (stored.destinations.iter().find_map(Destination::folder), &mut value) {
         let single = Single { folder: Some(first.folder.clone()), last_copy: first.last_copy, failed: first.failed, written: first.written.clone() };
         if let serde_json::Value::Object(fields) = serde_json::json!(single) {
             map.extend(fields);
@@ -144,7 +203,7 @@ fn same_place_removed(removed: &[Removed], folder: &Path) -> Vec<PathBuf> {
 /// from all of them.
 #[cfg(any(desktop, test))]
 fn push_folder(stored: &mut Stored, folder: PathBuf, was: &[PathBuf]) -> String {
-    let mut added = Destination::new(folder);
+    let mut added = FolderEntry::new(folder);
     stored.removed.retain(|r| {
         if !was.contains(&r.folder) {
             return true;
@@ -157,37 +216,90 @@ fn push_folder(stored: &mut Stored, folder: PathBuf, was: &[PathBuf]) -> String 
         false
     });
     let id = added.id.clone();
-    stored.destinations.push(added);
+    stored.destinations.push(Destination::Folder(added));
     id
 }
 
-/// Takes a folder out of the list and remembers what this computer put there. Nothing here looks
-/// on disk: the same folder under another spelling may be remembered twice, and `push_folder`
-/// takes both back.
+/// Takes a destination out of the list and remembers what this computer put there. Nothing here
+/// looks on disk: the same folder under another spelling may be remembered twice, and
+/// `push_folder` takes both back.
 fn drop_folder(stored: &mut Stored, id: &str) {
-    let Some(index) = stored.destinations.iter().position(|d| d.id == id) else {
+    let Some(index) = stored.destinations.iter().position(|d| d.id() == id) else {
         return;
     };
-    let gone = stored.destinations.remove(index);
-    stored.removed.retain(|r| r.folder != gone.folder);
-    stored.removed.insert(0, Removed { folder: gone.folder, written: gone.written });
-    stored.removed.truncate(REMEMBERED);
+    match stored.destinations.remove(index) {
+        Destination::Folder(gone) => {
+            stored.removed.retain(|r| r.folder != gone.folder);
+            stored.removed.insert(0, Removed { folder: gone.folder, written: gone.written });
+            stored.removed.truncate(REMEMBERED);
+        }
+        Destination::Bucket(gone) => bucket::remember_removed(stored, gone),
+    }
 }
 
-/// What the Supporter dialog shows for each folder.
+/// A destination's kind, as the interface tells them apart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DestinationKind {
+    Folder,
+    Bucket,
+}
+
+/// What the Supporter dialog shows for each destination, a folder or a bucket.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
 pub struct BackupFolder {
     pub id: String,
+    #[ts(type = "\"folder\" | \"bucket\"")]
+    pub kind: DestinationKind,
+    /// A folder's path, or `<bucket>/<prefix> · <endpoint host>`.
     pub path: String,
+    /// A bucket: its last archive.
     #[ts(type = "string | null")]
     pub last_copy_at: Option<DateTime<Utc>>,
+    /// A bucket: its last archive's size in bytes; a folder: null.
+    #[ts(type = "number | null")]
+    pub size: Option<u64>,
     pub unreachable: bool,
+    /// A bucket that failed, why; null for a folder, and for a bucket that failed here (its archive
+    /// could not be made on this computer).
+    #[ts(type = "\"wrong_keys\" | \"no_bucket\" | \"offline\" | \"refused\" | null")]
+    pub problem: Option<BucketProblem>,
+    /// A bucket: archives are encrypted; a folder: null.
+    #[ts(type = "boolean | null")]
+    pub sealed: Option<bool>,
+    /// A bucket: when a run last found its last archive still holding the library, so nothing new
+    /// went up; null for a folder, and until the first run.
+    #[ts(type = "string | null")]
+    pub checked_at: Option<DateTime<Utc>>,
 }
 
 impl From<&Destination> for BackupFolder {
     fn from(d: &Destination) -> Self {
-        BackupFolder { id: d.id.clone(), path: d.folder.to_string_lossy().into_owned(), last_copy_at: d.last_copy, unreachable: d.failed }
+        match d {
+            Destination::Folder(f) => BackupFolder {
+                id: f.id.clone(),
+                kind: DestinationKind::Folder,
+                path: f.folder.to_string_lossy().into_owned(),
+                last_copy_at: f.last_copy,
+                size: None,
+                unreachable: f.failed,
+                problem: None,
+                sealed: None,
+                checked_at: None,
+            },
+            Destination::Bucket(b) => BackupFolder {
+                id: b.id.clone(),
+                kind: DestinationKind::Bucket,
+                path: b.bucket.shown(),
+                last_copy_at: b.last_copy,
+                size: b.size,
+                unreachable: b.failed,
+                problem: b.problem,
+                sealed: Some(b.public_key.is_some()),
+                checked_at: b.checked,
+            },
+        }
     }
 }
 
@@ -198,6 +310,12 @@ fn shown(stored: &Stored) -> Vec<BackupFolder> {
 pub struct BackupFolderState {
     path: PathBuf,
     stored: Mutex<Stored>,
+    /// Held while `backup-bucket-keys.json` is read and written again, so two changes cannot
+    /// lose each other's secret.
+    keys: Mutex<()>,
+    /// The buckets an archive is being made for or sent to: a second run skips them, and the
+    /// staging folder of each is used by one run at a time.
+    archiving: Mutex<std::collections::HashSet<String>>,
     /// Held from the check of a picked folder to its place in the list, so two adds of one folder
     /// cannot both pass. The folders are looked at on disk under this lock only, never under the
     /// lock of `stored`, which the list, the rows and every copy wait on.
@@ -206,6 +324,11 @@ pub struct BackupFolderState {
 }
 
 impl BackupFolderState {
+    /// The library folder, where the settings, the secrets and the archive staging folder are.
+    fn folder(&self) -> PathBuf {
+        self.path.parent().map(Path::to_path_buf).unwrap_or_default()
+    }
+
     fn get(&self) -> Stored {
         self.stored.lock().map(|s| s.clone()).unwrap_or_default()
     }
@@ -241,6 +364,8 @@ pub fn start(app: &AppHandle) {
     let state = BackupFolderState {
         path,
         stored: Mutex::new(stored),
+        keys: Mutex::new(()),
+        archiving: Mutex::new(Default::default()),
         #[cfg(desktop)]
         adding: Mutex::new(()),
     };
@@ -291,7 +416,11 @@ fn remove_stale_parts(folder: &Path) {
 /// Records the outcome of one copy, only on the destination it was made for: one removed or
 /// re-added meanwhile wins.
 fn record(stored: &mut Stored, id: &str, folder: &Path, result: &std::io::Result<String>, at: DateTime<Utc>) {
-    let Some(d) = stored.destinations.iter_mut().find(|d| d.id == id && d.folder == folder) else {
+    let found = stored.destinations.iter_mut().find_map(|d| match d {
+        Destination::Folder(f) if f.id == id && f.folder == folder => Some(f),
+        _ => None,
+    });
+    let Some(d) = found else {
         return;
     };
     d.failed = result.is_err();
@@ -306,7 +435,7 @@ fn record(stored: &mut Stored, id: &str, folder: &Path, result: &std::io::Result
 
 /// The copy into the chosen folders, or only into `only`, each on a thread of its own: a folder
 /// that fails is marked unreachable, and one that hangs (a network share gone quiet) does not hold
-/// back the others or their rows.
+/// back the others or their rows. The buckets get an archive each, beside them (`archives::run`).
 fn mirror_into(app: &AppHandle, copy: &Path, only: Option<&str>) {
     let Some(state) = app.try_state::<BackupFolderState>() else {
         return;
@@ -315,9 +444,19 @@ fn mirror_into(app: &AppHandle, copy: &Path, only: Option<&str>) {
     if destinations.is_empty() || !billing::has_plan(app) {
         return;
     }
+    let (mut folders, mut buckets) = (Vec::new(), Vec::new());
+    for d in destinations.into_iter().filter(|d| only.is_none_or(|only| d.id() == only)) {
+        match d {
+            Destination::Folder(f) => folders.push(f),
+            Destination::Bucket(b) => buckets.push(b),
+        }
+    }
     let state = &state;
     std::thread::scope(|scope| {
-        for Destination { id, folder, written, .. } in destinations.into_iter().filter(|d| only.is_none_or(|only| d.id == only)) {
+        if !buckets.is_empty() {
+            scope.spawn(move || archives::run(app, buckets));
+        }
+        for FolderEntry { id, folder, written, .. } in folders {
             scope.spawn(move || {
                 let result = copy_into(&folder, copy, &written);
                 if let Err(error) = &result {
@@ -329,7 +468,8 @@ fn mirror_into(app: &AppHandle, copy: &Path, only: Option<&str>) {
     });
 }
 
-/// After the app made an automatic copy: the same copy into every chosen folder, for a Supporter.
+/// After the app made an automatic copy: the same copy into every chosen folder and an archive
+/// into every bucket, for a Supporter.
 pub fn mirror(app: &AppHandle, copy: &Path) {
     mirror_into(app, copy, None);
 }
@@ -420,7 +560,7 @@ fn add_checked(app: &AppHandle, folder: PathBuf) -> Result<String, CommandError>
     let paths = &app.state::<Arc<Library>>().paths;
     let _adding = state.adding.lock().map_err(CommandError::internal)?;
     let current = state.get();
-    let chosen: Vec<PathBuf> = current.destinations.into_iter().map(|d| d.folder).collect();
+    let chosen: Vec<PathBuf> = current.destinations.iter().filter_map(Destination::folder).map(|f| f.folder.clone()).collect();
     if let Some(detail) = refusal(&folder, &chosen, &paths.folder(), &paths.backups) {
         let message = match detail {
             ErrorDetail::BackupFolderTaken => "The folder is in the list already",
@@ -434,23 +574,57 @@ fn add_checked(app: &AppHandle, folder: PathBuf) -> Result<String, CommandError>
     Ok(id)
 }
 
-/// «×»: no more copies there; what is there stays. Allowed without a plan.
+/// «×»: no more copies or archives there; what is there stays. A bucket's secret is deleted.
+/// Allowed without a plan.
 #[tauri::command]
 pub fn remove_backup_folder(app: AppHandle, state: State<'_, BackupFolderState>, id: String) -> Result<Vec<BackupFolder>, CommandError> {
-    state.update(&app, |s| drop_folder(s, &id))
+    let gone = state.get().destinations.into_iter().find(|d| d.id() == id);
+    let list = state.update(&app, |s| drop_folder(s, &id))?;
+    if let Some(Destination::Bucket(gone)) = gone {
+        bucket::forget(&state, gone);
+    }
+    Ok(list)
 }
 
 /// The folder icon: that folder in the file manager. Allowed without a plan.
 #[cfg(desktop)]
 #[tauri::command]
 pub fn open_backup_folder(app: AppHandle, state: State<'_, BackupFolderState>, id: String) -> Result<(), CommandError> {
-    let folder = state.get().destinations.into_iter().find(|d| d.id == id).map(|d| d.folder).ok_or_else(|| CommandError::new(ErrorCode::NotFound, "No such backup folder"))?;
+    let folder = state.get().destinations.iter().filter_map(Destination::folder).find(|f| f.id == id).map(|f| f.folder.clone()).ok_or_else(|| CommandError::new(ErrorCode::NotFound, "No such backup folder"))?;
     app.opener().open_path(folder.to_string_lossy(), None::<&str>).map_err(CommandError::internal)
+}
+
+#[cfg(test)]
+impl BackupFolderState {
+    /// A state over `path` without an app, for the tests of the bucket commands' parts.
+    fn for_test(path: PathBuf, stored: Stored) -> Self {
+        BackupFolderState {
+            path,
+            stored: Mutex::new(stored),
+            keys: Mutex::new(()),
+            archiving: Mutex::new(Default::default()),
+            #[cfg(desktop)]
+            adding: Mutex::new(()),
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    impl Stored {
+        fn folder_at(&self, index: usize) -> &FolderEntry {
+            self.destinations[index].folder().expect("a folder")
+        }
+
+        fn folder_at_mut(&mut self, index: usize) -> &mut FolderEntry {
+            match &mut self.destinations[index] {
+                Destination::Folder(f) => f,
+                Destination::Bucket(_) => panic!("a folder"),
+            }
+        }
+    }
 
     fn folder(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("koonapin-backup-folder-{name}-{}", uuid::Uuid::new_v4().simple()));
@@ -534,7 +708,7 @@ mod tests {
         let old = r#"{"folder":"D:/Dropbox/Koona Pin","last_copy":"2026-11-20T09:00:00Z","failed":true,"written":["koonapin.auto-20261120-090000.db"]}"#;
         let (stored, old_shape) = parse(old);
         assert!(old_shape);
-        let [only] = stored.destinations.as_slice() else { panic!("one destination, got {stored:?}") };
+        let [Destination::Folder(only)] = stored.destinations.as_slice() else { panic!("one folder, got {stored:?}") };
         assert_eq!(only.folder, PathBuf::from("D:/Dropbox/Koona Pin"));
         assert_eq!(only.last_copy.unwrap().to_rfc3339(), "2026-11-20T09:00:00+00:00");
         assert!(only.failed);
@@ -558,11 +732,11 @@ mod tests {
         let home = folder("home-three");
         let (disk, nas) = (folder("disk"), folder("nas"));
         let unplugged = home.join("unplugged");
-        let mut stored = Stored { destinations: [&disk, &unplugged, &nas].map(|f| Destination::new(f.to_path_buf())).to_vec(), ..Stored::default() };
+        let mut stored = Stored { destinations: [&disk, &unplugged, &nas].map(|f| Destination::Folder(FolderEntry::new(f.to_path_buf()))).to_vec(), ..Stored::default() };
         let copy = home.join("koonapin.auto-20261130-090000.db");
         fs::write(&copy, b"new").unwrap();
         let at = Utc::now();
-        for d in stored.destinations.clone() {
+        for d in stored.destinations.clone().iter().filter_map(Destination::folder) {
             let result = copy_into(&d.folder, &copy, &d.written);
             record(&mut stored, &d.id, &d.folder, &result, at);
         }
@@ -572,7 +746,7 @@ mod tests {
         assert!(disk.join("koonapin.auto-20261130-090000.db").exists() && nas.join("koonapin.auto-20261130-090000.db").exists());
         // The disk is back: its row recovers with the next copy.
         fs::create_dir_all(&unplugged).unwrap();
-        let back = stored.destinations[1].clone();
+        let back = stored.folder_at(1).clone();
         record(&mut stored, &back.id, &back.folder, &copy_into(&back.folder, &copy, &back.written), at);
         assert!(!shown_of(&stored, 1).unreachable);
         for dir in [home, disk, nas] {
@@ -586,7 +760,7 @@ mod tests {
 
     #[test]
     fn a_copy_recorded_for_a_removed_folder_changes_nothing() {
-        let kept = Destination::new(PathBuf::from("/Volumes/Disk/Koona Pin"));
+        let kept = Destination::Folder(FolderEntry::new(PathBuf::from("/Volumes/Disk/Koona Pin")));
         let mut stored = Stored { destinations: vec![kept.clone()], ..Stored::default() };
         record(&mut stored, "removed-meanwhile", Path::new("/Volumes/NAS"), &Ok("koonapin.auto-20261130-090000.db".into()), Utc::now());
         assert_eq!(stored.destinations, [kept]);
@@ -633,7 +807,7 @@ mod tests {
         ]}"#;
         let (stored, rewrite) = parse(text);
         assert!(!rewrite);
-        assert_eq!(stored.destinations.iter().map(|d| d.id.as_str()).collect::<Vec<_>>(), ["a", "c"]);
+        assert_eq!(stored.destinations.iter().map(|d| d.id()).collect::<Vec<_>>(), ["a", "c"]);
         // A list with no folder in it stays a list, never the old shape.
         assert_eq!(parse(r#"{"destinations":[]}"#), (Stored::default(), false));
         // An old file that cannot be read is not written over either.
@@ -642,10 +816,10 @@ mod tests {
 
     #[test]
     fn the_file_keeps_its_first_folder_in_the_old_shape_for_an_earlier_version() {
-        let mut first = Destination::new(PathBuf::from("/Volumes/Disk/Koona Pin"));
+        let mut first = FolderEntry::new(PathBuf::from("/Volumes/Disk/Koona Pin"));
         first.last_copy = Some(Utc::now());
         first.written = vec!["koonapin.auto-20261130-090000.db".into()];
-        let stored = Stored { destinations: vec![first.clone(), Destination::new(PathBuf::from("/Volumes/NAS"))], ..Stored::default() };
+        let stored = Stored { destinations: vec![Destination::Folder(first.clone()), Destination::Folder(FolderEntry::new(PathBuf::from("/Volumes/NAS")))], ..Stored::default() };
         let text = serde_json::to_string(&to_disk(&stored)).unwrap();
         // What 2.27 reads: its own struct, the list ignored.
         let earlier: Single = serde_json::from_str(&text).unwrap();
@@ -662,7 +836,7 @@ mod tests {
         let disk = folder("disk-again");
         let mut stored = Stored::default();
         let id = push_folder(&mut stored, disk.clone(), &[]);
-        stored.destinations[0].written = vec!["koonapin.auto-20261101-090000.db".into()];
+        stored.folder_at_mut(0).written = vec!["koonapin.auto-20261101-090000.db".into()];
         drop_folder(&mut stored, &id);
         assert!(stored.destinations.is_empty());
         assert_eq!(stored.removed.len(), 1);
@@ -671,13 +845,13 @@ mod tests {
         let was = same_place_removed(&stored.removed, &again);
         assert_eq!(was, [disk.clone()]);
         push_folder(&mut stored, again, &was);
-        assert_eq!(stored.destinations[0].written, ["koonapin.auto-20261101-090000.db"]);
+        assert_eq!(stored.folder_at_mut(0).written, ["koonapin.auto-20261101-090000.db"]);
         assert!(stored.removed.is_empty());
         // A folder never in the list starts with nothing of its own.
         let other = folder("disk-other");
         assert!(same_place_removed(&stored.removed, &other).is_empty());
         push_folder(&mut stored, other.clone(), &[]);
-        assert!(stored.destinations[1].written.is_empty());
+        assert!(stored.folder_at_mut(1).written.is_empty());
         for dir in [disk, other] {
             let _ = fs::remove_dir_all(dir);
         }
@@ -690,14 +864,14 @@ mod tests {
         let mut stored = Stored::default();
         for (path, name) in [(&disk, "koonapin.auto-20261101-090000.db"), (&roundabout, "koonapin.auto-20261102-090000.db")] {
             let id = push_folder(&mut stored, path.clone(), &[]);
-            stored.destinations[0].written = vec![name.into()];
+            stored.folder_at_mut(0).written = vec![name.into()];
             drop_folder(&mut stored, &id);
         }
         assert_eq!(stored.removed.len(), 2, "removing never looks on disk");
         let was = same_place_removed(&stored.removed, &disk);
         assert_eq!(was.len(), 2);
         push_folder(&mut stored, disk.clone(), &was);
-        let mut written = stored.destinations[0].written.clone();
+        let mut written = stored.folder_at_mut(0).written.clone();
         written.sort();
         assert_eq!(written, ["koonapin.auto-20261101-090000.db", "koonapin.auto-20261102-090000.db"]);
         assert!(stored.removed.is_empty());
@@ -715,5 +889,84 @@ mod tests {
         assert_eq!(stored.removed[0].folder, PathBuf::from(format!("/Volumes/Disk{}", REMEMBERED + 4)));
         drop_folder(&mut stored, "no such id");
         assert_eq!(stored.removed.len(), REMEMBERED);
+    }
+
+    fn bucket_entry(id: &str) -> BucketEntry {
+        let (public, _) = crate::commercial::archive::seal::generate();
+        BucketEntry {
+            id: id.into(),
+            kind: bucket::BucketKind::Bucket,
+            bucket: bucket::tests::settings(),
+            computer: "c0ffee".into(),
+            public_key: Some(public),
+            last_copy: Some(Utc::now()),
+            size: Some(1234),
+            failed: true,
+            problem: Some(BucketProblem::Offline),
+            written: vec!["c0ffee/koonapin-desk-20261130T090000Z.kpa".into()],
+            fingerprint: None,
+            checked: None,
+        }
+    }
+
+    #[test]
+    fn a_bucket_is_kept_in_the_file_beside_the_folders_and_its_secret_never_is() {
+        let folder_entry = FolderEntry::new(PathBuf::from("/Volumes/Disk/Koona Pin"));
+        let stored = Stored {
+            destinations: vec![Destination::Bucket(bucket_entry("b")), Destination::Folder(folder_entry.clone())],
+            computer: Some("c0ffee".into()),
+            ..Stored::default()
+        };
+        let text = serde_json::to_string_pretty(&to_disk(&stored)).unwrap();
+        assert!(text.contains(r#""kind": "bucket""#), "{text}");
+        assert!(!text.contains("secret") && !text.contains("s3cr3t"), "{text}");
+        // Read back whole, the order kept.
+        assert_eq!(parse(&text), (stored.clone(), false));
+        // The rows: a bucket says where, its size, why it failed and that it is sealed.
+        let rows = shown(&stored);
+        assert_eq!(rows[0].kind, DestinationKind::Bucket);
+        assert_eq!(rows[0].path, "anna-backups/koona-pin/ · s3.eu-central-1.amazonaws.com");
+        assert_eq!((rows[0].size, rows[0].problem, rows[0].sealed, rows[0].unreachable), (Some(1234), Some(BucketProblem::Offline), Some(true), true));
+        assert_eq!((rows[1].kind, rows[1].size, rows[1].problem, rows[1].sealed), (DestinationKind::Folder, None, None, None));
+        let json = serde_json::to_value(&rows[0]).unwrap();
+        assert_eq!((json["kind"].as_str(), json["problem"].as_str()), (Some("bucket"), Some("offline")));
+    }
+
+    #[test]
+    fn with_a_bucket_first_the_earlier_versions_still_see_the_first_folder() {
+        let mut disk = FolderEntry::new(PathBuf::from("/Volumes/Disk/Koona Pin"));
+        disk.last_copy = Some(Utc::now());
+        disk.written = vec!["koonapin.auto-20261130-090000.db".into()];
+        let stored = Stored { destinations: vec![Destination::Bucket(bucket_entry("b")), Destination::Folder(disk.clone())], ..Stored::default() };
+        let text = serde_json::to_string(&to_disk(&stored)).unwrap();
+        // 2.27 reads the single folder: the first folder, never the bucket.
+        let earlier: Single = serde_json::from_str(&text).unwrap();
+        assert_eq!(earlier.folder, Some(disk.folder.clone()));
+        assert_eq!(earlier.written, disk.written);
+        // 2.28 reads the list entry by entry: the bucket is left out, the folder stays.
+        #[derive(Deserialize)]
+        struct Earlier {
+            id: String,
+            #[allow(dead_code)]
+            folder: PathBuf,
+        }
+        let value: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let readable: Vec<String> = value["destinations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|d| serde_json::from_value::<Earlier>(d.clone()).ok())
+            .map(|d| d.id)
+            .collect();
+        assert_eq!(readable, [disk.id.clone()]);
+        // Only a bucket: no single-folder fields at all.
+        let only = Stored { destinations: vec![Destination::Bucket(bucket_entry("b"))], ..Stored::default() };
+        let earlier: Single = serde_json::from_value(to_disk(&only)).unwrap();
+        assert_eq!(earlier.folder, None);
+        // The single-folder shape still opens as before, beside nothing else.
+        let (old, rewrite) = parse(r#"{"folder":"/Volumes/Disk","last_copy":null}"#);
+        assert!(rewrite);
+        assert_eq!(old.destinations.len(), 1);
+        assert!(old.computer.is_none() && old.removed_buckets.is_empty());
     }
 }
