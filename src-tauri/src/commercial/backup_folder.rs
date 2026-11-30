@@ -32,7 +32,8 @@ use ts_rs::TS;
 
 /// Carries the whole list, `Vec<BackupFolder>`.
 pub const EVENT: &str = "backup-folder";
-const FILE: &str = "backup-folder.json";
+/// Its settings beside the library; an archive takes it along (`archive::pack`).
+pub(crate) const FILE: &str = "backup-folder.json";
 
 /// One chosen folder in `backup-folder.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

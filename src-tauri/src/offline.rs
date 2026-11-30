@@ -44,8 +44,8 @@ const IMAGES: &str = "images";
 /// What a saved picture's address starts with in `article.html`.
 pub const SCHEME: &str = "koona-offline:";
 /// Folders being written or replaced; names never parse as a bookmark id.
-const STAGING: &str = ".partial-";
-const REPLACED: &str = ".old-";
+pub(crate) const STAGING: &str = ".partial-";
+pub(crate) const REPLACED: &str = ".old-";
 /// A staging folder older than this was left by a save that never finished.
 const STALE: Duration = Duration::from_secs(24 * 60 * 60);
 

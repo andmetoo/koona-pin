@@ -74,6 +74,8 @@ rmcp = { version = "3.4", default-features = false, features = ["server", "trans
 # The one-click package for Claude Desktop (`.mcpb`, a zip). Both already in the tree.
 crc32fast = "1.5"
 flate2 = "1.1"
+# Archives for S3 buckets (NP-155): zip64 for archives past 4 GiB, deflate through the `flate2` above.
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2"] }
 # The plan signed by the server (Supporter, billing.rs): Ed25519 from `ring`, already in the tree
 # through rustls; base64 0.22 through reqwest 0.12 (Tauri is on 0.23: move with reqwest).
 ring = "0.17"
