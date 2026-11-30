@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import type { Plan, PlanInterval, SupporterPrices, SupporterStatus } from "../types";
+import type { BackupFolder, Plan, PlanInterval, SupporterPrices, SupporterStatus } from "../types";
 import { api } from "../services/api";
 import { capabilities } from "../platform/capabilities";
 import { describeError, toCommandError } from "../services/errors";
 import { savePreference, storedValue } from "../services/preferences";
+import { copyTime } from "./BackupRestoreDialog";
 
 // What Supporter's dialogs do, apart from how they look (NP-066, sheet 45): the purchase and its
 // steps, the sign-in with the email code, the plan's state. The desktop's dialogs
@@ -455,3 +456,17 @@ export function usePlan({ supporter, onClose, onUpgrade }: { supporter: Supporte
   const signOut = () => void run(api.signOutSupporter, true);
   return { ...state, busy, error, setError, offerSwitch, act, signOut };
 }
+
+/**
+ * One line of the backups perk's folders (NP-156): «Can't reach …» for a folder out of reach,
+ * otherwise its path with the last copy, or that none was made there yet.
+ */
+export type FolderLine = { unreachable: true; text: string } | { unreachable: false; path: string; when: string };
+export function folderLine(folder: BackupFolder, t: TFunction, language: string): FolderLine {
+  if (folder.unreachable) return { unreachable: true, text: t("supporter.folder.unreachable", { path: folder.path }) };
+  const when = folder.last_copy_at ? t("supporter.folder.last", { when: copyTime(folder.last_copy_at, t, language, true) }) : t("supporter.folder.none");
+  return { unreachable: false, path: folder.path, when };
+}
+
+/** The perk's state for tests and styles: the folders' count, or `loading` until the list is known. */
+export const foldersState = (folders: BackupFolder[] | null) => (folders ? String(folders.length) : "loading");

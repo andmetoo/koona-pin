@@ -4,12 +4,13 @@ import { useTranslation } from "react-i18next";
 import type { BackupFolder, Plan, SupporterStatus, SyncStatus } from "../types";
 import { api, desktopOnly } from "../services/api";
 import { capabilities } from "../platform/capabilities";
-import { copyTime } from "./BackupRestoreDialog";
 import { SyncPerkRow } from "./commercial/SyncRows";
 import { Icon } from "./icons";
 import {
   failureText,
   FALLBACK,
+  folderLine,
+  foldersState,
   longDate,
   planBadge,
   planName,
@@ -573,7 +574,7 @@ function FoldersRow({ onError }: { onError: (text: string | null) => void }) {
   };
 
   return (
-    <span className="min-w-0 flex-1" data-backup-folders={!folders ? "loading" : folders.length}>
+    <span className="min-w-0 flex-1" data-backup-folders={foldersState(folders)}>
       <span className="flex items-center gap-3">
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">{t("supporter.perk.backups")}</span>
@@ -591,29 +592,32 @@ function FoldersRow({ onError }: { onError: (text: string | null) => void }) {
       </span>
       <ul aria-label={t("supporter.folder.list")} className="mt-1.5 h-[84px] overflow-y-auto">
         {folders?.length === 0 && <li className="flex h-7 items-center text-xs text-muted">{t("supporter.folder.empty")}</li>}
-        {folders?.map((folder) => (
-          <li key={folder.id} className="flex h-7 items-center gap-1" data-backup-folder={folder.unreachable ? "unreachable" : "reachable"}>
-            {folder.unreachable ? (
-              <span role="status" title={folder.path} className="min-w-0 flex-1 truncate text-xs font-medium text-danger">
-                {t("supporter.folder.unreachable", { path: folder.path })}
-              </span>
-            ) : (
-              <span title={folder.path} className="flex min-w-0 flex-1 text-xs text-muted">
-                <span className="truncate">{folder.path}</span>
-                <span className="shrink-0 whitespace-pre">
-                  {" · "}
-                  {folder.last_copy_at ? t("supporter.folder.last", { when: copyTime(folder.last_copy_at, t, i18n.language, true) }) : t("supporter.folder.none")}
+        {folders?.map((folder) => {
+          const line = folderLine(folder, t, i18n.language);
+          return (
+            <li key={folder.id} className="flex h-7 items-center gap-1" data-backup-folder={line.unreachable ? "unreachable" : "reachable"}>
+              {line.unreachable ? (
+                <span role="status" title={folder.path} className="min-w-0 flex-1 truncate text-xs font-medium text-danger">
+                  {line.text}
                 </span>
-              </span>
-            )}
-            <IconButton size={26} label={t("supporter.folder.open")} title={t("supporter.folder.open")} disabled={busy} onClick={() => void act(() => desktopOnly().openBackupFolder(folder.id))}>
-              <Icon icon={Folder} />
-            </IconButton>
-            <IconButton size={26} label={t("supporter.folder.stop")} title={t("supporter.folder.stop")} disabled={busy} onClick={() => void act(() => api.removeBackupFolder(folder.id))}>
-              <Icon icon={X} />
-            </IconButton>
-          </li>
-        ))}
+              ) : (
+                <span title={folder.path} className="flex min-w-0 flex-1 text-xs text-muted">
+                  <span className="truncate">{line.path}</span>
+                  <span className="shrink-0 whitespace-pre">
+                    {" · "}
+                    {line.when}
+                  </span>
+                </span>
+              )}
+              <IconButton size={26} label={t("supporter.folder.open")} title={t("supporter.folder.open")} disabled={busy} onClick={() => void act(() => desktopOnly().openBackupFolder(folder.id))}>
+                <Icon icon={Folder} />
+              </IconButton>
+              <IconButton size={26} label={t("supporter.folder.stop")} title={t("supporter.folder.stop")} disabled={busy} onClick={() => void act(() => api.removeBackupFolder(folder.id))}>
+                <Icon icon={X} />
+              </IconButton>
+            </li>
+          );
+        })}
       </ul>
     </span>
   );

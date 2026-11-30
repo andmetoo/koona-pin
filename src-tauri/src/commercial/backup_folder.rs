@@ -59,10 +59,24 @@ impl Destination {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 struct Stored {
     destinations: Vec<Destination>,
+    /// Folders taken out of the list, with the copies this computer put there: one added again
+    /// prunes those as its own instead of keeping them for good as another computer's.
+    #[serde(default)]
+    removed: Vec<Removed>,
 }
 
-/// The file as 2.x before several folders wrote it: one folder or none.
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct Removed {
+    folder: PathBuf,
+    written: Vec<String>,
+}
+
+/// How many removed folders are remembered, the latest first.
+const REMEMBERED: usize = 20;
+
+/// The file as 2.x before several folders wrote it: one folder or none. Written beside the list
+/// too, from its first folder, so an earlier version opened again still copies there.
+#[derive(Debug, Default, Serialize, Deserialize)]
 struct Single {
     #[serde(default)]
     folder: Option<PathBuf>,
@@ -74,27 +88,72 @@ struct Single {
     written: Vec<String>,
 }
 
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum OnDisk {
-    List(Stored),
-    Single(Single),
+/// The stored list, and whether the file came in the single-folder shape and wants writing again.
+/// The shape is told by `destinations`: a list entry that cannot be read is left out alone, and a
+/// file that cannot be read at all is not written over at start.
+fn parse(text: &str) -> (Stored, bool) {
+    let Ok(serde_json::Value::Object(mut map)) = serde_json::from_str::<serde_json::Value>(text) else {
+        return (Stored::default(), false);
+    };
+    fn entries<T: serde::de::DeserializeOwned>(value: Option<serde_json::Value>) -> Vec<T> {
+        let Some(serde_json::Value::Array(items)) = value else {
+            return Vec::new();
+        };
+        items
+            .into_iter()
+            .filter_map(|item| serde_json::from_value(item).map_err(|error| eprintln!("A backup folder entry could not be read: {error}")).ok())
+            .collect()
+    }
+    if map.contains_key("destinations") {
+        let stored = Stored { destinations: entries(map.remove("destinations")), removed: entries(map.remove("removed")) };
+        return (stored, false);
+    }
+    let Ok(single) = serde_json::from_value::<Single>(serde_json::Value::Object(map)) else {
+        return (Stored::default(), false);
+    };
+    let destinations = single
+        .folder
+        .map(|folder| Destination { last_copy: single.last_copy, failed: single.failed, written: single.written, ..Destination::new(folder) })
+        .into_iter()
+        .collect();
+    (Stored { destinations, removed: Vec::new() }, true)
 }
 
-/// The stored list, and whether it came in the single-folder shape and wants writing again.
-fn parse(text: &str) -> (Stored, bool) {
-    match serde_json::from_str::<OnDisk>(text) {
-        Ok(OnDisk::List(stored)) => (stored, false),
-        Ok(OnDisk::Single(single)) => {
-            let destinations = single
-                .folder
-                .map(|folder| Destination { last_copy: single.last_copy, failed: single.failed, written: single.written, ..Destination::new(folder) })
-                .into_iter()
-                .collect();
-            (Stored { destinations }, true)
+/// What is written: the list, and its first folder in the single-folder shape for earlier versions.
+fn to_disk(stored: &Stored) -> serde_json::Value {
+    let mut value = serde_json::json!(stored);
+    if let (Some(first), serde_json::Value::Object(map)) = (stored.destinations.first(), &mut value) {
+        let single = Single { folder: Some(first.folder.clone()), last_copy: first.last_copy, failed: first.failed, written: first.written.clone() };
+        if let serde_json::Value::Object(fields) = serde_json::json!(single) {
+            map.extend(fields);
         }
-        Err(_) => (Stored::default(), false),
     }
+    value
+}
+
+/// Adds a folder that `refusal` let through and returns its id; one that was in the list before
+/// gets back the copies this computer put there.
+#[cfg(any(desktop, test))]
+fn push_folder(stored: &mut Stored, folder: PathBuf) -> String {
+    let mut added = Destination::new(folder);
+    let here = place(&added.folder);
+    if let Some(index) = stored.removed.iter().position(|r| place(&r.folder) == here) {
+        added.written = stored.removed.remove(index).written;
+    }
+    let id = added.id.clone();
+    stored.destinations.push(added);
+    id
+}
+
+/// Takes a folder out of the list and remembers what this computer put there.
+fn drop_folder(stored: &mut Stored, id: &str) {
+    let Some(index) = stored.destinations.iter().position(|d| d.id == id) else {
+        return;
+    };
+    let gone = stored.destinations.remove(index);
+    stored.removed.retain(|r| r.folder != gone.folder);
+    stored.removed.insert(0, Removed { folder: gone.folder, written: gone.written });
+    stored.removed.truncate(REMEMBERED);
 }
 
 /// What the Supporter dialog shows for each folder.
@@ -121,6 +180,10 @@ fn shown(stored: &Stored) -> Vec<BackupFolder> {
 pub struct BackupFolderState {
     path: PathBuf,
     stored: Mutex<Stored>,
+    /// Held from the check of a picked folder to its place in the list, so two adds of one folder
+    /// cannot both pass; the folders are looked at on disk outside the lock of `stored`.
+    #[cfg(desktop)]
+    adding: Mutex<()>,
 }
 
 impl BackupFolderState {
@@ -133,7 +196,7 @@ impl BackupFolderState {
             fs::create_dir_all(folder).map_err(CommandError::internal)?;
         }
         let temporary = self.path.with_extension("json.tmp");
-        fs::write(&temporary, serde_json::to_string_pretty(stored).map_err(CommandError::internal)?).map_err(CommandError::internal)?;
+        fs::write(&temporary, serde_json::to_string_pretty(&to_disk(stored)).map_err(CommandError::internal)?).map_err(CommandError::internal)?;
         fs::rename(&temporary, &self.path).map_err(CommandError::internal)
     }
 
@@ -156,7 +219,12 @@ impl BackupFolderState {
 pub fn start(app: &AppHandle) {
     let path = app.state::<Arc<Library>>().paths.folder().join(FILE);
     let (stored, old_shape) = fs::read_to_string(&path).map(|text| parse(&text)).unwrap_or_default();
-    let state = BackupFolderState { path, stored: Mutex::new(stored) };
+    let state = BackupFolderState {
+        path,
+        stored: Mutex::new(stored),
+        #[cfg(desktop)]
+        adding: Mutex::new(()),
+    };
     if old_shape {
         if let Err(error) = state.write(&state.get()) {
             eprintln!("Rewriting the backup folders as a list failed: {}", error.message);
@@ -217,8 +285,9 @@ fn record(stored: &mut Stored, id: &str, folder: &Path, result: &std::io::Result
     }
 }
 
-/// The copy into the chosen folders, one after another, or only into `only`. A folder that fails
-/// is marked unreachable and the next one is still tried.
+/// The copy into the chosen folders, or only into `only`, each on a thread of its own: a folder
+/// that fails is marked unreachable, and one that hangs (a network share gone quiet) does not hold
+/// back the others or their rows.
 fn mirror_into(app: &AppHandle, copy: &Path, only: Option<&str>) {
     let Some(state) = app.try_state::<BackupFolderState>() else {
         return;
@@ -227,13 +296,18 @@ fn mirror_into(app: &AppHandle, copy: &Path, only: Option<&str>) {
     if destinations.is_empty() || !billing::has_plan(app) {
         return;
     }
-    for Destination { id, folder, written, .. } in destinations.into_iter().filter(|d| only.is_none_or(|only| d.id == only)) {
-        let result = copy_into(&folder, copy, &written);
-        if let Err(error) = &result {
-            eprintln!("Copying the backup to a chosen folder failed: {error}");
+    let state = &state;
+    std::thread::scope(|scope| {
+        for Destination { id, folder, written, .. } in destinations.into_iter().filter(|d| only.is_none_or(|only| d.id == only)) {
+            scope.spawn(move || {
+                let result = copy_into(&folder, copy, &written);
+                if let Err(error) = &result {
+                    eprintln!("Copying the backup to a chosen folder failed: {error}");
+                }
+                let _ = state.update(app, |s| record(s, &id, &folder, &result, Utc::now()));
+            });
         }
-        let _ = state.update(app, |s| record(s, &id, &folder, &result, Utc::now()));
-    }
+    });
 }
 
 /// After the app made an automatic copy: the same copy into every chosen folder, for a Supporter.
@@ -310,17 +384,20 @@ pub async fn add_backup_folder(app: AppHandle, title: String) -> Result<Vec<Back
         return Ok(shown(&state.get()));
     };
     let paths = &app.state::<Arc<Library>>().paths;
-    let chosen: Vec<PathBuf> = state.get().destinations.into_iter().map(|d| d.folder).collect();
-    if let Some(detail) = refusal(&folder, &chosen, &paths.folder(), &paths.backups) {
-        let message = match detail {
-            ErrorDetail::BackupFolderTaken => "The folder is in the list already",
-            _ => "The folder is the library's own",
-        };
-        return Err(CommandError::detailed(ErrorCode::InvalidRequest, detail, message));
-    }
-    let added = Destination::new(folder);
-    let id = added.id.clone();
-    state.update(&app, |s| s.destinations.push(added))?;
+    let id = {
+        let _adding = state.adding.lock().map_err(CommandError::internal)?;
+        let chosen: Vec<PathBuf> = state.get().destinations.into_iter().map(|d| d.folder).collect();
+        if let Some(detail) = refusal(&folder, &chosen, &paths.folder(), &paths.backups) {
+            let message = match detail {
+                ErrorDetail::BackupFolderTaken => "The folder is in the list already",
+                _ => "The folder is the library's own",
+            };
+            return Err(CommandError::detailed(ErrorCode::InvalidRequest, detail, message));
+        }
+        let mut id = String::new();
+        state.update(&app, |s| id = push_folder(s, folder))?;
+        id
+    };
     let worker = app.clone();
     tauri::async_runtime::spawn_blocking(move || copy_now(&worker, &id)).await.map_err(CommandError::internal)?;
     Ok(shown(&app.state::<BackupFolderState>().get()))
@@ -329,7 +406,7 @@ pub async fn add_backup_folder(app: AppHandle, title: String) -> Result<Vec<Back
 /// «×»: no more copies there; what is there stays. Allowed without a plan.
 #[tauri::command]
 pub fn remove_backup_folder(app: AppHandle, state: State<'_, BackupFolderState>, id: String) -> Result<Vec<BackupFolder>, CommandError> {
-    state.update(&app, |s| s.destinations.retain(|d| d.id != id))
+    state.update(&app, |s| drop_folder(s, &id))
 }
 
 /// The folder icon: that folder in the file manager. Allowed without a plan.
@@ -450,7 +527,7 @@ mod tests {
         let home = folder("home-three");
         let (disk, nas) = (folder("disk"), folder("nas"));
         let unplugged = home.join("unplugged");
-        let mut stored = Stored { destinations: [&disk, &unplugged, &nas].map(|f| Destination::new(f.to_path_buf())).to_vec() };
+        let mut stored = Stored { destinations: [&disk, &unplugged, &nas].map(|f| Destination::new(f.to_path_buf())).to_vec(), ..Stored::default() };
         let copy = home.join("koonapin.auto-20261130-090000.db");
         fs::write(&copy, b"new").unwrap();
         let at = Utc::now();
@@ -479,7 +556,7 @@ mod tests {
     #[test]
     fn a_copy_recorded_for_a_removed_folder_changes_nothing() {
         let kept = Destination::new(PathBuf::from("/Volumes/Disk/Koona Pin"));
-        let mut stored = Stored { destinations: vec![kept.clone()] };
+        let mut stored = Stored { destinations: vec![kept.clone()], ..Stored::default() };
         record(&mut stored, "removed-meanwhile", Path::new("/Volumes/NAS"), &Ok("koonapin.auto-20261130-090000.db".into()), Utc::now());
         assert_eq!(stored.destinations, [kept]);
     }
@@ -514,5 +591,74 @@ mod tests {
         for dir in [library, dropbox, disk, sibling] {
             let _ = fs::remove_dir_all(dir);
         }
+    }
+
+    #[test]
+    fn a_list_entry_that_cannot_be_read_leaves_the_others_and_the_file_is_not_rewritten() {
+        let text = r#"{"destinations":[
+            {"id":"a","folder":"/Volumes/Disk/Koona Pin","last_copy":"2026-11-29T09:00:00Z"},
+            {"id":"b","folder":"/Volumes/NAS/Koona Pin","last_copy":"garbage"},
+            {"id":"c","folder":"/Users/anna/Dropbox/Koona Pin","last_copy":null}
+        ]}"#;
+        let (stored, rewrite) = parse(text);
+        assert!(!rewrite);
+        assert_eq!(stored.destinations.iter().map(|d| d.id.as_str()).collect::<Vec<_>>(), ["a", "c"]);
+        // A list with no folder in it stays a list, never the old shape.
+        assert_eq!(parse(r#"{"destinations":[]}"#), (Stored::default(), false));
+        // An old file that cannot be read is not written over either.
+        assert_eq!(parse(r#"{"folder":"/Volumes/Disk","last_copy":"garbage"}"#), (Stored::default(), false));
+    }
+
+    #[test]
+    fn the_file_keeps_its_first_folder_in_the_old_shape_for_an_earlier_version() {
+        let mut first = Destination::new(PathBuf::from("/Volumes/Disk/Koona Pin"));
+        first.last_copy = Some(Utc::now());
+        first.written = vec!["koonapin.auto-20261130-090000.db".into()];
+        let stored = Stored { destinations: vec![first.clone(), Destination::new(PathBuf::from("/Volumes/NAS"))], ..Stored::default() };
+        let text = serde_json::to_string(&to_disk(&stored)).unwrap();
+        // What 2.27 reads: its own struct, the list ignored.
+        let earlier: Single = serde_json::from_str(&text).unwrap();
+        assert_eq!(earlier.folder, Some(first.folder.clone()));
+        assert_eq!(earlier.last_copy, first.last_copy);
+        assert_eq!(earlier.written, first.written);
+        // And this version reads it back as the whole list.
+        assert_eq!(parse(&text), (stored, false));
+        assert_eq!(to_disk(&Stored::default()), serde_json::json!({"destinations": [], "removed": []}));
+    }
+
+    #[test]
+    fn a_folder_added_again_prunes_the_copies_this_computer_put_there_before() {
+        let disk = folder("disk-again");
+        let mut stored = Stored::default();
+        let id = push_folder(&mut stored, disk.clone());
+        stored.destinations[0].written = vec!["koonapin.auto-20261101-090000.db".into()];
+        drop_folder(&mut stored, &id);
+        assert!(stored.destinations.is_empty());
+        assert_eq!(stored.removed.len(), 1);
+        // The same folder, through a path with `..` in it.
+        let again = disk.join("..").join(disk.file_name().unwrap());
+        push_folder(&mut stored, again);
+        assert_eq!(stored.destinations[0].written, ["koonapin.auto-20261101-090000.db"]);
+        assert!(stored.removed.is_empty());
+        // A folder never in the list starts with nothing of its own.
+        let other = folder("disk-other");
+        push_folder(&mut stored, other.clone());
+        assert!(stored.destinations[1].written.is_empty());
+        for dir in [disk, other] {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn removed_folders_are_remembered_up_to_a_limit_the_latest_first() {
+        let mut stored = Stored::default();
+        for n in 0..REMEMBERED + 5 {
+            let id = push_folder(&mut stored, PathBuf::from(format!("/Volumes/Disk{n}")));
+            drop_folder(&mut stored, &id);
+        }
+        assert_eq!(stored.removed.len(), REMEMBERED);
+        assert_eq!(stored.removed[0].folder, PathBuf::from(format!("/Volumes/Disk{}", REMEMBERED + 4)));
+        drop_folder(&mut stored, "no such id");
+        assert_eq!(stored.removed.len(), REMEMBERED);
     }
 }
