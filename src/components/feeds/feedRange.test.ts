@@ -81,6 +81,15 @@ describe("listFeedRange", () => {
     expect(list.mock.calls[1][0]).toMatchObject({ limit: 50, after: first.next });
   });
 
+  it("asks nothing once the count is met, so no page size is 0 or less", async () => {
+    const { list } = fakeList(1200);
+    const first = await listFeedRange(list, query, () => 600);
+    list.mockClear();
+    expect(await listFeedRange(list, query, () => 550, first)).toEqual(first);
+    expect(await listFeedRange(list, query, () => 0)).toEqual({ items: [], next: null });
+    expect(list).not.toHaveBeenCalled();
+  });
+
   it("lists a post that came in two pages once", async () => {
     const { list } = fakeList(700);
     const moved = vi.fn(async (q: FeedItemQuery) => {

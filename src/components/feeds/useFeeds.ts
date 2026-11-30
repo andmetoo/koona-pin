@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Feed, FeedItem, FeedItemPage } from "../../types";
 import { api } from "../../services/api";
 import { listFeedItems, listFeeds, onFeedsChanged, onFeedsRefresh } from "../../services/feeds";
@@ -34,6 +34,8 @@ const PAGE = 50;
 type List = { key: string; items: FeedItem[]; next: string | null; loaded: boolean };
 /** How long typing settles before the search asks. */
 const SEARCH_MS = 250;
+/** How long a failed reload waits before it is tried once more. */
+export const RETRY_MS = 2000;
 
 /**
  * The posts of one feed or of all (NP-132), newest first, a page at a time. Every change of
@@ -60,8 +62,11 @@ export function useFeedItems(feedUid: string | null, typed: string, changed: unk
     shown.current = list;
     setState(list);
   };
+  // The view on screen: set when a render commits, not by one React may throw away.
   const keyNow = useRef(key);
-  keyNow.current = key;
+  useLayoutEffect(() => {
+    keyNow.current = key;
+  }, [key]);
   /** How many posts the list holds: what a reload reads again. Grows only with a page shown. */
   const loaded = useRef(PAGE);
   // The posts kept are not part of the key: opening one must not reload the list.
@@ -101,10 +106,19 @@ export function useFeedItems(feedUid: string | null, typed: string, changed: unk
         if (page.next && loaded.current > wanted) return read(page);
         show({ key, items: page.items, next: page.next, loaded: true });
       });
-    // A reload that fails keeps the rows shown; the list is empty only when it had none yet.
-    read().catch(() => alive && shown.current.key !== key && show({ key, items: [], next: null, loaded: true }));
+    // A reload that fails keeps the rows shown (the list is empty only when it had none yet)
+    // and is tried once more a moment later, so read marks and saves do not wait for the next change.
+    let retry = 0;
+    const attempt = (again: boolean) =>
+      read().catch(() => {
+        if (!alive) return;
+        if (shown.current.key !== key) show({ key, items: [], next: null, loaded: true });
+        if (again) retry = window.setTimeout(() => attempt(false), RETRY_MS);
+      });
+    attempt(true);
     return () => {
       alive = false;
+      window.clearTimeout(retry);
     };
   }, [key, changed, bookmarks]);
   const current = state.key === key ? state : { key, items: [], next: null, loaded: false };
@@ -119,11 +133,11 @@ export function useFeedItems(feedUid: string | null, typed: string, changed: unk
     loadingMore.current = listFeedItems({ ...query(), limit: PAGE, after })
       .then((page) => {
         // A reload that answered meanwhile moved the end of the list: this page is not its next.
+        // A page not shown brought nothing: the caller waiting on it (moving on) stops waiting.
         const prev = shown.current;
-        if (key === keyNow.current && prev.key === key && prev.next === after) {
-          loaded.current = Math.max(loaded.current, prev.items.length + page.items.length);
-          show({ key, items: [...prev.items, ...page.items], next: page.next, loaded: true });
-        }
+        if (key !== keyNow.current || prev.key !== key || prev.next !== after) return false;
+        loaded.current = Math.max(loaded.current, prev.items.length + page.items.length);
+        show({ key, items: [...prev.items, ...page.items], next: page.next, loaded: true });
         return page.items.length > 0;
       })
       .catch(() => false)

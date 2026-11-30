@@ -14,7 +14,7 @@ const fake = vi.hoisted(() => ({
 vi.mock("../../services/feeds", () => fake);
 vi.mock("../../services/api", () => ({ api: { onBookmarkChanged: () => () => {}, onBookmarksChanged: () => () => {} } }));
 
-import { useFeedItems } from "./useFeeds";
+import { RETRY_MS, useFeedItems } from "./useFeeds";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -52,7 +52,10 @@ beforeEach(() => {
   container = document.createElement("div");
   root = createRoot(container);
 });
-afterEach(() => act(() => root.unmount()));
+afterEach(async () => {
+  await act(() => root.unmount());
+  vi.useRealTimers();
+});
 
 describe("useFeedItems past 500 posts", () => {
   it("keeps every row scrolled to when the feeds change", async () => {
@@ -85,5 +88,45 @@ describe("useFeedItems past 500 posts", () => {
     await flush();
     expect(hook.items).toHaveLength(550);
     expect(new Set(hook.items.map((p) => p.id)).size).toBe(550);
+  });
+
+  it("tries a failed reload once more a moment later", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await render(0);
+    await scrollTo(100);
+    fake.listFeedItems.mockRejectedValueOnce(new Error("busy")).mockRejectedValueOnce(new Error("busy"));
+    await render(1);
+    const calls = fake.listFeedItems.mock.calls.length;
+    await act(async () => void vi.advanceTimersByTime(RETRY_MS));
+    await flush();
+    expect(fake.listFeedItems.mock.calls.length).toBe(calls + 1);
+    // Once more only: a second failure waits for the next change.
+    await act(async () => void vi.advanceTimersByTime(RETRY_MS * 3));
+    await flush();
+    expect(fake.listFeedItems.mock.calls.length).toBe(calls + 1);
+    expect(hook.items).toHaveLength(100);
+  });
+
+  it("says a page it did not show brought nothing", async () => {
+    await render(0);
+    await scrollTo(100);
+    let release!: () => void;
+    fake.listFeedItems.mockImplementationOnce((q: FeedItemQuery) => new Promise((done) => (release = () => done(answer(q)))));
+    let pending!: Promise<boolean>;
+    await act(async () => void (pending = hook.loadMore()));
+    // A post goes (read, in Unread): the reload's list ends at another post than the page asked after.
+    const [gone] = posts.splice(10, 1);
+    try {
+      await render(1);
+      let added = true;
+      await act(async () => {
+        release();
+        added = await pending;
+      });
+      expect(added).toBe(false);
+      expect(hook.items).toHaveLength(100);
+    } finally {
+      posts.splice(10, 0, gone);
+    }
   });
 });

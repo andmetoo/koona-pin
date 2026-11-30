@@ -22,7 +22,9 @@ export async function listFeedRange(
   const items: FeedItemPage["items"] = [...(from?.items ?? [])];
   const seen = new Set(items.map((item) => item.id));
   let next: string | null = from?.next ?? null;
-  do {
+  // Without `from` the first page is asked for; after it, only while a next one is named. A
+  // count already met asks nothing, so a page size is never 0 or less.
+  for (let first = !from; (first || next) && items.length < count(); first = false) {
     const page: FeedItemPage = await list({ ...query, limit: Math.min(count() - items.length, FEED_PAGE_MAX), after: next ?? undefined });
     for (const item of page.items) {
       if (seen.has(item.id)) continue;
@@ -32,6 +34,6 @@ export async function listFeedRange(
     next = page.next;
     // A page with no posts moved no cursor: asking again would ask the same.
     if (!page.items.length) break;
-  } while (next && items.length < count());
+  }
   return { items, next };
 }
