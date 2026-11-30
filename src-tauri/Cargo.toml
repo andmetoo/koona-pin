@@ -113,6 +113,9 @@ sha2-v011 = { package = "sha2", version = "0.11" }
 # on top of the RustCrypto signing; `full` would add serde_json, md-5 and base64 0.23 for actions
 # we do not use.
 rusty-s3 = { version = "0.12", default-features = false, features = ["rustcrypto", "xml"] }
+# Content-MD5 of every part and small upload (NP-155), so the bucket refuses a body changed on the
+# way instead of keeping it until a restore finds it. MIT OR Apache-2.0; digest 0.11 is in the tree.
+md-5 = "0.11"
 
 # Desktop only (NP-151): a phone has no second instance, no start at sign-in, no self-update (the
 # stores update it) and no `koonapin://` links or `.kpin` files yet.

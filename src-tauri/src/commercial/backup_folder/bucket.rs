@@ -196,6 +196,10 @@ pub struct BucketEntry {
     /// sends nothing.
     #[serde(default)]
     pub fingerprint: Option<String>,
+    /// When a run last found nothing new to send (the library unchanged, its last archive still
+    /// in the bucket), so the row can say it is up to date.
+    #[serde(default)]
+    pub checked: Option<DateTime<Utc>>,
 }
 
 /// A bucket taken out of the list, with the archives this computer put there.
@@ -238,6 +242,7 @@ fn push_bucket(stored: &mut Stored, id: String, settings: BucketSettings, public
         problem: None,
         written,
         fingerprint: None,
+        checked: None,
     };
     stored.destinations.push(Destination::Bucket(entry));
 }
@@ -546,12 +551,22 @@ pub async fn restore_archive(
         return Err(Failure::Archive(crate::commercial::archive::pack::ArchiveError::Mismatch("no library in the archive".into())).to_error());
     }
     let restored = unpacked.clone();
+    let (after_folder, handle) = (folder.clone(), app.clone());
+    // The offline copies under the library's lock; the feed cache too when the library is closed
+    // (before it opens again), else after the restore, outside that lock.
     let after: crate::commands::AfterRestore = Box::new(move |app: &AppHandle| {
-        let put = archives::put_back(app, &folder, &restored);
-        eprintln!("Restored from an archive: offline copies {}, feed cache {}", put.offline, put.feeds);
-        put.offline
+        let offline = archives::put_back_offline_retrying(&after_folder, &restored);
+        if app.try_state::<Arc<crate::db::DbState>>().is_none() {
+            archives::put_back_feeds(app, &after_folder, &restored);
+        }
+        offline
     });
+    let open = app.try_state::<Arc<crate::db::DbState>>().is_some();
     let outcome = crate::commands::restore_from(app, library, database, Some(after)).await;
+    if open && matches!(outcome, Ok(crate::commands::BackupRestoreOutcome::Restored { .. })) {
+        let (folder, unpacked) = (folder.clone(), unpacked.clone());
+        let _ = tauri::async_runtime::spawn_blocking(move || archives::put_back_feeds(&handle, &folder, &unpacked)).await;
+    }
     let _ = std::fs::remove_dir_all(&dir);
     outcome
 }

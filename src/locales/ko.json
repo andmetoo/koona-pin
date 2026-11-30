@@ -1576,7 +1576,8 @@
       "unreachable": "{{path}}에 접근할 수 없어요: {{reason}}",
       "sealed": "아카이브는 암호화돼요",
       "stop": "여기로 아카이브 중지",
-      "notMade": "이 컴퓨터에서 {{path}}의 아카이브를 만들지 못했어요"
+      "notMade": "이 컴퓨터에서 {{path}}의 아카이브를 만들지 못했어요",
+      "upToDate": "최신 상태"
     }
   },
   "deleteAccount": {

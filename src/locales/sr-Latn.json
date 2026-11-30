@@ -1790,7 +1790,8 @@
       "unreachable": "Ne može da se pristupi na {{path}}: {{reason}}",
       "sealed": "Arhive su šifrovane",
       "stop": "Prestani sa arhiviranjem ovde",
-      "notMade": "Arhiva za {{path}} nije mogla da se napravi na ovom računaru"
+      "notMade": "Arhiva za {{path}} nije mogla da se napravi na ovom računaru",
+      "upToDate": "ažurno"
     }
   },
   "deleteAccount": {

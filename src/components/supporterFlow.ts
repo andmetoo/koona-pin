@@ -481,6 +481,8 @@ export function folderLine(folder: BackupFolder, t: TFunction, language: string)
   const at = copyTime(folder.last_copy_at, t, language, true);
   if (!bucket) return { unreachable: false, path: folder.path, when: t("supporter.folder.last", { when: at }) };
   const last = t("supporter.bucket.last", { when: at });
+  // Checked since and nothing new to send: the last archive still holds the library.
+  if (folder.checked_at && folder.checked_at > folder.last_copy_at) return { unreachable: false, path: folder.path, when: `${last} · ${t("supporter.bucket.upToDate")}` };
   return { unreachable: false, path: folder.path, when: folder.size === null ? last : `${last} · ${byteSize(folder.size, language)}` };
 }
 

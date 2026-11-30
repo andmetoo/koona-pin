@@ -184,6 +184,7 @@ describe("the folders of the backups perk (NP-156)", () => {
     unreachable: false,
     problem: null,
     sealed: null,
+    checked_at: null,
     ...more,
   });
   const bucket = (more: Partial<BackupFolder> = {}) =>
@@ -218,5 +219,25 @@ describe("the folders of the backups perk (NP-156)", () => {
     // No reason from the storage: the archive failed on this computer.
     expect(folderLine(bucket({ unreachable: true }), t, "en")).toMatchObject({ text: `Couldn't make the archive for ${path} on this computer` });
     expect(folderLine(bucket({ unreachable: true, problem: "offline" }), i18n.getFixedT("ru"), "ru")).toMatchObject({ text: `Нет доступа к ${path}: нет подключения` });
+  });
+});
+
+describe("a bucket found up to date (NP-155)", () => {
+  const t = i18n.getFixedT("en");
+  const bucket = (more: Partial<BackupFolder> = {}): BackupFolder => ({
+    id: "b",
+    kind: "bucket",
+    path: "koona-backups/koona-pin/ · s3.example.com",
+    last_copy_at: "2026-11-24T09:05:00Z",
+    size: 12_400_000,
+    unreachable: false,
+    problem: null,
+    sealed: true,
+    checked_at: null,
+    ...more,
+  });
+  it("says up to date in place of the size once a later run found nothing new", () => {
+    expect(folderLine(bucket(), t, "en")).toMatchObject({ when: expect.stringMatching(/ · 12\.4 MB$/) });
+    expect(folderLine(bucket({ checked_at: "2026-11-30T09:05:00Z" }), t, "en")).toMatchObject({ when: expect.stringMatching(/ · up to date$/) });
   });
 });

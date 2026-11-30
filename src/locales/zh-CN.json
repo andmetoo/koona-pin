@@ -1576,7 +1576,8 @@
       "unreachable": "无法访问 {{path}}：{{reason}}",
       "sealed": "归档已加密",
       "stop": "停止归档到这里",
-      "notMade": "无法在这台电脑上为 {{path}} 创建归档"
+      "notMade": "无法在这台电脑上为 {{path}} 创建归档",
+      "upToDate": "已是最新"
     }
   },
   "deleteAccount": {

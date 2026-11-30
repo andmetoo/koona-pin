@@ -1499,8 +1499,9 @@ pub async fn restore_backup(
 }
 
 /// What a restore puts back beside the library once the library itself is back (an archive's
-/// offline copies and feed cache), after the library's lock is let go and before the offline
-/// copies are swept against the restored rows. False when something could not be put back.
+/// offline copies): under the library's lock when it is open, so no offline copy is installed
+/// meanwhile (`offline::install` takes that lock), and before the copies are swept against the
+/// restored rows. False when something could not be put back.
 pub(crate) type AfterRestore = Box<dyn FnOnce(&AppHandle) -> bool + Send>;
 
 /// The restore of a library copy at `path`, for «Restore» from a backup and from an archive: into
@@ -1521,31 +1522,24 @@ pub(crate) async fn restore_from(
     let handle = app.clone();
     let (result, complete) = tauri::async_runtime::spawn_blocking(move || match db {
         Some(db) => {
-            let result = {
-                let mut conn = db.conn.lock().map_err(CommandError::internal)?;
-                let mut journal = db.journal.lock().map_err(CommandError::internal)?;
-                let result = crate::library::restore_into(&mut conn, &paths, &path);
-                if result.is_ok() {
-                    // Its commands point at bookmarks of the replaced library.
-                    journal.clear();
-                    // Still under the lock: a link check or a refresh of previews writes nothing into the new library.
-                    handle.state::<linkcheck::Checker>().abandon();
-                    handle.state::<refresh::Refresher>().abandon();
-                    db.reload_settings(&conn);
-                }
-                result
-            };
-            if result.is_err() {
-                return Ok::<_, CommandError>((result, true));
-            }
-            // Outside the library's lock: moving many offline copies and a large feed cache
-            // would hold every list, search and capture meanwhile.
-            let complete = after.is_none_or(|after| after(&handle));
-            // Copies the restored library has no rows for, and rows of copies since removed.
-            if let Ok(conn) = db.conn.lock() {
+            let mut conn = db.conn.lock().map_err(CommandError::internal)?;
+            let mut journal = db.journal.lock().map_err(CommandError::internal)?;
+            let result = crate::library::restore_into(&mut conn, &paths, &path);
+            let mut complete = true;
+            if result.is_ok() {
+                // Its commands point at bookmarks of the replaced library.
+                journal.clear();
+                // Still under the lock: a link check or a refresh of previews writes nothing into the new library.
+                handle.state::<linkcheck::Checker>().abandon();
+                handle.state::<refresh::Refresher>().abandon();
+                db.reload_settings(&conn);
+                // Renames of whole folders only, quick even for many copies; anything slow (the
+                // feed cache) is the caller's, after this returns.
+                complete = after.is_none_or(|after| after(&handle));
+                // Copies the restored library has no rows for, and rows of copies since removed.
                 let _ = offline::sweep(&conn);
             }
-            Ok((result, complete))
+            Ok::<_, CommandError>((result, complete))
         }
         None => {
             let result = crate::library::restore_closed(&paths, &path);

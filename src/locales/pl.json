@@ -1897,7 +1897,8 @@
       "unreachable": "Brak dostępu do {{path}}: {{reason}}",
       "sealed": "Archiwa są szyfrowane",
       "stop": "Przestań archiwizować tutaj",
-      "notMade": "Nie udało się utworzyć archiwum dla {{path}} na tym komputerze"
+      "notMade": "Nie udało się utworzyć archiwum dla {{path}} na tym komputerze",
+      "upToDate": "aktualne"
     }
   },
   "deleteAccount": {

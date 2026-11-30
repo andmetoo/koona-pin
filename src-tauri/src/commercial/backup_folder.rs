@@ -268,6 +268,10 @@ pub struct BackupFolder {
     /// A bucket: archives are encrypted; a folder: null.
     #[ts(type = "boolean | null")]
     pub sealed: Option<bool>,
+    /// A bucket: when a run last found its last archive still holding the library, so nothing new
+    /// went up; null for a folder, and until the first run.
+    #[ts(type = "string | null")]
+    pub checked_at: Option<DateTime<Utc>>,
 }
 
 impl From<&Destination> for BackupFolder {
@@ -282,6 +286,7 @@ impl From<&Destination> for BackupFolder {
                 unreachable: f.failed,
                 problem: None,
                 sealed: None,
+                checked_at: None,
             },
             Destination::Bucket(b) => BackupFolder {
                 id: b.id.clone(),
@@ -292,6 +297,7 @@ impl From<&Destination> for BackupFolder {
                 unreachable: b.failed,
                 problem: b.problem,
                 sealed: Some(b.public_key.is_some()),
+                checked_at: b.checked,
             },
         }
     }
@@ -899,6 +905,7 @@ mod tests {
             problem: Some(BucketProblem::Offline),
             written: vec!["c0ffee/koonapin-desk-20261130T090000Z.kpa".into()],
             fingerprint: None,
+            checked: None,
         }
     }
 

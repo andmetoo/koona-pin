@@ -305,6 +305,7 @@ const demoBackupFolder = (path: string, last_copy_at: string | null = new Date()
   unreachable,
   problem: null,
   sealed: null,
+  checked_at: null,
 });
 /** «<bucket>/<prefix> · <endpoint host>», as the app shows a bucket. */
 const bucketPath = (settings: BucketSettings) => {
@@ -331,6 +332,7 @@ const demoBucket = (problem: BackupFolder["problem"] = null): BackupFolder => ({
   unreachable: problem !== null,
   problem,
   sealed: true,
+  checked_at: null,
 });
 const BUCKET_PROBLEMS = ["wrong_keys", "no_bucket", "offline", "refused"] as const;
 function currentDemoFolders(): BackupFolder[] {

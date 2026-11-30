@@ -370,8 +370,11 @@ impl Client {
     }
 
     async fn upload_part(&self, full: &str, upload_id: &str, number: u16, bytes: Vec<u8>) -> Result<String, Failure> {
-        let url = UploadPart::new(&self.s3, Some(&self.credentials), full, number, upload_id).sign(SIGNED_FOR);
-        let response = self.send(reqwest::Method::PUT, url, Some(bytes), PART).await?;
+        let md5 = content_md5(&bytes);
+        let mut action = UploadPart::new(&self.s3, Some(&self.credentials), full, number, upload_id);
+        action.headers_mut().insert("content-md5", md5.clone());
+        let url = action.sign(SIGNED_FOR);
+        let response = self.send_request(self.http.put(url).timeout(PART).header("content-md5", md5), Some(bytes)).await?;
         let etag = response.headers().get(reqwest::header::ETAG).and_then(|v| v.to_str().ok()).map(str::to_string);
         etag.filter(|e| !e.is_empty()).ok_or_else(|| S3Error::BadResponse.into())
     }
@@ -396,8 +399,11 @@ impl Client {
     // ── Requests ─────────────────────────────────────────────────────────────
 
     async fn put(&self, full: &str, bytes: Vec<u8>) -> Result<(), S3Error> {
-        let url = PutObject::new(&self.s3, Some(&self.credentials), full).sign(SIGNED_FOR);
-        self.send(reqwest::Method::PUT, url, Some(bytes), PART).await?;
+        let md5 = content_md5(&bytes);
+        let mut action = PutObject::new(&self.s3, Some(&self.credentials), full);
+        action.headers_mut().insert("content-md5", md5.clone());
+        let url = action.sign(SIGNED_FOR);
+        self.send_request(self.http.put(url).timeout(PART).header("content-md5", md5), Some(bytes)).await?;
         Ok(())
     }
 
@@ -436,7 +442,11 @@ impl Client {
     /// Sends one signed request; a non-2xx answer becomes a [`Failure`] from its status and the
     /// `<Code>` of its XML body.
     async fn send(&self, method: reqwest::Method, url: Url, body: Option<Vec<u8>>, timeout: Duration) -> Result<reqwest::Response, Failure> {
-        let mut request = self.http.request(method, url).timeout(timeout);
+        self.send_request(self.http.request(method, url).timeout(timeout), body).await
+    }
+
+    /// The same for a request already built, with headers of its own (`content-md5`).
+    async fn send_request(&self, mut request: reqwest::RequestBuilder, body: Option<Vec<u8>>) -> Result<reqwest::Response, Failure> {
         if let Some(body) = body {
             request = request.body(body);
         }
@@ -449,6 +459,14 @@ impl Client {
         let code = error_code(&text);
         Err(Failure { error: error_of(status.as_u16(), code.as_deref()), code })
     }
+}
+
+/// The `Content-MD5` of a body: the bucket checks it and refuses a body changed on the way
+/// (`BadDigest`), which the next run sends again.
+fn content_md5(bytes: &[u8]) -> String {
+    use base64::Engine;
+    use md5::{Digest, Md5};
+    base64::engine::general_purpose::STANDARD.encode(Md5::digest(bytes))
 }
 
 /// The kind of a refused request, from its HTTP status and S3 error code.
@@ -1010,5 +1028,11 @@ mod tests {
             let text = format!("{error} {error:?}");
             assert!(!text.contains("X-Amz") && !text.contains("EXAMPLEKEY") && !text.contains("://"), "{text}");
         }
+    }
+
+    #[test]
+    fn content_md5_is_the_base64_of_the_bodys_md5() {
+        assert_eq!(content_md5(b""), "1B2M2Y8AsgTpgAmY7PhCfg==");
+        assert_eq!(content_md5(b"The quick brown fox jumps over the lazy dog"), "nhB9nTcrtoJr2B01QqQZ1g==");
     }
 }

@@ -392,6 +392,20 @@ pub async fn list(client: &s3::Client) -> Result<Vec<ArchiveEntry>, S3Error> {
     Ok(entries(&client.list("").await?))
 }
 
+/// The newest of the archives this computer wrote to a bucket, by the time in its name.
+pub fn newest_written(written: &[String]) -> Option<&str> {
+    written.iter().filter_map(|key| Some((parse_key(key)?.name.at, key.as_str()))).max().map(|(_, key)| key)
+}
+
+/// Whether the last archive this computer sent to `b` is still listed there. A listing that
+/// fails says no, so a fresh archive is tried and its failure shows in the row.
+async fn last_still_there(client: &s3::Client, b: &BucketEntry) -> bool {
+    let Some(newest) = newest_written(&b.written) else {
+        return false;
+    };
+    client.list(&format!("{}/", b.computer)).await.is_ok_and(|listed| listed.iter().any(|o| o.key == newest))
+}
+
 /// What one run did for one bucket.
 #[derive(Debug)]
 pub enum Sent {
@@ -419,10 +433,12 @@ pub(super) fn record(stored: &mut Stored, id: &str, outcome: &Outcome) {
             b.size = Some(archived.size);
             b.written = written.clone();
             b.fingerprint = fingerprint.clone();
+            b.checked = None;
         }
         Ok(Sent::Unchanged) => {
             b.failed = false;
             b.problem = None;
+            b.checked = Some(Utc::now());
         }
         Err(failure) => {
             b.failed = true;
@@ -561,7 +577,9 @@ async fn archive_one(
             };
             // The same library as the last archive that got there: not sent again, so a quiet
             // week does not fill the bucket (or a quota) with copies of one archive.
-            if !b.failed && b.fingerprint.as_deref() == Some(fingerprint.as_str()) {
+            // Only while that archive is still there: a bucket's own lifecycle rule may have
+            // expired it, and then a fresh one goes up.
+            if !b.failed && b.fingerprint.as_deref() == Some(fingerprint.as_str()) && last_still_there(&client, b).await {
                 return Ok(Sent::Unchanged);
             }
             fs::create_dir_all(&dir)?;
@@ -711,21 +729,11 @@ pub fn put_back_feeds_file(library_folder: &Path, restored: &Path) -> io::Result
     fs::rename(restored, target)
 }
 
-/// What came back beside the library.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PutBack {
-    pub offline: bool,
-    pub feeds: bool,
-}
-
-/// After the library was restored from `unpacked`: the offline copies, and the feed cache. An open
-/// cache takes the restored one in place under its own lock (`FeedCache::replace_with`); a cache
-/// that cannot is left as it is, and fills again.
-pub(crate) fn put_back(app: &AppHandle, library_folder: &Path, unpacked: &Path) -> PutBack {
-    // A copy folder held open a moment (the reader, an antivirus scan) fails a rename: one more
-    // try after a short wait before the restore says the copies were left out.
+/// Puts the restored offline copies back, with one more try after a short wait: a copy folder
+/// held open a moment (the reader, an antivirus scan) fails a rename. False when they could not.
+pub fn put_back_offline_retrying(library_folder: &Path, unpacked: &Path) -> bool {
     let restored = unpacked.join(crate::offline::FOLDER);
-    let offline = match put_back_offline(library_folder, &restored).or_else(|_| {
+    match put_back_offline(library_folder, &restored).or_else(|_| {
         std::thread::sleep(std::time::Duration::from_secs(1));
         put_back_offline(library_folder, &restored)
     }) {
@@ -734,16 +742,21 @@ pub(crate) fn put_back(app: &AppHandle, library_folder: &Path, unpacked: &Path) 
             eprintln!("The offline copies of the archive could not be put back: {error}");
             false
         }
-    };
+    }
+}
+
+/// Puts the restored feed cache back: into the open cache in place under its own lock
+/// (`FeedCache::replace_with`), or as the file of a closed one. A cache that cannot is left as
+/// it is, and fills again. Never under the library's lock: a large cache takes a while.
+pub fn put_back_feeds(app: &AppHandle, library_folder: &Path, unpacked: &Path) -> bool {
     let restored = unpacked.join(crate::feeds::cache::FILE);
-    let feeds = restored.is_file()
+    restored.is_file()
         && match app.try_state::<Arc<crate::feeds::cache::FeedCache>>() {
             Some(cache) => cache.replace_with(&restored),
             None => put_back_feeds_file(library_folder, &restored).map_err(|e| e.to_string()),
         }
         .map_err(|error| eprintln!("The feed cache of the archive was left out: {error}"))
-        .is_ok();
-    PutBack { offline, feeds }
+        .is_ok()
 }
 
 #[cfg(test)]
@@ -833,6 +846,7 @@ mod tests {
             problem: None,
             written: vec![],
             fingerprint: None,
+            checked: None,
         };
         stored.destinations.push(Destination::Bucket(entry));
         let sent: Outcome = Ok(Sent::New {
@@ -848,10 +862,20 @@ mod tests {
         record(&mut stored, "b", &Err(Failure::S3(S3Error::Offline)));
         let b = stored.destinations[0].bucket().unwrap();
         assert_eq!((b.failed, b.problem, b.size), (true, Some(BucketProblem::Offline), Some(42)), "the last archive stays shown");
-        // Nothing new to send: the row recovers and keeps the last archive and what it held.
+        // Nothing new to send: the row recovers, keeps the last archive and what it held, and says
+        // when it was found up to date.
         record(&mut stored, "b", &Ok(Sent::Unchanged));
         let b = stored.destinations[0].bucket().unwrap();
         assert_eq!((b.failed, b.problem, b.size, b.fingerprint.as_deref()), (false, None, Some(42), Some("f1")));
+        assert!(b.checked.is_some());
+    }
+
+    #[test]
+    fn the_newest_written_archive_is_found_by_the_time_in_its_name() {
+        let written: Vec<String> =
+            ["me/koonapin-desk-20261128T090000Z.kpa", "me/koonapin-desk-20261130T090000Z.kpa", "me/koonapin-desk-20261129T090000Z.kpa", "keys/x.json"].map(String::from).to_vec();
+        assert_eq!(newest_written(&written), Some("me/koonapin-desk-20261130T090000Z.kpa"));
+        assert_eq!(newest_written(&[]), None);
     }
 
     #[test]

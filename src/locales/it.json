@@ -1790,7 +1790,8 @@
       "unreachable": "Impossibile raggiungere {{path}}: {{reason}}",
       "sealed": "Gli archivi sono cifrati",
       "stop": "Smetti di archiviare qui",
-      "notMade": "Impossibile creare l’archivio per {{path}} su questo computer"
+      "notMade": "Impossibile creare l’archivio per {{path}} su questo computer",
+      "upToDate": "aggiornato"
     }
   },
   "deleteAccount": {

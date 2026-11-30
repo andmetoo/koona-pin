@@ -1790,7 +1790,8 @@
       "unreachable": "Não foi possível acessar {{path}}: {{reason}}",
       "sealed": "Os arquivos são criptografados",
       "stop": "Parar de arquivar aqui",
-      "notMade": "Não foi possível criar o arquivo para {{path}} neste computador"
+      "notMade": "Não foi possível criar o arquivo para {{path}} neste computador",
+      "upToDate": "em dia"
     }
   },
   "deleteAccount": {

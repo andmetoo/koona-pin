@@ -24,4 +24,9 @@ problem: "wrong_keys" | "no_bucket" | "offline" | "refused" | null,
 /**
  * A bucket: archives are encrypted; a folder: null.
  */
-sealed: boolean | null, };
+sealed: boolean | null, 
+/**
+ * A bucket: when a run last found its last archive still holding the library, so nothing new
+ * went up; null for a folder, and until the first run.
+ */
+checked_at: string | null, };

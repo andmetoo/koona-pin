@@ -1683,7 +1683,8 @@
       "unreachable": "{{path}} ist nicht erreichbar: {{reason}}",
       "sealed": "Archive sind verschlüsselt",
       "stop": "Hier nicht mehr archivieren",
-      "notMade": "Das Archiv für {{path}} konnte auf diesem Computer nicht erstellt werden"
+      "notMade": "Das Archiv für {{path}} konnte auf diesem Computer nicht erstellt werden",
+      "upToDate": "aktuell"
     }
   },
   "deleteAccount": {
