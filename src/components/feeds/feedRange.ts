@@ -5,7 +5,8 @@ export const FEED_PAGE_MAX = 500;
 
 /**
  * The first `count()` posts of the query, asked a page of at most `FEED_PAGE_MAX` at a time,
- * so a list scrolled past that many keeps all its rows when it is read again.
+ * so a list scrolled past that many keeps all its rows when it is read again. `from`: the
+ * posts read so far, to go on after them.
  *
  * `count` is asked again after every page: a page loaded meanwhile (`loadMore`) is read too
  * instead of being dropped by this answer, and a count of 0 stops a read no longer wanted.
@@ -16,10 +17,11 @@ export async function listFeedRange(
   list: (query: FeedItemQuery) => Promise<FeedItemPage>,
   query: Omit<FeedItemQuery, "limit" | "after">,
   count: () => number,
+  from?: FeedItemPage,
 ): Promise<FeedItemPage> {
-  const items: FeedItemPage["items"] = [];
-  const seen = new Set<number>();
-  let next: string | null = null;
+  const items: FeedItemPage["items"] = [...(from?.items ?? [])];
+  const seen = new Set(items.map((item) => item.id));
+  let next: string | null = from?.next ?? null;
   do {
     const page: FeedItemPage = await list({ ...query, limit: Math.min(count() - items.length, FEED_PAGE_MAX), after: next ?? undefined });
     for (const item of page.items) {
@@ -28,6 +30,8 @@ export async function listFeedRange(
       items.push(item);
     }
     next = page.next;
+    // A page with no posts moved no cursor: asking again would ask the same.
+    if (!page.items.length) break;
   } while (next && items.length < count());
   return { items, next };
 }

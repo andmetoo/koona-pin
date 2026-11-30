@@ -66,6 +66,21 @@ describe("listFeedRange", () => {
     expect(page.items).toHaveLength(500);
   });
 
+  it("stops at a page with no posts even when it names a next one", async () => {
+    const list = vi.fn(async (): Promise<FeedItemPage> => ({ items: [], next: "7" }));
+    const page = await listFeedRange(list, query, () => 600);
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(page.items).toHaveLength(0);
+  });
+
+  it("goes on after the posts it was given", async () => {
+    const { list } = fakeList(1200);
+    const first = await listFeedRange(list, query, () => 500);
+    const page = await listFeedRange(list, query, () => 550, first);
+    expect(page.items).toHaveLength(550);
+    expect(list.mock.calls[1][0]).toMatchObject({ limit: 50, after: first.next });
+  });
+
   it("lists a post that came in two pages once", async () => {
     const { list } = fakeList(700);
     const moved = vi.fn(async (q: FeedItemQuery) => {

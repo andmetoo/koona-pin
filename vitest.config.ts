@@ -4,6 +4,7 @@ import { defineConfig } from "vitest/config";
 // Any new test file that requires a DOM (`jsdom`) MUST be added to `jsdomFiles`.
 const jsdomFiles = [
   "extension/src/search.test.js",
+  "src/components/feeds/useFeeds.test.ts",
   "src/hooks/useLibrary.test.ts",
   "src/hooks/usePicture.test.ts",
   "src/hooks/useReadingProgress.test.ts",
