@@ -12,8 +12,6 @@
 #   Fedora (.rpm, NP-055)          Firefox reads only /usr/lib64/mozilla (Р-53) and saves through
 #                                  /usr/bin/koonapin-host before the app ever ran; Chromium finds the manifest
 #                                  through the link in /etc/chromium and refuses the development extension
-#   Arch (koonapin-bin, NP-101)    the same with Arch's Firefox (/usr/lib/mozilla) and Chromium, the browser of
-#                                  Omarchy
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 . /etc/os-release
@@ -22,7 +20,6 @@ firefox=/usr/bin/firefox
 case "$ID" in
   debian) chromium=/usr/bin/chromium firefox=/usr/bin/firefox-esr ;;
   fedora) chromium=/usr/bin/chromium-browser ;;
-  arch) chromium=/usr/bin/chromium ;;
   *) echo "FAIL: no browser checks for $PRETTY_NAME"; exit 1 ;;
 esac
 bun install --frozen-lockfile > /dev/null

@@ -62,7 +62,7 @@ Get the current version from **[koona.app/pin/downloads](https://koona.app/pin/d
 | Other Linux distributions | AppImage | Runs without installing |
 | Android | [Google Play](https://play.google.com/store/apps/details?id=app.koona.pin) | Same library; sync with your computers through Supporter |
 
-Linux builds are 64-bit (x86_64) and target GNOME or KDE Plasma on Wayland. An Arch Linux (AUR) package is not available yet.
+Linux builds are 64-bit (x86_64) and target GNOME or KDE Plasma on Wayland.
 
 ## Browser extension
 

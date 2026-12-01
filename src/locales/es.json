@@ -1027,7 +1027,6 @@
     "updateFailed": "La versión {{version}} no se instaló",
     "updateButton": "Actualizar…",
     "changelog": "Cambios",
-    "pacman": "Las actualizaciones llegan por pacman: esta copia se instaló desde AUR",
     "support": "Soporte",
     "feedback": "Enviar comentarios",
     "feedbackHint": "Un error, una idea o una pregunta, directo al desarrollador",

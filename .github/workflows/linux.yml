@@ -47,7 +47,6 @@ jobs:
       debian: ${{ steps.ensure.outputs.debian }}
       ubuntu: ${{ steps.ensure.outputs.ubuntu }}
       fedora: ${{ steps.ensure.outputs.fedora }}
-      arch: ${{ steps.ensure.outputs.arch }}
       ui: ${{ steps.ensure.outputs.ui }}
     steps:
       - uses: actions/checkout@v7
@@ -252,7 +251,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # Pack the .deb as soon as the release binaries are ready. Debian, Ubuntu and Arch then test the same
+  # Pack the .deb as soon as the release binaries are ready. Debian and Ubuntu then test the same
   # artifact in parallel; packaging does not need the development build or Debian's browser tests.
   deb-package:
     name: Pack .deb
@@ -440,54 +439,6 @@ jobs:
         # The tests of both displays take seconds; a hang ends here, not at the job's limit.
         timeout-minutes: 5
         run: su dev -s /bin/bash -c "bash scripts/linux/ci-webkit.sh"
-      - name: Install again and remove the package
-        run: bash scripts/linux/ci-package.sh remove
-
-  # Arch: the AppImage with no WebKitGTK 4.1 on the system (NP-116), then koonapin-bin built by makepkg from
-  # the AUR's PKGBUILD for the .deb of «deb-package» (build-aur.mjs, namcap, NP-101), started, WebKitGTK tests, Arch's
-  # Chromium and Firefox, removed.
-  arch:
-    name: Arch Linux (AUR)
-    needs: [images, build, deb-package]
-    # The AUR package is not published; re-enable when it is (if: ${{ !inputs.release }}).
-    if: false
-    continue-on-error: ${{ !inputs.release }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    container:
-      image: ${{ needs.images.outputs.arch }}
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: linux-compile
-          path: dist-linux/
-      - uses: actions/download-artifact@v8
-        with:
-          name: linux-deb
-          path: dist-linux/
-      - uses: actions/download-artifact@v8
-        with:
-          name: tauri-driver
-          path: dist-tools/
-      - run: |
-          chmod +x dist-linux/bin/* dist-linux/*.AppImage dist-tools/tauri-driver
-          chown -R dev "$GITHUB_WORKSPACE"
-      - name: The AppImage without a package as «dev»
-        run: su dev -s /bin/bash -c "bash scripts/linux/ci-appimage.sh"
-      - name: Build koonapin-bin, namcap, install the package
-        run: bash scripts/linux/ci-package.sh install
-      - name: Start the program as «dev»
-        run: su dev -s /bin/bash -c "bash scripts/linux/ci-smoke.sh"
-      - name: Native tests on WebKitGTK as «dev»
-        # The tests of both displays take seconds; a hang ends here, not at the job's limit.
-        timeout-minutes: 5
-        run: su dev -s /bin/bash -c "bash scripts/linux/ci-webkit.sh"
-      - name: Arch's Firefox and Chromium with the package as «dev»
-        run: su dev -s /bin/bash -c "bash scripts/linux/ci-browsers.sh"
       - name: Install again and remove the package
         run: bash scripts/linux/ci-package.sh remove
 

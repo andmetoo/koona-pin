@@ -83,7 +83,6 @@
 		3AAE22439B62198DB7AC5267 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/Localizable.strings; sourceTree = "<group>"; };
 		3C5E92D5FC124B0ABF68832E /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		3D77EEDC6002C1B943CFFD27 /* commands.rs */ = {isa = PBXFileReference; path = commands.rs; sourceTree = "<group>"; };
-		3EDD52300B6B36A78F8CB6F6 /* channel.rs */ = {isa = PBXFileReference; path = channel.rs; sourceTree = "<group>"; };
 		3F3033575178AC9B1542C3EC /* mcp.rs */ = {isa = PBXFileReference; path = mcp.rs; sourceTree = "<group>"; };
 		3F42D29BF6562C6EA462AFA8 /* appstore.rs */ = {isa = PBXFileReference; path = appstore.rs; sourceTree = "<group>"; };
 		40085160D7D884F33112B7C6 /* tray.rs */ = {isa = PBXFileReference; path = tray.rs; sourceTree = "<group>"; };
@@ -288,7 +287,6 @@
 				4C2E9D55AF37ED0D7A606160 /* capabilities.rs */,
 				84284DB07444C73F4ED63FAF /* capture_channel.rs */,
 				4A8891EE2DA8ED8F9120DBF7 /* capture.rs */,
-				3EDD52300B6B36A78F8CB6F6 /* channel.rs */,
 				069CD05C910EE94723963AD3 /* charset.rs */,
 				3D77EEDC6002C1B943CFFD27 /* commands.rs */,
 				795211738745BECFFF21B4AE /* db.rs */,

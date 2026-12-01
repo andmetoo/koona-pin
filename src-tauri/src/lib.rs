@@ -6,7 +6,6 @@ pub mod capabilities;
 pub mod capture;
 pub mod charset;
 pub mod capture_channel;
-pub mod channel;
 pub mod commands;
 pub mod db;
 pub mod dedupe;

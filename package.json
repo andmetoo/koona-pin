@@ -41,7 +41,6 @@
     "build:installer": "bun scripts/build-installer.mjs",
     "prebuild:linux": "bun scripts/clean.mjs",
     "build:linux": "bun scripts/build-linux-packages.mjs",
-    "build:aur": "bun scripts/build-aur.mjs",
     "build:macos": "bun scripts/build-macos.mjs",
     "build:macos:test": "bun scripts/build-macos.mjs --test",
     "build:macos:safari": "bun scripts/build-macos.mjs --test --safari",

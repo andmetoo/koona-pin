@@ -548,8 +548,7 @@ export function SettingsPage({
 
 /**
  * General → the version row (NP-038, sheet 42): the version and the last check. A version on offer gets
- * «Update…», the same dialog as the row in the sidebar, with what changed (NP-040); the AUR package says that
- * pacman updates it and has no button.
+ * «Update…», the same dialog as the row in the sidebar, with what changed (NP-040).
  */
 function UpdateRow({
   version,
@@ -600,8 +599,6 @@ function UpdateRow({
         {t("settings.checkingShort")}
       </span>
     );
-  } else if (update?.state === "pacman") {
-    description = t("settings.pacman");
   } else {
     description =
       update?.state === "up_to_date"

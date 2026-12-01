@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..", "..");
-export const ROLES = ["void", "debian", "ubuntu", "fedora", "arch", "ui"];
+export const ROLES = ["void", "debian", "ubuntu", "fedora", "ui"];
 const registry = () => (process.env.KOONAPIN_CI_REGISTRY || "ghcr.io/andmetoo").replace(/\/+$/, "").toLowerCase();
 const dockerfile = (role) => path.join("scripts", "linux", "images", `${role}.Dockerfile`);
 

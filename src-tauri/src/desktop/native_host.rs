@@ -317,7 +317,7 @@ pub mod linux {
         path::{Path, PathBuf},
     };
 
-    /// `koonapin --package-manifests <deb|rpm|arch> <root>`: the package's
+    /// `koonapin --package-manifests <deb|rpm> <root>`: the package's
     /// files under `<root>` (NP-055 builds the packages).
     pub const PACKAGE_ARG: &str = "--package-manifests";
     /// The host the package installs (Р-45, п. 4).
@@ -347,7 +347,6 @@ pub mod linux {
     pub enum Package {
         Deb,
         Rpm,
-        Arch,
     }
 
     impl Package {
@@ -355,13 +354,11 @@ pub mod linux {
             match name {
                 "deb" => Some(Package::Deb),
                 "rpm" => Some(Package::Rpm),
-                "arch" => Some(Package::Arch),
                 _ => None,
             }
         }
 
-        /// The folders under the root: lib64 only in the rpm, Debian and Arch
-        /// have none.
+        /// The folders under the root: lib64 only in the rpm, Debian has none.
         fn folders(self) -> Vec<(&'static str, Family)> {
             let mut folders: Vec<_> = CHROMIUM_FOLDERS
                 .iter()
@@ -391,7 +388,7 @@ pub mod linux {
     /// The `--package-manifests` step: 0 when written, 1 otherwise.
     pub fn package_step(args: &[String]) -> i32 {
         let (Some(package), Some(root)) = (args.first().and_then(|a| Package::parse(a)), args.get(1)) else {
-            eprintln!("usage: koonapin {PACKAGE_ARG} <deb|rpm|arch> <root>");
+            eprintln!("usage: koonapin {PACKAGE_ARG} <deb|rpm> <root>");
             return 1;
         };
         match write_package(package, Path::new(root), cfg!(feature = "public-release")) {
@@ -785,7 +782,7 @@ mod tests {
     fn the_package_manifests_carry_the_ids_of_this_file() {
         use linux::Package;
         let root = scratch("package");
-        for (package, lib64) in [(Package::Deb, false), (Package::Rpm, true), (Package::Arch, false)] {
+        for (package, lib64) in [(Package::Deb, false), (Package::Rpm, true)] {
             let root = root.join(format!("{package:?}"));
             let written = linux::write_package(package, &root, true).unwrap();
             assert_eq!(written.len(), if lib64 { 5 } else { 4 }, "{package:?}");
@@ -815,6 +812,7 @@ mod tests {
         let dev = linux::write_package(Package::Deb, &root.join("dev"), false).unwrap();
         assert!(std::fs::read_to_string(&dev[0]).unwrap().contains(DEV_EXTENSION_ID));
         assert_eq!(Package::parse("rpm"), Some(Package::Rpm));
+        assert_eq!(Package::parse("arch"), None);
         assert_eq!(Package::parse("appimage"), None);
         std::fs::remove_dir_all(&root).unwrap();
     }

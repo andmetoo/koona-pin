@@ -9,8 +9,6 @@
 #                           bring its own and the .deb's Depends must bring it back (Р-26, п. 3)
 #   ci-package.sh remove    a second install over it, then removal: the program, the host, the manifests and
 #                           the menu entry go, the library in the home folder stays (Р-45, п. 9)
-# Arch gets koonapin-bin as an AUR helper builds it (NP-101): PKGBUILD and .SRCINFO from scripts/build-aur.mjs
-# for the .deb of the deb job (dist-linux/), its dependencies by pacman, makepkg as «dev», namcap, pacman -U.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 export DEBIAN_FRONTEND=noninteractive
@@ -20,15 +18,12 @@ step() { printf '\n== %s\n' "$1"; }
 # Each package job has only its own package (pipefail would end the script on the other's missing file).
 deb=$(ls "$PWD"/dist-linux/koonapin_*_amd64.deb 2> /dev/null | head -1 || true)
 rpm=$(ls "$PWD"/dist-linux/koonapin-*.x86_64.rpm 2> /dev/null | head -1 || true)
-# Not under .test-data: made by root, that folder would keep «dev» from the tests' own.
-aur=/tmp/koonapin-aur
 case "$ID" in
   ubuntu | debian) package=$deb ;;
   fedora) package=$rpm ;;
-  arch) package=$(ls "$aur"/koonapin-bin-*.pkg.tar.zst 2> /dev/null | head -1 || true) ;;
   *) echo "FAIL: $PRETTY_NAME is not in the matrix"; exit 1 ;;
 esac
-[ -n "$package" ] || [ "$ID" = arch ] || { echo "FAIL: no package for $PRETTY_NAME in dist-linux/"; ls dist-linux; exit 1; }
+[ -n "$package" ] || { echo "FAIL: no package for $PRETTY_NAME in dist-linux/"; ls dist-linux; exit 1; }
 
 manifests=(/etc/opt/chrome /etc/opt/edge /etc/chromium /usr/lib/mozilla)
 [ "$ID" = fedora ] && manifests+=(/usr/lib64/mozilla)
@@ -39,40 +34,12 @@ installed=(/usr/bin/koonapin /usr/bin/koonapin-host /usr/bin/koonapin-mcp /usr/s
 for folder in "${manifests[@]}"; do installed+=("$folder/native-messaging-hosts/app.koona.pin.json"); done
 library="/home/dev/.local/share/Koona/Pin/koonapin.db"
 
-[ "$ID" = arch ] && installed+=(/usr/share/koonapin/channel)
-
 install() {
   case "$ID" in
     # The CI images leave apt's lists out: the package's dependencies come from the archive.
     ubuntu | debian) apt-get update -qq && apt-get install -y -qq "$@" "$package" > /dev/null ;;
     fedora) dnf install -y -q --setopt=install_weak_deps=False "$@" "$package" ;;
-    arch) pacman -U --noconfirm "$package" > /dev/null ;;
   esac
-}
-
-# The AUR package from the .deb of the deb job, as yay or paru build it: the .deb lies next to the PKGBUILD,
-# so makepkg takes it instead of the release on GitHub and checks its sha256.
-build_aur() {
-  step "Build koonapin-bin (PKGBUILD of scripts/build-aur.mjs, makepkg, namcap)"
-  rm -rf "$aur"
-  bun scripts/build-aur.mjs --deb "$deb" --out "$aur"
-  cp "$deb" "$aur/"
-  chown -R dev "$aur"
-  # What an AUR helper installs before makepkg: the depends of .SRCINFO.
-  mapfile -t depends < <(sed -n 's/^\tdepends = //p' "$aur/.SRCINFO")
-  # -Syu: Arch is rolling, and the package database of the CI image ages; a package it names may be gone
-  # from the mirrors (Arch does not take a partial upgrade, -Sy alone).
-  pacman -Syu --needed --noconfirm "${depends[@]}" > /dev/null
-  su dev -s /bin/bash -c "cd '$aur' && makepkg --printsrcinfo | diff -u .SRCINFO - && makepkg --noconfirm > makepkg.log 2>&1 || { cat makepkg.log; exit 1; }"
-  echo "ok: .SRCINFO is what makepkg --printsrcinfo writes; makepkg built $(cd "$aur" && ls koonapin-bin-*.pkg.tar.zst)"
-  package=$(ls "$aur"/koonapin-bin-*.pkg.tar.zst | head -1)
-  # Errors fail the job; the warnings that stay are explained in Р-55.
-  for target in "$aur/PKGBUILD" "$package"; do
-    report=$(namcap "$target")
-    [ -z "$report" ] || echo "$report"
-    ! grep -q ' E: ' <<< "$report" || { echo "FAIL: namcap reports errors for $(basename "$target")"; exit 1; }
-  done
-  echo "ok: namcap without errors"
 }
 
 # Debian's checks of what a package may contain, as «dev» (lintian warns about root). Warnings fail the job
@@ -105,7 +72,6 @@ case "${1:-}" in
     esac
     ;;
   install)
-    [ "$ID" = arch ] && build_aur
     [ "$ID" = debian ] && lint_deb
     step "Install $(basename "$package") on $PRETTY_NAME"
     install
@@ -117,7 +83,6 @@ case "${1:-}" in
     case "$ID" in
       ubuntu | debian) contents=$(dpkg-deb --contents "$package") ;;
       fedora) contents=$(rpm -qlp "$package") ;;
-      arch) contents=$(pacman -Qlp "$package") ;;
     esac
     for page in koonapin.1.gz koonapin-host.1.gz koonapin-mcp.1.gz; do
       grep -q "/usr/share/man/man1/$page" <<< "$contents" || { echo "FAIL: the package has no $page"; exit 1; }
@@ -134,7 +99,7 @@ case "${1:-}" in
     [ -z "$missing" ] || { echo "FAIL: the package's dependencies leave libraries out:"; echo "$missing"; exit 1; }
     echo "ok: the package's dependencies bring every library of the program"
     # The updater finds the release of the binary's package type; unmarked, it said «up to date» on every
-    # .rpm up to 0.11.0. The AUR package carries the binary of the .deb.
+    # .rpm up to 0.11.0.
     case "$ID" in fedora) kind=RPM ;; *) kind=DEB ;; esac
     marks=$({ grep -ao '__TAURI_BUNDLE_TYPE_VAR_[A-Z]\{3\}' /usr/bin/koonapin || true; } | tr '\n' ' ')
     [ "$marks" = "__TAURI_BUNDLE_TYPE_VAR_$kind " ] || { echo "FAIL: /usr/bin/koonapin has bundle type ${marks:-none}, not $kind"; exit 1; }
@@ -148,12 +113,6 @@ case "${1:-}" in
         # what stays is explained in src-tauri/linux/rpmlint.toml.
         rpmlint -c src-tauri/linux/rpmlint.toml "$package"
         ;;
-      arch)
-        pacman -Qi koonapin-bin | grep -E '^(Version|Depends On|Optional Deps) '
-        # pacman updates it: the app keeps its built-in updater off (src-tauri/src/channel.rs).
-        [ "$(cat /usr/share/koonapin/channel)" = aur ] || { echo "FAIL: no channel mark of the AUR package"; exit 1; }
-        echo "ok: the AUR package marks its channel, the built-in updater stays off"
-        ;;
     esac
     ;;
   remove)
@@ -161,7 +120,6 @@ case "${1:-}" in
     case "$ID" in
       ubuntu | debian) install --reinstall ;;
       fedora) dnf reinstall -y -q "$package" ;;
-      arch) install ;;
     esac
     echo "ok: the second install went through"
     step "Remove"
@@ -170,7 +128,6 @@ case "${1:-}" in
     case "$ID" in
       ubuntu | debian) apt-get purge -y -qq koonapin > /dev/null ;;
       fedora) dnf remove -y -q koonapin ;;
-      arch) pacman -R --noconfirm koonapin-bin > /dev/null ;;
     esac
     for file in "${installed[@]}"; do [ ! -e "$file" ] || { echo "FAIL: $file stays after the removal"; exit 1; }; done
     echo "ok: program, host, menu entry and manifests are gone"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The AppImage of the «build» job (NP-116), as «dev», on this distribution before any package is installed:
-# Fedora and Arch have no WebKitGTK 4.1 and no tray library then (only the GTK 4 WebKit of WebKitWebDriver),
+# Fedora has no WebKitGTK 4.1 and no tray library then (only the GTK 4 WebKit of WebKitWebDriver),
 # and on Ubuntu and Debian the tray library is taken out first (ci-package.sh prepare), so what the image
 # brings must be enough; there WebKitWebDriver has brought WebKitGTK 4.1 along, and the image uses its own
 # all the same (AppRun). Under X11 (Xvfb) with a session bus: the first start makes the library, copies the

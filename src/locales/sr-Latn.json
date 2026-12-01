@@ -1027,7 +1027,6 @@
     "updateFailed": "Verzija {{version}} nije instalirana",
     "updateButton": "Ažuriraj…",
     "changelog": "Izmene",
-    "pacman": "Ažuriranja stižu preko programa pacman: ova kopija je instalirana iz AUR",
     "support": "Podrška",
     "feedback": "Pošalji komentar",
     "feedbackHint": "Greška, ideja ili pitanje — direktno programeru",

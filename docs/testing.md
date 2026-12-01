@@ -109,17 +109,16 @@ Each builds the extension, loads the unpacked build into a fresh profile and tal
 | `deb` | `debian` | Checks `linux-deb` with `lintian`, `desktop-file-validate`, `appstreamcli validate`; the AppImage, the installed package, the native WebKitGTK tests, host registration with Debian's Chromium and Firefox ESR, Chrome and Edge, the extension smoke test, reinstall and removal. Needs the development build from `test`; skipped in releases. |
 | `rpm` | `fedora` | Packs the `.rpm` (`--stage rpm`, from Tauri's raw `.deb`, beside `deb-package`), `rpmlint`; the AppImage, the package with `dnf`, the native WebKitGTK tests, Fedora's Firefox and Chromium, reinstall and removal. |
 | `ubuntu` | `ubuntu` | The `.deb` of `deb-package` on Ubuntu 26.04: the AppImage, the package with `apt`, the native WebKitGTK tests, reinstall and removal. |
-| `arch` | `arch` | Off (`if: false`) while the AUR package is not published. When on: the AUR package `koonapin-bin` built from the `.deb` with `makepkg`, `namcap`; the AppImage, the package, the native WebKitGTK tests, Arch's Firefox and Chromium, reinstall and removal. |
 | `webkitgtk` | `debian`, `ubuntu` | The interface in the distribution's WebKitGTK: key screens in every language and both themes, system theme and reduced motion. |
 | `packages` | — | The `.deb`, `.rpm`, AppImage and `SHA256SUMS.txt` in one artifact, `koonapin-linux-x86_64`; for a release also their update signatures (`.sig`). |
 
 Starting the program means: libraries resolve, start under X11 (Xvfb) and Wayland (Weston), a second instance hands over, the autostart entry, `test:host`, the window actually draws.
 
-Debian and Ubuntu (and Arch, when its job is on) test the same `.deb` in parallel after `deb-package` finishes. The combined packages artifact still waits for Debian's tests in CI; releases skip those tests. The release's CI wait, draft, local Windows signing and finalize sequence is described in [building.md](building.md#releases).
+Debian and Ubuntu test the same `.deb` in parallel after `deb-package` finishes. The combined packages artifact still waits for Debian's tests in CI; releases skip those tests. The release's CI wait, draft, local Windows signing and finalize sequence is described in [building.md](building.md#releases).
 
 ### CI images
 
-The jobs install nothing: toolchains, Bun and system packages are in prebuilt images, one Dockerfile per role in `scripts/linux/images/` (`void`, `debian`, `ubuntu`, `fedora`, `arch`, `ui`). An image is `ghcr.io/andmetoo/koona-ci-<role>:<tag>`, and the tag is a hash of its Dockerfile and every file it copies (`rust-toolchain.toml`, `.bun-version`, the scripts it runs). An image is rebuilt exactly when what goes into it changes; to move a rolling base (Void, Arch) to a newer release, change the date in its Dockerfile. A pull request from a fork cannot push, so it fails if it needs an image that is not there yet; a run on a branch of this repository builds it.
+The jobs install nothing: toolchains, Bun and system packages are in prebuilt images, one Dockerfile per role in `scripts/linux/images/` (`void`, `debian`, `ubuntu`, `fedora`, `ui`). An image is `ghcr.io/andmetoo/koona-ci-<role>:<tag>`, and the tag is a hash of its Dockerfile and every file it copies (`rust-toolchain.toml`, `.bun-version`, the scripts it runs). An image is rebuilt exactly when what goes into it changes; to move a rolling base (Void) to a newer release, change the date in its Dockerfile. A pull request from a fork cannot push, so it fails if it needs an image that is not there yet; a run on a branch of this repository builds it.
 
 ```bash
 bun scripts/linux/images.mjs ref debian          # the full reference of one image

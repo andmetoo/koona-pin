@@ -142,7 +142,7 @@ Sync lives in `commercial` directories under the commercial licence: the engine 
 
 - The feed is `https://koona.app/pin/updates/latest.json` (`src-tauri/tauri.conf.json`). The app checks 10 s after start and then once a day, through the system proxy. Development builds check only on request.
 - Packages are verified with the minisign public key in `tauri.conf.json`, with `requireSignedVersion`: a signature is bound to its version, so an old signed package cannot be offered under a new number.
-- Windows runs the NSIS installer in passive mode and exits. macOS replaces the app bundle from the release's `.app.tar.gz` (the `macos-aarch64` entry of `latest.json`) and restarts. Linux installs the `.deb` or `.rpm` through `pkexec` from a folder only this user can enter, then restarts; an AppImage replaces its own file. A copy installed by the AUR recipe would not check for updates (`channel.rs`); that package is not published.
+- Windows runs the NSIS installer in passive mode and exits. macOS replaces the app bundle from the release's `.app.tar.gz` (the `macos-aarch64` entry of `latest.json`) and restarts. Linux installs the `.deb` or `.rpm` through `pkexec` from a folder only this user can enter, then restarts; an AppImage replaces its own file.
 - `bun run build:latest` signs packages and writes `latest.json`; release.yml's finalize adds `release.json` and deploys them to koona.app, whose server checks every signature against the same public key.
 
 ## Security boundaries
@@ -167,5 +167,5 @@ The app accepts input from outside in one place, the capture channel above; the 
 
 - **Windows:** NSIS installer per user (no administrator rights), WebView2 through the embedded bootstrapper, autostart with `tauri-plugin-autostart`.
 - **macOS:** 15 or later, Apple Silicon only. A signed and notarized DMG; the window keeps the system's traffic lights over the app's own toolbar (`tauri.macos.conf.json`); the tray icon is in the menu bar. Details in [macos-test.md](macos-test.md).
-- **Linux:** `.deb`, `.rpm` and an AppImage; an AUR recipe exists (`src-tauri/linux/aur`, `bun run build:aur`) but the package is not published. Window buttons follow the desktop's `gtk-decoration-layout` (`desktop/window.rs`); without a tray the first close explains that the app keeps running. Autostart is an XDG `.desktop` file in `~/.config/autostart`.
+- **Linux:** `.deb`, `.rpm` and an AppImage. Window buttons follow the desktop's `gtk-decoration-layout` (`desktop/window.rs`); without a tray the first close explains that the app keeps running. Autostart is an XDG `.desktop` file in `~/.config/autostart`.
 - Mobile platforms are not supported.

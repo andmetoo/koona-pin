@@ -3414,7 +3414,7 @@
   backdrop-filter: blur(20px) saturate(170%);
 }
 /* Linux (2.1.1): WebKitGTK rendering in software at times leaves the whole window blank under these
-   blurs and masks (CI's Arch smoke). There the bars are near-solid and the sidebar's middle has no mask; `data-linux` is set before the first paint (main.tsx). */
+   blurs and masks (CI's Linux smoke). There the bars are near-solid and the sidebar's middle has no mask; `data-linux` is set before the first paint (main.tsx). */
 :root[data-linux] .toolbar-glass::before {
   background: color-mix(in srgb, var(--glass-bg) 96%, transparent);
   -webkit-backdrop-filter: none;
