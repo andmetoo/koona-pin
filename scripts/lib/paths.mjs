@@ -5,12 +5,11 @@
 //     windows/<version>/   installer, signed, and SHA256SUMS.txt     bun run build:installer -- --sign
 //     linux/<version>/     .deb, .rpm and SHA256SUMS.txt             bun run build:linux (on Debian 13)
 //     macos/<version>/<arch>/  Koona Pin.app in a ZIP, .dmg and SHA256SUMS.txt   bun run build:macos
-//     aur/<version>/       PKGBUILD and .SRCINFO of koonapin-bin     bun run build:aur
 //     ios/<version>/       App Store IPAs, their dSYMs in ZIPs, SHA256SUMS.txt   bun run build:ios
 //     android/<version>/   App Bundles for Google Play (upload key), SHA256SUMS.txt   bun run build:android
 //       site/              the site's APK (its own key), SHA256SUMS.txt; the GitHub Release   bun run build:android -- --site
 //       store/             the Play listing's upload set for that version: screenshots, icon, feature graphic, preview video
-//     updates/<version>/   packages with .sig, SHA256SUMS.txt, latest.json and release.json; deployed to koona.app   bun run build:latest, build:release-data
+//     updates/<version>/   packages with .sig, SHA256SUMS.txt, latest.json and release.json; deployed to koona.app   bun run build:latest, bun scripts/build-release-data.mjs
 //   release/shots/     screenshots of the app for the site (andmetoo/koona-site)   bun run site:shots
 //     chrome/<version>/    koonapin-chrome.zip, Chrome Web Store    bun run extension:build
 //     edge/<version>/      koonapin-edge.zip, Edge Add-ons          bun run extension:build
@@ -38,7 +37,6 @@ export const publish = {
   linux: (version) => path.join(release, "publish", "linux", version),
   /** arch is process.arch of the building Mac: arm64 or x64. */
   macos: (version, arch) => path.join(release, "publish", "macos", version, arch),
-  aur: (version) => path.join(release, "publish", "aur", version),
   /** Every build number of the version side by side: KoonaPin-<version>-<build>.ipa (build-ios.mjs). */
   ios: (version) => path.join(release, "publish", "ios", version),
   /** Every build number of the version side by side: koona-pin-<version>-<build>.aab (build-android.mjs). */

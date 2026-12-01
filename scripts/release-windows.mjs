@@ -65,7 +65,7 @@ if (!noBuild) {
 const folder = publish.windows(version);
 const files = existsSync(folder) ? await readdir(folder) : [];
 const installer = files.find((f) => f.endsWith("-setup.exe") && f.includes(`_${version}_`));
-if (!installer || !files.includes("SHA256SUMS.txt")) fail(`No signed installer of ${version} in ${path.relative(root, folder)}: bun run build:windows`);
+if (!installer || !files.includes("SHA256SUMS.txt")) fail(`No signed installer of ${version} in ${path.relative(root, folder)}: bun run build:installer -- --sign`);
 const sums = await readFile(path.join(folder, "SHA256SUMS.txt"), "utf8");
 const builtFrom = sums.match(/commit ([0-9a-f]{7,40})/)?.[1];
 if (!builtFrom || !commit.startsWith(builtFrom) || sums.includes("with uncommitted changes") || !sums.includes("\n\nsigned;")) {

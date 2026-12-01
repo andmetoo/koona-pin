@@ -329,7 +329,6 @@ pub fn system_lines() -> Vec<String> {
         } else if let Ok(program) = std::env::current_exe() {
             lines.push(format!("Installed: {}", linux::installed_with(&program)));
         }
-        lines.push(format!("Updates: {}", crate::channel::Channel::current().describe()));
     }
     lines
 }
@@ -441,27 +440,20 @@ mod linux {
         format!("WebKitGTK {major}.{minor}.{micro}")
     }
 
-    /// The package that owns the program: dpkg's file lists, pacman's local
-    /// database (the AUR package), then `rpm -qf`.
+    /// The package that owns the program: dpkg's file lists, then `rpm -qf`.
     pub fn installed_with(program: &Path) -> String {
         let target = program.to_string_lossy();
-        let owned = |folder: &str, list: &str, line: &str| {
-            std::fs::read_dir(folder).ok()?.flatten().find_map(|entry| {
+        // dpkg keeps one `<package>.list` among the package's other files.
+        let deb = std::fs::read_dir("/var/lib/dpkg/info").ok().and_then(|entries| {
+            entries.flatten().find_map(|entry| {
                 let name = entry.file_name().to_string_lossy().into_owned();
-                // dpkg keeps one `<package>.list` among the package's other files.
-                if !name.contains("koona") || (list.is_empty() && !name.ends_with(".list")) {
-                    return None;
-                }
-                let path = if list.is_empty() { entry.path() } else { entry.path().join(list) };
-                let text = std::fs::read_to_string(path).ok()?;
-                text.lines().any(|l| l == line).then_some(name)
+                let package = name.strip_suffix(".list").filter(|package| package.contains("koona"))?.to_owned();
+                let text = std::fs::read_to_string(entry.path()).ok()?;
+                text.lines().any(|l| l == target).then_some(package)
             })
-        };
-        if let Some(name) = owned("/var/lib/dpkg/info", "", &target) {
-            return format!("deb ({})", name.trim_end_matches(".list"));
-        }
-        if let Some(name) = owned("/var/lib/pacman/local", "files", target.trim_start_matches('/')) {
-            return format!("AUR ({name})");
+        });
+        if let Some(package) = deb {
+            return format!("deb ({package})");
         }
         if let Ok(output) = std::process::Command::new("rpm")
             .args(["-qf", "--queryformat", "%{NAME}"])

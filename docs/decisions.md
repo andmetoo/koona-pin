@@ -94,7 +94,7 @@ The library lives in `<data dir>/Koona/Pin`, a brand folder with a product subfo
 
 ## Linux packages built on the oldest glibc
 
-Linux binaries are compiled once, on Void Linux with glibc 2.41, the same floor as Debian 13, the oldest glibc of the supported set. A check fails the build when a binary needs a newer glibc, so an update of the rolling Void image cannot quietly break Debian. That very binary is then packed and tested on each distribution: Debian, Ubuntu and Fedora (Arch too, while its job is on). The `.deb`, `.rpm` and AppImage share it, as would the AUR package, which is not published. Every job runs in a prebuilt image, and a local `bun run build:linux` uses the same images in Docker.
+Linux binaries are compiled once, on Void Linux with glibc 2.41, the same floor as Debian 13, the oldest glibc of the supported set. A check fails the build when a binary needs a newer glibc, so an update of the rolling Void image cannot quietly break Debian. That very binary is then packed and tested on each distribution: Debian, Ubuntu and Fedora. The `.deb`, `.rpm` and AppImage share it. Every job runs in a prebuilt image, and a local `bun run build:linux` uses the same images in Docker.
 
 ## A static site with no scripts
 

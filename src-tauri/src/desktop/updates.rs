@@ -6,7 +6,7 @@
 //! (`requireSignedVersion`). Windows runs the NSIS installer of the release, passive, which starts
 //! the app again; Linux installs the .deb or .rpm through pkexec — polkit asks for the password —
 //! and the app restarts; macOS swaps the app bundle for the one in the release's .app.tar.gz (NP-051)
-//! and restarts. The AUR package is updated by pacman (Р-55): it never checks.
+//! and restarts.
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -17,7 +17,6 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 use tokio::sync::Notify;
 use ts_rs::TS;
 
-use crate::channel::Channel;
 use crate::error::CommandError;
 
 /// The status after every change, for the sidebar row and Settings → Updates.
@@ -53,8 +52,6 @@ pub enum UpdateStatus {
     /// Downloaded and verified; Windows' installer or polkit's password dialog is next.
     Installing { version: String },
     Failed { version: String, problem: UpdateProblem },
-    /// The AUR package: pacman brings new versions (Р-55).
-    Pacman,
 }
 
 /// Why an update did not happen; the version that runs keeps working in every case.
@@ -96,14 +93,10 @@ fn set(app: &AppHandle, next: UpdateStatus) {
     let _ = app.emit(EVENT, next);
 }
 
-/// Called in `setup`: the AUR package never checks; a development build only on request, unless
+/// Called in `setup`: a development build checks only on request, unless
 /// `KOONAPIN_UPDATE_ENDPOINT` points it at a test server.
 pub fn start(app: &AppHandle) {
     app.manage(Updates::default());
-    if !Channel::current().updater() {
-        set(app, UpdateStatus::Pacman);
-        return;
-    }
     if cfg!(debug_assertions) && std::env::var_os("KOONAPIN_UPDATE_ENDPOINT").is_none() {
         return;
     }
@@ -155,7 +148,7 @@ pub async fn check(app: &AppHandle) -> UpdateStatus {
     let before = status(app);
     if matches!(
         before,
-        UpdateStatus::Checking | UpdateStatus::Downloading { .. } | UpdateStatus::Installing { .. } | UpdateStatus::Pacman
+        UpdateStatus::Checking | UpdateStatus::Downloading { .. } | UpdateStatus::Installing { .. }
     ) {
         return before;
     }
@@ -265,9 +258,6 @@ pub fn get_update_status(app: AppHandle) -> UpdateStatus {
 /// «Check for updates» and «Try again» in Settings.
 #[tauri::command]
 pub async fn check_for_updates(app: AppHandle) -> Result<UpdateStatus, CommandError> {
-    if !Channel::current().updater() {
-        return Ok(UpdateStatus::Pacman);
-    }
     Ok(check(&app).await)
 }
 

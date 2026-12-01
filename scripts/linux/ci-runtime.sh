@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# What a test job of .github/workflows/linux.yml finds ready on Ubuntu, Debian, Fedora and Arch, installed as
+# What a test job of .github/workflows/linux.yml finds ready on Ubuntu, Debian and Fedora, installed as
 # root when the CI image is built (scripts/linux/images/<role>.Dockerfile, scripts/linux/images.mjs), never in a
 # job: X11 and Wayland servers without a display, xprop and xwininfo to read the window (NP-053),
 # WebKitWebDriver for tests/webkit (NP-095), xwd to take the screen (NP-098), a session bus, git for
 # actions/checkout, Bun (bun.sh) and the user «dev». WebKitGTK and the tray library come with the package
-# (ci-package.sh): the .deb on Ubuntu and Debian, the .rpm on Fedora (NP-055), koonapin-bin from the AUR's
-# PKGBUILD on Arch (NP-101). No compilers but Arch's base-devel for makepkg: the binaries are the «build»
-# job's (Void). Besides, what each image's packaging stage and checks need:
+# (ci-package.sh): the .deb on Ubuntu and Debian, the .rpm on Fedora (NP-055). No compilers: the binaries
+# are the «build» job's (Void). Besides, what each image's packaging stage and checks need:
 #   Debian   the deb stage of build-linux-packages.mjs (dpkg-shlibdeps with WebKitGTK and the tray library
 #            present), lintian, desktop-file-validate, appstreamcli; Chromium, Firefox ESR, Google Chrome and
 #            Microsoft Edge for the registration checks, Chrome for Testing's system libraries (needs
@@ -34,14 +33,6 @@ case "$ID" in
     dnf install -y -q xorg-x11-server-Xvfb xorg-x11-xauth xprop xwininfo xwd dbus-daemon weston unzip xz git \
       chromium firefox webkitgtk6.0 rpm-build rpmlint binutils
     dnf clean all > /dev/null
-    ;;
-  arch)
-    # base-devel and namcap build and check koonapin-bin, whose depends bring WebKitGTK and the tray
-    # (ci-package.sh, NP-101); Arch's Chromium and Firefox check the installed package (ci-browsers.sh).
-    # WebKitWebDriver, as on Fedora, from the GTK 4 build webkitgtk-6.0 (NP-095).
-    pacman -Syu --needed --noconfirm base-devel namcap chromium firefox webkitgtk-6.0 git curl unzip xz \
-      xorg-server-xvfb xorg-xauth xorg-xprop xorg-xwininfo xorg-xwd dbus weston > /dev/null
-    pacman -Scc --noconfirm > /dev/null
     ;;
   *)
     echo "ci-runtime.sh: $PRETTY_NAME is not in the matrix" >&2

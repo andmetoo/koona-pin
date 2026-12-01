@@ -19,8 +19,7 @@
 //
 // koona.app serves that folder (Р-60): the packages at https://koona.app/pin/downloads/<version>/,
 // latest.json at https://koona.app/pin/updates/latest.json, where the app reads it. release.yml's
-// finalize deploys it with release.json (build-release-data.mjs). The AUR package is not in it: pacman
-// updates it (Р-55).
+// finalize deploys it with release.json (build-release-data.mjs).
 // `notes` are the changes of changelog/<version>.md, one per line: the update dialog lists
 // them (NP-040); without that file there is no release.
 import { createHash } from "node:crypto";

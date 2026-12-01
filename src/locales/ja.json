@@ -893,7 +893,6 @@
     "updateFailed": "バージョン {{version}} はインストールされませんでした",
     "updateButton": "アップデート…",
     "changelog": "変更履歴",
-    "pacman": "アップデートは pacman で配信されます：このコピーは AUR からインストールされました",
     "support": "サポート",
     "feedback": "フィードバックを送信",
     "feedbackHint": "不具合、アイデア、質問を開発者に直接",

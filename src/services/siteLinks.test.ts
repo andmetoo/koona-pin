@@ -52,7 +52,6 @@ describe("the app update (sheet 42)", () => {
     expect(offer({ state: "checking" })).toBeNull();
     expect(offer({ state: "up_to_date", checked_at: "2026-10-08T12:00:00Z" })).toBeNull();
     expect(offer({ state: "check_failed", checked_at: "2026-10-08T12:00:00Z" })).toBeNull();
-    expect(offer({ state: "pacman" })).toBeNull();
     for (const status of [
       { state: "available", version: "0.3.0", notes: [] as string[], notes_url: "https://example.com" },
       { state: "downloading", version: "0.3.0", received: 1, total: 2 },

@@ -893,7 +893,6 @@
     "updateFailed": "설치하지 못한 버전: {{version}}",
     "updateButton": "업데이트…",
     "changelog": "변경 내역",
-    "pacman": "업데이트는 pacman으로 제공돼요. 이 사본은 AUR에서 설치되었어요.",
     "support": "지원",
     "feedback": "피드백 보내기",
     "feedbackHint": "버그, 아이디어, 질문을 개발자에게 바로",

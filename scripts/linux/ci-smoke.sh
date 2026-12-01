@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The package jobs of .github/workflows/linux.yml (deb, rpm, ubuntu, arch), as «dev»: the release binary of
+# The package jobs of .github/workflows/linux.yml (deb, rpm, ubuntu), as «dev»: the release binary of
 # the «build» job — the one that ships, installed from its package — started on this distribution
 # without a screen, under X11 (Xvfb) and under Wayland
 # (Weston headless), each with a session bus. Checks what a container can: the process stays up, the
@@ -161,9 +161,9 @@ drawn() {
   ' drawn "$app" "$PWD"
 }
 
-# The package's manifests from this binary (NP-100, Р-53): what NP-055 puts into the .deb, the .rpm and AUR.
+# The package's manifests from this binary (NP-100, Р-53): what NP-055 puts into the .deb and the .rpm.
 step "Native host manifests of the packages (--package-manifests)"
-for package in deb rpm arch; do
+for package in deb rpm; do
   root=$(mktemp -d)
   "$app" --package-manifests "$package" "$root" > /dev/null
   echo "ok: $package —$(cd "$root" && find . -name app.koona.pin.json | sort | sed 's/^\./ /' | tr -d '\n')"
