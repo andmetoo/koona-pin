@@ -103,7 +103,7 @@ This writes unpacked extensions to `release/dev/chrome`, `release/dev/edge` and 
 | iOS Simulator `.app` (Apple Silicon) | `bun run build:ios:sim` | `release/test/ios-simulator/<version>/` |
 | iPhone build for the App Store and TestFlight, signed for distribution | `bun run build:ios` | `release/publish/ios/<version>/`: `KoonaPin-<version>-<build>.ipa`, its dSYMs in a ZIP, `SHA256SUMS.txt` |
 | Extension store packages | `bun run extension:build` | `release/publish/chrome/<version>/`, `release/publish/edge/<version>/` |
-| Updater feed and release data | `bun run build:latest`, `bun run build:release-data` | `release/publish/updates/<version>/`: packages with `.sig`, `latest.json`, `SHA256SUMS.txt`, `release.json`, and the macOS DMG with its `.sig` when `release/publish/macos/<version>/arm64/` has it |
+| Updater feed and release data | `bun run build:latest`, `bun scripts/build-release-data.mjs` | `release/publish/updates/<version>/`: packages with `.sig`, `latest.json`, `SHA256SUMS.txt`, `release.json`, and the macOS DMG with its `.sig` when `release/publish/macos/<version>/arm64/` has it |
 
 Notes:
 
@@ -126,7 +126,7 @@ Notes:
 - `build:aur` reads the `.deb` that `build:linux` put in `release/publish/linux/<version>/`. The script and the recipe in `src-tauri/linux/aur` are kept, but the AUR package `koonapin-bin` is not published.
 - `.kpin` lists and `koonapin://import?url=…` links open the app only where a package registered them. On macOS and Windows the bundler does it from `bundle.fileAssociations` and `plugins.deep-link` in `tauri.conf.json` (the macOS UTI is `app.koona.pin.list`, conforming to `public.json`); macOS registers the scheme only for an installed or opened `.app` bundle, so `bun run tauri dev` cannot test it. The `.deb` and the `.rpm` install `koonapin.desktop` with `MimeType=application/vnd.koona.list+json;x-scheme-handler/koonapin;` and `Exec=koonapin %U`, and `src-tauri/linux/koonapin-mime.xml` as `/usr/share/mime/packages/koonapin.xml` for `*.kpin`. The AppImage registers nothing unless AppImageLauncher (or a similar tool) integrates it: there a list is opened with **Import…** or by dropping the file on the window, and a `koonapin://` link does nothing. Whatever the system passes, the app takes only an existing `.kpin` file or a `koonapin://import?url=https://…` link (`src-tauri/src/open_requests.rs`) and asks before it reads or downloads anything.
 
-Official releases are signed (Windows code signing, the update key and Firefox add-on signing); none of that is needed for local builds. An unsigned Windows installer works but triggers a SmartScreen warning. `bun run build:windows` (the same as `build:installer -- --sign`) makes the signed installer in `release/publish/windows/<version>/`; it needs `SIGN_CERT_SHA1`, `signtool` and Certum SimplySign Desktop signed in, so it runs only on the maintainer's Windows computer.
+Official releases are signed (Windows code signing, the update key and Firefox add-on signing); none of that is needed for local builds. An unsigned Windows installer works but triggers a SmartScreen warning. `bun run build:installer -- --sign` makes the signed installer in `release/publish/windows/<version>/`; it needs `SIGN_CERT_SHA1`, `signtool` and Certum SimplySign Desktop signed in, so it runs only on the maintainer's Windows computer.
 
 **The version and its changelog go together.** The PR that bumps the app's version (`package.json`, `src-tauri/Cargo.toml`, the `koonapin` package in `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`) also adds `changelog/<version>.md`: a `date` in the front matter and a few lines in plain English about what changed for people, the way the earlier files read. `bun run version:bump <x.y.z>` writes the number to the four places and starts the changelog file; `bun run release:tag` refuses to tag without it, the release's notes are taken from it, `release.json` carries it to the site's changelog page, and the update dialog shows it as «What's new».
 
@@ -198,7 +198,7 @@ bun run clean -- --list       # show what the generated folders take; removes no
 bun run clean -- --cargo      # also the Cargo build folders: the next build starts from scratch
 ```
 
-Anything changed in the last 30 minutes is kept, so a test running in another terminal keeps its folder. `release/` is never touched. `bun run clean` runs by itself before `check`, `test:native`, `test:host`, `test:extension`, `test:extension:firefox`, `build:installer`, `build:windows` and `build:linux`.
+Anything changed in the last 30 minutes is kept, so a test running in another terminal keeps its folder. `release/` is never touched. `bun run clean` runs by itself before `check`, `test:native`, `test:host`, `test:extension`, `test:extension:firefox`, `build:installer` and `build:linux`.
 
 ## Troubleshooting
 

@@ -82,10 +82,10 @@ bun run test:mcp
 
 ```powershell
 bun run test:extension            # Chrome for Testing
-bun run test:extension:chrome     # installed Chrome
-bun run test:extension:edge       # installed Edge
+bun run test:extension chrome    # installed Chrome
+bun run test:extension edge      # installed Edge
 bun run test:extension:firefox    # Firefox
-bun run test:extension:firefox:esr
+bun run test:extension:firefox esr
 bun run extension:lint            # web-ext lint of the Firefox package
 ```
 

@@ -10,7 +10,7 @@
 //     android/<version>/   App Bundles for Google Play (upload key), SHA256SUMS.txt   bun run build:android
 //       site/              the site's APK (its own key), SHA256SUMS.txt; the GitHub Release   bun run build:android -- --site
 //       store/             the Play listing's upload set for that version: screenshots, icon, feature graphic, preview video
-//     updates/<version>/   packages with .sig, SHA256SUMS.txt, latest.json and release.json; deployed to koona.app   bun run build:latest, build:release-data
+//     updates/<version>/   packages with .sig, SHA256SUMS.txt, latest.json and release.json; deployed to koona.app   bun run build:latest, bun scripts/build-release-data.mjs
 //   release/shots/     screenshots of the app for the site (andmetoo/koona-site)   bun run site:shots
 //     chrome/<version>/    koonapin-chrome.zip, Chrome Web Store    bun run extension:build
 //     edge/<version>/      koonapin-edge.zip, Edge Add-ons          bun run extension:build
