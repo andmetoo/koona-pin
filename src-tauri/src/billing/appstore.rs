@@ -22,7 +22,7 @@
 #![cfg_attr(not(appstore), allow(dead_code))]
 
 use super::play::{ask_by, email_answer_of_store, invalid_email, owned_in, verdict_of_store, Account, Ask, EmailAnswer, Live, PlayProgress, PlayState, Verdict};
-use super::{new_secret, plan_key, PlanInterval, Store as PlanStore, Stored};
+use super::{new_secret, plan_keys, PlanInterval, Store as PlanStore, Stored};
 use crate::error::{CommandError, ErrorCode, ErrorDetail};
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
@@ -227,7 +227,7 @@ impl Stored {
 
     /// What the server said about the purchase with this secret, as for Play
     /// ([`Stored::take_play_answer`]): bound or refused, it is done; otherwise it waits.
-    pub(super) fn take_appstore_answer(&mut self, secret: &str, verdict: Verdict, asked_for: Option<&str>, key: &[u8], at: DateTime<Utc>) -> Option<PlayState> {
+    pub(super) fn take_appstore_answer(&mut self, secret: &str, verdict: Verdict, asked_for: Option<&str>, keys: &[Vec<u8>], at: DateTime<Utc>) -> Option<PlayState> {
         let checkout = self.appstore.iter_mut().find(|c| c.secret == secret)?;
         checkout.asked_at = Some(at);
         let state = match verdict.state {
@@ -245,7 +245,7 @@ impl Stored {
         }
         if let (Some(answer), Some(email)) = (verdict.answer, asked_for) {
             if self.same_account(email) {
-                self.take_answer(answer, key, at);
+                self.take_answer(answer, keys, at);
             }
         }
         self.finish_appstore(secret, state);
@@ -410,7 +410,7 @@ async fn verify<A: Account>(account: &A, secret: &str) -> Result<Option<PlayStat
     }
     let verdict = verdict(status, &value)?;
     let mut state = None;
-    account.update(|s| state = s.take_appstore_answer(secret, verdict, asked_for.as_deref(), &plan_key(), asked_at))?;
+    account.update(|s| state = s.take_appstore_answer(secret, verdict, asked_for.as_deref(), &plan_keys(), asked_at))?;
     Ok(state)
 }
 

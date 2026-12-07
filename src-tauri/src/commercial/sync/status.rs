@@ -277,7 +277,7 @@ pub enum PausedReason {
     UpdateNeeded,
     /// This device was removed from the account.
     Revoked,
-    /// The relay says the plan has no sync (or the account is not in the beta).
+    /// The relay says the plan has no sync (close 4002).
     Plan,
     /// The account has the most devices the relay allows.
     DeviceLimit,
@@ -1355,7 +1355,7 @@ mod tests {
         let mut model = Model::default();
         model.on_event(Event::Session(Effect::Status(Phase::Online)), at(0));
         model.on_event(Event::Retrying(Duration::from_secs(4)), at(1));
-        model.on_event(Event::Stopped(Stop::Plan(Some("not_in_beta".into()))), at(2));
+        model.on_event(Event::Stopped(Stop::Plan(None)), at(2));
         assert_eq!(model.status(&ctx(&me)).phase, SyncPhase::Paused { reason: PausedReason::Plan });
         model.on_event(Event::Stopped(Stop::Auth), at(3));
         assert_eq!(model.status(&ctx(&me)).phase, SyncPhase::Paused { reason: PausedReason::SignedOut });

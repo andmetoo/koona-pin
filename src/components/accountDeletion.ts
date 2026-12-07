@@ -56,6 +56,21 @@ export const renewsInAppStore = (plan: Plan | null) => plan?.store === "appstore
 /** The payments sentence: they stop now, or the App Store subscription is the person's to cancel. */
 export const paymentsKey = (plan: Plan | null) => (renewsInAppStore(plan) ? "deleteAccount.paymentsAppStore" : "deleteAccount.payments");
 
+/**
+ * Who keeps the payment records: the App Store build names no other store or payment provider
+ * (App Review 2.3.10); the others say Google Play and the payment provider.
+ */
+export const recordsKey = () => (capabilities.purchase === "appstore" ? "deleteAccount.recordsHintAppStore" : "deleteAccount.recordsHint");
+
+/** «Either way, payments stop now» (D3), or, for a plan that renews in the App Store, that it is cancelled in Settings. */
+export const eitherWayKey = (plan: Plan | null) => (renewsInAppStore(plan) ? "deleteAccount.eitherWayAppStore" : "deleteAccount.eitherWay");
+
+/** The scheduled deletion's note (D6): payments are stopped, or the App Store subscription is the person's to cancel. */
+export const scheduledTextKey = (plan: Plan | null) => (renewsInAppStore(plan) ? "deleteAccount.scheduledTextAppStore" : "deleteAccount.scheduledText");
+
+/** A scheduled deletion kept: payments stay stopped, or an App Store subscription renews as set in Settings. */
+export const keptTextKey = (plan: Plan | null) => (renewsInAppStore(plan) ? "deleteAccount.keptTextAppStore" : "deleteAccount.keptText");
+
 /** What a failure says here: the deletion's own reasons first (payments is a server failure that has words). */
 function deletionFailure(error: unknown, t: TFunction): string {
   const detail = toCommandError(error).detail;

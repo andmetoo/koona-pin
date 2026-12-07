@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Check, Heart, TriangleAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { DeleteWhen, SupporterStatus } from "../types";
-import { cancelsPlay, paymentsKey, radioKeys, refundKey, useAccountDeletion, type DeleteStep } from "./accountDeletion";
+import { cancelsPlay, eitherWayKey, keptTextKey, paymentsKey, radioKeys, recordsKey, refundKey, scheduledTextKey, useAccountDeletion, type DeleteStep } from "./accountDeletion";
 import { Icon } from "./icons";
 import { longDate } from "./supporterFlow";
 import { Button } from "./ui/Button";
@@ -28,6 +28,9 @@ export function AccountDeletionDialog({ supporter, onClose }: { supporter: Suppo
   const { step, email, plan, waitUntil, when, setWhen, purpose, deleteAt, code, setCode, codeReady, error, failure: failed, busy, wait } = flow;
   const date = (iso: string | null) => (iso ? longDate(iso, i18n.language) : "");
   const sizingDate = date(new Date(Date.UTC(2027, 8, 30)).toISOString());
+  // The sizing pass draws each sentence in its longest form: a plan that renews in the App Store
+  // has its own, longer, wording (accountDeletion.ts), and the dialog must not be sized for less.
+  const longest = (...texts: string[]) => texts.reduce((a, b) => (b.length > a.length ? b : a), "");
   const footer = (children: ReactNode) => <footer className="mt-auto flex items-center justify-end gap-2 pt-5">{children}</footer>;
   const backButton = (
     <Button variant="outline" size="lg" type="button" onClick={flow.back}>
@@ -44,7 +47,7 @@ export function AccountDeletionDialog({ supporter, onClose }: { supporter: Suppo
       </Group>
       <Group label={t("deleteAccount.staysLabel")}>
         <Item title={t("deleteAccount.library")} hint={t("deleteAccount.libraryHintComputer")} />
-        <Item title={t("deleteAccount.records")} hint={t("deleteAccount.recordsHint")} />
+        <Item title={t("deleteAccount.records")} hint={t(recordsKey())} />
       </Group>
       {(plan || sizing) && (
         <p className="mt-4 text-sm text-muted">
@@ -137,7 +140,7 @@ export function AccountDeletionDialog({ supporter, onClose }: { supporter: Suppo
             hint={t("deleteAccount.periodEndHint", { date: until })}
           />
         </div>
-        <p className="mt-4 text-sm text-muted">{t("deleteAccount.eitherWay")}</p>
+        <p className="mt-4 text-sm text-muted">{sizing ? longest(t("deleteAccount.eitherWay"), t("deleteAccount.eitherWayAppStore")) : t(eitherWayKey(plan))}</p>
         {failure && <FailureNote text={failure} live={!sizing} />}
         {footer(
           <>
@@ -234,7 +237,7 @@ export function AccountDeletionDialog({ supporter, onClose }: { supporter: Suppo
             </div>
           </div>
         )}
-        <p className="mt-4 text-sm text-muted">{t("deleteAccount.scheduledText")}</p>
+        <p className="mt-4 text-sm text-muted">{sizing ? longest(t("deleteAccount.scheduledText"), t("deleteAccount.scheduledTextAppStore")) : t(scheduledTextKey(plan))}</p>
         <p className="mt-2 text-sm text-muted">{t("deleteAccount.buyKeeps")}</p>
         {failure && <FailureNote text={failure} live={!sizing} />}
         {footer(
@@ -289,7 +292,12 @@ export function AccountDeletionDialog({ supporter, onClose }: { supporter: Suppo
             if (state === "scheduled") return scheduledPanel(failure, sizing);
             if (state === "deleted") return textPanel(t("deleteAccount.doneTextComputer"), sizing);
             if (state === "signedOut") return textPanel(t("deleteAccount.signedOutText"), sizing);
-            return textPanel(t("deleteAccount.keptText", { date: sizing ? sizingDate : date(deleteAt) }), sizing);
+            return textPanel(
+              sizing
+                ? longest(t("deleteAccount.keptText", { date: sizingDate }), t("deleteAccount.keptTextAppStore", { date: sizingDate }))
+                : t(keptTextKey(plan), { date: date(deleteAt) }),
+              sizing,
+            );
           }}
         </StatePanels>
       </div>

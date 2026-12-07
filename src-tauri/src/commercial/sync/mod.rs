@@ -904,7 +904,7 @@ struct AccountHub {
 /// close codes would be shown (426 for 4004, 401 for 4001, 403 for 4002). A hub that is this
 /// device `me` (a former main computer turning sync on again) is no other main to join.
 pub fn account_answer(status: u16, body: &str, me: Uuid) -> Result<SyncAccount, CommandError> {
-    // `{"code": 4002, "reason": "not_in_beta"}`, for the log.
+    // The relay's reason, if it gives one, for the log only: any 403 is the plan's refusal.
     let reason = || {
         serde_json::from_str::<serde_json::Value>(body)
             .ok()
@@ -1275,11 +1275,13 @@ mod tests {
         assert_eq!(itself.main_name, None);
         assert_eq!(account_answer(200, r#"{"hub": null}"#, me).unwrap().main_name, None);
         assert_eq!(account_answer(200, "<html>", me).unwrap_err().code, ErrorCode::Network);
-        let refused = |status| account_answer(status, r#"{"code": 4002, "reason": "not_in_beta"}"#, me).unwrap_err();
+        let refused = |status| account_answer(status, r#"{"code": 4002}"#, me).unwrap_err();
         assert_eq!(refused(401).detail, Some(ErrorDetail::SignedOut));
         let plan = refused(403);
         assert_eq!((plan.code, plan.detail), (ErrorCode::InvalidRequest, Some(ErrorDetail::NotSupporter)));
-        assert!(plan.message.contains("not_in_beta"));
+        let with_reason = account_answer(403, r#"{"code": 4002, "reason": "no_plan"}"#, me).unwrap_err();
+        assert_eq!(with_reason.detail, Some(ErrorDetail::NotSupporter), "a reason changes nothing but the log");
+        assert!(with_reason.message.contains("no_plan"));
         let old = refused(426);
         assert_eq!((old.code, old.detail), (ErrorCode::InvalidRequest, Some(ErrorDetail::UpdateNeeded)));
         assert_eq!((refused(429).code, refused(429).detail), (ErrorCode::Network, Some(ErrorDetail::TooManyMessages)));

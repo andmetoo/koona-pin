@@ -2,7 +2,7 @@ import "../you/you.css";
 import "./supporter.css";
 import { useId, useRef, type ReactNode } from "react";
 import { Check, X } from "lucide-react";
-import { cancelsPlay, paymentsKey, radioKeys, refundKey, useAccountDeletion } from "../../../components/accountDeletion";
+import { cancelsPlay, eitherWayKey, keptTextKey, paymentsKey, radioKeys, recordsKey, refundKey, scheduledTextKey, useAccountDeletion } from "../../../components/accountDeletion";
 import { longDate } from "../../../components/supporterFlow";
 import type { DeleteWhen } from "../../../types";
 import { usePhone } from "../PhoneContext";
@@ -80,7 +80,7 @@ function DeleteBody({ supporter }: { supporter: NonNullable<ReturnType<typeof us
             <h3 className="ys-label">{t("deleteAccount.staysLabel")}</h3>
             <Shelf className="ys-shelf sp-shelf sp-delete-stays">
               <ShelfRow icon={Check} title={t("deleteAccount.library")} subtitle={t("deleteAccount.libraryHintPhone")} />
-              <ShelfRow icon={Check} title={t("deleteAccount.records")} subtitle={t("deleteAccount.recordsHint")} />
+              <ShelfRow icon={Check} title={t("deleteAccount.records")} subtitle={t(recordsKey())} />
             </Shelf>
           </section>
           {plan && (
@@ -165,7 +165,7 @@ function DeleteBody({ supporter }: { supporter: NonNullable<ReturnType<typeof us
               </button>
             ))}
           </div>
-          <p className="sp-text sp-delete-note">{t("deleteAccount.eitherWay")}</p>
+          <p className="sp-text sp-delete-note">{t(eitherWayKey(plan))}</p>
           {error && <Note tone="danger">{error}</Note>}
         </div>
       </Sheet>
@@ -265,7 +265,7 @@ function DeleteBody({ supporter }: { supporter: NonNullable<ReturnType<typeof us
               </span>
             </div>
           )}
-          <p className="sp-text sp-delete-note">{t("deleteAccount.scheduledText")}</p>
+          <p className="sp-text sp-delete-note">{t(scheduledTextKey(plan))}</p>
           <p className="sp-text sp-delete-more">{t("deleteAccount.buyKeeps")}</p>
           {error && <Note tone="danger">{error}</Note>}
         </div>
@@ -291,7 +291,7 @@ function DeleteBody({ supporter }: { supporter: NonNullable<ReturnType<typeof us
           ? t("deleteAccount.doneTextPhone")
           : step === "signedOut"
             ? t("deleteAccount.signedOutText")
-            : t("deleteAccount.keptText", { date: date(deleteAt) })}
+            : t(keptTextKey(plan), { date: date(deleteAt) })}
       </p>
     </Sheet>
   );

@@ -23,7 +23,7 @@ import { capabilities } from "../../../platform/capabilities";
 import { textFollowsSystem } from "../../../platform/system";
 import { api } from "../../../services/api";
 import { describeError } from "../../../services/errors";
-import { GITHUB_ISSUES_URL, licensesUrl } from "../../../services/feedback";
+import { GITHUB_ISSUES_URL, licensesUrl, privacyUrl } from "../../../services/feedback";
 import type { Theme } from "../../../services/preferences";
 import { type ReaderChoice, type ReaderTheme, FONTS, FREE_THEMES, SIZES, SUPPORTER_THEMES, themeLocked } from "../../../services/readerLook";
 import { changelogUrl } from "../../../services/update";
@@ -391,7 +391,10 @@ export function BackupsPage() {
   );
 }
 
-/** About & licences: the version (the store updates it), what's new, licences, feedback and issues. */
+/**
+ * About & licences: the version (the store updates it), what's new, licences, the Privacy Policy,
+ * feedback and issues (GitHub, outside the App Store build).
+ */
 export function AboutPage() {
   const { app } = usePhone();
   const { t, i18n, say, setSurface } = app;
@@ -407,10 +410,14 @@ export function AboutPage() {
         />
         <ShelfRow icon={ExternalLink} title={t("phone.settings.changelog")} chevron onClick={() => version && open(changelogUrl(version))} />
         <ShelfRow icon={ExternalLink} title={t("phone.settings.licences")} subtitle={t("phone.settings.licencesHint")} chevron onClick={() => open(licensesUrl(i18n.language))} />
+        <ShelfRow icon={ExternalLink} title={t("phone.settings.privacy")} chevron onClick={() => open(privacyUrl(i18n.language))} />
       </Shelf>
       <Shelf label={t("phone.settings.help")} className="st-shelf">
         <ShelfRow icon={MessageSquare} title={t("settings.feedback")} subtitle={t("settings.feedbackHint")} chevron onClick={() => setSurface("feedback")} />
-        <ShelfRow icon={Bug} title={t("settings.github")} subtitle={t("settings.githubHint")} chevron onClick={() => open(GITHUB_ISSUES_URL)} />
+        {/* GitHub's README lists other platforms' prices: not in the App Store build (App Review 3.1.1). */}
+        {capabilities.purchase !== "appstore" && (
+          <ShelfRow icon={Bug} title={t("settings.github")} subtitle={t("settings.githubHint")} chevron onClick={() => open(GITHUB_ISSUES_URL)} />
+        )}
       </Shelf>
       <p className="st-note">{t("phone.settings.aboutText")}</p>
     </>

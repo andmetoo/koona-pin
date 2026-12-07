@@ -60,7 +60,7 @@ async fn the_client_retries_a_refused_token_once_and_stops_on_the_plan() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("ws://{}/v1/sync", listener.local_addr().unwrap());
     let seen = Arc::new(Mutex::new(Vec::new()));
-    let server = tokio::spawn(relay(listener, vec![(4001, ""), (4002, "not_in_beta")], seen.clone()));
+    let server = tokio::spawn(relay(listener, vec![(4001, ""), (4002, "no_plan")], seen.clone()));
 
     let rng = SystemRandom::new();
     let pair = crypto::device_key(&crypto::generate_device_key(&rng).unwrap()).unwrap();
@@ -85,7 +85,7 @@ async fn the_client_retries_a_refused_token_once_and_stops_on_the_plan() {
     })
     .await
     .expect("the client stops");
-    assert_eq!(stop, Stop::Plan(Some("not_in_beta".into())));
+    assert_eq!(stop, Stop::Plan(Some("no_plan".into())));
     assert_eq!(*refreshes.lock().unwrap(), vec![false, true], "the token is refreshed after 4001");
     let seen = seen.lock().unwrap().clone();
     let proto = format!("x-koona-proto: {}", protocol::PROTO);

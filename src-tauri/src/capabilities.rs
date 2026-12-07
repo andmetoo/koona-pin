@@ -135,6 +135,12 @@ fn purchase(desktop: bool) -> Purchase {
     }
 }
 
+/// Whether this build sells through Paddle: the Paddle commands (checkout, prices, portal) refuse
+/// otherwise, so a store build never opens Paddle even if its interface were bypassed.
+pub(crate) fn sells_with_paddle() -> bool {
+    purchase(cfg!(desktop)) == Purchase::Paddle
+}
+
 /// Links shared from other apps: Android's share sheet and iOS's share extension (koona-share,
 /// NP-071), which feed the same queue.
 fn share_intake(platform: Platform) -> bool {

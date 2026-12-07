@@ -1,0 +1,90 @@
+{
+  "profile": "koona-lease-v1",
+  "about": "Fixed vectors of Koona Pin's plan lease (koona-services supabase/functions/_shared/lease.ts; Licenser's packages/core/src/tokens/koona-lease-v1.ts), checked by Licenser (bun test) and Koona Pin's app. Times in `plan`/`now` are integer Unix seconds; the payload writes them with toISOString(). `signature` is standard base64 of the Ed25519 signature of the payload's UTF-8; `header` is X-Koona-Lease, base64 of JSON {payload, signature}. Made by `bun scripts/vectors.ts` from published values only: RFC 8032 section 7.1 TEST 1 signs every case, TEST 2 signs `rejects`.",
+  "signing": {
+    "secret_hex": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+    "public_b64": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo="
+  },
+  "other_key": {
+    "secret_hex": "4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb",
+    "public_b64": "PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw="
+  },
+  "cases": [
+    {
+      "name": "yearly Paddle subscription: 30 days offline",
+      "plan": {
+        "plan": "supporter",
+        "status": "active",
+        "interval": "year",
+        "valid_until": 1823342400,
+        "renews_at": 1823342400,
+        "store": "paddle"
+      },
+      "email": " Anna@Example.com ",
+      "now": 1791806400,
+      "payload": "{\"v\":1,\"email\":\"anna@example.com\",\"plan\":{\"plan\":\"supporter\",\"status\":\"active\",\"interval\":\"year\",\"valid_until\":\"2027-10-12T12:00:00.000Z\",\"renews_at\":\"2027-10-12T12:00:00.000Z\",\"store\":\"paddle\"},\"issued_at\":\"2026-10-12T12:00:00.000Z\",\"offline_until\":\"2026-11-11T12:00:00.000Z\"}",
+      "signature": "dbV9nyrMCsRZlzbzUK6EH1gMXRC5nwF9ykJrvKzKMl/ahpsmsC4RUbqFCjN8v7zt2IZsJQFjST4uIFwWcT6/BA==",
+      "header": "eyJwYXlsb2FkIjoie1widlwiOjEsXCJlbWFpbFwiOlwiYW5uYUBleGFtcGxlLmNvbVwiLFwicGxhblwiOntcInBsYW5cIjpcInN1cHBvcnRlclwiLFwic3RhdHVzXCI6XCJhY3RpdmVcIixcImludGVydmFsXCI6XCJ5ZWFyXCIsXCJ2YWxpZF91bnRpbFwiOlwiMjAyNy0xMC0xMlQxMjowMDowMC4wMDBaXCIsXCJyZW5ld3NfYXRcIjpcIjIwMjctMTAtMTJUMTI6MDA6MDAuMDAwWlwiLFwic3RvcmVcIjpcInBhZGRsZVwifSxcImlzc3VlZF9hdFwiOlwiMjAyNi0xMC0xMlQxMjowMDowMC4wMDBaXCIsXCJvZmZsaW5lX3VudGlsXCI6XCIyMDI2LTExLTExVDEyOjAwOjAwLjAwMFpcIn0iLCJzaWduYXR1cmUiOiJkYlY5bnlyTUNzUlpsemJ6VUs2RUgxZ01YUkM1bndGOXlrSnJ2S3pLTWwvYWhwc21zQzRSVWJxRkNqTjh2N3p0Mklac0pRRmpTVDR1SUZ3V2NUNi9CQT09In0="
+    },
+    {
+      "name": "canceling monthly App Store subscription: the period's end plus 7 days of grace",
+      "plan": {
+        "plan": "supporter",
+        "status": "canceling",
+        "interval": "month",
+        "valid_until": 1792497600,
+        "renews_at": null,
+        "store": "appstore"
+      },
+      "email": "anna@example.com",
+      "now": 1791806400,
+      "payload": "{\"v\":1,\"email\":\"anna@example.com\",\"plan\":{\"plan\":\"supporter\",\"status\":\"canceling\",\"interval\":\"month\",\"valid_until\":\"2026-10-20T12:00:00.000Z\",\"renews_at\":null,\"store\":\"appstore\"},\"issued_at\":\"2026-10-12T12:00:00.000Z\",\"offline_until\":\"2026-10-27T12:00:00.000Z\"}",
+      "signature": "uhzCT/InH2fzo7nV7X8eQYuzmsJeVpAroLQYZ/xIvigQckuG75YgQoR972v4beTk9XIVpuLTOY2cK3fHdRwhCw==",
+      "header": "eyJwYXlsb2FkIjoie1widlwiOjEsXCJlbWFpbFwiOlwiYW5uYUBleGFtcGxlLmNvbVwiLFwicGxhblwiOntcInBsYW5cIjpcInN1cHBvcnRlclwiLFwic3RhdHVzXCI6XCJjYW5jZWxpbmdcIixcImludGVydmFsXCI6XCJtb250aFwiLFwidmFsaWRfdW50aWxcIjpcIjIwMjYtMTAtMjBUMTI6MDA6MDAuMDAwWlwiLFwicmVuZXdzX2F0XCI6bnVsbCxcInN0b3JlXCI6XCJhcHBzdG9yZVwifSxcImlzc3VlZF9hdFwiOlwiMjAyNi0xMC0xMlQxMjowMDowMC4wMDBaXCIsXCJvZmZsaW5lX3VudGlsXCI6XCIyMDI2LTEwLTI3VDEyOjAwOjAwLjAwMFpcIn0iLCJzaWduYXR1cmUiOiJ1aHpDVC9JbkgyZnpvN25WN1g4ZVFZdXptc0plVnBBcm9MUVlaL3hJdmlnUWNrdUc3NVlnUW9SOTcydjRiZVRrOVhJVnB1TFRPWTJjSzNmSGRSd2hDdz09In0="
+    },
+    {
+      "name": "Lifetime that also renews, bought on Google Play: 30 days offline",
+      "plan": {
+        "plan": "supporter",
+        "status": "active",
+        "interval": "lifetime",
+        "valid_until": null,
+        "renews_at": null,
+        "also_renews": true,
+        "store": "play"
+      },
+      "email": "anna@example.com",
+      "now": 1791806459,
+      "payload": "{\"v\":1,\"email\":\"anna@example.com\",\"plan\":{\"plan\":\"supporter\",\"status\":\"active\",\"interval\":\"lifetime\",\"valid_until\":null,\"renews_at\":null,\"also_renews\":true,\"store\":\"play\"},\"issued_at\":\"2026-10-12T12:00:59.000Z\",\"offline_until\":\"2026-11-11T12:00:59.000Z\"}",
+      "signature": "DUv4r7EFhgbNNO3X/EgVmLoHSD7lnaLqvmI0aLI1qQjoK65AWZB72LntuQ8dumR3r+oEVE1DM3US6cfnKo3BBA==",
+      "header": "eyJwYXlsb2FkIjoie1widlwiOjEsXCJlbWFpbFwiOlwiYW5uYUBleGFtcGxlLmNvbVwiLFwicGxhblwiOntcInBsYW5cIjpcInN1cHBvcnRlclwiLFwic3RhdHVzXCI6XCJhY3RpdmVcIixcImludGVydmFsXCI6XCJsaWZldGltZVwiLFwidmFsaWRfdW50aWxcIjpudWxsLFwicmVuZXdzX2F0XCI6bnVsbCxcImFsc29fcmVuZXdzXCI6dHJ1ZSxcInN0b3JlXCI6XCJwbGF5XCJ9LFwiaXNzdWVkX2F0XCI6XCIyMDI2LTEwLTEyVDEyOjAwOjU5LjAwMFpcIixcIm9mZmxpbmVfdW50aWxcIjpcIjIwMjYtMTEtMTFUMTI6MDA6NTkuMDAwWlwifSIsInNpZ25hdHVyZSI6IkRVdjRyN0VGaGdiTk5PM1gvRWdWbUxvSFNEN2xuYUxxdm1JMGFMSTFxUWpvSzY1QVdaQjcyTG50dVE4ZHVtUjNyK29FVkUxRE0zVVM2Y2ZuS28zQkJBPT0ifQ=="
+    },
+    {
+      "name": "past due, no interval, no store (the review plan's shape), a non-ASCII email",
+      "plan": {
+        "plan": "supporter",
+        "status": "past_due",
+        "interval": null,
+        "valid_until": 1823342400,
+        "renews_at": 1823342400
+      },
+      "email": "ÄNNA.Ünal@Example.com",
+      "now": 1791806400,
+      "payload": "{\"v\":1,\"email\":\"änna.ünal@example.com\",\"plan\":{\"plan\":\"supporter\",\"status\":\"past_due\",\"interval\":null,\"valid_until\":\"2027-10-12T12:00:00.000Z\",\"renews_at\":\"2027-10-12T12:00:00.000Z\"},\"issued_at\":\"2026-10-12T12:00:00.000Z\",\"offline_until\":\"2026-11-11T12:00:00.000Z\"}",
+      "signature": "BJDa5yS7RMFf/DI3fHyTbF03BOmp+WRoNuZ9Q4xLAvGniAL+m5p5VYo7ER2YRt7SbsWth4zREQOxoc4z/bEnBg==",
+      "header": "eyJwYXlsb2FkIjoie1widlwiOjEsXCJlbWFpbFwiOlwiw6RubmEuw7xuYWxAZXhhbXBsZS5jb21cIixcInBsYW5cIjp7XCJwbGFuXCI6XCJzdXBwb3J0ZXJcIixcInN0YXR1c1wiOlwicGFzdF9kdWVcIixcImludGVydmFsXCI6bnVsbCxcInZhbGlkX3VudGlsXCI6XCIyMDI3LTEwLTEyVDEyOjAwOjAwLjAwMFpcIixcInJlbmV3c19hdFwiOlwiMjAyNy0xMC0xMlQxMjowMDowMC4wMDBaXCJ9LFwiaXNzdWVkX2F0XCI6XCIyMDI2LTEwLTEyVDEyOjAwOjAwLjAwMFpcIixcIm9mZmxpbmVfdW50aWxcIjpcIjIwMjYtMTEtMTFUMTI6MDA6MDAuMDAwWlwifSIsInNpZ25hdHVyZSI6IkJKRGE1eVM3Uk1GZi9ESTNmSHlUYkYwM0JPbXArV1JvTnVaOVE0eExBdkduaUFMK201cDVWWW83RVIyWVJ0N1Nic1d0aDR6UkVRT3hvYzR6L2JFbkJnPT0ifQ=="
+    }
+  ],
+  "rejects": [
+    {
+      "name": "signed by RFC 8032 TEST 2",
+      "payload": "{\"v\":1,\"email\":\"anna@example.com\",\"plan\":{\"plan\":\"supporter\",\"status\":\"active\",\"interval\":\"year\",\"valid_until\":\"2027-10-12T12:00:00.000Z\",\"renews_at\":\"2027-10-12T12:00:00.000Z\",\"store\":\"paddle\"},\"issued_at\":\"2026-10-12T12:00:00.000Z\",\"offline_until\":\"2026-11-11T12:00:00.000Z\"}",
+      "signature": "o2JXopOPwxOnMnnawr4KBChdFu6nP5Yr33vhpj34puoz5uI4PlXVM5SxOHgxjwzR1rkDOndIk7BZS9dctSV0Aw=="
+    },
+    {
+      "name": "payload changed after signing",
+      "payload": "{\"v\":1,\"email\":\"anna@example.com\",\"plan\":{\"plan\":\"supporter\",\"status\":\"active\",\"interval\":\"year\",\"valid_until\":\"2099-10-12T12:00:00.000Z\",\"renews_at\":\"2027-10-12T12:00:00.000Z\",\"store\":\"paddle\"},\"issued_at\":\"2026-10-12T12:00:00.000Z\",\"offline_until\":\"2026-11-11T12:00:00.000Z\"}",
+      "signature": "dbV9nyrMCsRZlzbzUK6EH1gMXRC5nwF9ykJrvKzKMl/ahpsmsC4RUbqFCjN8v7zt2IZsJQFjST4uIFwWcT6/BA=="
+    }
+  ]
+}
