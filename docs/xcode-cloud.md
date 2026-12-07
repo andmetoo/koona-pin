@@ -102,7 +102,8 @@ latest.
    `koonapin.xcodeproj/xcshareddata/xcodecloud/manifest.json`, committed. The wizard's «Default»
    workflow was turned into «iPhone release» through the API; the build it started on `main` was
    cancelled (a commit without these hooks cannot build there).
-2. The workflow «iPhone release» as in the table above (App Store Connect API: `ciWorkflows`).
+2. The workflow «iPhone release» as in the table above (App Store Connect API: `ciWorkflows`). A
+   `PATCH` replaces the start conditions as a set: send all of them, or the ones left out are dropped.
 3. Its environment variables: App Store Connect › Koona Pin › Xcode Cloud › Manage Workflows › iPhone
    release › Environment › Environment Variables, the five names with the values of `.env`, each
    marked Secret (Xcode Cloud then shows asterisks in its logs). The API has no field for them.
