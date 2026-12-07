@@ -43,9 +43,10 @@ export type PhoneStack = Stack & {
  * and Android moves the app to the background. When the Fold closes, a bookmark's detail becomes
  * its reader ({@link forPhone}); a phone's pushed reader or post shows in the Fold's detail pane.
  *
- * On a phone, Back moves: the top screen leaves to the right over the one under it before it is
- * popped ({@link screenDrag}), and iOS's edge swipe moves it with the finger. A second Back while a
- * screen still leaves finishes that one first. The Fold's panes change in place.
+ * On a phone, Back moves: the route pops at once and its screen leaves to the right over the one
+ * under it ({@link screenDrag}; ScreenStack keeps it drawn meanwhile), and iOS's edge swipe moves
+ * it with the finger first. A second Back while a screen still moves finishes that one first. The
+ * Fold's panes change in place.
  */
 export function usePhoneStack(app: AppState, fold = false): PhoneStack {
   const [stack, setStack] = useState(initialStack);
@@ -72,9 +73,10 @@ export function usePhoneStack(app: AppState, fold = false): PhoneStack {
     moving.current?.finish();
     const depth = stackRef.current.routes.length;
     if (foldRef.current || depth === 0) return null;
-    const top = document.querySelector<HTMLElement>(`.phone [data-depth="${depth}"]`);
+    const at = (d: number) => document.querySelector<HTMLElement>(`.phone [data-depth="${d}"]:not([data-leaving])`);
+    const top = at(depth);
     if (!top) return null;
-    const under = document.querySelector<HTMLElement>(`.phone [data-depth="${depth - 1}"]`);
+    const under = at(depth - 1);
     const reduce = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const drag = screenDrag(
       top,
