@@ -142,6 +142,20 @@ test("Settings lists what a phone has, and its pages work", async ({ page }) => 
   await topScreen(page).getByRole("button", { name: "Back", exact: true }).click();
   await topScreen(page).getByRole("button", { name: /About & licenses/ }).click();
   await expect(topScreen(page)).toContainText("Updates come from your app store.");
+  await expect(topScreen(page).getByRole("button", { name: /Privacy Policy/ })).toBeVisible();
+  await expect(topScreen(page).getByRole("button", { name: /GitHub/ })).toBeVisible();
+});
+
+test("About in the App Store build: the Privacy Policy, and no GitHub row (its README lists other platforms' prices)", async ({ page }) => {
+  await openPhone(page, { capabilities: { purchase: "appstore" }, platform: "ios" });
+  await openYou(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await topScreen(page).getByRole("button", { name: /About & licenses/ }).click();
+  const about = topScreen(page);
+  await expect(about.getByRole("button", { name: /Licen/ })).toBeVisible();
+  await expect(about.getByRole("button", { name: /Privacy Policy/ })).toBeVisible();
+  await expect(about.getByRole("button", { name: /GitHub/ })).toHaveCount(0);
+  await expect(about).not.toContainText("GitHub");
 });
 
 test("on the Fold, Layout moves the controls to the other side, and it stays", async ({ page }) => {

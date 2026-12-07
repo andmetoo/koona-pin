@@ -1,5 +1,5 @@
 //! Supporter (NP-066, Р-64, sheet 45): the plan the app keeps, buying it in the browser and
-//! signing in on another computer. The plan comes signed by the server (a lease, `PLAN_KEY`)
+//! signing in on another computer. The plan comes signed by the server (a lease, `PLAN_KEYS`)
 //! and only what verifies counts, so editing `account.json` changes nothing. It is kept without
 //! asking until its `offline_until`: 30 days from the server's last answer, never past the paid
 //! period and a week of grace. The server is asked once a week, daily in the last three days of
@@ -53,8 +53,10 @@ const CHECK_WEEKLY: TimeDelta = TimeDelta::days(7);
 const FRESH: TimeDelta = TimeDelta::seconds(15);
 /// The dialog says the plan could not be checked this long before it would stop offline.
 const WARN_OFFLINE: TimeDelta = TimeDelta::days(7);
-/// The server's Ed25519 public key for plans (koona-services `_shared/lease.ts`), raw, base64.
-const PLAN_KEY: &str = "f7D5WIrZOYI9609dzdH7bj/tHaMyXI482chUwA4m86E=";
+/// The server's Ed25519 public keys for plans (koona-services `_shared/lease.ts`), raw, base64.
+/// A lease is valid if any of them verifies it: to rotate, ship the new key next to the old one,
+/// then switch the server's signing key, then drop the old key in a later release.
+const PLAN_KEYS: &[&str] = &["f7D5WIrZOYI9609dzdH7bj/tHaMyXI482chUwA4m86E="];
 /// A purchase started but not seen paid is forgotten after this.
 const CLAIM_LIFETIME: TimeDelta = TimeDelta::days(2);
 /// Purchases waiting at once: one per plan is the usual case, a few more cover going back and forth.
@@ -219,11 +221,11 @@ impl Answer {
     }
 }
 
-/// The plan of a lease when `key` verifies its signature and it is for `email`; None otherwise.
-fn plan_of(lease: &Lease, email: &str, key: &[u8]) -> Option<Plan> {
+/// The plan of a lease when one of `keys` verifies its signature and it is for `email`; None otherwise.
+fn plan_of(lease: &Lease, email: &str, keys: &[Vec<u8>]) -> Option<Plan> {
     use base64::Engine;
     let signature = base64::engine::general_purpose::STANDARD.decode(&lease.signature).ok()?;
-    ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key).verify(lease.payload.as_bytes(), &signature).ok()?;
+    keys.iter().find(|key| ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key).verify(lease.payload.as_bytes(), &signature).is_ok())?;
     let terms: LeaseTerms = serde_json::from_str(&lease.payload).ok()?;
     if terms.v != 1 || !terms.email.eq_ignore_ascii_case(email.trim()) {
         return None;
@@ -232,9 +234,9 @@ fn plan_of(lease: &Lease, email: &str, key: &[u8]) -> Option<Plan> {
     Some(Plan { status, interval, valid_until, renews_at, offline_until: terms.offline_until, also_renews, store })
 }
 
-fn plan_key() -> Vec<u8> {
+fn plan_keys() -> Vec<Vec<u8>> {
     use base64::Engine;
-    base64::engine::general_purpose::STANDARD.decode(PLAN_KEY).unwrap_or_default()
+    PLAN_KEYS.iter().filter_map(|key| base64::engine::general_purpose::STANDARD.decode(key).ok()).collect()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -339,9 +341,9 @@ impl Stored {
     }
 
     /// Keeps the server's signed plan and what of it verifies for the account signed in here.
-    fn keep_lease(&mut self, lease: Option<Lease>, key: &[u8]) {
+    fn keep_lease(&mut self, lease: Option<Lease>, keys: &[Vec<u8>]) {
         self.plan = match (&lease, &self.session) {
-            (Some(lease), Some(session)) => plan_of(lease, &session.email, key),
+            (Some(lease), Some(session)) => plan_of(lease, &session.email, keys),
             _ => None,
         };
         self.lease = lease;
@@ -350,9 +352,9 @@ impl Stored {
     /// The server's answer about the plan, asked at `at`. When it says there is a plan but nothing
     /// signed verifies (an old server, a key out of step), it is a failed check that keeps what is
     /// here, as when offline: never «no plan» for a plan the app could not verify.
-    fn take_answer(&mut self, answer: Answer, key: &[u8], at: DateTime<Utc>) {
+    fn take_answer(&mut self, answer: Answer, keys: &[Vec<u8>], at: DateTime<Utc>) {
         let verified = match (&answer.lease, &self.session) {
-            (Some(lease), Some(session)) => plan_of(lease, &session.email, key),
+            (Some(lease), Some(session)) => plan_of(lease, &session.email, keys),
             _ => None,
         };
         self.checked_at = Some(at);
@@ -360,7 +362,7 @@ impl Stored {
             eprintln!("The server's answer has no plan that verifies; the plan here is kept");
             self.check_failed = true;
         } else {
-            self.keep_lease(answer.lease, key);
+            self.keep_lease(answer.lease, keys);
             self.check_failed = false;
             // The date is the server's: an answer without one clears it.
             self.delete_at = answer.delete_at;
@@ -395,21 +397,21 @@ impl Stored {
     /// Signed in by a paid purchase: that one is done; the others started here keep waiting, a
     /// payment in their tabs is still picked up. Only while the purchase is still here: an answer
     /// that arrives after Sign out (which forgets every purchase) changes nothing. False then.
-    fn signed_in_by(&mut self, secret: &str, session: Session, answer: Answer, key: &[u8], now: DateTime<Utc>) -> bool {
+    fn signed_in_by(&mut self, secret: &str, session: Session, answer: Answer, keys: &[Vec<u8>], now: DateTime<Utc>) -> bool {
         if !self.checkouts.iter().any(|c| c.secret == secret) {
             return false;
         }
         // As any sign-in: what another account left here goes first, so an answer that fails (a
         // reply without its plan) keeps nothing of that account for this one.
-        self.sign_in(session, key);
-        self.take_answer(answer, key, now);
+        self.sign_in(session, keys);
+        self.take_answer(answer, keys, now);
         self.checkouts.retain(|c| c.secret != secret);
         true
     }
 
     /// A new sign-in: the session, and of the signed plan kept here only what is this account's.
     /// Another account's lease is dropped, never shown, nor sent to the sync relay, as this one's.
-    fn sign_in(&mut self, session: Session, key: &[u8]) {
+    fn sign_in(&mut self, session: Session, keys: &[Vec<u8>]) {
         // A deletion scheduled for another account is not this one's.
         if !self.same_account(&session.email) {
             self.delete_at = None;
@@ -419,7 +421,7 @@ impl Stored {
         self.paid_again = false;
         self.session = Some(session);
         let kept = self.lease.take();
-        self.keep_lease(kept, key);
+        self.keep_lease(kept, keys);
         if self.plan.is_none() {
             self.lease = None;
         }
@@ -641,7 +643,7 @@ fn stored_of(text: Option<String>) -> Stored {
     // The plan only as the server signed it: a plan written in the file by hand, or kept by
     // the builds before 0.10, counts for nothing until the server answers.
     let lease = stored.lease.take();
-    stored.keep_lease(lease, &plan_key());
+    stored.keep_lease(lease, &plan_keys());
     if stored.unsigned_plan.take().is_some() && stored.lease.is_none() {
         stored.checked_at = None;
     }
@@ -967,7 +969,7 @@ async fn check(app: &AppHandle, automatic: bool) -> Result<SupporterStatus, Comm
             let answer = Answer::of(&value);
             billing.update(app, |s| {
                 if s.same_account(&email) {
-                    s.take_answer(answer, &plan_key(), asked_at);
+                    s.take_answer(answer, &plan_keys(), asked_at);
                 }
             })
         }
@@ -1029,7 +1031,7 @@ async fn claim(app: &AppHandle) -> Result<CheckoutState, CommandError> {
             let again = value["again"] == true;
             let mut signed_in = false;
             billing.update(app, |s| {
-                signed_in = s.signed_in_by(&checkout.secret, session, answer, &plan_key(), Utc::now());
+                signed_in = s.signed_in_by(&checkout.secret, session, answer, &plan_keys(), Utc::now());
                 if signed_in {
                     s.paid_again = again;
                 }
@@ -1071,9 +1073,20 @@ pub fn get_supporter_status(billing: State<'_, Billing>) -> SupporterStatus {
     status(&billing.get(), Utc::now())
 }
 
+/// The Paddle commands refuse in a build that does not sell through Paddle (a store build: App
+/// Review 3.1.1, Google Play's payments policy), whatever the interface asks.
+fn paddle_only() -> Result<(), CommandError> {
+    if crate::capabilities::sells_with_paddle() {
+        Ok(())
+    } else {
+        Err(CommandError::invalid("This build does not sell through Paddle"))
+    }
+}
+
 /// The two prices in the person's currency, for the dialog.
 #[tauri::command]
 pub async fn get_supporter_prices(app: AppHandle) -> Result<SupporterPrices, CommandError> {
+    paddle_only()?;
     let (status, value) = call(&app, json!({ "action": "prices" }), None).await?;
     if !status.is_success() {
         return Err(refused("billing prices", status));
@@ -1086,6 +1099,7 @@ pub async fn get_supporter_prices(app: AppHandle) -> Result<SupporterPrices, Com
 /// of a second one; one of the other plan stays and is still asked about.
 #[tauri::command]
 pub async fn start_checkout(app: AppHandle, interval: PlanInterval) -> Result<String, CommandError> {
+    paddle_only()?;
     let billing = app.state::<Billing>();
     if let Some(url) = billing.get().waiting(interval, Utc::now()).and_then(|c| c.url.clone()) {
         // A purchase going on, as a new one: a repeat said before is not this one's.
@@ -1115,6 +1129,7 @@ pub async fn start_checkout(app: AppHandle, interval: PlanInterval) -> Result<St
 /// «Open the page again»: the same payment, not a new one.
 #[tauri::command]
 pub fn open_checkout(app: AppHandle, url: String) -> Result<(), CommandError> {
+    paddle_only()?;
     open(&app, &url)
 }
 
@@ -1134,6 +1149,7 @@ pub async fn refresh_supporter(app: AppHandle, automatic: Option<bool>) -> Resul
 /// «Manage ↗»: Paddle's customer portal in the browser.
 #[tauri::command]
 pub async fn open_supporter_portal(app: AppHandle) -> Result<(), CommandError> {
+    paddle_only()?;
     if let Ok(mut at) = app.state::<Billing>().portal_at.lock() {
         *at = Some(Utc::now());
     }
@@ -1213,7 +1229,7 @@ async fn verified_session(app: &AppHandle, email: &str, code: &str) -> Result<Se
 
 /// A new sign-in in `account.json`.
 fn keep_session(s: &mut Stored, session: Session) {
-    s.sign_in(session, &plan_key());
+    s.sign_in(session, &plan_keys());
 }
 
 /// The app store review's account: a code Supabase refused as wrong or expired is asked about
@@ -1256,7 +1272,7 @@ pub async fn verify_sign_in_code(app: AppHandle, email: String, code: String) ->
         keep_session(s, session);
         // As a paid claim: the plan in the same answer, taken as a plan check's.
         if let Some(answer) = answer {
-            s.take_answer(answer, &plan_key(), Utc::now());
+            s.take_answer(answer, &plan_keys(), Utc::now());
         }
     })?;
     // A Play purchase waiting for this sign-in is bound to the account now (NP-154); one that fails
@@ -1399,12 +1415,12 @@ mod tests {
     }
 
     /// A lease as koona-services signs it (`_shared/lease.ts`), with a test key.
-    fn lease(payload: &str, seed: u8) -> (Lease, Vec<u8>) {
+    fn lease(payload: &str, seed: u8) -> (Lease, Vec<Vec<u8>>) {
         use base64::Engine;
         use ring::signature::KeyPair;
         let pair = ring::signature::Ed25519KeyPair::from_seed_unchecked(&[seed; 32]).unwrap();
         let signature = base64::engine::general_purpose::STANDARD.encode(pair.sign(payload.as_bytes()).as_ref());
-        (Lease { payload: payload.into(), signature }, pair.public_key().as_ref().to_vec())
+        (Lease { payload: payload.into(), signature }, vec![pair.public_key().as_ref().to_vec()])
     }
 
     const PAYLOAD: &str = r#"{"v":1,"email":"anna@example.com","plan":{"plan":"supporter","status":"canceling","interval":"month","valid_until":"2026-11-12T03:02:36.583Z","renews_at":null},"issued_at":"2026-10-12T12:00:00.000Z","offline_until":"2026-11-11T12:00:00.000Z"}"#;
@@ -1434,7 +1450,53 @@ mod tests {
         assert_eq!(plan_of(&Lease { signature: "not base64!".into(), ..signed.clone() }, "anna@example.com", &key), None);
         let (future, future_key) = lease(&PAYLOAD.replace(r#""v":1"#, r#""v":2"#), 7);
         assert_eq!(plan_of(&future, "anna@example.com", &future_key), None, "a version it does not know");
-        assert!(!plan_key().is_empty() && plan_key().len() == 32, "the server's public key is built in");
+        assert!(!plan_keys().is_empty() && plan_keys().iter().all(|key| key.len() == 32), "the server's public keys are built in");
+        assert_eq!(plan_keys().len(), PLAN_KEYS.len(), "every built-in key decodes");
+    }
+
+    #[test]
+    fn a_lease_verifies_with_any_key_of_the_list() {
+        // Key rotation: the app ships the old key and the new one; a lease signed by either counts.
+        let (signed, new_key) = lease(PAYLOAD, 9);
+        let (_, old_key) = lease(PAYLOAD, 7);
+        let both: Vec<Vec<u8>> = old_key.iter().chain(&new_key).cloned().collect();
+        assert!(plan_of(&signed, "anna@example.com", &both).is_some(), "the second key of the list verifies");
+        assert_eq!(plan_of(&signed, "anna@example.com", &old_key), None, "a key not in the list does not");
+        assert_eq!(plan_of(&signed, "anna@example.com", &[]), None, "no keys, no plan");
+    }
+
+    /// The golden vector shared with the server (koona-services, Licenser team), if present:
+    /// `src-tauri/tests/fixtures/koona-lease-v1.json` or `docs/vectors/koona-lease-v1.json` at the
+    /// repository's root. Shape (every string as the server sends it):
+    ///
+    /// ```json
+    /// {
+    ///   "public_key": "<raw 32-byte Ed25519 public key, standard base64>",
+    ///   "email": "<the account the lease is for>",
+    ///   "lease": { "payload": "<the exact JSON text signed>", "signature": "<Ed25519 signature, standard base64>" }
+    /// }
+    /// ```
+    ///
+    /// `payload` is a `LeaseTerms` document (`v: 1`, `email`, `plan`, `offline_until`, …). The test
+    /// is skipped when neither file exists.
+    #[test]
+    fn the_servers_golden_lease_verifies() {
+        use base64::Engine;
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let found = [root.join("tests/fixtures/koona-lease-v1.json"), root.join("../docs/vectors/koona-lease-v1.json")]
+            .into_iter()
+            .find(|path| path.is_file());
+        let Some(path) = found else {
+            eprintln!("skipped: no koona-lease-v1.json golden vector");
+            return;
+        };
+        let vector: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        let key = base64::engine::general_purpose::STANDARD.decode(vector["public_key"].as_str().expect("public_key")).unwrap();
+        let signed: Lease = serde_json::from_value(vector["lease"].clone()).expect("lease: {payload, signature}");
+        let email = vector["email"].as_str().expect("email");
+        assert!(plan_of(&signed, email, &[key.clone()]).is_some(), "{} verifies", path.display());
+        let edited = Lease { payload: format!("{} ", signed.payload), ..signed.clone() };
+        assert_eq!(plan_of(&edited, email, &[key]), None, "an edited payload does not");
     }
 
     #[test]
@@ -1734,13 +1796,13 @@ mod tests {
         stored.add_checkout(checkout("year1", "2026-10-12T11:00:00Z", PlanInterval::Year));
         stored.add_checkout(checkout("month1", "2026-10-12T11:05:00Z", PlanInterval::Month));
         let session = supporter("2027-10-12T11:00:00Z").session.unwrap();
-        assert!(stored.signed_in_by("year1", session.clone(), Answer { has_plan: false, lease: None, delete_at: None }, &plan_key(), at("2026-10-12T11:10:00Z")));
+        assert!(stored.signed_in_by("year1", session.clone(), Answer { has_plan: false, lease: None, delete_at: None }, &plan_keys(), at("2026-10-12T11:10:00Z")));
         assert!(stored.same_account("anna@example.com"));
         assert_eq!(stored.checkouts.iter().map(|c| c.secret.as_str()).collect::<Vec<_>>(), ["month1"]);
         assert_eq!(stored.settled(), CheckoutState::Waiting, "month1 is still followed");
         // Sign out forgets every purchase: a «paid» that arrives after it signs nobody in.
         let mut signed_out = Stored { sandbox: stored.sandbox, ..Stored::default() };
-        assert!(!signed_out.signed_in_by("month1", session, Answer { has_plan: false, lease: None, delete_at: None }, &plan_key(), at("2026-10-12T11:20:00Z")));
+        assert!(!signed_out.signed_in_by("month1", session, Answer { has_plan: false, lease: None, delete_at: None }, &plan_keys(), at("2026-10-12T11:20:00Z")));
         assert!(signed_out.session.is_none());
         assert_eq!(signed_out.settled(), CheckoutState::None);
     }

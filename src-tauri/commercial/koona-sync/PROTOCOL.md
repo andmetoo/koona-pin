@@ -207,7 +207,7 @@ What the relay (koona-services) does where the sections above leave room. None o
 byte on the wire.
 
 - **Header checks** run in this order: `X-Koona-Proto` (missing or not an integer: 4004), the
-  token (4001), the lease (4002), the beta allowlist (4002 with reason `not_in_beta`). A client
+  token (4001), the lease (4002). A client
   always sends `X-Koona-Proto` with its `proto` (2); the relay serves 2 and up, so a v1 client,
   whose pairing has no commitment (4.2), is told to update.
 - **Rate limits** are token buckets per account over every inbound message, text and binary,

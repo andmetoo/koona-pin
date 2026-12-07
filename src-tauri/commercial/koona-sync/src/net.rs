@@ -102,7 +102,7 @@ pub enum Stop {
     Shutdown,
     /// 4001 again right after a token refresh.
     Auth,
-    /// 4002, with the relay's reason (e.g. `not_in_beta`).
+    /// 4002: the lease has no sync, with the relay's reason if it gives one (for the log).
     Plan(Option<String>),
     Revoked,
     UpdateNeeded,

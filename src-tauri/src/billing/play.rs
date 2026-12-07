@@ -18,7 +18,7 @@
 // Outside the Play build only the sign-in's part (`verify_waiting`) runs; the rest is its tests'.
 #![cfg_attr(not(play), allow(dead_code))]
 
-use super::{new_secret, plan_key, refused, Answer, Billing, PlanInterval, Store as PlanStore, Stored};
+use super::{new_secret, plan_keys, refused, Answer, Billing, PlanInterval, Store as PlanStore, Stored};
 use crate::error::{CommandError, ErrorCode, ErrorDetail};
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
@@ -329,7 +329,7 @@ impl Stored {
     /// account, if it is still the one here, and the purchase is done. Someone else's or invalid:
     /// done. Otherwise it waits; after an email was given, `email` is still waiting for its code.
     /// Only while the purchase is still here; the state it is in now.
-    pub(super) fn take_play_answer(&mut self, secret: &str, verdict: Verdict, asked_for: Option<&str>, key: &[u8], at: DateTime<Utc>) -> Option<PlayState> {
+    pub(super) fn take_play_answer(&mut self, secret: &str, verdict: Verdict, asked_for: Option<&str>, keys: &[Vec<u8>], at: DateTime<Utc>) -> Option<PlayState> {
         let checkout = self.play.iter_mut().find(|c| c.secret == secret)?;
         checkout.asked_at = Some(at);
         let state = match verdict.state {
@@ -354,7 +354,7 @@ impl Stored {
         }
         if let (Some(answer), Some(email)) = (verdict.answer, asked_for) {
             if self.same_account(email) {
-                self.take_answer(answer, key, at);
+                self.take_answer(answer, keys, at);
             }
         }
         self.finish_play(secret, state);
@@ -629,7 +629,7 @@ async fn verify<A: Account>(account: &A, secret: &str) -> Result<Option<PlayStat
     let (status, value) = account.ask(body, bearer).await?;
     let verdict = verdict(status, &value)?;
     let mut state = None;
-    account.update(|s| state = s.take_play_answer(secret, verdict, asked_for.as_deref(), &plan_key(), asked_at))?;
+    account.update(|s| state = s.take_play_answer(secret, verdict, asked_for.as_deref(), &plan_keys(), asked_at))?;
     Ok(state)
 }
 
@@ -998,7 +998,7 @@ mod tests {
     }
 
     /// A lease as koona-services signs it, with a test key, and that key.
-    fn lease(store: &str) -> (Lease, Vec<u8>) {
+    fn lease(store: &str) -> (Lease, Vec<Vec<u8>>) {
         use base64::Engine;
         use ring::signature::KeyPair;
         let payload = format!(
@@ -1006,7 +1006,7 @@ mod tests {
         );
         let pair = ring::signature::Ed25519KeyPair::from_seed_unchecked(&[9; 32]).unwrap();
         let signature = base64::engine::general_purpose::STANDARD.encode(pair.sign(payload.as_bytes()).as_ref());
-        (Lease { payload, signature }, pair.public_key().as_ref().to_vec())
+        (Lease { payload, signature }, vec![pair.public_key().as_ref().to_vec()])
     }
 
     #[test]
@@ -1063,7 +1063,7 @@ mod tests {
 
     #[test]
     fn a_purchase_waits_until_bound_invalid_or_old() {
-        let key = plan_key();
+        let key = plan_keys();
         let mut stored = Stored::default();
         stored.add_play(checkout("s1", "2026-10-20T12:00:00Z"));
         let now = at("2026-10-20T12:05:00Z");
@@ -1131,14 +1131,14 @@ mod tests {
         let mut stored = Stored::default();
         stored.add_play(PlayCheckout { token: Some("t1".into()), ..checkout("s1", "2026-10-20T12:00:00Z") });
         let now = at("2026-10-20T12:05:00Z");
-        stored.take_play_answer("s1", state("email"), None, &plan_key(), now);
+        stored.take_play_answer("s1", state("email"), None, &plan_keys(), now);
         assert_eq!(stored.claimable().map(|c| c.secret.as_str()), Some("s1"));
         assert_eq!(stored.play_progress(), Some(PlayProgress { state: PlayState::Email, email: None }));
         stored.play[0].email = Some("anna@example.com".into());
         stored.play[0].state = Some(PlayState::SignIn);
         // The app comes back from the mail app: the server still says `email` (nothing is bound
         // before the code), which must not send the sheet back to the email step.
-        assert_eq!(stored.take_play_answer("s1", state("email"), None, &plan_key(), now), Some(PlayState::SignIn));
+        assert_eq!(stored.take_play_answer("s1", state("email"), None, &plan_keys(), now), Some(PlayState::SignIn));
         assert_eq!(stored.play_progress(), Some(PlayProgress { state: PlayState::SignIn, email: Some("anna@example.com".into()) }));
         assert_eq!(stored.claimable().map(|c| c.secret.as_str()), Some("s1"), "another email can still be given");
         // A purchase Play never reported has nothing to claim.
@@ -1278,7 +1278,7 @@ mod tests {
 
     #[test]
     fn plays_three_days_run_from_the_payment_and_a_slow_payment_waits_for_its_answer() {
-        let key = plan_key();
+        let key = plan_keys();
         let mut stored = Stored::default();
         // Day 0: Play's sheet opened, the payment slow; Play reported it pending.
         stored.add_play(checkout("slow", "2026-10-20T12:00:00Z"));

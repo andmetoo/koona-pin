@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Check, Heart, TriangleAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { DeleteWhen, SupporterStatus } from "../types";
-import { cancelsPlay, paymentsKey, radioKeys, refundKey, useAccountDeletion, type DeleteStep } from "./accountDeletion";
+import { cancelsPlay, eitherWayKey, keptTextKey, paymentsKey, radioKeys, recordsKey, refundKey, scheduledTextKey, useAccountDeletion, type DeleteStep } from "./accountDeletion";
 import { Icon } from "./icons";
 import { longDate } from "./supporterFlow";
 import { Button } from "./ui/Button";
@@ -44,7 +44,7 @@ export function AccountDeletionDialog({ supporter, onClose }: { supporter: Suppo
       </Group>
       <Group label={t("deleteAccount.staysLabel")}>
         <Item title={t("deleteAccount.library")} hint={t("deleteAccount.libraryHintComputer")} />
-        <Item title={t("deleteAccount.records")} hint={t("deleteAccount.recordsHint")} />
+        <Item title={t("deleteAccount.records")} hint={t(recordsKey())} />
       </Group>
       {(plan || sizing) && (
         <p className="mt-4 text-sm text-muted">
@@ -137,7 +137,7 @@ export function AccountDeletionDialog({ supporter, onClose }: { supporter: Suppo
             hint={t("deleteAccount.periodEndHint", { date: until })}
           />
         </div>
-        <p className="mt-4 text-sm text-muted">{t("deleteAccount.eitherWay")}</p>
+        <p className="mt-4 text-sm text-muted">{t(sizing ? "deleteAccount.eitherWay" : eitherWayKey(plan))}</p>
         {failure && <FailureNote text={failure} live={!sizing} />}
         {footer(
           <>
@@ -234,7 +234,7 @@ export function AccountDeletionDialog({ supporter, onClose }: { supporter: Suppo
             </div>
           </div>
         )}
-        <p className="mt-4 text-sm text-muted">{t("deleteAccount.scheduledText")}</p>
+        <p className="mt-4 text-sm text-muted">{t(sizing ? "deleteAccount.scheduledText" : scheduledTextKey(plan))}</p>
         <p className="mt-2 text-sm text-muted">{t("deleteAccount.buyKeeps")}</p>
         {failure && <FailureNote text={failure} live={!sizing} />}
         {footer(
@@ -289,7 +289,7 @@ export function AccountDeletionDialog({ supporter, onClose }: { supporter: Suppo
             if (state === "scheduled") return scheduledPanel(failure, sizing);
             if (state === "deleted") return textPanel(t("deleteAccount.doneTextComputer"), sizing);
             if (state === "signedOut") return textPanel(t("deleteAccount.signedOutText"), sizing);
-            return textPanel(t("deleteAccount.keptText", { date: sizing ? sizingDate : date(deleteAt) }), sizing);
+            return textPanel(t(sizing ? "deleteAccount.keptText" : keptTextKey(plan), { date: sizing ? sizingDate : date(deleteAt) }), sizing);
           }}
         </StatePanels>
       </div>

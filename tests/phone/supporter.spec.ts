@@ -686,3 +686,31 @@ test("signed in without a plan: Supporter's sheet shows the account and a quiet 
   await deletion.getByRole("button", { name: "Delete account" }).click();
   await expect(deletion.getByRole("dialog", { name: "Your account is deleted" })).toBeVisible();
 });
+
+test("the App Store build: a Google Play plan names no other store; deleting an App Store plan says to cancel it in Settings", async ({ page }) => {
+  // A plan paid through Google Play on an Android phone: in the App Store build, managed where it was started.
+  await openPhone(page, { settings: { ...SUPPORTER, "demo.store": "play" }, capabilities: APP_STORE, platform: "ios" });
+  await (await openYou(page)).locator('[data-supporter="plan"]').click();
+  const plan = sheet(page, "plan");
+  await expect(plan).toContainText("Your plan is managed where you started it.");
+  await expect(plan).not.toContainText("Google");
+  for (const name of ["Manage", "Manage in Google Play"]) await expect(plan.getByRole("button", { name, exact: true })).toHaveCount(0);
+
+  // An App Store subscription: the server cannot stop it, so no step says payments stop.
+  await openPhone(page, { settings: { ...SUPPORTER, "demo.store": "appstore", "demo.deletionFresh": "on" }, capabilities: APP_STORE, platform: "ios" });
+  const deletion = await openDeletion(page);
+  await expect(deletion).toContainText("The App Store and the payment provider keep them as the law requires");
+  await expect(deletion).toContainText("Your App Store subscription doesn't stop with the account");
+  for (const text of ["Google", "Paddle", "Payments stop now"]) await expect(deletion).not.toContainText(text);
+  await deletion.getByRole("button", { name: "Continue" }).click();
+  await expect(deletion.getByRole("dialog", { name: "When should we delete it?" })).toContainText(
+    "Either way, your App Store subscription keeps renewing until you cancel it in Settings → your name → Subscriptions.",
+  );
+  await deletion.getByRole("button", { name: "Continue" }).click();
+  await deletion.getByRole("button", { name: "Delete account" }).click();
+  const scheduled = deletion.getByRole("dialog", { name: /^Your account will be deleted on/ });
+  await expect(scheduled).toContainText("cancel it in Settings → your name → Subscriptions, or it will be charged again.");
+  await expect(scheduled).not.toContainText("Payments are stopped");
+  await scheduled.getByRole("button", { name: "Keep my account" }).click();
+  await expect(deletion.getByRole("dialog", { name: "Your account stays" })).toContainText("unless your App Store subscription renews");
+});

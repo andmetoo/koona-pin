@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
+import { capabilities } from "../platform/capabilities";
 import type { BackupFolder, Plan, SupporterPrices, SupporterStatus } from "../types";
-import { cancelsPlay, paymentsKey, refundKey } from "./accountDeletion";
+import { cancelsPlay, eitherWayKey, keptTextKey, paymentsKey, recordsKey, refundKey, scheduledTextKey } from "./accountDeletion";
 import { folderLine, foldersState, planLink, planState, rememberedPrices, rememberPrices } from "./supporterFlow";
 
 const t = i18n.getFixedT("en");
@@ -58,6 +59,19 @@ describe("the plan's action by where it is paid", () => {
     expect(planState(supporter({ store: "play", interval: "lifetime", renews_at: null, also_renews: true }), t, "en").status).toBe(
       t("supporter.alsoRenewsPlay"),
     );
+  });
+
+  it("in the App Store build, names no Google Play: a Play plan is managed where it was started", () => {
+    const was = capabilities.purchase;
+    try {
+      capabilities.purchase = "appstore";
+      expect(action({ store: "play" })).toBe("manage");
+      expect(action({ store: "play", status: "past_due" })).toBe("updateCard");
+      for (const more of [{ status: "past_due" }, { interval: "lifetime", renews_at: null, also_renews: true }] as const)
+        expect(planState(supporter({ store: "play", ...more }), t, "en").status).not.toMatch(/Google Play/);
+    } finally {
+      capabilities.purchase = was;
+    }
   });
 
   it("is the App Store for a plan paid through the App Store, which the server cannot stop", () => {
@@ -151,6 +165,29 @@ describe("deleting the account", () => {
     expect(paymentsKey(plan({ store: "appstore", interval: "lifetime", renews_at: null }))).toBe("deleteAccount.payments");
     for (const store of [undefined, "paddle", "play"] as const) expect(paymentsKey(plan({ store }))).toBe("deleteAccount.payments");
     expect(paymentsKey(null)).toBe("deleteAccount.payments");
+  });
+
+  it("never says payments stop for a plan that renews in the App Store: it is cancelled in Settings", () => {
+    const renewing = [plan({ store: "appstore" }), plan({ store: "appstore", interval: "lifetime", renews_at: null, also_renews: true })];
+    for (const p of renewing) {
+      for (const key of [eitherWayKey(p), scheduledTextKey(p), keptTextKey(p)] as const) expect(t(key, { date: "1 May" })).not.toMatch(/[Pp]ayments (stop|are stopped|stay stopped)/);
+      expect(t(eitherWayKey(p))).toMatch(/Settings/);
+      expect(t(scheduledTextKey(p))).toMatch(/Settings/);
+    }
+    for (const p of [plan(), plan({ store: "play" }), plan({ store: "appstore", interval: "lifetime", renews_at: null }), null]) {
+      expect([eitherWayKey(p), scheduledTextKey(p), keptTextKey(p)]).toEqual(["deleteAccount.eitherWay", "deleteAccount.scheduledText", "deleteAccount.keptText"]);
+    }
+  });
+
+  it("names no other store or payment provider for the records in the App Store build", () => {
+    expect(recordsKey()).toBe("deleteAccount.recordsHint");
+    const was = capabilities.purchase;
+    try {
+      capabilities.purchase = "appstore";
+      expect(t(recordsKey())).not.toMatch(/Google|Paddle/);
+    } finally {
+      capabilities.purchase = was;
+    }
   });
 
   it("says the one-time purchase goes with the account, a subscription's paid time is not refunded", () => {

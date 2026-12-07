@@ -361,7 +361,7 @@ export const planLink = (action: PlanAction): "portal" | "play" | "appstore" | n
 /**
  * The plan's state on its one line and the action beside it (sheet 45): a renewal, no renewal, a
  * failed payment, a plan that could not be checked, the one-time purchase. A plan paid through
- * Google Play is managed there.
+ * Google Play is managed there (outside the App Store build).
  */
 export function planState(supporter: SupporterStatus, t: TFunction, language: string): { status: string; tone: "muted" | "danger" | "amber"; action: PlanAction } {
   const state = planStateOf(supporter, t, language);
@@ -376,7 +376,9 @@ function planStateOf(supporter: SupporterStatus, t: TFunction, language: string)
   const plan = supporter.plan;
   const date = (iso: string) => longDate(iso, language);
   if (!plan) return { status: "", tone: "muted", action: "manage" };
-  const play = plan.store === "play";
+  // Paid through Google Play: managed there, except in the App Store build, which names no other
+  // store (App Review 2.3.10) and says, as for a Paddle plan, that it is managed where it was started.
+  const play = plan.store === "play" && capabilities.purchase !== "appstore";
   // Paid through the App Store: managed there; the server cannot stop or change it.
   const apple = plan.store === "appstore";
   const manage = play ? "manageInPlay" : apple ? "manageInAppStore" : "manage";

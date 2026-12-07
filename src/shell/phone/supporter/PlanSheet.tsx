@@ -25,7 +25,8 @@ export type PlanSheetProps = Record<string, never>;
  * Paddle page at all: no portal, no switch, and a Paddle plan's lines name none — a neutral line
  * says the plan is managed where it was started. A plan paid through Google Play (`store` "play",
  * NP-154) has "Manage in Google Play", or "Fix payment in Google Play" when a renewal failed: Google
- * Play's subscriptions page, which its policy asks for here. It closes when the plan goes.
+ * Play's subscriptions page, which its policy asks for here; in the App Store build, which names no
+ * other store, such a plan gets the neutral line instead (supporterFlow.ts). It closes when the plan goes.
  */
 export function PlanSheet(_: { props: PlanSheetProps }) {
   const { app } = usePhone();
