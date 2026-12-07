@@ -302,13 +302,34 @@ class KoonaMobilePlugin: Plugin {
   }
   private var observingScene = false
 
+  /// The swipe as it moves goes to the page (`backDrag`, src/platform/back.ts), whose top screen
+  /// follows the finger and decides on the lift whether it went back. A page that did not take it
+  /// (a sheet open, an older page) gets Back when the swipe ends far enough, as before.
   @objc private func edgeSwipe(_ swipe: UIScreenEdgePanGestureRecognizer) {
-    guard swipe.state == .ended, let webView = webView else { return }
-    guard swipe.translation(in: webView).x >= distance else { return }
-    #if DEBUG
-      NSLog("Koona Pin: edge swipe, back")
-    #endif
-    webView.evaluateJavaScript("window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.back()", completionHandler: nil)
+    guard let webView = webView else { return }
+    let x = swipe.translation(in: webView).x
+    let drag = { (phase: String, velocity: CGFloat) -> String in
+      "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.backDrag ? window.__KOONA_MOBILE__.backDrag('\(phase)', \(Double(x)), \(Double(velocity))) : false"
+    }
+    switch swipe.state {
+    case .began:
+      webView.evaluateJavaScript(drag("begin", 0), completionHandler: nil)
+    case .changed:
+      webView.evaluateJavaScript(drag("move", 0), completionHandler: nil)
+    case .ended:
+      let distance = self.distance
+      webView.evaluateJavaScript(drag("end", swipe.velocity(in: webView).x)) { [weak webView] taken, _ in
+        guard (taken as? Bool) != true, x >= distance, let webView = webView else { return }
+        #if DEBUG
+          NSLog("Koona Pin: edge swipe, back")
+        #endif
+        webView.evaluateJavaScript("window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.back()", completionHandler: nil)
+      }
+    case .cancelled, .failed:
+      webView.evaluateJavaScript(drag("cancel", 0), completionHandler: nil)
+    default:
+      break
+    }
   }
 
   #if DEBUG
