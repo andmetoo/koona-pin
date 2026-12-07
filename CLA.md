@@ -1,6 +1,6 @@
 # Koona Pin Contributor License Agreement
 
-Version 1.1, 10 October 2026. Changes from version 1.0 of 7 October 2026: the GNU GPL replaces the GNU AGPL as the example open source license; the license to relicense under any terms (section 2) goes to the Owner only, and recipients get their rights from the license of the edition they receive; signing is described in section 6.
+Version 1.2, 7 December 2026. Changes from version 1.1 of 10 October 2026: signing is on cla-assistant.io (section 6).
 
 This agreement is between you ("You") and Radik Ilin, the owner of Koona Pin ("the Owner"). It applies to every Contribution You submit to the Owner's repositories of Koona Pin, now and later. You keep the copyright in your Contributions; this agreement gives the Owner the rights needed to ship them.
 
@@ -30,4 +30,4 @@ The Owner does not have to use your Contribution. Unless required by law or agre
 
 ## 6. Signing
 
-You accept this agreement by the statement the CLA check asks for on your first pull request — a comment reading "I have read the Koona Pin CLA 1.1 and I hereby sign it" — or by any other written statement that names this agreement and its version. The CLA check records your GitHub account, the version, a link to this text at that version, the pull request, the comment and the date. A later version of this agreement is signed separately; your signature of this version keeps covering Contributions made under it.
+You accept this agreement by signing it with your GitHub account on cla-assistant.io, which the CLA check links on your first pull request, or by any other written statement that names this agreement and its version. The signature records your GitHub account, the version and the date. A later version of this agreement is signed separately; your signature of a version keeps covering Contributions made under it.

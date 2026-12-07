@@ -146,7 +146,9 @@ Languages: English, Chinese (Simplified), French, German, Italian, Japanese, Kor
 
 ## Contributing
 
-Bug reports, ideas and questions go to [GitHub issues](https://github.com/andmetoo/koona-pin/issues/new/choose). Please open an issue before working on anything bigger than a fix. Pull requests need a signed [Contributor License Agreement](CLA.md): on your first one, the CLA check asks you to sign it with a single comment; authors keep their copyright. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports, ideas and questions go to [GitHub issues](https://github.com/andmetoo/koona-pin/issues/new/choose). Please open an issue before working on anything bigger than a fix. Pull requests need a signed [Contributor License Agreement](CLA.md): on your first one, CLA assistant asks you to sign it on cla-assistant.io with your GitHub account; authors keep their copyright. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+[![CLA assistant](https://cla-assistant.io/readme/badge/andmetoo/koona-pin)](https://cla-assistant.io/andmetoo/koona-pin)
 
 ## Security
 

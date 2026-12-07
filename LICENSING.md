@@ -48,4 +48,4 @@ Some files are someone else's work under their own terms and are not relicensed 
 
 ## Contributions
 
-Contributions are accepted under the [Contributor License Agreement](CLA.md), signed once with a comment when the CLA check asks for it on the first pull request ([CONTRIBUTING.md](CONTRIBUTING.md)). Authors keep their copyright and grant the owner the right to ship their contributions under the GPL and under the commercial license, with a patent license. Brand artwork is discussed separately before it is submitted.
+Contributions are accepted under the [Contributor License Agreement](CLA.md), signed once on cla-assistant.io with a GitHub account when the CLA check asks for it on the first pull request ([CONTRIBUTING.md](CONTRIBUTING.md)). Authors keep their copyright and grant the owner the right to ship their contributions under the GPL and under the commercial license, with a patent license. Brand artwork is discussed separately before it is submitted.
