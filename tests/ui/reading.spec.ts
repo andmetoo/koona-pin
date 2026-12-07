@@ -184,7 +184,8 @@ test("Tab goes between the queue and the article; arrows in the queue pick the a
   await page.keyboard.press("j");
   await expect(heading(page)).toHaveText(list[1].title);
   await expect(article).toBeFocused();
-  expect(await article.evaluate((el) => [el.matches(":focus-visible"), getComputedStyle(el).outlineStyle])).toEqual([true, "none"]);
+  // The article already had the focus; J marks it quiet on the next frame (ReadingMode's show).
+  await expect.poll(() => article.evaluate((el) => [el.matches(":focus-visible"), getComputedStyle(el).outlineStyle])).toEqual([true, "none"]);
   // Shift+Tab and Tab back: the ring of the region again.
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");

@@ -67,7 +67,7 @@ jobs:
               # The .kpin spec, schema and conformance suite: the Rust reader's tests and Vitest read them,
               # and run on Linux; nothing in them differs on Windows or macOS.
               docs/kpin/* | docs/kpin.tag) linux=true ;;
-              docs/* | changelog/* | design/* | *.md | LICENSE* | .github/workflows/cla.yml | .github/workflows/release.yml | .github/workflows/extension.yml) ;;
+              docs/* | changelog/* | design/* | *.md | LICENSE* | .github/workflows/release.yml | .github/workflows/extension.yml) ;;
               # The Safari extension on macOS embeds the web extension built from extension/.
               extension/*) linux=true macos=true ;;
               # src-tauri/* includes the Safari extension's Xcode project (src-tauri/macos/safari).
