@@ -16,7 +16,7 @@ Product **Koona Pin** (the app `app.koona.pin`, repository `andmetoo/koona-pin`)
 | Start conditions | manual, on `main` or a tag; tag changes `iphone-v*` |
 | Action | Archive, iOS, scheme `koonapin_iOS` |
 | Distribution | App Store Connect (TestFlight and App Store): the build lands in TestFlight for internal testers |
-| Environment variables | `KOONAPIN_SYNC_URL`, `KOONAPIN_FEEDBACK_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `PADDLE_ENVIRONMENT`, as secrets, with the values of `.env` (`build.rs` bakes them in); `PADDLE_ENVIRONMENT` is `production` (a release build with `sandbox` has Supporter off, `service_of` in `billing.rs`); `KOONAPIN_BUILD_NUMBER` only for a second upload of one commit; `KOONAPIN_TEAM_ID` (secret) only if Xcode Cloud's signing ever needs the team in the project |
+| Environment variables | `KOONAPIN_SYNC_URL`, `KOONAPIN_FEEDBACK_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `PADDLE_ENVIRONMENT`, as secrets, with the values of `.env` (`build.rs` bakes them in); `PADDLE_ENVIRONMENT` is `production` (a release build with `sandbox` has Supporter off, `service_of` in `billing.rs`); `KOONAPIN_TEAM_ID` (secret) only if Xcode Cloud's signing ever needs the team in the project |
 
 A release: bump the version (`bun run version:bump`), merge, then tag the merge commit of `main`:
 
@@ -76,10 +76,16 @@ never print the workflow's variables.
 
 ## Build numbers
 
-The repository's rule holds here too: the build number is the commit count of the commit built
-(`git rev-list --count HEAD`, scripts/lib/store-build.mjs), the history fetched first when the clone is
-shallow, or `KOONAPIN_BUILD_NUMBER` of the workflow for a second upload of the same commit. Xcode
-Cloud's own counter (`CI_BUILD_NUMBER`) is printed beside it.
+Xcode Cloud numbers its builds itself: its export writes its own counter (`CI_BUILD_NUMBER`) into
+`CFBundleVersion` of the app and the extension, whatever the archive says (build 4 of 07.12.2026
+archived 757, the commit count, and shipped 4; Apple's «Setting the next build number for Xcode Cloud
+builds»). So the cloud builds do not follow the commit count of `build:ios` and Android's
+`versionCode`: they take Xcode Cloud's counter, which grows by one with every run of the product (failed
+runs too), and `prepare` stamps the archive with it as well. The counter was started once above 2.30.0
+(753), the last upload from a Mac (App Store Connect › Koona Pin › Xcode Cloud › Settings › Build
+Number › Next Build Number); `prepare` refuses a number at or below 753. A build from a Mac for the same
+version afterwards takes `bun run build:ios -- --upload --build <n>` with a number above Xcode Cloud's
+latest.
 
 ## Setup (once, outside the repository)
 

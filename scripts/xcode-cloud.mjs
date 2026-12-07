@@ -16,7 +16,7 @@
 // build` command must be running while Xcode builds the app»). `prepare` does the first four (the web build
 // is ci_post_clone.sh's) and writes the options to gen/apple/build/xcode-cloud-options.json; `serve` serves
 // them the same way. If a Tauri update changes that protocol, the phase fails there with Tauri's message.
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -36,23 +36,23 @@ if (process.env.CI_XCODE_CLOUD !== "TRUE" && !(command === "serve" && existsSync
   fail("runs in Xcode Cloud only (CI_XCODE_CLOUD=TRUE): it edits the Xcode project and writes .env");
 }
 
-const git = (...parts) => execFileSync("git", parts, { cwd: root, encoding: "utf8" }).trim();
+
+/** 2.30.0 (753), the last build uploaded from a Mac (build:ios): Xcode Cloud's numbers start above it. */
+const lastMacBuild = 753;
 
 /**
- * The build number: KOONAPIN_BUILD_NUMBER of the workflow (a second upload of the same commit, like
- * build:ios's --build), else the commit count of HEAD, the repository's rule (scripts/lib/store-build.mjs).
- * A shallow clone gets its history first, from the public repository if origin refuses.
+ * The build number: Xcode Cloud's own (CI_BUILD_NUMBER). Its export writes that number into the IPA
+ * whatever the archive says (seen in build 4, 07.12.2026, and Apple's «Setting the next build number for
+ * Xcode Cloud builds»), so the archive gets it too. It counts every run of the product; the owner set its
+ * start above lastMacBuild once (docs/xcode-cloud.md, Build numbers).
  */
 function theBuildNumber() {
-  if (git("rev-parse", "--is-shallow-repository") === "true") {
-    for (const remote of ["origin", "https://github.com/andmetoo/koona-pin.git"]) {
-      const fetched = spawnSync("git", ["fetch", "--quiet", "--unshallow", remote], {
-        cwd: root, stdio: ["ignore", "inherit", "inherit"], env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }, timeout: 300_000,
-      });
-      if (fetched.status === 0) break;
-    }
+  const build = buildNumber(process.env.CI_BUILD_NUMBER ?? "");
+  if (Number(build) <= lastMacBuild) {
+    fail(`Xcode Cloud's build number ${build} is not above ${lastMacBuild}, the last upload from a Mac: set the Next Build Number `
+      + "(App Store Connect › Koona Pin › Xcode Cloud › Settings › Build Number) higher");
   }
-  return buildNumber(process.env.KOONAPIN_BUILD_NUMBER || undefined);
+  return build;
 }
 
 /** tauri.conf.json under tauri.ios.conf.json, as Tauri merges them for iOS (JSON Merge Patch, RFC 7396). */
@@ -119,7 +119,7 @@ function prepare() {
   if (process.env.PADDLE_ENVIRONMENT !== "production") fail("PADDLE_ENVIRONMENT must be production for the App Store build");
   const team = teamId();
   const build = theBuildNumber();
-  console.log(`xcode-cloud prepare: Koona Pin ${version} (${build}); Xcode Cloud's own build number is ${process.env.CI_BUILD_NUMBER ?? "unset"}`);
+  console.log(`xcode-cloud prepare: Koona Pin ${version} (${build})`);
 
   // 2. .env in the repository root, which build.rs reads (gitignored; the clone is thrown away).
   const dotenv = path.join(root, ".env");
@@ -236,11 +236,7 @@ function check() {
   const build = theBuildNumber();
   const work = mkdtempSync(path.join(os.tmpdir(), "koonapin-check-"));
   const { failures, summary } = checkIpa(ipa, { team: teamId(), version, build, work, dist: path.join(root, "dist") });
-  const shipped = plist(path.join(work, "ipa", "Payload", "Koona Pin.app", "Info.plist"), "CFBundleVersion");
   rmSync(work, { recursive: true, force: true });
-  if (shipped !== build && shipped === process.env.CI_BUILD_NUMBER) {
-    failures.push(`Xcode Cloud numbered the build with its own ${shipped} instead of ${build} (docs/xcode-cloud.md, Build numbers)`);
-  }
   if (failures.length > 0) fail(`the IPA fails its checks:\n- ${failures.join("\n- ")}`);
   console.log(`xcode-cloud check: ${summary}`);
 }
