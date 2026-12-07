@@ -53,6 +53,12 @@ export function useLibrary(
   scrollRef: React.RefObject<HTMLDivElement | null>,
 ) {
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
+  /**
+   * The filters the list was read for. Another section's list stays until the new one comes, so a
+   * screen that has just opened on a section tells by this (`sameFilters`, services/library.ts) that the rows are
+   * not its own yet.
+   */
+  const [shownFor, setShownFor] = useState<FilterState | null>(null);
   const [total, setTotal] = useState(0);
   /** The day boundaries of the list's date groups and the matches since each. */
   const [starts, setStarts] = useState(dayStarts);
@@ -174,6 +180,7 @@ export function useLibrary(
   const refresh = useCallback(async () => {
     const id = ++seq.current;
     const version = eventVersion.current;
+    const asked = filtersRef.current;
     setLoading(true);
     try {
       const since = dayStarts();
@@ -189,6 +196,7 @@ export function useLibrary(
         remember(page.items);
         unread.current.clear();
         setBookmarks(page.items.filter((b) => !pendingRef.current[b.id]));
+        setShownFor(asked);
         setTotal(page.total ?? 0);
         startsRef.current = since;
         setStarts(since);
@@ -578,6 +586,7 @@ export function useLibrary(
   };
   return {
     bookmarks,
+    shownFor,
     /** Every bookmark that matches, loaded or not. */
     total,
     /** Date groups of the list: boundaries and sizes over all pages, when known. */

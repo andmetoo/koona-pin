@@ -1592,6 +1592,24 @@
     font-variant-numeric: tabular-nums;
     transition: background-color 120ms, opacity 120ms;
   }
+  /* A finger's hit area of at least 44 px around the 32 px buttons, drawn nowhere. A later button's
+     area wins where two overlap, so `+` reaches right (into the gap) rather than over the level. */
+  .picture-viewer-button {
+    position: relative;
+  }
+  .picture-viewer-button::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+  .picture-viewer-zoom > .picture-viewer-button:last-child::after {
+    left: 0;
+    transform: translateY(-50%);
+  }
   .picture-viewer-button:hover:not(:disabled) {
     background: color-mix(in srgb, var(--viewer-ink) 8%, transparent);
   }

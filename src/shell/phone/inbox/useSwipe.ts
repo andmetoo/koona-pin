@@ -1,12 +1,12 @@
 import { type PointerEvent, useRef, useState } from "react";
+import { backEdges } from "../../../platform/system";
 import { impactLight } from "../../../platform/haptics";
+import { atEdge } from "../ui/filterSwipe";
 
 /** Where a dragged card is heading: left to the trash, up to Reading, right to keep. */
 export type Toward = "trash" | "reading" | "keep" | null;
 export type Swiped = Exclude<Toward, null>;
 
-/** Touches starting this close to the screen's left or right edge belong to the system's Back. */
-export const EDGE = 24;
 /** A drag this far (or 30 % of the card, whichever is less) decides when let go. */
 const THRESHOLD = 110;
 /** Upward, this far (or a quarter of the card's height). */
@@ -15,6 +15,8 @@ const THRESHOLD_UP = 120;
 const SLOP = 8;
 /** Until the drag is this long its axis may still change: a swipe that starts a little upward can become Keep. */
 const AXIS = 28;
+/** What the drag writes on the card (see {@link useSwipe} on why not `transform`). */
+const MOVES = ["translate", "rotate", "scale"] as const;
 
 /**
  * The triage card's swipe (doc/mobile-design.md, Triage card; owner, 19 October): it follows the
@@ -23,8 +25,11 @@ const AXIS = 28;
  * add to Reading), right Keep; short of it the card springs back. Only a drag that starts on the
  * card counts (the card takes no scrolling, `touch-action: none`), so the upward swipe never
  * competes with the system's home gesture, and touches starting at the screen's side edges are the
- * system's Back. The card moves by transform only, set on the element without a render; React
- * hears only the direction and the threshold.
+ * system's Back. The card moves by `translate`, `rotate` and `scale` only, set on the element
+ * without a render; React hears only the direction and the threshold. Not by `transform`: the card
+ * coming up from behind animates that for 220 ms, and an animation outranks the inline style, so a
+ * card grabbed as it came would ignore the finger; the separate properties add to it instead. Only
+ * the first finger that went down swipes; a second one neither moves the card nor lets it go.
  */
 export function useSwipe(onDecide: (kind: Swiped, from: number) => void) {
   const [toward, setToward] = useState<Toward>(null);
@@ -35,14 +40,15 @@ export function useSwipe(onDecide: (kind: Swiped, from: number) => void) {
   const card = useRef<HTMLElement | null>(null);
 
   const settle = (el: HTMLElement, spring: boolean) => {
-    el.style.transition = spring ? "transform var(--ph-spring-time) var(--ph-spring)" : "none";
-    el.style.transform = "";
+    el.style.transition = spring ? MOVES.map((p) => `${p} var(--ph-spring-time) var(--ph-spring)`).join(", ") : "none";
+    for (const p of MOVES) el.style.removeProperty(p);
     el.style.removeProperty("--swipe");
   };
-  const end = (decide: boolean) => {
+  const end = (decide: boolean, pointerId: number) => {
     const g = gesture.current;
+    if (!g || g.id !== pointerId) return;
     gesture.current = null;
-    if (!g?.drag) return;
+    if (!g.drag) return;
     down.current.dragged = true;
     const el = card.current;
     setToward(null);
@@ -55,10 +61,11 @@ export function useSwipe(onDecide: (kind: Swiped, from: number) => void) {
 
   const bind = {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      if (!e.isPrimary) return;
       down.current = { x: e.clientX, y: e.clientY, dragged: false };
       if (e.pointerType === "mouse" && e.button !== 0) return;
       // The system's back gesture starts at the edges: not a swipe of ours.
-      if (e.clientX < EDGE || e.clientX > window.innerWidth - EDGE) return;
+      if (atEdge(e.clientX, window.innerWidth, backEdges)) return;
       card.current = e.currentTarget;
       gesture.current = { x: e.clientX, y: e.clientY, id: e.pointerId, drag: false, dx: 0, dy: 0, up: false, armed: false, toward: null };
     },
@@ -88,12 +95,16 @@ export function useSwipe(onDecide: (kind: Swiped, from: number) => void) {
       if (g.up) {
         const rise = Math.max(0, -dy);
         const limit = Math.min(THRESHOLD_UP, el.offsetHeight * 0.25);
-        el.style.transform = `translate3d(${dx * 0.12}px, ${-rise}px, 0) scale(${(1 - Math.min(rise, limit * 1.5) / 1200).toFixed(4)})`;
+        el.style.translate = `${dx * 0.12}px ${-rise}px 0`;
+        el.style.rotate = "";
+        el.style.scale = (1 - Math.min(rise, limit * 1.5) / 1200).toFixed(4);
         progress = rise / limit;
         way = rise < 12 ? null : "reading";
       } else {
         const limit = Math.min(THRESHOLD, el.offsetWidth * 0.3);
-        el.style.transform = `translate3d(${dx}px, ${dy * 0.12}px, 0) rotate(${dx / 22}deg)`;
+        el.style.translate = `${dx}px ${dy * 0.12}px 0`;
+        el.style.rotate = `${dx / 22}deg`;
+        el.style.scale = "";
         progress = Math.abs(dx) / limit;
         way = Math.abs(dx) < 12 ? null : dx < 0 ? "trash" : "keep";
       }
@@ -109,13 +120,13 @@ export function useSwipe(onDecide: (kind: Swiped, from: number) => void) {
         if (past) void impactLight();
       }
     },
-    onPointerUp: () => end(true),
-    onPointerCancel: () => end(false),
+    onPointerUp: (e: PointerEvent<HTMLElement>) => end(true, e.pointerId),
+    onPointerCancel: (e: PointerEvent<HTMLElement>) => end(false, e.pointerId),
     // Only the card's own loss ends the drag. iOS's WebKit captures a touch on the element under
     // the finger (the picture, the title) and fires `lostpointercapture` there when the card takes
     // the capture over, which bubbles up here as the drag begins.
     onLostPointerCapture: (e: PointerEvent<HTMLElement>) => {
-      if (e.target === e.currentTarget && gesture.current?.drag) end(true);
+      if (e.target === e.currentTarget && gesture.current?.drag) end(true, e.pointerId);
     },
   };
 

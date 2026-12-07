@@ -6,7 +6,10 @@ import { LONG_PRESS_SLOP } from "./useLongPress";
  * Feeds' feed chips, Reading's To read and Read.
  */
 
-/** Touches starting this close to the screen's left or right edge belong to the system's Back. */
+/**
+ * Touches starting this close to the screen's edge belong to the system's Back: the left edge on
+ * iOS, either side on Android.
+ */
 export const EDGE = 24;
 /**
  * Movement before a touch is a swipe (sideways) or a scroll (anything else): past a row's long-press
@@ -53,8 +56,8 @@ export function pushSample(samples: Sample[], sample: Sample): void {
 }
 
 /** Whether a touch at `x` starts in the system's back-gesture strips of a screen `width` wide. */
-export function atEdge(x: number, width: number): boolean {
-  return x < EDGE || x > width - EDGE;
+export function atEdge(x: number, width: number, sides: "left" | "both" = "both"): boolean {
+  return x < EDGE || (sides === "both" && x > width - EDGE);
 }
 
 /** What a drag is once it has moved past the slop: a swipe ("x"), the list's ("y"), or undecided. */

@@ -2,6 +2,7 @@ import { createContext, type KeyboardEvent, type PointerEvent, type ReactNode, u
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CircleButton } from "./buttons";
+import { liftVelocity, pushSample, type Sample } from "./filterSwipe";
 import { glass } from "./Glass";
 
 /**
@@ -62,7 +63,12 @@ export function Sheet({
   const handle = useContext(SheetHandleContext);
   const close = handle?.close ?? (() => {});
   const ref = useRef<HTMLElement>(null);
-  const drag = useRef<{ id: number; y: number; at: number; dy: number; dragging: boolean } | null>(null);
+  /**
+   * The finger dragging the sheet: where it went down, how far down it has come, where the sheet
+   * stood when the drag took it (still rising, if it was opening), and its recent samples (`x` holds
+   * the height) for the flick.
+   */
+  const drag = useRef<{ id: number; y: number; dy: number; from: number; dragging: boolean; samples: Sample[] } | null>(null);
 
   // The sheet takes focus when it opens, unless something in it asked for it.
   useEffect(() => {
@@ -80,33 +86,42 @@ export function Sheet({
     return () => el.removeEventListener("transitionend", done);
   }, [leaving, handle]);
 
+  // Only the first finger drags the sheet; a second one neither moves nor lets go of it. (A primary
+  // pointer goes down only with no other finger down, so it may replace a drag whose end was lost.)
   const onPointerDown = (e: PointerEvent) => {
-    if (inline || e.button !== 0) return;
-    drag.current = { id: e.pointerId, y: e.clientY, at: e.timeStamp, dy: 0, dragging: false };
+    if (inline || e.button !== 0 || !e.isPrimary) return;
+    drag.current = { id: e.pointerId, y: e.clientY, dy: 0, from: 0, dragging: false, samples: [{ x: e.clientY, t: e.timeStamp }] };
   };
   const onPointerMove = (e: PointerEvent) => {
     const d = drag.current;
     const el = ref.current;
     if (!d || !el || d.id !== e.pointerId) return;
     d.dy = Math.max(0, e.clientY - d.y);
+    pushSample(d.samples, { x: e.clientY, t: e.timeStamp });
     if (!d.dragging) {
       if (d.dy < SLOP) return;
       d.dragging = true;
       // Only now: captured from the start, a tap on Cancel or Save would land on the bar.
       (e.currentTarget as Element).setPointerCapture(e.pointerId);
+      d.from = takeOver(el);
       el.style.transition = "none";
     }
-    el.style.transform = `translateY(${d.dy}px)`;
+    el.style.transform = `translateY(${Math.max(0, d.from + e.clientY - d.y)}px)`;
   };
   const onPointerEnd = (e: PointerEvent) => {
     const d = drag.current;
     const el = ref.current;
+    if (!d || d.id !== e.pointerId) return;
     drag.current = null;
-    if (!d || !el || !d.dragging) return;
-    const speed = d.dy / Math.max(1, e.timeStamp - d.at);
+    if (!el || !d.dragging) return;
+    // The speed of the drag's end, not its average: a slow drag that ends in a flick dismisses.
+    const speed = e.type === "pointercancel" ? 0 : liftVelocity(d.samples, e.timeStamp);
+    // Measured before the transform goes: reading the layout after it would start the spring back
+    // from there, ahead of the exit.
+    const height = el.offsetHeight;
     el.style.transition = "";
     el.style.transform = "";
-    if (d.dy > Math.min(DISMISS_PX, el.offsetHeight * 0.35) || (speed > FLICK && d.dy > 24)) close();
+    if (d.dy > Math.min(DISMISS_PX, height * 0.35) || (speed > FLICK && d.dy > 24)) close();
   };
   const dragArea = { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd };
 
@@ -157,6 +172,23 @@ export function Sheet({
       {sheet}
     </>
   );
+}
+
+/**
+ * A finger takes the sheet while it may still be rising (its opening animation, which would hold
+ * the transform the drag writes): stops what moves it and returns how far below its place it
+ * stood, for the drag to carry on from there with no jump.
+ */
+function takeOver(el: HTMLElement): number {
+  const moving = el.getAnimations?.().filter((a) => (a.effect as KeyframeEffect | null)?.getKeyframes?.().some((k) => "transform" in k)) ?? [];
+  if (!moving.length) return 0;
+  const now = getComputedStyle(el).transform;
+  const y = now && now !== "none" && typeof DOMMatrixReadOnly === "function" ? new DOMMatrixReadOnly(now).m42 : 0;
+  // Pinned there first, so no frame shows it without the animation and without the drag.
+  el.style.transition = "none";
+  el.style.transform = `translateY(${y}px)`;
+  for (const a of moving) a.cancel();
+  return Math.max(0, y);
 }
 
 /** An attached sheet's top bar: Cancel on the left, the title, the action on the right. */

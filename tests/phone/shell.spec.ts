@@ -95,6 +95,29 @@ test('"+" opens the New link sheet; dragging its grabber down dismisses it', asy
   await expect(sheet).toHaveCount(0);
 });
 
+test("a sheet grabbed while it still rises follows the finger from where it is, and a held release keeps it", async ({ page }) => {
+  await openPhone(page);
+  await navPill(page).getByRole("button", { name: "New link" }).click();
+  const sheet = page.locator('[data-sheet-kind="newLink"]');
+  const dialog = sheet.getByRole("dialog", { name: "New link" });
+  await expect(dialog).toBeAttached();
+  // Its rise held a little way in, as a finger would find it.
+  await dialog.evaluate((el) => el.getAnimations().forEach((a) => (a.pause(), (a.currentTime = 60))));
+  const rising = (await dialog.boundingBox())!;
+  const grab = (await sheet.locator(".ph-sheet-grab").boundingBox())!;
+  const x = grab.x + grab.width / 2;
+  await page.mouse.move(x, grab.y + grab.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, grab.y + grab.height / 2 + 40, { steps: 5 });
+  const dragged = (await dialog.boundingBox())!;
+  expect(Math.abs(dragged.y - (rising.y + 40))).toBeLessThan(2);
+  // Held before letting go: no flick, and 40 px is short of dismissing.
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await waitForAnimations(page, dialog);
+  await expect(dialog).toBeVisible();
+});
+
 test("an Edit from the long-press menu opens the edit sheet; Cancel closes the editor", async ({ page }) => {
   await openPhone(page);
   const row = topScreen(page).locator("[data-bookmark-id]").first();

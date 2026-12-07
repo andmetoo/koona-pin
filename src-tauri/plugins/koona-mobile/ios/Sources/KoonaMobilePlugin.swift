@@ -1,7 +1,30 @@
+import ObjectiveC
 import SwiftRs
 import Tauri
 import UIKit
 import WebKit
+
+/// The WebView's form bar above the keyboard (the previous and next arrows and Done) goes: the
+/// page's fields sit in sheets with their own Save and close, so the bar was a second, empty strip
+/// between the sheet and the keys. WKWebView has no setting for it; as Capacitor's Keyboard plugin
+/// does (MIT), the view that takes the keyboard becomes a subclass of its own class whose
+/// `inputAccessoryView` is nil. Only public runtime calls; the class is found by its name's prefix,
+/// and nothing changes if WebKit renames it.
+@MainActor private func hideFormBar(_ webView: WKWebView) {
+  guard let content = webView.scrollView.subviews.first(where: { NSStringFromClass(type(of: $0)).hasPrefix("WKContent") })
+  else { return }
+  let base: AnyClass = type(of: content)
+  let name = NSStringFromClass(base) + "_KoonaNoFormBar"
+  let selector = #selector(getter: UIResponder.inputAccessoryView)
+  var subclass: AnyClass? = NSClassFromString(name)
+  if subclass == nil, let made = objc_allocateClassPair(base, name, 0), let method = class_getInstanceMethod(UIResponder.self, selector) {
+    let none: @convention(block) (AnyObject) -> AnyObject? = { _ in nil }
+    class_addMethod(made, selector, imp_implementationWithBlock(none), method_getTypeEncoding(method))
+    objc_registerClassPair(made)
+    subclass = made
+  }
+  if let subclass = subclass { object_setClass(content, subclass) }
+}
 
 /// A haptic of the page, by its name in src/platform/haptics.ts.
 class HapticArgs: Decodable {
@@ -43,6 +66,8 @@ class KoonaMobilePlugin: Plugin {
     let swipe = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe(_:)))
     swipe.edges = .left
     webview.addGestureRecognizer(swipe)
+
+    MainActor.assumeIsolated { hideFormBar(webview) }
 
     // The page is a fixed frame whose screens scroll by themselves: the WebView's own scroll view
     // bouncing would move the bars with it.

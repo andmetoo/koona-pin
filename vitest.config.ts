@@ -13,6 +13,7 @@ const jsdomFiles = [
   "src/services/feedsView.test.ts",
   "src/services/offline.test.ts",
   "src/services/reader.test.ts",
+  "src/shell/phone/ui/useLongPress.test.ts",
 ];
 
 // Any new Node test file that uses `vi.mock()`, `vi.resetModules()`, or mutates

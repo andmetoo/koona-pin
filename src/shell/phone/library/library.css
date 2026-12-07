@@ -53,13 +53,13 @@
   padding: 0;
 }
 .phone .lib-chips {
-  margin-top: 14px;
+  margin-top: 8px;
 }
 /* N8 (2.19.0): the second row, under the chosen collection: the corner arrow, then "All" in the
    accent-soft tone (active: the same, a little stronger), then the children. */
 .phone .lib-chips-sub {
   align-items: center;
-  margin-top: 8px;
+  margin-top: 2px;
 }
 .phone .lib-chips-arrow {
   flex: none;

@@ -7,9 +7,9 @@
   animation: ph-turn 1.2s linear infinite;
 }
 .phone .fd-chips {
-  margin-top: -2px;
-  padding-top: 2px;
-  padding-bottom: 2px;
+  margin-top: -8px;
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 .phone .fd-chips .ph-chip:not([data-active]) {
   box-shadow:
@@ -52,6 +52,16 @@
   line-height: 18px;
   font-weight: 600;
   color: var(--ph-meta);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .phone .fd-day {
+    animation: fd-day-in 200ms ease-out;
+  }
+}
+@keyframes fd-day-in {
+  from {
+    opacity: 0;
+  }
 }
 .phone .fd-scope.ph-segmented {
   flex: none;

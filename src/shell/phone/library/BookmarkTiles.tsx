@@ -23,10 +23,13 @@ export function Thumb({ b, className = "" }: { b: Bookmark; className?: string }
     const timer = window.setTimeout(() => recheck((n) => n + 1), pending);
     return () => window.clearTimeout(timer);
   }, [pending > 0, b.id]);
+  // Pictures load at once, not lazily: the list is virtualized, so only rows near the screen
+  // exist, and after a filter swipe the new rows wait out of sight beside it, where a lazy picture
+  // would only start loading as it slides in.
   return (
     <span className={`lib-thumb ${className}`} data-preview>
       {picture.src ? (
-        <img key={picture.src} src={picture.src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={picture.onError} onLoad={picture.onLoad} />
+        <img key={picture.src} src={picture.src} alt="" decoding="async" referrerPolicy="no-referrer" onError={picture.onError} onLoad={picture.onLoad} />
       ) : pending ? (
         <span className="cover-pending" />
       ) : (
@@ -151,7 +154,7 @@ export const PostRow = memo(function PostRow({
   const domain = useMemo(() => hostOf(post.url), [post.url]);
   let thumb: ReactNode;
   if (picture.src)
-    thumb = <img key={picture.src} src={picture.src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={picture.onError} onLoad={picture.onLoad} />;
+    thumb = <img key={picture.src} src={picture.src} alt="" decoding="async" referrerPolicy="no-referrer" onError={picture.onError} onLoad={picture.onLoad} />;
   else thumb = <Cover domain={domain || source} url={post.url ?? source} title={post.title} />;
   return (
     <button

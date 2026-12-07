@@ -4,7 +4,7 @@ import { selection } from "../../../platform/haptics";
 import { buildTree } from "../../../services/collectionTree";
 import { collectionTint } from "../../../services/collections";
 import { groupOf } from "../../../services/dateGroups";
-import { byTime, listTime } from "../../../services/library";
+import { byTime, listTime, sameFilters } from "../../../services/library";
 import type { Bookmark, Collection } from "../../../types";
 import { BookmarkCard, BookmarkRow } from "../library/BookmarkTiles";
 import { chipRows } from "../library/chipRows";
@@ -52,6 +52,9 @@ type Page = "unread" | "read";
  * A swipe on the list moves to the neighbouring chip or page (SW1, SW3–SW4). Virtualized and paged
  * as on the desktop; pull to refresh at the top.
  */
+/** No rows yet: one array, so the list's memo keeps it. */
+const NO_ROWS: Bookmark[] = [];
+
 export function LibraryScreen({ section, hidden }: { section: "all" | "reading"; hidden: boolean }) {
   const { app, stack, sheets, selected } = usePhone();
   const { t, i18n, library, filters, counts, sort, view, setView, navigate } = app;
@@ -97,6 +100,10 @@ export function LibraryScreen({ section, hidden }: { section: "all" | "reading";
   const chipIndex = chipValues.indexOf(branch ?? chip);
   // The list once loaded: a new one lets the swiped-to filter in; a failed load leaves the old one.
   const content = library.loading ? null : library.bookmarks;
+  // The rows are this section's only once it has been read: until then the list still holds the
+  // section shown before (another tab's, as this screen opens), which must neither flash here nor
+  // take a tap or a long press meant for this one. A failed read keeps the old rows, as it says.
+  const rows = sameFilters(library.shownFor, filters) || library.error ? library.bookmarks : NO_ROWS;
   const failed = !!library.error;
   const swipe = useFilterSwipe(
     reading
@@ -116,7 +123,7 @@ export function LibraryScreen({ section, hidden }: { section: "all" | "reading";
   const grouping = !reading && byTime(sort) ? "time" : "none";
   const entries = useMemo(
     () =>
-      shelfEntries(library.bookmarks, {
+      shelfEntries(rows, {
         groupOf: grouping === "time" ? (b) => groupOf(listTime(b), starts) : () => null,
         keyOf: (b) => b.id,
         columns: grid ? columns : null,
@@ -124,7 +131,7 @@ export function LibraryScreen({ section, hidden }: { section: "all" | "reading";
         rowHeight: sizes.row,
         labelHeight: sizes.label,
       }),
-    [library.bookmarks, grouping, starts, grid, columns, cardHeight, sizes.row, sizes.label],
+    [rows, grouping, starts, grid, columns, cardHeight, sizes.row, sizes.label],
   );
 
   const collections = useMemo(() => new Map(library.collections.map((c) => [c.id, c])), [library.collections]);
@@ -241,7 +248,7 @@ export function LibraryScreen({ section, hidden }: { section: "all" | "reading";
             ) : (
               <EmptySection reading={reading} page={page} chip={chip} collection={typeof chip === "number" ? collections.get(chip) : undefined} />
             )
-          ) : library.bookmarks.length === 0 ? (
+          ) : rows.length === 0 ? (
             app.slowLoading && <Skeleton label={t("library.loading")} />
           ) : (
             <ShelfList

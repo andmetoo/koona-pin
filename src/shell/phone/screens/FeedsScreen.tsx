@@ -159,7 +159,10 @@ export function FeedsScreen({ hidden }: { hidden: boolean }) {
             ))}
           </div>
           <div className="fd-dayrow">
-            <h2 className="fd-day">{first ? dayLabel(first, t, i18n.language) : ""}</h2>
+            {/* Outside the swiped page, beside the switch: a new day fades in rather than changing mid-slide. */}
+            <h2 key={first ? dayLabel(first, t, i18n.language) : ""} className="fd-day">
+              {first ? dayLabel(first, t, i18n.language) : ""}
+            </h2>
             <Segmented<Scope>
               label={t("phone.feeds.scope")}
               value={scope}
@@ -353,7 +356,7 @@ function PostRow({
 function PostPicture({ item, feed, name }: { item: FeedItem; feed: Feed | undefined; name: string }) {
   const picture = usePicture("post-thumb", item.id, item.thumbnail_url);
   if (picture.src)
-    return <img className="fd-picture" src={picture.src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={picture.onError} onLoad={picture.onLoad} />;
+    return <img className="fd-picture" src={picture.src} alt="" decoding="async" referrerPolicy="no-referrer" onError={picture.onError} onLoad={picture.onLoad} />;
   return (
     <span className="fd-picture fd-letter" aria-hidden="true" style={{ "--tint": feed ? feedTint(feedSite(feed)) : "var(--ph-faint)" } as CSSProperties}>
       {feedInitial(name || item.title)}

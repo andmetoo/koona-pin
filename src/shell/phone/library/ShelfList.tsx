@@ -103,10 +103,31 @@ function useScrollMargin(box: React.RefObject<HTMLDivElement | null>, scrollElem
       setMargin((now) => (Math.abs(now - top) < 0.5 ? now : top));
     };
     measure();
-    // What is above the list changes its place; the list itself changes nothing above it.
-    const observer = new ResizeObserver(measure);
-    for (let sibling = el.previousElementSibling; sibling; sibling = sibling.previousElementSibling) observer.observe(sibling);
-    return () => observer.disconnect();
+    // What is above the list in the screen changes its place; the list itself changes nothing above
+    // it. That is what comes before the list and before each box around it up to the screen: the
+    // list is the first in its swipe page, and the header, the chips and the sub-chip row come
+    // before the swipe area. Rows that appear or go (the sub-chips, "new links") are new elements,
+    // so a change of children on the way up observes again and measures.
+    const inside = scrollElement.contains(el);
+    const sizes = new ResizeObserver(measure);
+    const watch = () => {
+      sizes.disconnect();
+      for (let node: Element | null = el; node && node !== scrollElement; node = inside ? node.parentElement : null) {
+        for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) sizes.observe(sibling);
+      }
+    };
+    const children = new MutationObserver(() => {
+      watch();
+      measure();
+    });
+    if (inside) {
+      for (let node = el.parentElement; node; node = node === scrollElement ? null : node.parentElement) children.observe(node, { childList: true });
+    }
+    watch();
+    return () => {
+      sizes.disconnect();
+      children.disconnect();
+    };
   }, [box, scrollElement]);
   return margin;
 }
