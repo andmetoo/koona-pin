@@ -90,7 +90,8 @@ function teamId() {
   }
   if (isTeam(process.env.CI_TEAM_ID)) return process.env.CI_TEAM_ID;
   if (command === "prepare") {
-    console.log(`xcode-cloud prepare: CI_TEAM_ID is ${shape(process.env.CI_TEAM_ID)}, not a team id: the project keeps no team`);
+    console.log(`xcode-cloud prepare: CI_TEAM_ID is ${shape(process.env.CI_TEAM_ID)}, Apple's internal team id, not the `
+      + "ten-character Team ID: fine, Xcode Cloud signs with the product's team (no action needed)");
   }
   return undefined;
 }
