@@ -1,0 +1,91 @@
+# iPhone builds in Xcode Cloud
+
+The App Store build of the iPhone app (the one `bun run build:ios -- --upload` makes on a Mac,
+[building.md](building.md)) also builds in Xcode Cloud, started by hand or by a tag
+`iphone-v<version>`, and goes to App Store Connect and TestFlight. No GitHub Actions take part.
+
+## The workflow
+
+Product **Koona Pin** (the app `app.koona.pin`, repository `andmetoo/koona-pin`), workflow
+**iPhone release**:
+
+| Setting | Value |
+| --- | --- |
+| Project | `src-tauri/gen/apple/koonapin.xcodeproj` |
+| Environment | Xcode 27.2 (27B52) on macOS 27.2.1 (26B131), what the local builds use; clean builds |
+| Start conditions | manual, on `main` or a tag; tag changes `iphone-v*` |
+| Action | Archive, iOS, scheme `koonapin_iOS` |
+| Distribution | App Store Connect (TestFlight and App Store): the build lands in TestFlight for internal testers |
+| Environment variables | `KOONAPIN_SYNC_URL`, `KOONAPIN_FEEDBACK_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `PADDLE_ENVIRONMENT`, as secrets, with the values of `.env` (`build.rs` bakes them in); `KOONAPIN_BUILD_NUMBER` only for a second upload of one commit |
+
+A release: bump the version (`bun run version:bump`), merge, then tag the merge commit of `main`:
+
+```bash
+git tag iphone-v2.31.0 origin/main
+```
+
+```bash
+git push origin iphone-v2.31.0
+```
+
+The tag must be `iphone-v` and the version of `tauri.conf.json`, or the run stops at once. A manual
+start (App Store Connect › Koona Pin › Xcode Cloud › iPhone release › Start Build, or Xcode's Report
+navigator) builds the head of `main` or a tag. Nothing is submitted for review: that stays a step in
+App Store Connect.
+
+## Why the hooks: Tauri's CLI is not there
+
+Locally `tauri ios build` runs xcodebuild, and the Xcode project's «Build Rust Code» phase calls back
+into it: `tauri ios xcode-script` asks the running `tauri ios build` for its options (the Cargo
+features, above all `store-appstore`, and `tauri/custom-protocol`, `--lib`, the `--config` merges)
+over a WebSocket on 127.0.0.1 whose address and token it finds in `gen/apple/.tauri/cli-options-server.json`
+(tauri-cli 2.12.5, `crates/tauri-cli/src/mobile/mod.rs`). Without it the phase fails («the `tauri ios
+build` command must be running while Xcode builds the app»), and a build without `store-appstore`
+would sell through Paddle, which App Review refuses. Xcode Cloud runs plain xcodebuild, so:
+
+- **`ci_scripts/ci_post_clone.sh`** (next to the `.xcodeproj`, where Xcode Cloud looks for it) installs
+  Bun of `.bun-version` and rustup with the channel of `rust-toolchain.toml`, `aarch64-apple-ios` and
+  `llvm-tools` in the home folder (both checked against their published checksums), runs
+  `bun scripts/xcode-cloud.mjs prepare`, `bun install --frozen-lockfile` and the web build. `prepare`
+  does what `tauri ios build` does before xcodebuild: the app's `CFBundleShortVersionString`,
+  `agvtool new-version -all <build>`, the team (`CI_TEAM_ID`) on both targets, the empty `assets`
+  folder; it writes `.env` for `build.rs` from the workflow's variables and Tauri's options to
+  `gen/apple/build/xcode-cloud-options.json`. It stops first if the tag does not match the version,
+  a variable is missing, or the Tauri configuration has something it does not take over
+  (`bundle.resources`, file associations, extra Info.plist files).
+- **The «Build Rust Code» phase** (`gen/apple/project.yml`) sees that options file only in Xcode
+  Cloud. Then it runs `xcode-script` under `bun scripts/xcode-cloud.mjs serve`, which serves those
+  options the way Tauri's CLI does. On a Mac the phase is as before.
+- **`ci_scripts/ci_post_xcodebuild.sh`** runs `bun scripts/xcode-cloud.mjs check`: the checks of
+  `build:ios` (`scripts/lib/ios-checks.mjs`) on the IPA Xcode Cloud exported for App Store Connect:
+  bundle id, versions and build number, an Apple Distribution signature of the team and App Store
+  profiles, the App Group `group.app.koona.pin` on the app and the share extension, both privacy
+  manifests, no export compliance key, StoreKit's commands and plugin in the binary (`store-appstore`)
+  and every asset of the web build embedded. A failed check fails the run.
+
+Xcode Cloud signs the archive itself (cloud-managed certificates, automatic signing), so the app and
+the extension are signed with their entitlements files and keep the App Group: `build:ios`'s ad hoc
+re-signing for [tauri#15663](https://github.com/tauri-apps/tauri/issues/15663) is not needed there
+(that issue comes from Tauri archiving with signing off), and `check` would catch it if it were.
+
+When Tauri's CLI is updated, compare `write_options` and `CliOptions` in its `mobile/mod.rs` with
+`scripts/xcode-cloud.mjs`; a changed protocol fails the phase with Tauri's own message. The scripts
+never print the workflow's variables.
+
+## Build numbers
+
+The repository's rule holds here too: the build number is the commit count of the commit built
+(`git rev-list --count HEAD`, scripts/lib/store-build.mjs), the history fetched first when the clone is
+shallow, or `KOONAPIN_BUILD_NUMBER` of the workflow for a second upload of the same commit. Xcode
+Cloud's own counter (`CI_BUILD_NUMBER`) is printed beside it.
+
+## Setup (once, outside the repository)
+
+1. In Xcode, open `src-tauri/gen/apple/koonapin.xcodeproj`, then Product › Xcode Cloud › Create
+   Workflow, choose the product `koonapin_iOS` and the app Koona Pin; when Xcode asks for access to
+   the repository, grant the Xcode Cloud GitHub app access to `andmetoo/koona-pin`. This makes the
+   product; the workflow Xcode proposes can go (the API keeps only «iPhone release»).
+2. The workflow «iPhone release» as in the table above (App Store Connect API: `ciWorkflows`).
+3. Its environment variables: App Store Connect › Koona Pin › Xcode Cloud › Manage Workflows › iPhone
+   release › Environment › Environment Variables, the five names with the values of `.env`, each
+   marked Secret (Xcode Cloud then shows asterisks in its logs). The API has no field for them.
