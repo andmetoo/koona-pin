@@ -60,10 +60,15 @@ would sell through Paddle, which App Review refuses. Xcode Cloud runs plain xcod
   options the way Tauri's CLI does. On a Mac the phase is as before.
 - **`ci_scripts/ci_post_xcodebuild.sh`** runs `bun scripts/xcode-cloud.mjs check`: the checks of
   `build:ios` (`scripts/lib/ios-checks.mjs`) on the IPA Xcode Cloud exported for App Store Connect:
-  bundle id, versions and build number, an Apple Distribution signature of the team and App Store
-  profiles, the App Group `group.app.koona.pin` on the app and the share extension, both privacy
+  bundle id, versions and build number, an Apple Distribution signature and App Store profiles of one
+  team, the App Group `group.app.koona.pin` on the app and the share extension, both privacy
   manifests, no export compliance key, StoreKit's commands and plugin in the binary (`store-appstore`)
-  and every asset of the web build embedded. A failed check fails the run.
+  and every asset of the web build embedded. A failed check turns the run red, **but Xcode Cloud
+  uploads the export anyway** (build 4 of 07.12.2026 reached App Store Connect after its check had
+  failed). So what must never reach TestFlight is checked before the archive is finished: `prepare`
+  (tag, variables, build number) and `serve`, which fails the «Build Rust Code» phase when the Rust
+  library lacks StoreKit's side of `store-appstore` or any asset of the web build. The signing checks
+  can only report afterwards: a red run's build is not one to submit.
 
 Xcode Cloud signs the archive itself (cloud-managed certificates, automatic signing), so the app and
 the extension are signed with their entitlements files and keep the App Group: `build:ios`'s ad hoc

@@ -39,6 +39,24 @@ function profilePlist(file) {
 const storeMarkers = ["start_appstore_purchase", "restore_appstore_purchases", "init_plugin_koona_appstore"];
 
 /**
+ * What the app's code must carry, checked on the app's executable or on the Rust library before it is
+ * linked (xcode-cloud.mjs serve): StoreKit's side of store-appstore, and every asset of the web build
+ * `dist` embedded by its hashed name (Tauri's custom-protocol, not a devUrl build). One line per failure.
+ */
+export function contentFailures(file, dist) {
+  const failures = [];
+  const bytes = readFileSync(file);
+  const name = path.basename(file);
+  const missing = storeMarkers.filter((marker) => !bytes.includes(marker));
+  if (missing.length > 0) failures.push(`${name} lacks ${missing.join(", ")}: not built with the feature store-appstore`);
+  const assets = existsSync(path.join(dist, "assets")) ? readdirSync(path.join(dist, "assets")) : [];
+  if (assets.length === 0) failures.push(`${dist}/assets is empty: the web build the binary should embed is missing`);
+  const absent = assets.filter((asset) => !bytes.includes(`/assets/${asset}`));
+  if (absent.length > 0) failures.push(`${name} does not embed ${absent.length} of the web build's ${assets.length} assets (${absent.slice(0, 3).join(", ")})`);
+  return failures;
+}
+
+/**
  * Checks the IPA's app and its extensions; `work` is an empty folder to unpack into, `dist` the web build the
  * binary must embed (Tauri's custom-protocol assets, by their hashed names). Returns the failures, one line
  * each, and a summary of what was checked.
@@ -65,15 +83,7 @@ export function checkIpa(ipa, { team, version, build, work, dist }) {
   const executable = plist(info, "CFBundleExecutable");
   const binary = executable && path.join(bundle, executable);
   if (!binary || !existsSync(binary)) failures.push("the app's executable is missing");
-  else {
-    const bytes = readFileSync(binary);
-    const missing = storeMarkers.filter((marker) => !bytes.includes(marker));
-    if (missing.length > 0) failures.push(`the binary lacks ${missing.join(", ")}: not built with the feature store-appstore`);
-    const assets = existsSync(path.join(dist, "assets")) ? readdirSync(path.join(dist, "assets")) : [];
-    if (assets.length === 0) failures.push(`${dist}/assets is empty: the web build the binary should embed is missing`);
-    const absent = assets.filter((name) => !bytes.includes(`/assets/${name}`));
-    if (absent.length > 0) failures.push(`the binary does not embed ${absent.length} of the web build's ${assets.length} assets (${absent.slice(0, 3).join(", ")})`);
-  }
+  else failures.push(...contentFailures(binary, dist));
 
   if (spawnSync("codesign", ["--verify", "--deep", "--strict", bundle]).status !== 0) failures.push("the signature does not verify");
   // codesign -dv writes to stderr; only facts are printed below, never the identity or the team.

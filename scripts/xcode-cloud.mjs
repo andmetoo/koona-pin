@@ -22,7 +22,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import os from "node:os";
 import path from "node:path";
 import { appleProject, requireLlvmTools, version } from "./lib/ios.mjs";
-import { checkIpa, plist } from "./lib/ios-checks.mjs";
+import { checkIpa, contentFailures, plist } from "./lib/ios-checks.mjs";
 import { root } from "./lib/paths.mjs";
 import { buildNumber } from "./lib/store-build.mjs";
 
@@ -216,7 +216,17 @@ async function serve(run) {
   });
   rmSync(serverFile, { force: true });
   server.stop(true);
-  process.exit(code);
+  if (code !== 0) process.exit(code);
+  // The gate: Xcode Cloud uploads the App Store export even when ci_post_xcodebuild.sh fails (build 4,
+  // 07.12.2026), so what must never reach TestFlight fails the archive here, before the app is linked.
+  const failures = (process.env.ARCHS ?? "").split(/\s+/).filter(Boolean).flatMap((arch) => {
+    const library = path.join(appleProject, "Externals", arch, process.env.CONFIGURATION ?? "", "libapp.a");
+    return existsSync(library) ? contentFailures(library, path.join(root, "dist")) : [`${path.relative(root, library)} is missing`];
+  });
+  if (failures.length === 0) failures.push(...(process.env.ARCHS ? [] : ["ARCHS is not set: the Rust library was not checked"]));
+  if (failures.length > 0) fail(`the Rust library fails its checks:\n- ${failures.join("\n- ")}`);
+  console.log("xcode-cloud serve: the Rust library has StoreKit's side of store-appstore and every asset of the web build");
+  process.exit(0);
 }
 
 /** The App Store IPA Xcode Cloud exported: the checks of build:ios (scripts/lib/ios-checks.mjs). */
