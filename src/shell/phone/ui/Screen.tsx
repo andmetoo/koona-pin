@@ -11,8 +11,8 @@ export const AccountSlot = createContext<ReactNode>(null);
 /**
  * Where a screen is in the phone's stack: `depth` 0 the tab, 1 the first route pushed over it, and
  * so on, drawn as `data-depth` so Back's motion finds the top screen and the one under it; `leaving`
- * while a popped route still moves off (`data-leaving`, inert: already gone for touches and
- * screen readers).
+ * while a popped route still moves off: hidden to its screen (inert, its effects ended) but still
+ * drawn, as `data-leaving`.
  */
 export const StackPlace = createContext<{ depth: number; leaving?: boolean } | null>(null);
 
@@ -139,8 +139,8 @@ export function Screen({
         else if (scrollRef) scrollRef.current = el;
       }}
       aria-label={label}
-      hidden={hidden}
-      inert={hidden || place?.leaving || undefined}
+      hidden={hidden && !place?.leaving}
+      inert={hidden || undefined}
       data-screen
       data-depth={place?.depth}
       data-leaving={place?.leaving || undefined}

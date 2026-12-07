@@ -65,7 +65,9 @@ export function ScreenStack() {
   const topList = lists.at(-1)?.i ?? -1;
   const topDetail = details.at(-1)?.i ?? -1;
   const placeOf = (i: number) => (i > top ? { depth: i + 1, leaving: true } : DEPTHS[i] ?? { depth: i + 1 });
-  const shown = (i: number, pane: "list" | "detail") => i > top || (fold ? i === (pane === "list" ? topList : topDetail) : i === top);
+  // A leaving route is not shown to its screen (its effects, the snackbar's lift above its pill,
+  // end at once); Screen still draws it while it leaves.
+  const shown = (i: number, pane: "list" | "detail") => (fold ? i === (pane === "list" ? topList : topDetail) : i === top);
   return (
     <>
       <div className="ph-pane-list" data-pane="list">
