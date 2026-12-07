@@ -1,24 +1,24 @@
 # iPhone builds in Xcode Cloud
 
 The App Store build of the iPhone app (the one `bun run build:ios -- --upload` makes on a Mac,
-[building.md](building.md)) also builds in Xcode Cloud, started by hand or by a tag
-`iphone-v<version>`, and goes to App Store Connect and TestFlight. No GitHub Actions take part.
+[building.md](building.md)) also builds in Xcode Cloud, started by hand or by a new tag `iphone-v…`,
+and goes to App Store Connect and TestFlight. No GitHub Actions take part.
 
 ## The workflow
 
-Product **Koona Pin** (the app `app.koona.pin`, repository `andmetoo/koona-pin`), workflow
-**iPhone release**:
+Product **Koona Pin** (the app `app.koona.pin`, repository `andmetoo/koona-pin`), two workflows as
+Ko Notes has them: **iPhone Release** and **iPhone Manual Build**.
 
 | Setting | Value |
 | --- | --- |
 | Project | `src-tauri/gen/apple/koonapin.xcodeproj` |
-| Environment | Xcode 27.2 (27B52) on macOS 27.2.1 (26B131), what the local builds use; clean builds |
-| Start conditions | manual, on `main` or a tag; tag changes `iphone-v*` |
+| Environment | Xcode and macOS «Latest Release» (27.2, 27B52, on macOS 27.2.1 in December 2026, what the local builds use); clean builds |
+| Start conditions | iPhone Release: a new tag `iphone-v*`. iPhone Manual Build: by hand on `main` |
 | Action | Archive, iOS, scheme `koonapin_iOS` |
-| Distribution | App Store Connect (TestFlight and App Store): the build lands in TestFlight for internal testers |
+| Distribution | iPhone Release: App Store Connect, TestFlight and App Store. iPhone Manual Build: TestFlight internal testing only |
 | Environment variables | `KOONAPIN_SYNC_URL`, `KOONAPIN_FEEDBACK_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `PADDLE_ENVIRONMENT`, as secrets, with the values of `.env` (`build.rs` bakes them in); `PADDLE_ENVIRONMENT` is `production` (a release build with `sandbox` has Supporter off, `service_of` in `billing.rs`); `KOONAPIN_TEAM_ID` (secret) only if Xcode Cloud's signing ever needs the team in the project |
 
-A release: bump the version (`bun run version:bump`), merge, then tag the merge commit of `main`:
+A release: bump the version (`bun run version:bump`), merge, then push a new tag on the commit:
 
 ```bash
 git tag iphone-v2.31.0 origin/main
@@ -28,10 +28,13 @@ git tag iphone-v2.31.0 origin/main
 git push origin iphone-v2.31.0
 ```
 
-The tag must be `iphone-v` and the version of `tauri.conf.json`, or the run stops at once. A manual
-start (App Store Connect › Koona Pin › Xcode Cloud › iPhone release › Start Build, or Xcode's Report
-navigator) builds the head of `main` or a tag. Nothing is submitted for review: that stays a step in
-App Store Connect.
+The tag only starts «iPhone Release». Its name is a label: what is built is the commit's version from
+`tauri.conf.json`, numbered by Xcode Cloud's counter. A tag is made once and never moved or pushed
+again: Xcode Cloud started nothing for a tag deleted and pushed again under a name it had built
+before (08.12.2026), so a second try takes a new name (`iphone-v2.31.0-2`). A build for testers only,
+not for the App Store, is «iPhone Manual Build» started by hand on `main` (App Store Connect › Koona
+Pin › Xcode Cloud › iPhone Manual Build › Start Build, or Xcode's Report navigator).
+Nothing is submitted for review: that stays a step in App Store Connect.
 
 ## Why the hooks: Tauri's CLI is not there
 
@@ -52,8 +55,7 @@ would sell through Paddle, which App Review refuses. Xcode Cloud runs plain xcod
   `CI_TEAM_ID` if it is a ten-character team id; in this product it is not, so the project keeps none
   and Xcode Cloud's automatic signing uses the product's team), the empty `assets`
   folder; it writes `.env` for `build.rs` from the workflow's variables and Tauri's options to
-  `gen/apple/build/xcode-cloud-options.json`. It stops first if the tag does not match the version,
-  a variable is missing, or the Tauri configuration has something it does not take over
+  `gen/apple/build/xcode-cloud-options.json`. It stops first if a variable is missing, or the Tauri configuration has something it does not take over
   (`bundle.resources`, file associations, extra Info.plist files).
 - **The «Build Rust Code» phase** (`gen/apple/project.yml`) sees that options file only in Xcode
   Cloud. Then it runs `xcode-script` under `bun scripts/xcode-cloud.mjs serve`, which serves those
@@ -66,7 +68,7 @@ would sell through Paddle, which App Review refuses. Xcode Cloud runs plain xcod
   and every asset of the web build embedded. A failed check turns the run red, **but Xcode Cloud
   uploads the export anyway** (build 4 of 07.12.2026 reached App Store Connect after its check had
   failed). So what must never reach TestFlight is checked before the archive is finished: `prepare`
-  (tag, variables, build number) and `serve`, which fails the «Build Rust Code» phase when the Rust
+  (variables, build number) and `serve`, which fails the «Build Rust Code» phase when the Rust
   library lacks StoreKit's side of `store-appstore` or any asset of the web build. The signing checks
   can only report afterwards: a red run's build is not one to submit.
 
@@ -100,10 +102,12 @@ latest.
    from `CI_TEAM_ID`). Grant the Xcode Cloud GitHub app access to `andmetoo/koona-pin` and choose the
    app Koona Pin. This made the product `koonapin_iOS` (07.12.2026) and
    `koonapin.xcodeproj/xcshareddata/xcodecloud/manifest.json`, committed. The wizard's «Default»
-   workflow was turned into «iPhone release» through the API; the build it started on `main` was
+   workflow was turned into «iPhone Release» through the API; the build it started on `main` was
    cancelled (a commit without these hooks cannot build there).
-2. The workflow «iPhone release» as in the table above (App Store Connect API: `ciWorkflows`). A
+2. The two workflows as in the table above (App Store Connect API: `ciWorkflows`); «iPhone Manual
+   Build» is a duplicate of «iPhone Release» made in App Store Connect, so it has the same environment
+   variables, which the API cannot set. A
    `PATCH` replaces the start conditions as a set: send all of them, or the ones left out are dropped.
 3. Its environment variables: App Store Connect › Koona Pin › Xcode Cloud › Manage Workflows › iPhone
-   release › Environment › Environment Variables, the five names with the values of `.env`, each
+   Release › Environment › Environment Variables, the five names with the values of `.env`, each
    marked Secret (Xcode Cloud then shows asterisks in its logs). The API has no field for them.
