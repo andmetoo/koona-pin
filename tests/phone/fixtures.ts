@@ -214,11 +214,22 @@ export const systemChanged = (page: Page, next: SystemSignals) =>
   page.evaluate((next) => (window as unknown as { __KOONA_MOBILE__: { systemChanged: (n: SystemSignals) => void } }).__KOONA_MOBILE__.systemChanged(next), next);
 
 /** System Back as the bridge calls it: true when the page closed something. */
-export const systemBack = (page: Page) => page.evaluate(() => (window as unknown as { __KOONA_MOBILE__: { back: () => boolean } }).__KOONA_MOBILE__.back());
+/**
+ * System Back (Android's, or the end of iOS's edge swipe); then waits until a screen it popped has
+ * left (navigation/screenDrag.ts), as a person sees the screen under it settle before touching it.
+ */
+export async function systemBack(page: Page) {
+  const went = await page.evaluate(() => (window as unknown as { __KOONA_MOBILE__: { back: () => boolean } }).__KOONA_MOBILE__.back());
+  await settled(page);
+  return went;
+}
+
+/** Waits until no screen is moving for Back: none still leaving, none following a finger. */
+export const settled = (page: Page) => expect(page.locator("[data-leaving], [data-dragged]")).toHaveCount(0);
 
 export const navPill = (page: Page) => page.locator("[data-navpill]");
 /** The screen on top (the others are hidden); on the Fold the detail pane's, else the list pane's. */
-export const topScreen = (page: Page) => page.locator("[data-screen]:not([hidden])").last();
+export const topScreen = (page: Page) => page.locator("[data-screen]:not([hidden]):not([data-leaving])").last();
 
 /**
  * Long-press `target` with the mouse. When `expectedMenu` is provided, holds until it becomes
@@ -230,6 +241,8 @@ export async function longPress(
   expectedMenu?: Locator,
   at?: { x: number; y: number },
 ) {
+  // A finger presses what has stopped moving: a screen coming back from under a popped one slides.
+  await settled(page);
   const box = await target.boundingBox();
   if (!box) throw new Error("longPress target has no bounding box");
   const x = at ? box.x + at.x : box.x + box.width / 2;

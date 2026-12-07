@@ -8,6 +8,13 @@ import { CircleButton } from "./buttons";
  * provides it wired to the app (Supporter, sync, the "You & sync" sheet); the kit gallery has none.
  */
 export const AccountSlot = createContext<ReactNode>(null);
+/**
+ * Where a screen is in the phone's stack: `depth` 0 the tab, 1 the first route pushed over it, and
+ * so on, drawn as `data-depth` so Back's motion finds the top screen and the one under it; `leaving`
+ * while a popped route still moves off: hidden to its screen (inert, its effects ended) but still
+ * drawn, as `data-leaving`.
+ */
+export const StackPlace = createContext<{ depth: number; leaving?: boolean } | null>(null);
 
 /**
  * A large-title header (doc/mobile-design.md, Headers): the title (display) with an optional meta
@@ -113,6 +120,7 @@ export function Screen({
   scrollRef?: Ref<HTMLElement>;
 }) {
   const own = useRef<HTMLElement>(null);
+  const place = useContext(StackPlace);
   useEffect(() => {
     const el = own.current;
     if (!el) return;
@@ -131,9 +139,11 @@ export function Screen({
         else if (scrollRef) scrollRef.current = el;
       }}
       aria-label={label}
-      hidden={hidden}
+      hidden={hidden && !place?.leaving}
       inert={hidden || undefined}
       data-screen
+      data-depth={place?.depth}
+      data-leaving={place?.leaving || undefined}
       data-route={route || undefined}
       className={`ph-screen ${className}`}
     >

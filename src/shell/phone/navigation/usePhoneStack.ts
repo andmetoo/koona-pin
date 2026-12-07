@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AppState } from "../../../app/appState";
 import { onBack } from "../../../platform/back";
 import { selection } from "../../../platform/haptics";
+import { screenDrag, type ScreenDrag } from "./screenDrag";
 import { atRoot, back, detailOf, forPhone, initialStack, leave, push, replaceTop, type Route, type RouteName, select, selectTab, type Stack, type Tab, topRoute } from "./stack";
 
 /** What a tab shows of the app: its section of the library (Reading on its To read page), or Feeds on the feed last open. */
@@ -31,6 +32,8 @@ export type PhoneStack = Stack & {
   leave: (name: RouteName) => void;
   /** One level back, as system Back does; false at the tab's root. */
   back: () => boolean;
+  /** The last change was Back's motion: the route it popped still leaves (ScreenStack). */
+  motion: boolean;
 };
 
 /**
@@ -39,6 +42,11 @@ export type PhoneStack = Stack & {
  * then Back pops a pushed route (on the Fold, the selection first); at a tab's root it says false
  * and Android moves the app to the background. When the Fold closes, a bookmark's detail becomes
  * its reader ({@link forPhone}); a phone's pushed reader or post shows in the Fold's detail pane.
+ *
+ * On a phone, Back moves: the route pops at once and its screen leaves to the right over the one
+ * under it ({@link screenDrag}; ScreenStack keeps it drawn meanwhile), and iOS's edge swipe moves
+ * it with the finger first. A second Back while a screen still moves finishes that one first. The
+ * Fold's panes change in place.
  */
 export function usePhoneStack(app: AppState, fold = false): PhoneStack {
   const [stack, setStack] = useState(initialStack);
@@ -49,20 +57,53 @@ export function usePhoneStack(app: AppState, fold = false): PhoneStack {
   const foldRef = useRef(fold);
   foldRef.current = fold;
 
-  const change = useCallback((next: Stack) => {
+  /** Whether the change being drawn is Back's motion (see {@link PhoneStack.motion}). */
+  const motion = useRef(false);
+  const change = useCallback((next: Stack, moving = false) => {
     if (next === stackRef.current) return;
+    motion.current = moving;
     stackRef.current = next;
     setStack(next);
   }, []);
 
-  const goBack = useCallback(() => {
-    const next = back(stackRef.current);
-    if (!next) return false;
-    change(next);
-    return true;
+  /** The screen that moved last: one still leaving is finished before the next Back. */
+  const moving = useRef<ScreenDrag | null>(null);
+  /** The top screen and the one under it, as the stack draws them (`data-depth`), for Back's motion. */
+  const dragTop = useCallback((): ScreenDrag | null => {
+    moving.current?.finish();
+    const depth = stackRef.current.routes.length;
+    if (foldRef.current || depth === 0) return null;
+    const at = (d: number) => document.querySelector<HTMLElement>(`.phone [data-depth="${d}"]:not([data-leaving])`);
+    const top = at(depth);
+    if (!top) return null;
+    const under = at(depth - 1);
+    const reduce = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const drag = screenDrag(
+      top,
+      under,
+      () => {
+        const next = back(stackRef.current);
+        if (next) change(next, !reduce);
+      },
+      reduce,
+    );
+    // Kept to be finished by a next Back; once settled, finishing it does nothing.
+    moving.current = drag;
+    return drag;
   }, [change]);
 
-  useEffect(() => onBack(goBack, 0), [goBack]);
+  const goBack = useCallback(() => {
+    // A screen still moving settles first: this Back is the next level's.
+    moving.current?.finish();
+    const next = back(stackRef.current);
+    if (!next) return false;
+    const drag = dragTop();
+    if (drag) drag.end(true);
+    else change(next);
+    return true;
+  }, [change, dragTop]);
+
+  useEffect(() => onBack(goBack, 0, dragTop), [goBack, dragTop]);
   useEffect(() => {
     if (!fold) change(forPhone(stackRef.current));
   }, [fold, change]);
@@ -92,6 +133,7 @@ export function usePhoneStack(app: AppState, fold = false): PhoneStack {
       },
       leave: (name: RouteName) => change(leave(stackRef.current, name)),
       back: goBack,
+      motion: motion.current,
     }),
     [stack, change, goBack],
   );

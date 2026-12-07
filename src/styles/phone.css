@@ -442,6 +442,13 @@
   display: flex;
   visibility: hidden;
 }
+/* Back as a motion (navigation/screenDrag.ts): the top screen moves off the one under it (shown and
+   still inert meanwhile) with a soft shadow on its left edge, taking no touch. */
+.phone .ph-screen[data-dragged] {
+  z-index: 6;
+  box-shadow: -12px 0 32px -8px rgb(0 0 0 / 0.16);
+  pointer-events: none;
+}
 .phone .ph-screen[data-route] {
   animation: ph-push var(--ph-spring-time) var(--ph-spring);
   background: var(--ph-mesh), var(--ph-bg);

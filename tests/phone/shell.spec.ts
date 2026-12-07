@@ -58,6 +58,57 @@ test("system Back closes a sheet first, then pops the route, then says false at 
   expect(await systemBack(page)).toBe(false);
 });
 
+/** iOS's edge swipe as the plugin reports it (src/platform/back.ts, `backDrag`). */
+const edge = (page: import("@playwright/test").Page, phase: "begin" | "move" | "end" | "cancel", x = 0, velocity = 0) =>
+  page.evaluate(
+    ([p, at, v]) =>
+      (window as unknown as { __KOONA_MOBILE__: { backDrag: (phase: string, x: number, velocity: number) => boolean } }).__KOONA_MOBILE__.backDrag(p as string, at as number, v as number),
+    [phase, x, velocity] as const,
+  );
+
+test("the edge swipe moves the reader with the finger over the list; short of 40 % it comes back, past it goes back", async ({ page }) => {
+  await openPhone(page);
+  await topScreen(page).locator("[data-bookmark-id]").first().click();
+  const reader = topScreen(page);
+  await expect(reader).toHaveAttribute("data-route");
+  await waitForAnimations(page);
+  const list = page.locator('[data-screen][data-depth="0"]');
+
+  expect(await edge(page, "begin")).toBe(true);
+  expect(await edge(page, "move", 100)).toBe(true);
+  await expect(reader).toHaveCSS("translate", "100px");
+  // The list shows under it, still inert, coming in from the left.
+  await expect(list).toBeVisible();
+  await expect(list).toHaveAttribute("inert");
+  expect(await edge(page, "end", 100, 0)).toBe(true);
+  await expect(reader).not.toHaveAttribute("data-dragged");
+  await expect(topScreen(page)).toHaveAttribute("data-route");
+  await expect(list).toBeHidden();
+
+  await edge(page, "begin");
+  await edge(page, "move", 260);
+  expect(await edge(page, "end", 260, 0)).toBe(true);
+  await expect(topScreen(page)).not.toHaveAttribute("data-route");
+  await expect(navPill(page)).toBeVisible();
+  // At the root nothing follows: the plugin's own rule decides.
+  expect(await edge(page, "begin")).toBe(false);
+  expect(await edge(page, "end", 200, 0)).toBe(false);
+});
+
+test("with a sheet open the edge swipe is the plugin's: the sheet closes, the reader stays", async ({ page }) => {
+  await openPhone(page);
+  await topScreen(page).locator("[data-bookmark-id]").first().click();
+  const reader = topScreen(page);
+  await reader.getByRole("button", { name: "More" }).click();
+  const menu = page.locator('[data-sheet-kind="bookmarkMenu"]');
+  await expect(menu.getByRole("dialog")).toBeVisible();
+  expect(await edge(page, "begin")).toBe(false);
+  expect(await edge(page, "end", 200, 0)).toBe(false);
+  expect(await systemBack(page)).toBe(true);
+  await expect(menu).toHaveCount(0);
+  await expect(topScreen(page)).toHaveAttribute("data-route");
+});
+
 test("the account cluster opens You & sync; the scrim and Back close it", async ({ page }) => {
   await openPhone(page);
   await topScreen(page).locator("[data-account]").click();
