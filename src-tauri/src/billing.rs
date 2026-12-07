@@ -1470,12 +1470,21 @@ mod tests {
     /// The server's golden vector (Licenser `test/vectors/koona-lease-v1.json`, copied to
     /// `src-tauri/tests/fixtures/`; signed with the published RFC 8032 TEST 1 key, never a real one):
     /// every case verifies with `signing.public_b64` for its email, and every reject (another key,
-    /// an edited payload) does not. Refresh the copy when Licenser changes the vector.
+    /// an edited payload) does not. Where a Licenser checkout is at hand, the copy must equal its file.
     #[test]
     fn the_servers_golden_lease_verifies() {
         use base64::Engine;
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/koona-lease-v1.json");
-        let vector: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("the golden vector")).unwrap();
+        let copy = std::fs::read_to_string(&path).expect("the golden vector");
+        // The copy must be Licenser's current vector: compared with Licenser's own file where a
+        // checkout is at hand (`KOONA_LICENSER_DIR`, else a `licenser` folder beside this repository).
+        let licenser = std::env::var_os("KOONA_LICENSER_DIR")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../licenser"));
+        if let Ok(source) = std::fs::read_to_string(licenser.join("test/vectors/koona-lease-v1.json")) {
+            assert_eq!(copy, source, "src-tauri/tests/fixtures/koona-lease-v1.json differs from Licenser's: copy it again");
+        }
+        let vector: Value = serde_json::from_str(&copy).unwrap();
         assert_eq!(vector["profile"], "koona-lease-v1");
         let key = base64::engine::general_purpose::STANDARD.decode(vector["signing"]["public_b64"].as_str().expect("signing.public_b64")).unwrap();
         let keys = [key];

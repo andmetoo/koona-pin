@@ -696,6 +696,14 @@ test("the App Store build: a Google Play plan names no other store; deleting an 
   await expect(plan).not.toContainText("Google");
   for (const name of ["Manage", "Manage in Google Play"]) await expect(plan.getByRole("button", { name, exact: true })).toHaveCount(0);
 
+  // Lifetime with a Google Play subscription still renewing: the neutral line, not "cancel it in Manage".
+  await openPhone(page, { settings: { ...SUPPORTER, "demo.supporter": "lifetime_renewing", "demo.store": "play" }, capabilities: APP_STORE, platform: "ios" });
+  await (await openYou(page)).locator('[data-supporter="plan"]').click();
+  const renewing = sheet(page, "plan");
+  await expect(renewing).toContainText("Your subscription still renews as well");
+  for (const text of ["Google", "in Manage"]) await expect(renewing).not.toContainText(text);
+  await expect(renewing.getByRole("button", { name: "Manage", exact: true })).toHaveCount(0);
+
   // An App Store subscription: the server cannot stop it, so no step says payments stop.
   await openPhone(page, { settings: { ...SUPPORTER, "demo.store": "appstore", "demo.deletionFresh": "on" }, capabilities: APP_STORE, platform: "ios" });
   const deletion = await openDeletion(page);

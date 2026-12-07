@@ -63,8 +63,10 @@ function PlanBody({ supporter }: { supporter: NonNullable<ReturnType<typeof useP
   // plan's lines say what is so without sending anyone to pay. A plan paid through Google Play
   // (NP-154) is managed on Google Play's page, in any build: the plan's own lines name it.
   const portal = planLink(action) === "portal";
-  // Paid through a store (Google Play, the App Store): managed there, its own lines name it.
-  const inStore = plan.store === "play" || plan.store === "appstore";
+  // Paid through a store (Google Play, the App Store): managed there, its own lines name it. In the
+  // App Store build a Google Play plan is not: that build names no other store (App Review 2.3.10),
+  // so, as a Paddle plan, it gets the neutral lines (supporterFlow.ts does the same for its action).
+  const inStore = plan.store === "appstore" || (plan.store === "play" && capabilities.purchase !== "appstore");
   // A failed renewal says until when the plan runs, in every build that does not sell through
   // Paddle; the button beside it says where it is fixed (P10).
   const shownStatus =
