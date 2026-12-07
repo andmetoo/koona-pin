@@ -100,9 +100,8 @@ function teamId() {
 const buildValues = ["KOONAPIN_SYNC_URL", "KOONAPIN_FEEDBACK_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "PADDLE_ENVIRONMENT"];
 
 function prepare() {
-  // 1. What can fail without a build: the tag, Tauri's inputs this script does not take over, the values.
-  const tag = process.env.CI_TAG;
-  if (tag && tag !== `iphone-v${version}`) fail(`the tag ${tag} is not iphone-v${version}, the version of tauri.conf.json`);
+  // 1. What can fail without a build: Tauri's inputs this script does not take over, the values. A tag's
+  // name is only what started the run: the version is tauri.conf.json's, the build number Xcode Cloud's.
   const config = iosConfig();
   const unhandled = [
     config.bundle?.resources && "bundle.resources",
@@ -120,7 +119,7 @@ function prepare() {
   if (process.env.PADDLE_ENVIRONMENT !== "production") fail("PADDLE_ENVIRONMENT must be production for the App Store build");
   const team = teamId();
   const build = theBuildNumber();
-  console.log(`xcode-cloud prepare: Koona Pin ${version} (${build})`);
+  console.log(`xcode-cloud prepare: Koona Pin ${version} (${build})${process.env.CI_TAG ? `, started by the tag ${process.env.CI_TAG}` : ""}`);
 
   // 2. .env in the repository root, which build.rs reads (gitignored; the clone is thrown away).
   const dotenv = path.join(root, ".env");

@@ -1,8 +1,8 @@
 # iPhone builds in Xcode Cloud
 
 The App Store build of the iPhone app (the one `bun run build:ios -- --upload` makes on a Mac,
-[building.md](building.md)) also builds in Xcode Cloud, started by hand or by a tag
-`iphone-v<version>`, and goes to App Store Connect and TestFlight. No GitHub Actions take part.
+[building.md](building.md)) also builds in Xcode Cloud, started by hand or by a new tag `iphone-v…`,
+and goes to App Store Connect and TestFlight. No GitHub Actions take part.
 
 ## The workflow
 
@@ -18,7 +18,9 @@ Product **Koona Pin** (the app `app.koona.pin`, repository `andmetoo/koona-pin`)
 | Distribution | App Store Connect (TestFlight and App Store): the build lands in TestFlight for internal testers |
 | Environment variables | `KOONAPIN_SYNC_URL`, `KOONAPIN_FEEDBACK_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `PADDLE_ENVIRONMENT`, as secrets, with the values of `.env` (`build.rs` bakes them in); `PADDLE_ENVIRONMENT` is `production` (a release build with `sandbox` has Supporter off, `service_of` in `billing.rs`); `KOONAPIN_TEAM_ID` (secret) only if Xcode Cloud's signing ever needs the team in the project |
 
-A release: bump the version (`bun run version:bump`), merge, then tag the merge commit of `main`:
+A release: bump the version (`bun run version:bump`), merge, then start «iPhone release» on `main`
+by hand (App Store Connect › Koona Pin › Xcode Cloud › iPhone release › Start Build, or Xcode's
+Report navigator), or push a new tag on the commit:
 
 ```bash
 git tag iphone-v2.31.0 origin/main
@@ -28,10 +30,11 @@ git tag iphone-v2.31.0 origin/main
 git push origin iphone-v2.31.0
 ```
 
-The tag must be `iphone-v` and the version of `tauri.conf.json`, or the run stops at once. A manual
-start (App Store Connect › Koona Pin › Xcode Cloud › iPhone release › Start Build, or Xcode's Report
-navigator) builds the head of `main` or a tag. Nothing is submitted for review: that stays a step in
-App Store Connect.
+The tag only starts the run. Its name is a label: what is built is the commit's version from
+`tauri.conf.json`, numbered by Xcode Cloud's counter. A tag is made once and never moved or pushed
+again: Xcode Cloud started nothing for a tag deleted and pushed again under a name it had built
+before (08.12.2026), so a second try takes a new name (`iphone-v2.31.0-2`) or a manual start.
+Nothing is submitted for review: that stays a step in App Store Connect.
 
 ## Why the hooks: Tauri's CLI is not there
 
@@ -52,8 +55,7 @@ would sell through Paddle, which App Review refuses. Xcode Cloud runs plain xcod
   `CI_TEAM_ID` if it is a ten-character team id; in this product it is not, so the project keeps none
   and Xcode Cloud's automatic signing uses the product's team), the empty `assets`
   folder; it writes `.env` for `build.rs` from the workflow's variables and Tauri's options to
-  `gen/apple/build/xcode-cloud-options.json`. It stops first if the tag does not match the version,
-  a variable is missing, or the Tauri configuration has something it does not take over
+  `gen/apple/build/xcode-cloud-options.json`. It stops first if a variable is missing, or the Tauri configuration has something it does not take over
   (`bundle.resources`, file associations, extra Info.plist files).
 - **The «Build Rust Code» phase** (`gen/apple/project.yml`) sees that options file only in Xcode
   Cloud. Then it runs `xcode-script` under `bun scripts/xcode-cloud.mjs serve`, which serves those
@@ -66,7 +68,7 @@ would sell through Paddle, which App Review refuses. Xcode Cloud runs plain xcod
   and every asset of the web build embedded. A failed check turns the run red, **but Xcode Cloud
   uploads the export anyway** (build 4 of 07.12.2026 reached App Store Connect after its check had
   failed). So what must never reach TestFlight is checked before the archive is finished: `prepare`
-  (tag, variables, build number) and `serve`, which fails the «Build Rust Code» phase when the Rust
+  (variables, build number) and `serve`, which fails the «Build Rust Code» phase when the Rust
   library lacks StoreKit's side of `store-appstore` or any asset of the web build. The signing checks
   can only report afterwards: a red run's build is not one to submit.
 
