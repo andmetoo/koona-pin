@@ -16,7 +16,7 @@ Product **Koona Pin** (the app `app.koona.pin`, repository `andmetoo/koona-pin`)
 | Start conditions | manual, on `main` or a tag; tag changes `iphone-v*` |
 | Action | Archive, iOS, scheme `koonapin_iOS` |
 | Distribution | App Store Connect (TestFlight and App Store): the build lands in TestFlight for internal testers |
-| Environment variables | `KOONAPIN_SYNC_URL`, `KOONAPIN_FEEDBACK_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `PADDLE_ENVIRONMENT`, as secrets, with the values of `.env` (`build.rs` bakes them in); `KOONAPIN_BUILD_NUMBER` only for a second upload of one commit |
+| Environment variables | `KOONAPIN_SYNC_URL`, `KOONAPIN_FEEDBACK_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `PADDLE_ENVIRONMENT`, as secrets, with the values of `.env` (`build.rs` bakes them in); `PADDLE_ENVIRONMENT` is `production` (a release build with `sandbox` has Supporter off, `service_of` in `billing.rs`); `KOONAPIN_BUILD_NUMBER` only for a second upload of one commit |
 
 A release: bump the version (`bun run version:bump`), merge, then tag the merge commit of `main`:
 
@@ -81,10 +81,14 @@ Cloud's own counter (`CI_BUILD_NUMBER`) is printed beside it.
 
 ## Setup (once, outside the repository)
 
-1. In Xcode, open `src-tauri/gen/apple/koonapin.xcodeproj`, then Product › Xcode Cloud › Create
-   Workflow, choose the product `koonapin_iOS` and the app Koona Pin; when Xcode asks for access to
-   the repository, grant the Xcode Cloud GitHub app access to `andmetoo/koona-pin`. This makes the
-   product; the workflow Xcode proposes can go (the API keeps only «iPhone release»).
+1. In Xcode, open `src-tauri/gen/apple/koonapin.xcodeproj`, then Integrate › Create Workflow… (Xcode
+   27; not the Product menu). Pick a Developer Team for the product: Xcode writes it into
+   `project.pbxproj`, which must not be committed (the repository is public; `prepare` sets the team
+   from `CI_TEAM_ID`). Grant the Xcode Cloud GitHub app access to `andmetoo/koona-pin` and choose the
+   app Koona Pin. This made the product `koonapin_iOS` (07.12.2026) and
+   `koonapin.xcodeproj/xcshareddata/xcodecloud/manifest.json`, committed. The wizard's «Default»
+   workflow was turned into «iPhone release» through the API; the build it started on `main` was
+   cancelled (a commit without these hooks cannot build there).
 2. The workflow «iPhone release» as in the table above (App Store Connect API: `ciWorkflows`).
 3. Its environment variables: App Store Connect › Koona Pin › Xcode Cloud › Manage Workflows › iPhone
    release › Environment › Environment Variables, the five names with the values of `.env`, each

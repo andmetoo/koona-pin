@@ -90,6 +90,8 @@ function prepare() {
   // build.rs's .env reader: a value ends at its first #, quotes are taken off; only plain values pass.
   const odd = buildValues.filter((name) => /[\s#"'\\]/.test(process.env[name]));
   if (odd.length > 0) fail(`${odd.join(", ")} hold spaces, #, quotes or backslashes, which .env cannot carry as they are`);
+  // A release build with sandbox turns Supporter's account service off (service_of in billing.rs).
+  if (process.env.PADDLE_ENVIRONMENT !== "production") fail("PADDLE_ENVIRONMENT must be production for the App Store build");
   const team = process.env.CI_TEAM_ID;
   if (!/^[A-Z0-9]{10}$/.test(team ?? "")) fail("CI_TEAM_ID is not a team id");
   const build = theBuildNumber();
