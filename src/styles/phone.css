@@ -654,7 +654,7 @@
 /* The area under a screen's chips (ui/useFilterSwipe.ts): the browser keeps the vertical scroll
    and pull to refresh, the sideways drags are the swipe's. It fills the screen's height, so a
    short list still takes a swipe below its last row, and stays put; the page in it moves, by
-   transform only. */
+   transform only, and a still copy of it leaves over the screen after a swipe. */
 .phone .ph-swipe {
   flex: 1 0 auto;
   touch-action: pan-y;
@@ -664,11 +664,14 @@
 }
 
 /* ---------------------------------------------------------------- Chips */
+/* A row that scrolls sideways clips up and down too: the padding, given back by the margin, keeps
+   room for the chips' 48 px hit areas (.ph-hit), so a tap just above or below a chip still lands. */
 .phone .ph-chips {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 0 var(--ph-side);
+  margin-block: -6px;
+  padding: 6px var(--ph-side);
   scrollbar-width: none;
 }
 .phone .ph-chip {
@@ -1756,6 +1759,10 @@
    detached sheet rises with it, over the keyboard's own time and curve, instead of jumping there in
    one frame and waiting for the keyboard to catch up. Android passes the inset frame by frame. */
 :root[data-platform="ios"] .phone .ph-sheet[data-variant="detached"] {
+  /* Floats 8 above the keyboard as it does above the screen's edge: iOS sends the keyboard alone
+     as the bottom inset, which --safe-bottom would put the sheet right on. */
+  bottom: max(8px, env(safe-area-inset-bottom), calc(var(--kp-inset-bottom, 0px) + 8px));
+  max-height: calc(100dvh - var(--safe-top) - max(8px, env(safe-area-inset-bottom), calc(var(--kp-inset-bottom, 0px) + 8px)) - 16px);
   transition:
     transform var(--ph-spring-time) var(--ph-spring),
     bottom var(--kp-keyboard-time, 250ms) var(--ph-keyboard-curve),

@@ -46,6 +46,9 @@ describe("the swipe between filters", () => {
     expect(atEdge(380, 393)).toBe(true);
     expect(atEdge(24, 393)).toBe(false);
     expect(atEdge(200, 393)).toBe(false);
+    // iOS's Back starts at the left edge only: the right one is the swipe's.
+    expect(atEdge(10, 393, "left")).toBe(true);
+    expect(atEdge(380, 393, "left")).toBe(false);
   });
 
   it("is a swipe only when clearly sideways, and the list's scroll otherwise", () => {

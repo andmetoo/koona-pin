@@ -71,3 +71,30 @@ test("reduced motion: the card still follows a swipe, and a long one closes it",
   await swipe(page, 400, 640);
   await expect(viewer(page)).toHaveCount(0);
 });
+
+test("a touch the system takes over (pointercancel) neither closes nor zooms: the card goes back", async ({ page }) => {
+  const img = await readerWithPicture(page);
+  await img.click();
+  await expect(viewer(page)).toBeVisible();
+  await waitForAnimations(page, viewer(page));
+  const card = viewer(page).locator("[data-viewer-card]");
+  const before = (await card.boundingBox())!;
+  await viewer(page)
+    .locator("[data-viewer-box]")
+    .evaluate(async (stage) => {
+      const frame = () => new Promise((resolve) => setTimeout(resolve, 16));
+      const at = (type: string, y: number) =>
+        stage.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: "touch", clientX: 200, clientY: y, bubbles: true, isPrimary: true }));
+      at("pointerdown", 400);
+      for (let y = 410; y <= 640; y += 10) {
+        await frame();
+        at("pointermove", y);
+      }
+      await frame();
+      at("pointercancel", 640);
+    });
+  await waitForAnimations(page, viewer(page));
+  await expect(viewer(page)).toBeVisible();
+  const after = (await card.boundingBox())!;
+  expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+});

@@ -27,6 +27,12 @@ export function PictureViewer({ img, source, caption, onOpen, onClose }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const shadeRef = useRef<HTMLDivElement>(null);
+  const pictureRef = useRef<HTMLImageElement>(null);
+  const levelRef = useRef<HTMLSpanElement>(null);
+  const zoomOutRef = useRef<HTMLButtonElement>(null);
+  const zoomInRef = useRef<HTMLButtonElement>(null);
   const [window_, setWindow] = useState<Size>(() => windowSize());
   const [natural, setNatural] = useState<Size>(() => ({ width: img.naturalWidth, height: img.naturalHeight }));
   const [src, setSrc] = useState(source.shown);
@@ -58,8 +64,14 @@ export function PictureViewer({ img, source, caption, onOpen, onClose }: {
   const closing = useRef(false);
   const percentOf = useMemo(() => new Intl.NumberFormat(i18n.language, { style: "percent", maximumFractionDigits: 0 }), [i18n.language]);
 
+  /**
+   * What a finger draws while it moves, not yet in state: the picture's view, and how far the card
+   * has been swiped. Each move writes these straight to the elements, as a render per move under the
+   * shade's blur stutters; the gesture's end commits them.
+   */
+  const drawn = useRef<{ view: View | null; swipe: number | null }>({ view: null, swipe: null });
   const latest = useRef({ view, box, max, middle, card });
-  latest.current = { view, box, max, middle, card };
+  latest.current = { view: drawn.current.view ?? view, box, max, middle, card };
 
   // Open: in the top layer, grown out of the article's picture on the next frame.
   useLayoutEffect(() => {
@@ -234,22 +246,66 @@ export function PictureViewer({ img, source, caption, onOpen, onClose }: {
       const mid = { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 };
       const distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
       const zoomed = zoomAt(g.view, g.view.scale * (distance / Math.max(1, g.distance)), inBox({ clientX: g.mid.x, clientY: g.mid.y }), s.box, s.box, s.max, s.middle);
-      g.moved = true;
-      setMotion("none");
-      setView(clampView({ ...zoomed, x: zoomed.x + mid.x - g.mid.x, y: zoomed.y + mid.y - g.mid.y }, s.box, s.box, s.max, s.middle));
+      follow(g);
+      drawView(clampView({ ...zoomed, x: zoomed.x + mid.x - g.mid.x, y: zoomed.y + mid.y - g.mid.y }, s.box, s.box, s.max, s.middle));
       return;
     }
     const dx = e.clientX - g.mid.x;
     const dy = e.clientY - g.mid.y;
     if (!g.moved && Math.hypot(dx, dy) < 6) return;
+    follow(g);
+    if (g.view.scale > 1) drawView(clampView({ ...g.view, x: g.view.x + dx, y: g.view.y + dy }, s.box, s.box, s.max, s.middle));
+    else if (e.pointerType !== "mouse") drawSwipe(dy);
+  };
+  /** The finger leads from its first move on: no transitions behind it (set at once, the render comes later). */
+  const follow = (g: { moved: boolean }) => {
+    if (g.moved) return;
     g.moved = true;
+    if (dialog.current) dialog.current.dataset.motion = "none";
     setMotion("none");
-    if (g.view.scale > 1) setView(clampView({ ...g.view, x: g.view.x + dx, y: g.view.y + dy }, s.box, s.box, s.max, s.middle));
-    else if (e.pointerType !== "mouse") {
-      // The swipe that closes: the card follows the finger, the shade thins.
-      setLift({ ...SETTLED, y: dy });
-      setShade(Math.max(0.2, 1 - Math.abs(dy) / (window_.height * 0.6)));
+  };
+  const drawView = (v: View) => {
+    drawn.current.view = v;
+    latest.current.view = v;
+    if (pictureRef.current) pictureRef.current.style.transform = viewTransform(v);
+    // The zoom level and its buttons follow a pinch as they did with a render per move.
+    if (levelRef.current) levelRef.current.textContent = percentFor(v);
+    if (zoomOutRef.current) zoomOutRef.current.disabled = !(v.scale > 1.01);
+    if (zoomInRef.current) zoomInRef.current.disabled = v.scale >= latest.current.max - 0.01;
+  };
+  /** The swipe that closes: the card follows the finger, the shade thins. */
+  const drawSwipe = (dy: number) => {
+    drawn.current.swipe = dy;
+    if (cardRef.current) {
+      cardRef.current.style.transform = liftTransform({ ...SETTLED, y: dy });
+      cardRef.current.style.opacity = "1";
     }
+    if (shadeRef.current) shadeRef.current.style.opacity = String(swipeShade(dy, window_.height));
+  };
+  /**
+   * Ends what the finger drew: the view goes into state, so the next render draws the same; returns
+   * how far the card was swiped (null when it was not), for the caller to close it or put it back.
+   */
+  const commit = (): number | null => {
+    const { view: v, swipe } = drawn.current;
+    drawn.current = { view: null, swipe: null };
+    if (v) setView(v);
+    return swipe;
+  };
+  /**
+   * A swiped card glides back to its place. Written to the elements as well: the state it returns to
+   * is the one it left, so React would see no change and leave the card where the finger let it go.
+   */
+  const springBack = () => {
+    if (dialog.current) dialog.current.dataset.motion = "glide";
+    if (cardRef.current) {
+      cardRef.current.style.transform = liftTransform(SETTLED);
+      cardRef.current.style.opacity = "1";
+    }
+    if (shadeRef.current) shadeRef.current.style.opacity = "1";
+    setMotion("glide");
+    setLift(SETTLED);
+    setShade(1);
   };
   const onPointerUp = (e: React.PointerEvent) => {
     if (!pointers.current.delete(e.pointerId)) return;
@@ -260,18 +316,17 @@ export function PictureViewer({ img, source, caption, onOpen, onClose }: {
       return;
     }
     gesture.current = null;
+    const swiped = commit();
     if (!g || closing.current) return;
     const s = latest.current;
     if (g.moved) {
-      if (pressed.current === "picture" && g.view.scale <= 1 && s.view.scale <= 1 && e.pointerType !== "mouse") {
-        const dy = e.clientY - g.start.y;
-        if (swipeCloses(dy, dy / Math.max(1, performance.now() - g.start.at), window_.height)) close();
-        else {
-          setMotion("glide");
-          setLift(SETTLED);
-          setShade(1);
-        }
-      }
+      if (swiped === null) return;
+      const dy = e.clientY - g.start.y;
+      if (pressed.current === "picture" && g.view.scale <= 1 && s.view.scale <= 1 && swipeCloses(dy, dy / Math.max(1, performance.now() - g.start.at), window_.height)) {
+        // From where the finger let it go: a reduced-motion close fades it there.
+        setLift({ ...SETTLED, y: swiped });
+        close();
+      } else springBack();
       return;
     }
     if (pressed.current === "beside") return close();
@@ -281,6 +336,17 @@ export function PictureViewer({ img, source, caption, onOpen, onClose }: {
     const twice = lastTap.current && now - lastTap.current.at < 300 && Math.hypot(e.clientX - lastTap.current.x, e.clientY - lastTap.current.y) < 30;
     lastTap.current = twice ? null : { at: now, x: e.clientX, y: e.clientY };
     if (twice) zoomTo(s.view.scale > 1.01 ? 1 : Math.min(s.max, 2.5), inBox(e));
+  };
+  // The system took the touch (an edge gesture, a call): neither a tap nor a swipe's end, so nothing
+  // closes or zooms. A pan or a pinch keeps where it got; a swiped card goes back to its place.
+  const onPointerCancel = (e: React.PointerEvent) => {
+    if (!pointers.current.delete(e.pointerId)) return;
+    if (pointers.current.size > 0) {
+      begin();
+      return;
+    }
+    gesture.current = null;
+    if (commit() !== null && !closing.current) springBack();
   };
 
   const pan = (dx: number, dy: number) => {
@@ -308,7 +374,12 @@ export function PictureViewer({ img, source, caption, onOpen, onClose }: {
     action();
   };
 
-  const percent = percentOf.format(pixels ? (box.width * view.scale) / pixels : 1);
+  const percentFor = (v: View) => percentOf.format(pixels ? (box.width * v.scale) / pixels : 1);
+  const percent = percentFor(view);
+  // The level's text is set here rather than rendered, so a pinch can write it between renders.
+  useLayoutEffect(() => {
+    if (levelRef.current) levelRef.current.textContent = percent;
+  }, [percent]);
   const zoomed = view.scale > 1.01;
   const cardStyle: CSSProperties = {
     left: card.left,
@@ -318,7 +389,7 @@ export function PictureViewer({ img, source, caption, onOpen, onClose }: {
     // It grows from the picture box's middle, which is what lands on the picture in the text.
     transformOrigin: `${card.pad + box.width / 2}px ${card.top_ + box.height / 2}px`,
     // Under reduced motion too: a swipe still moves the card with the finger; only the growth is left out.
-    transform: `translate(${lift.x}px, ${lift.y}px) scale(${lift.scale})`,
+    transform: liftTransform(lift),
     opacity: lift.opacity,
   };
 
@@ -339,10 +410,10 @@ export function PictureViewer({ img, source, caption, onOpen, onClose }: {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerCancel={onPointerCancel}
     >
-      <div className="picture-viewer-shade" style={{ opacity: shade }} aria-hidden />
-      <div data-viewer-card className="picture-viewer-card" data-narrow={narrow || undefined} style={cardStyle}>
+      <div ref={shadeRef} className="picture-viewer-shade" style={{ opacity: shade }} aria-hidden />
+      <div ref={cardRef} data-viewer-card className="picture-viewer-card" data-narrow={narrow || undefined} style={cardStyle}>
         {narrow && <span className="picture-viewer-grabber" aria-hidden />}
         <div
           ref={boxRef}
@@ -352,12 +423,13 @@ export function PictureViewer({ img, source, caption, onOpen, onClose }: {
           style={{ left: card.pad, top: card.top_, width: box.width, height: box.height }}
         >
           <img
+            ref={pictureRef}
             data-viewer-picture
             src={src}
             alt={img.alt}
             referrerPolicy="no-referrer"
             draggable={false}
-            style={{ width: box.width, height: box.height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
+            style={{ width: box.width, height: box.height, transform: viewTransform(view) }}
           />
         </div>
         {caption && narrow && <p className="picture-viewer-caption" style={{ top: card.top_ + box.height + 12 }}>{caption}</p>}
@@ -370,13 +442,13 @@ export function PictureViewer({ img, source, caption, onOpen, onClose }: {
             </button>
           )}
           <div className="picture-viewer-zoom" role="group" aria-label={t("viewer.zoom")}>
-            <button type="button" className="picture-viewer-button" aria-label={t("viewer.zoomOut")} title={t("viewer.zoomOut")} disabled={!zoomed} onClick={() => step(1 / 1.5)}>
+            <button ref={zoomOutRef} type="button" className="picture-viewer-button" aria-label={t("viewer.zoomOut")} title={t("viewer.zoomOut")} disabled={!zoomed} onClick={() => step(1 / 1.5)}>
               <Icon icon={Minus} size={16} />
             </button>
             <button type="button" className="picture-viewer-button picture-viewer-level" aria-label={t("viewer.fit")} title={t("viewer.fit")} onClick={() => zoomTo(1)}>
-              {percent}
+              <span ref={levelRef} />
             </button>
-            <button type="button" className="picture-viewer-button" aria-label={t("viewer.zoomIn")} title={t("viewer.zoomIn")} disabled={view.scale >= max - 0.01} onClick={() => step(1.5)}>
+            <button ref={zoomInRef} type="button" className="picture-viewer-button" aria-label={t("viewer.zoomIn")} title={t("viewer.zoomIn")} disabled={view.scale >= max - 0.01} onClick={() => step(1.5)}>
               <Icon icon={Plus} size={16} />
             </button>
           </div>
@@ -398,6 +470,10 @@ interface Lift {
   /** Whether the picture it comes from is on screen at all. */
   visible: boolean;
 }
+const liftTransform = (lift: Lift) => `translate(${lift.x}px, ${lift.y}px) scale(${lift.scale})`;
+const viewTransform = (view: View) => `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+/** The shade under a card swiped `dy`: it thins as the card goes, never below a fifth. */
+const swipeShade = (dy: number, height: number) => Math.max(0.2, 1 - Math.abs(dy) / (height * 0.6));
 const SETTLED: Lift = { x: 0, y: 0, scale: 1, opacity: 1, visible: true };
 /** In place, not shown yet: the start under reduced motion, which only fades. */
 const FADED: Lift = { ...SETTLED, opacity: 0 };

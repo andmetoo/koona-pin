@@ -232,3 +232,12 @@ export function mergeBookmark(
   const place = rest.findIndex((b) => compareBookmarks(bookmark, b, order) < 0);
   return place === -1 ? [...rest, bookmark] : [...rest.slice(0, place), bookmark, ...rest.slice(place)];
 }
+
+/**
+ * Whether two filters ask for the same list. The list is read again when a filter's values change,
+ * not its object: a section put back (a Fold unfolding, Back from Feeds) is an equal copy.
+ */
+export function sameFilters(a: FilterState | null, b: FilterState): boolean {
+  if (!a) return false;
+  return (Object.keys(b) as (keyof FilterState)[]).every((key) => Object.is(a[key], b[key]));
+}

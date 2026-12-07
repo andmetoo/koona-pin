@@ -111,3 +111,9 @@ export const largeText = (signals: SystemSignals) => signals.textScale >= LARGE_
  * the text keeps its size. Settings › Appearance says that it follows only where it does.
  */
 export const textFollowsSystem = platform === "android";
+
+/**
+ * The screen's side edges where the system's Back starts: iOS's edge swipe is the left edge only,
+ * Android's Back gesture either side. Touches starting there are never the page's own swipes.
+ */
+export const backEdges: "left" | "both" = platform === "ios" ? "left" : "both";

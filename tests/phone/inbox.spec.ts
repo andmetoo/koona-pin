@@ -94,6 +94,44 @@ test("iOS's WebKit: a child's lost capture as the card takes it over does not en
   await expect(card(page)).not.toHaveAttribute("data-triage-card", first!);
 });
 
+test("a card grabbed as it comes up from behind follows the finger at once", async ({ page }) => {
+  await openInbox(page);
+  await pill(page).getByRole("button", { name: "Keep" }).click();
+  // Its entry held a little way in, as a quick next swipe finds it.
+  await card(page).evaluate((el) => el.getAnimations().forEach((a) => (a.pause(), (a.currentTime = 40))));
+  const before = (await card(page).boundingBox())!;
+  const x = before.x + before.width / 2;
+  const y = before.y + before.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y, { steps: 6 });
+  const after = (await card(page).boundingBox())!;
+  expect(after.x + after.width / 2 - x).toBeGreaterThan(50);
+  await page.mouse.up();
+});
+
+test("a second finger neither takes the swipe over nor leaves the card astray", async ({ page }) => {
+  await openInbox(page);
+  const first = await card(page).getAttribute("data-triage-card");
+  const box = (await card(page).boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 50, y, { steps: 5 });
+  // Another finger lands on the card, and lifts.
+  await card(page).evaluate((el) => {
+    const second = { pointerId: 9, pointerType: "touch", isPrimary: false, clientX: 120, clientY: 300, bubbles: true };
+    el.dispatchEvent(new PointerEvent("pointerdown", second));
+    el.dispatchEvent(new PointerEvent("pointerup", second));
+  });
+  // The first finger still leads it: past the threshold, it keeps.
+  await page.mouse.move(x + 180, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(snackbar(page)).toContainText("Kept · ");
+  await expect(card(page)).not.toHaveAttribute("data-triage-card", first!);
+});
+
 test("a swipe up past the threshold keeps the link and adds it to Reading; a short one springs back", async ({ page }) => {
   await openInbox(page);
   const first = await card(page).getAttribute("data-triage-card");

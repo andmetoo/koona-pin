@@ -1,4 +1,6 @@
 import { type DragEvent, type MouseEvent, type PointerEvent, type RefObject, useEffect, useRef } from "react";
+import { backEdges } from "../../../platform/system";
+import { longPressFired } from "./useLongPress";
 import { atEdge, axisOf, landOn, liftVelocity, offsetOf, pushSample, type Sample } from "./filterSwipe";
 
 /** Room kept beside the active chip when the row scrolls to it. */
@@ -7,10 +9,90 @@ const CHIP_ROOM = 16;
 const SWIPE_CLICK = 400;
 /** The old filter leaves the way the finger went in this long (ms), while the new list loads. */
 const OUT = 160;
-/** The new filter comes in once its list has come, or after this long (ms) whatever it shows. */
-const WAIT = 400;
+/**
+ * The new filter comes in once its list has come; past this long (ms) it comes in whatever it
+ * shows, so a load that never answers cannot leave the screen empty.
+ */
+const WAIT = 1500;
+/** --ph-spring-time (phone.css), for the end of a move that waits on it. */
+const SPRING = 350;
 
 const reduceMotion = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Keeps `el` on its own layer (`data-swiping`, `will-change: transform`) until the transition just
+ * set on it ends, so WebKit neither drops the layer as a move starts nor repaints mid-move; returns
+ * what stops waiting (a next move takes over the layer).
+ */
+function holdLayer(el: HTMLElement, longest: number): () => void {
+  el.dataset.swiping = "";
+  let timer = 0;
+  const done = () => {
+    window.clearTimeout(timer);
+    el.removeEventListener("transitionend", onEnd);
+    delete el.dataset.swiping;
+  };
+  const onEnd = (e: TransitionEvent) => {
+    if (e.target === el) done();
+  };
+  el.addEventListener("transitionend", onEnd);
+  timer = window.setTimeout(done, longest + 100);
+  return () => {
+    window.clearTimeout(timer);
+    el.removeEventListener("transitionend", onEnd);
+  };
+}
+
+/** The element the page scrolls in: the screen's scroller. */
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === "auto" || overflowY === "scroll") return node;
+  }
+  return null;
+}
+
+/**
+ * A still copy of the page that leaves in its place: the list under it changes as soon as the new
+ * filter's rows come, often before the old filter is gone, and must not show in the page leaving.
+ * It lies outside the screen's scroller, over the page where it is on the screen and clipped to the
+ * scroller, so the list may jump to its top meanwhile without moving it (WebKit moves a scroll and
+ * the layers in it in different frames). Under the screen's sticky header and fades (z-index 1),
+ * hidden from screen readers, it takes no touches.
+ */
+function copyOver(el: HTMLElement, scroller: HTMLElement | null): HTMLElement {
+  const copy = el.cloneNode(true) as HTMLElement;
+  copy.removeAttribute("id");
+  copy.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+  copy.setAttribute("aria-hidden", "true");
+  copy.inert = true;
+  copy.dataset.swiping = "";
+  // Where the page lies without the drag's shift, which the copy keeps as its own transform.
+  const shift = el.style.transform;
+  el.style.transform = "";
+  const at = el.getBoundingClientRect();
+  el.style.transform = shift;
+  Object.assign(copy.style, {
+    position: "absolute",
+    zIndex: "1",
+    top: "0",
+    left: "0",
+    width: `${at.width}px`,
+    margin: "0",
+    pointerEvents: "none",
+    transition: "none",
+  });
+  if (scroller) scroller.after(copy);
+  else el.after(copy);
+  const base = (copy.offsetParent ?? document.documentElement).getBoundingClientRect();
+  copy.style.top = `${at.top - base.top}px`;
+  copy.style.left = `${at.left - base.left}px`;
+  if (scroller) {
+    const box = scroller.getBoundingClientRect();
+    copy.style.clipPath = `inset(${Math.max(0, box.top - at.top)}px 0 ${Math.max(0, at.bottom - box.bottom)}px 0)`;
+  }
+  return copy;
+}
 
 /**
  * Keeps the active chip (`aria-pressed`) of a scrolling chip row in view when `active` changes, as
@@ -43,8 +125,9 @@ export function useChipInView(row: RefObject<HTMLElement | null>, active: unknow
  * sideways, so a row redrawn under the finger cannot strand the swipe. The page follows the finger
  * by transform alone, set on the element without a render; past a third of its width or after a
  * flick (its speed over the drag's last 100 ms) it calls `onChange` with the neighbour's index
- * (which chooses it as a tap does, `selection()` tick included). The old filter then leaves the
- * way the finger went while the new list loads; once `content` has changed to it (null while it
+ * (which chooses it as a tap does, `selection()` tick included). A still copy of the old filter then
+ * leaves the way the finger went while the page waits out of sight for the new list (which may come
+ * before the old one is gone); once `content` has changed to it (null while it
  * loads; at most {@link WAIT}) the new filter comes in from the other side with the decision
  * spring, or, when `failed` says the load failed and the old list still shows, fades in where it
  * is. Short of the threshold, or past the first and the last filter (a rubber band), the page
@@ -76,7 +159,19 @@ export function useFilterSwipe({
   /** When the last swipe lifted (the event's timeStamp), for the click that follows it. */
   const swipedAt = useRef<number | null>(null);
   /** A filter on its way in: which way the old one left, and what it still waits for. */
-  const turn = useRef<{ dir: number; out: boolean; ready: boolean; timers: number[] } | null>(null);
+  const turn = useRef<{
+    dir: number;
+    out: boolean;
+    ready: boolean;
+    timers: number[];
+    copy: HTMLElement | null;
+  } | null>(null);
+  /** Stops waiting for the page's last move to end (see {@link holdLayer}). */
+  const release = useRef<(() => void) | null>(null);
+  const hold = (el: HTMLElement, longest: number) => {
+    release.current?.();
+    release.current = holdLayer(el, longest);
+  };
   const latest = useRef({ index, count, onChange, failed });
   latest.current = { index, count, onChange, failed };
 
@@ -86,17 +181,21 @@ export function useFilterSwipe({
     if (!t) return;
     turn.current = null;
     t.timers.forEach((timer) => window.clearTimeout(timer));
+    t.copy?.remove();
     const el = page.current;
     if (!el) return;
     const slide = !now && !reduceMotion() && !latest.current.failed;
     el.style.transition = "none";
     el.style.transform = slide ? `translate3d(${-t.dir * el.offsetWidth}px, 0, 0)` : "";
     if (now) {
+      release.current?.();
+      delete el.dataset.swiping;
       el.style.opacity = "";
       return;
     }
     el.style.opacity = slide ? "0.6" : "0";
     void el.offsetWidth;
+    hold(el, slide ? SPRING : 200);
     el.style.transition = slide ? "transform var(--ph-spring-time) var(--ph-spring), opacity var(--ph-spring-time) ease-out" : "opacity 200ms ease-out";
     el.style.transform = "";
     el.style.opacity = "";
@@ -104,6 +203,10 @@ export function useFilterSwipe({
   const step = (part: "out" | "ready") => {
     const t = turn.current;
     if (!t) return;
+    if (part === "out") {
+      t.copy?.remove();
+      t.copy = null;
+    }
     t[part] = true;
     if (t.out && t.ready) comeIn();
   };
@@ -115,6 +218,8 @@ export function useFilterSwipe({
   useEffect(
     () => () => {
       turn.current?.timers.forEach((timer) => window.clearTimeout(timer));
+      turn.current?.copy?.remove();
+      release.current?.();
     },
     [],
   );
@@ -129,35 +234,49 @@ export function useFilterSwipe({
     const { dx } = g;
     const { index, count, onChange } = latest.current;
     const to = land ? landOn(dx, liftVelocity(g.samples, e.timeStamp), el.offsetWidth, index, count) : index;
-    delete el.dataset.swiping;
     if (to === index) {
+      hold(el, SPRING);
       el.style.transition = "transform var(--ph-spring-time) var(--ph-spring)";
       el.style.transform = "";
       return;
     }
     const dir = Math.sign(dx);
-    turn.current = {
+    // The old filter leaves the way the finger went, as a still copy, while the page itself waits
+    // out of sight for the new list.
+    const copy = copyOver(el, scrollerOf(el));
+    release.current?.();
+    delete el.dataset.swiping;
+    el.style.transition = "none";
+    el.style.opacity = "0";
+    const next = {
       dir,
       out: false,
       ready: false,
-      timers: [window.setTimeout(() => steps.current("out"), OUT), window.setTimeout(() => steps.current("ready"), WAIT)],
+      copy,
+      // The copy's own end says it has gone (its start waits for the render the choice causes);
+      // the timer only stands in for an end that never comes.
+      timers: [window.setTimeout(() => steps.current("out"), OUT + 120), window.setTimeout(() => steps.current("ready"), WAIT)],
     };
+    turn.current = next;
     onChange(to);
-    // The old filter leaves the way the finger went, while the new list loads.
     const reduce = reduceMotion();
-    el.style.transition = reduce ? `opacity ${OUT}ms ease-in` : `transform ${OUT}ms ease-in, opacity ${OUT}ms ease-in`;
-    if (!reduce) el.style.transform = `translate3d(${dir * el.offsetWidth}px, 0, 0)`;
-    el.style.opacity = "0";
+    void copy.offsetWidth;
+    copy.style.transition = reduce ? `opacity ${OUT}ms ease-in` : `transform ${OUT}ms ease-in, opacity ${OUT}ms ease-in`;
+    if (!reduce) copy.style.transform = `translate3d(${dir * el.offsetWidth}px, 0, 0)`;
+    copy.style.opacity = "0";
+    copy.addEventListener("transitionend", (e) => e.propertyName === "opacity" && turn.current === next && steps.current("out"));
   };
 
   const bind = {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
-      // A filter still on its way in shows as it is.
+      // A filter whose list has come shows at once; one still loading stays out of sight (the old
+      // list is all the page has) and takes no swipe meanwhile, while the list still scrolls.
+      if (turn.current && !turn.current.ready) return;
       comeIn(true);
       if (!enabled || latest.current.count < 2 || !e.isPrimary) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       // The system's back gesture starts at the edges: not a swipe of ours.
-      if (atEdge(e.clientX, window.innerWidth)) return;
+      if (atEdge(e.clientX, window.innerWidth, backEdges)) return;
       gesture.current = { x: e.clientX, y: e.clientY, id: e.pointerId, sideways: false, dx: 0, samples: [{ x: 0, t: e.timeStamp }] };
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
@@ -168,11 +287,17 @@ export function useFilterSwipe({
       if (!g.sideways) {
         const axis = axisOf(dx, e.clientY - g.y);
         if (axis === null) return;
+        // The finger held a row long enough to open its menu: moving on is not a swipe.
+        if (longPressFired(e.pointerId)) {
+          gesture.current = null;
+          return;
+        }
         if (axis === "y") {
           gesture.current = null;
           return;
         }
         g.sideways = true;
+        release.current?.();
         // The area keeps the pointer even if the row under the finger is redrawn; the row loses it.
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
