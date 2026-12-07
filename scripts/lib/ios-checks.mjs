@@ -79,7 +79,11 @@ export function checkIpa(ipa, { team, version, build, work, dist }) {
   // codesign -dv writes to stderr; only facts are printed below, never the identity or the team.
   const signature = spawnSync("codesign", ["-dv", "--verbose=4", bundle], { encoding: "utf8" }).stderr;
   if (!/^Authority=Apple Distribution: /m.test(signature)) failures.push("it is not signed with an Apple Distribution certificate");
-  if (!signature.includes(`TeamIdentifier=${team}\n`)) failures.push("it is signed by another team");
+  // Without a team given (Xcode Cloud may not say), the signature's: the profile and both bundles must agree on it.
+  const given = Boolean(team);
+  team ||= signature.match(/^TeamIdentifier=([A-Z0-9]{10})$/m)?.[1];
+  if (!team) failures.push("the signature names no team");
+  else if (!signature.includes(`TeamIdentifier=${team}\n`)) failures.push("it is signed by another team");
   const entitlementsFile = path.join(work, "entitlements.plist");
   writeFileSync(entitlementsFile, execFileSync("codesign", ["-d", "--entitlements", ":-", bundle]));
   expect("application-identifier", plist(entitlementsFile, "application-identifier"), `${team}.${bundleId}`);
@@ -111,7 +115,7 @@ export function checkIpa(ipa, { team, version, build, work, dist }) {
     if (plist(extensionEntitlements, "get-task-allow") === "true") failures.push(`${appex}'s get-task-allow is on`);
     if (!existsSync(path.join(extension, "embedded.mobileprovision"))) failures.push(`${appex} has no provisioning profile`);
   }
-  const summary = `${bundleId} ${version} (${build}), Apple Distribution, the expected team, an App Store profile, `
+  const summary = `${bundleId} ${version} (${build}), Apple Distribution, ${given ? "the expected team" : "one team throughout"}, an App Store profile, `
     + "no export compliance key, the privacy manifest present, StoreKit's commands and plugin (store-appstore), the web build "
     + `embedded; the share extension signed alike, with the App Group ${appGroup}`;
   return { failures, summary };

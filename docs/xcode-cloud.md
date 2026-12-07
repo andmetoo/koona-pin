@@ -16,7 +16,7 @@ Product **Koona Pin** (the app `app.koona.pin`, repository `andmetoo/koona-pin`)
 | Start conditions | manual, on `main` or a tag; tag changes `iphone-v*` |
 | Action | Archive, iOS, scheme `koonapin_iOS` |
 | Distribution | App Store Connect (TestFlight and App Store): the build lands in TestFlight for internal testers |
-| Environment variables | `KOONAPIN_SYNC_URL`, `KOONAPIN_FEEDBACK_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `PADDLE_ENVIRONMENT`, as secrets, with the values of `.env` (`build.rs` bakes them in); `PADDLE_ENVIRONMENT` is `production` (a release build with `sandbox` has Supporter off, `service_of` in `billing.rs`); `KOONAPIN_BUILD_NUMBER` only for a second upload of one commit |
+| Environment variables | `KOONAPIN_SYNC_URL`, `KOONAPIN_FEEDBACK_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `PADDLE_ENVIRONMENT`, as secrets, with the values of `.env` (`build.rs` bakes them in); `PADDLE_ENVIRONMENT` is `production` (a release build with `sandbox` has Supporter off, `service_of` in `billing.rs`); `KOONAPIN_BUILD_NUMBER` only for a second upload of one commit; `KOONAPIN_TEAM_ID` (secret) only if Xcode Cloud's signing ever needs the team in the project |
 
 A release: bump the version (`bun run version:bump`), merge, then tag the merge commit of `main`:
 
@@ -48,7 +48,9 @@ would sell through Paddle, which App Review refuses. Xcode Cloud runs plain xcod
   `llvm-tools` in the home folder (both checked against their published checksums), runs
   `bun scripts/xcode-cloud.mjs prepare`, `bun install --frozen-lockfile` and the web build. `prepare`
   does what `tauri ios build` does before xcodebuild: the app's `CFBundleShortVersionString`,
-  `agvtool new-version -all <build>`, the team (`CI_TEAM_ID`) on both targets, the empty `assets`
+  `agvtool new-version -all <build>`, the team on both targets when it has one (`KOONAPIN_TEAM_ID`, else
+  `CI_TEAM_ID` if it is a ten-character team id; in this product it is not, so the project keeps none
+  and Xcode Cloud's automatic signing uses the product's team), the empty `assets`
   folder; it writes `.env` for `build.rs` from the workflow's variables and Tauri's options to
   `gen/apple/build/xcode-cloud-options.json`. It stops first if the tag does not match the version,
   a variable is missing, or the Tauri configuration has something it does not take over

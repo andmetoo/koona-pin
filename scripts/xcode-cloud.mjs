@@ -70,6 +70,31 @@ function iosConfig() {
   return merge(read("tauri.conf.json"), read("tauri.ios.conf.json"));
 }
 
+/**
+ * The ten-character team id for the project and the checks: KOONAPIN_TEAM_ID of the workflow, else
+ * CI_TEAM_ID when it is one (Apple documents it so; Xcode Cloud has given other values). Without one the
+ * project keeps no team and Xcode Cloud's automatic signing uses the product's, and `check` takes the
+ * team from the IPA's signature. Only the shape of a value that is not a team id is printed.
+ */
+function teamId() {
+  const isTeam = (value) => /^[A-Z0-9]{10}$/.test(value ?? "");
+  const shape = (value) => {
+    if (!value) return "unset";
+    const kinds = [[/[A-Z]/, "capitals"], [/[a-z]/, "small letters"], [/[0-9]/, "digits"], [/-/, "dashes"], [/[^A-Za-z0-9-]/, "other characters"]]
+      .filter(([pattern]) => pattern.test(value)).map(([, name]) => name);
+    return `${value.length} characters (${kinds.join(", ")})`;
+  };
+  if (process.env.KOONAPIN_TEAM_ID) {
+    if (!isTeam(process.env.KOONAPIN_TEAM_ID)) fail(`KOONAPIN_TEAM_ID is not a team id: ${shape(process.env.KOONAPIN_TEAM_ID)}`);
+    return process.env.KOONAPIN_TEAM_ID;
+  }
+  if (isTeam(process.env.CI_TEAM_ID)) return process.env.CI_TEAM_ID;
+  if (command === "prepare") {
+    console.log(`xcode-cloud prepare: CI_TEAM_ID is ${shape(process.env.CI_TEAM_ID)}, not a team id: the project keeps no team`);
+  }
+  return undefined;
+}
+
 /** The values the app is built with (build.rs reads them from .env): the workflow's environment variables. */
 const buildValues = ["KOONAPIN_SYNC_URL", "KOONAPIN_FEEDBACK_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "PADDLE_ENVIRONMENT"];
 
@@ -92,8 +117,7 @@ function prepare() {
   if (odd.length > 0) fail(`${odd.join(", ")} hold spaces, #, quotes or backslashes, which .env cannot carry as they are`);
   // A release build with sandbox turns Supporter's account service off (service_of in billing.rs).
   if (process.env.PADDLE_ENVIRONMENT !== "production") fail("PADDLE_ENVIRONMENT must be production for the App Store build");
-  const team = process.env.CI_TEAM_ID;
-  if (!/^[A-Z0-9]{10}$/.test(team ?? "")) fail("CI_TEAM_ID is not a team id");
+  const team = teamId();
   const build = theBuildNumber();
   console.log(`xcode-cloud prepare: Koona Pin ${version} (${build}); Xcode Cloud's own build number is ${process.env.CI_BUILD_NUMBER ?? "unset"}`);
 
@@ -114,13 +138,15 @@ function prepare() {
   const pbxproj = path.join(appleProject, "koonapin.xcodeproj", "project.pbxproj");
   const project = readFileSync(pbxproj, "utf8");
   if (project.includes("DEVELOPMENT_TEAM")) fail("the committed project names a team");
-  const lines = project.split("\n");
-  const signed = lines.filter((line) => /^\s*CODE_SIGN_ENTITLEMENTS = /.test(line)).length;
-  if (signed !== 4) fail(`the project has ${signed} configurations with entitlements, not 4 (the app and the extension, debug and release)`);
-  writeFileSync(pbxproj, lines.flatMap((line) => {
-    const match = line.match(/^(\s*)CODE_SIGN_ENTITLEMENTS = /);
-    return match ? [line, `${match[1]}DEVELOPMENT_TEAM = ${team};`] : [line];
-  }).join("\n"));
+  if (team) {
+    const lines = project.split("\n");
+    const signed = lines.filter((line) => /^\s*CODE_SIGN_ENTITLEMENTS = /.test(line)).length;
+    if (signed !== 4) fail(`the project has ${signed} configurations with entitlements, not 4 (the app and the extension, debug and release)`);
+    writeFileSync(pbxproj, lines.flatMap((line) => {
+      const match = line.match(/^(\s*)CODE_SIGN_ENTITLEMENTS = /);
+      return match ? [line, `${match[1]}DEVELOPMENT_TEAM = ${team};`] : [line];
+    }).join("\n"));
+  }
   mkdirSync(path.join(appleProject, "assets"), { recursive: true });
 
   // 4. Tauri's options, as `tauri ios build --features store-appstore --config {bundleVersion}` serves
@@ -209,7 +235,7 @@ function check() {
   if (!ipa) fail(`no .ipa in the App Store export (${readdirSync(exported).join(", ") || "empty"})`);
   const build = theBuildNumber();
   const work = mkdtempSync(path.join(os.tmpdir(), "koonapin-check-"));
-  const { failures, summary } = checkIpa(ipa, { team: process.env.CI_TEAM_ID, version, build, work, dist: path.join(root, "dist") });
+  const { failures, summary } = checkIpa(ipa, { team: teamId(), version, build, work, dist: path.join(root, "dist") });
   const shipped = plist(path.join(work, "ipa", "Payload", "Koona Pin.app", "Info.plist"), "CFBundleVersion");
   rmSync(work, { recursive: true, force: true });
   if (shipped !== build && shipped === process.env.CI_BUILD_NUMBER) {
