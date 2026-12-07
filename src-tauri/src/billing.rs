@@ -227,7 +227,9 @@ fn plan_of(lease: &Lease, email: &str, keys: &[Vec<u8>]) -> Option<Plan> {
     let signature = base64::engine::general_purpose::STANDARD.decode(&lease.signature).ok()?;
     keys.iter().find(|key| ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key).verify(lease.payload.as_bytes(), &signature).is_ok())?;
     let terms: LeaseTerms = serde_json::from_str(&lease.payload).ok()?;
-    if terms.v != 1 || !terms.email.eq_ignore_ascii_case(email.trim()) {
+    // The server writes the email trimmed and in lower case by Unicode's rules (JavaScript's
+    // `toLowerCase`), so an account's non-Latin capitals compare the same way here.
+    if terms.v != 1 || terms.email.to_lowercase() != email.trim().to_lowercase() {
         return None;
     }
     let SignedPlan { status, interval, valid_until, renews_at, also_renews, store } = terms.plan;
@@ -1465,38 +1467,30 @@ mod tests {
         assert_eq!(plan_of(&signed, "anna@example.com", &[]), None, "no keys, no plan");
     }
 
-    /// The golden vector shared with the server (koona-services, Licenser team), if present:
-    /// `src-tauri/tests/fixtures/koona-lease-v1.json` or `docs/vectors/koona-lease-v1.json` at the
-    /// repository's root. Shape (every string as the server sends it):
-    ///
-    /// ```json
-    /// {
-    ///   "public_key": "<raw 32-byte Ed25519 public key, standard base64>",
-    ///   "email": "<the account the lease is for>",
-    ///   "lease": { "payload": "<the exact JSON text signed>", "signature": "<Ed25519 signature, standard base64>" }
-    /// }
-    /// ```
-    ///
-    /// `payload` is a `LeaseTerms` document (`v: 1`, `email`, `plan`, `offline_until`, …). The test
-    /// is skipped when neither file exists.
+    /// The server's golden vector (Licenser `test/vectors/koona-lease-v1.json`, copied to
+    /// `src-tauri/tests/fixtures/`; signed with the published RFC 8032 TEST 1 key, never a real one):
+    /// every case verifies with `signing.public_b64` for its email, and every reject (another key,
+    /// an edited payload) does not. Refresh the copy when Licenser changes the vector.
     #[test]
     fn the_servers_golden_lease_verifies() {
         use base64::Engine;
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let found = [root.join("tests/fixtures/koona-lease-v1.json"), root.join("../docs/vectors/koona-lease-v1.json")]
-            .into_iter()
-            .find(|path| path.is_file());
-        let Some(path) = found else {
-            eprintln!("skipped: no koona-lease-v1.json golden vector");
-            return;
-        };
-        let vector: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-        let key = base64::engine::general_purpose::STANDARD.decode(vector["public_key"].as_str().expect("public_key")).unwrap();
-        let signed: Lease = serde_json::from_value(vector["lease"].clone()).expect("lease: {payload, signature}");
-        let email = vector["email"].as_str().expect("email");
-        assert!(plan_of(&signed, email, &[key.clone()]).is_some(), "{} verifies", path.display());
-        let edited = Lease { payload: format!("{} ", signed.payload), ..signed.clone() };
-        assert_eq!(plan_of(&edited, email, &[key]), None, "an edited payload does not");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/koona-lease-v1.json");
+        let vector: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("the golden vector")).unwrap();
+        assert_eq!(vector["profile"], "koona-lease-v1");
+        let key = base64::engine::general_purpose::STANDARD.decode(vector["signing"]["public_b64"].as_str().expect("signing.public_b64")).unwrap();
+        let keys = [key];
+        let lease = |case: &Value| Lease { payload: case["payload"].as_str().unwrap().to_owned(), signature: case["signature"].as_str().unwrap().to_owned() };
+        let cases = vector["cases"].as_array().expect("cases");
+        assert!(!cases.is_empty());
+        for case in cases {
+            let email = case["email"].as_str().unwrap();
+            assert!(plan_of(&lease(case), email, &keys).is_some(), "{} verifies", case["name"]);
+            assert!(plan_of(&lease(case), "someone.else@example.com", &keys).is_none(), "{}: another account's lease", case["name"]);
+        }
+        for reject in vector["rejects"].as_array().expect("rejects") {
+            let email = serde_json::from_str::<Value>(reject["payload"].as_str().unwrap()).unwrap()["email"].as_str().unwrap_or_default().to_owned();
+            assert!(plan_of(&lease(reject), &email, &keys).is_none(), "{} is refused", reject["name"]);
+        }
     }
 
     #[test]
