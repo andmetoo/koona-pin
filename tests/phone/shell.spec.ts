@@ -214,6 +214,9 @@ test("the snackbar goes after 5 s, and waits while a finger is on it", async ({ 
   await trashFirst(page);
   const snackbar = page.locator("[data-snackbar]");
   await expect(snackbar).toBeVisible();
+  // The reader's lift (over its action pill) goes with it: the snackbar slides down first, and a
+  // finger is put where it comes to rest.
+  await waitForAnimations(page, page.locator(".ph-snackbar-slot"));
   const box = (await snackbar.boundingBox())!;
   await page.mouse.move(box.x + 40, box.y + box.height / 2);
   await page.mouse.down();
