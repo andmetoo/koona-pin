@@ -1,12 +1,12 @@
 # Koona Pin
 
-Your bookmarks and reading list, in one file on your computer. Koona Pin is a bookmark library for Windows, macOS, Linux and Android. On the computer, save the page you are on from Chrome, Edge, Firefox or Safari with one button; on Android, paste a link or share one from another app. Read it later in reading mode, without menus or banners, and follow the sites you like through their feeds. It works offline.
+Your bookmarks and reading list, in one file on your computer. Koona Pin is a bookmark library for Windows, macOS, Linux, Android and iPhone. On the computer, save the page you are on from Chrome, Edge, Firefox or Safari with one button; on a phone, paste a link or share one from another app. Read it later in reading mode, without menus or banners, and follow the sites you like through their feeds. It works offline.
 
 - **Where your data lives:** in a SQLite file on your device, with automatic backups next to it ([paths](#privacy-and-where-your-data-lives)). No Koona server holds a copy of your library.
 - **What the app sends out:** no analytics, telemetry or crash reports. It connects to the sites you save, read and follow; on a computer, to Google's favicon service for missing site icons and to koona.app once a day for updates; with Supporter, to the Koona server about your plan, to the sync relay, which passes end-to-end encrypted changes and stores none of them, and to the S3-compatible storage you set up for archives ([full list](#privacy-and-where-your-data-lives)).
 - **What it costs:** nothing. Everything in [What it does](#what-it-does) is free, local backups included. [Supporter](#supporter), optional ($1.49 a month, $9.99 a year or $29.99 once), adds sync, backups to folders and S3-compatible storage you choose, and two more reading themes.
 
-**[Download for Windows, macOS and Linux](https://koona.app/pin/downloads/)** · [Android on Google Play](https://play.google.com/store/apps/details?id=app.koona.pin) · [koona.app/pin](https://koona.app/pin/)
+**[Download for Windows, macOS and Linux](https://koona.app/pin/downloads/)** · [Android on Google Play](https://play.google.com/store/apps/details?id=app.koona.pin) · [iPhone on the App Store](https://apps.apple.com/app/id6824566988) · [koona.app/pin](https://koona.app/pin/)
 
 ![Koona Pin in the light theme: bookmarks in a compact grid with pictures, site names and titles; the Bookmarks and Feeds tabs, Inbox, Reading, collections and tags in the sidebar](docs/shots/app-en-light-grid-1280.webp)
 
@@ -60,7 +60,8 @@ Get the current version from **[koona.app/pin/downloads](https://koona.app/pin/d
 | Ubuntu 26.04, Debian 13 | `.deb` | `sudo apt install ./<file>.deb` |
 | Fedora 44 | `.rpm` | `sudo dnf install ./<file>.rpm` |
 | Other Linux distributions | AppImage | Runs without installing |
-| Android | [Google Play](https://play.google.com/store/apps/details?id=app.koona.pin) | Same library; sync with your computers through Supporter |
+| Android 10 or later | [Google Play](https://play.google.com/store/apps/details?id=app.koona.pin) | Same library; sync with your computers through Supporter |
+| iPhone, iOS 18 or later | [App Store](https://apps.apple.com/app/id6824566988) | Same library; save from any app's Share; sync with your computers through Supporter |
 
 Linux builds are 64-bit (x86_64) and target GNOME or KDE Plasma on Wayland.
 
