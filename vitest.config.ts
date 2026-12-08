@@ -13,6 +13,14 @@ const jsdomFiles = [
   "src/services/feedsView.test.ts",
   "src/services/offline.test.ts",
   "src/services/reader.test.ts",
+  "src/shell/phone/inbox/useSwipe.test.ts",
+  "src/shell/phone/inbox/useTriage.test.ts",
+  "src/shell/phone/navigation/screenDrag.test.ts",
+  "src/shell/phone/screens/FeedsSearchRegression.test.ts",
+  "src/shell/phone/sheets/useSheets.test.ts",
+  "src/shell/phone/supporter/usePlayFlow.test.ts",
+  "src/shell/phone/ui/Sheet.test.ts",
+  "src/shell/phone/ui/useFilterSwipe.test.ts",
   "src/shell/phone/ui/useLongPress.test.ts",
 ];
 
@@ -22,6 +30,7 @@ const nodeIsolatedFiles = [
   "src/components/bundle/actions.test.ts",
   "src/platform/haptics.test.ts",
   "src/platform/bridge.test.ts",
+  "src/services/api.test.ts",
   "src/services/pictures.test.ts",
   "supabase/**/*.test.ts",
 ];

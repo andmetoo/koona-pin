@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useSyncExternalStore } from "react";
+import { type ReactNode, useId, useLayoutEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePhone } from "../PhoneContext";
 
@@ -32,7 +32,7 @@ export function ColumnActions({ rank, active = true, children }: { rank: number;
   const { bar, column } = usePhone();
   const id = useId();
   const claiming = Boolean(bar && column) && active;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!claiming) return;
     claims.set(id, rank);
     notify();

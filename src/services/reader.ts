@@ -82,19 +82,33 @@ export async function readArticle(url: string): Promise<ReadResult> {
 /** Articles read in this session, by address: going back with ↑ shows one at once. */
 const articles = new Map<string, Promise<ReadResult>>();
 const KEPT_ARTICLES = 20;
+const KEPT_WORDS = 200;
+
+function rememberWords(url: string, count: number) {
+  if (words.has(url)) words.delete(url);
+  words.set(url, count);
+  if (words.size > KEPT_WORDS) words.delete(words.keys().next().value!);
+}
+
+const isTransientFailure = (read: ReadResult) =>
+  !read.ok &&
+  (read.failure.reason === "timeout" ||
+    read.failure.reason === "network" ||
+    (read.failure.reason === "status" && (read.failure.status === 429 || read.failure.status >= 500)));
 
 /**
  * `readArticle`, once per address while the app runs. A timeout, a lost
- * connection or a thrown error is not kept: the next open asks again.
+ * connection, 429/5xx status or a thrown error is not kept: the next open asks again.
  */
-export function cachedArticle(url: string): Promise<ReadResult> {
+export function cachedArticle(url: string, { fresh = false } = {}): Promise<ReadResult> {
+  if (fresh) articles.delete(url);
   const known = articles.get(url);
   if (known) return known;
   const forget = () => articles.get(url) === result && articles.delete(url);
   const result = readArticle(url).then(
     (read) => {
-      if (!read.ok && (read.failure.reason === "timeout" || read.failure.reason === "network")) forget();
-      else if (read.ok && articles.get(url) === result) words.set(url, read.article.words);
+      if (isTransientFailure(read)) forget();
+      else if (read.ok && articles.get(url) === result) rememberWords(url, read.article.words);
       return read;
     },
     (error: unknown) => {
@@ -134,7 +148,7 @@ const page = (read: ReadResult): OpenResult => (read.ok ? { ok: true, article: r
 async function copyOf(b: Pick<Bookmark, "id" | "url">): Promise<OpenResult | null> {
   const content = await api.getOfflineCopy(b.id).catch(() => null);
   if (!content) return null;
-  words.set(b.url, content.article.words);
+  rememberWords(b.url, content.article.words);
   return { ok: true, article: articleFromCopy(content), offlineAt: content.copy.saved_at };
 }
 
@@ -230,9 +244,19 @@ export function sharesTitle(title: string, text: string): boolean {
   return [...stems(title)].some((stem) => inText.has(stem));
 }
 
+let lastParserCtor: typeof DOMParser | undefined;
+let cachedParser: DOMParser | null = null;
+function domParser(): DOMParser {
+  if (!cachedParser || lastParserCtor !== DOMParser) {
+    lastParserCtor = DOMParser;
+    cachedParser = new DOMParser();
+  }
+  return cachedParser;
+}
+
 /** Defuddle and DOMPurify, without the rule: what the sample run measures. */
 export function articleOf(html: string, url: string): Article | null {
-  const parser = new DOMParser();
+  const parser = domParser();
   // Inert: a DOMParser document runs no scripts and loads no pictures or styles.
   const page = parser.parseFromString(html, "text/html");
   restorePictures(page);
@@ -250,16 +274,15 @@ export function articleOf(html: string, url: string): Article | null {
   }
   if (!result.content?.trim()) return null;
 
-  // The extract is prepared in another inert document, then cleaned last.
+  // The extract is prepared in another inert document, then cleaned once via RETURN_DOM.
   const extract = parser.parseFromString(result.content, "text/html");
   prepareLinks(extract, url);
   addLeadPicture(extract, result.image, url);
   preparePictures(extract, url);
-  const clean = sanitize(extract.body.innerHTML);
-
-  const counted = parser.parseFromString(clean, "text/html").body;
+  const { html: clean, body: counted } = sanitizeBody(extract.body.innerHTML);
   const language = result.language || page.documentElement.getAttribute("lang") || null;
   const title = result.title?.trim() || page.title.trim() || url;
+  const countedText = counted.textContent ?? "";
   return {
     url,
     title,
@@ -269,9 +292,9 @@ export function articleOf(html: string, url: string): Article | null {
     description: dekOf(result.description, counted),
     language,
     html: clean,
-    words: countWords(counted.textContent ?? "", language),
+    words: countWords(countedText, language),
     linkDensity: linkDensity(counted),
-    onTopic: sharesTitle(title, counted.textContent ?? ""),
+    onTopic: sharesTitle(title, countedText),
   };
 }
 
@@ -335,32 +358,66 @@ const FORBID_TAGS = [
 /** The pictures an offline copy keeps inline (NP-126): the formats it saves, never SVG. */
 const DATA_IMAGE = /^data:image\/(png|jpeg|gif|webp|avif)[;,]/i;
 
+const PURIFY_CONFIG = {
+  USE_PROFILES: { html: true },
+  FORBID_TAGS,
+  FORBID_ATTR: ["style", "class", "srcdoc", "action", "formaction", "background", "poster", "target", "ping"],
+  ADD_ATTR: ["referrerpolicy", "loading", "decoding"],
+  ALLOW_DATA_ATTR: false,
+  ALLOW_ARIA_ATTR: false,
+  // Ids and names of the page cannot shadow the app's own globals or elements.
+  SANITIZE_NAMED_PROPS: true,
+  // DOMPurify's own pattern with fewer schemes: http(s) and mailto, or a value with no
+  // scheme at all (`#note`, and the plain attributes this pattern also applies to).
+  ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
+};
+
+const purifiers = new WeakMap<object, ReturnType<typeof DOMPurify>>();
+function purifier() {
+  let instance = purifiers.get(window);
+  if (!instance) {
+    instance = DOMPurify(window);
+    // DOMPurify lets any `data:` through on a picture's src: only the copy's own formats stay, and only there.
+    instance.addHook("uponSanitizeAttribute", (node, data) => {
+      if (!/^\s*data:/i.test(data.attrValue)) return;
+      if (!(node.nodeName === "IMG" && data.attrName === "src" && DATA_IMAGE.test(data.attrValue.trim()))) data.keepAttr = false;
+    });
+    purifiers.set(window, instance);
+  }
+  return instance;
+}
+
+/** Sanitizes `html` once and returns both the clean markup and the inert body element. */
+export function sanitizeBody(html: string): { html: string; body: HTMLElement } {
+  const instance = purifier();
+  const body = instance.sanitize(html, { ...PURIFY_CONFIG, RETURN_DOM: true }) as unknown as HTMLElement;
+  instance.removed.length = 0;
+  return { html: body.innerHTML, body };
+}
+
 /** The last step before the article may reach a document. */
 export function sanitize(html: string): string {
-  const purify = DOMPurify(window);
-  // DOMPurify lets any `data:` through on a picture's src: only the copy's own formats stay, and only there.
-  purify.addHook("uponSanitizeAttribute", (node, data) => {
-    if (!/^\s*data:/i.test(data.attrValue)) return;
-    if (!(node.nodeName === "IMG" && data.attrName === "src" && DATA_IMAGE.test(data.attrValue.trim()))) data.keepAttr = false;
-  });
-  return purify.sanitize(html, {
-    USE_PROFILES: { html: true },
-    FORBID_TAGS,
-    FORBID_ATTR: ["style", "class", "srcdoc", "action", "formaction", "background", "poster", "target", "ping"],
-    ADD_ATTR: ["referrerpolicy", "loading", "decoding"],
-    ALLOW_DATA_ATTR: false,
-    ALLOW_ARIA_ATTR: false,
-    // Ids and names of the page cannot shadow the app's own globals or elements.
-    SANITIZE_NAMED_PROPS: true,
-    // DOMPurify's own pattern with fewer schemes: http(s) and mailto, or a value with no
-    // scheme at all (`#note`, and the plain attributes this pattern also applies to).
-    ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
-  });
+  const instance = purifier();
+  const out = instance.sanitize(html, PURIFY_CONFIG);
+  instance.removed.length = 0;
+  return out;
 }
+
+const segmenters = new Map<string, Intl.Segmenter>();
 
 /** Words as the language splits them: Chinese and Japanese have no spaces. */
 export function countWords(text: string, language: string | null): number {
-  const segmenter = new Intl.Segmenter(language ?? undefined, { granularity: "word" });
+  const raw = language?.trim().replace(/_/g, "-") ?? "";
+  let segmenter = segmenters.get(raw);
+  if (!segmenter) {
+    try {
+      segmenter = new Intl.Segmenter(raw || undefined, { granularity: "word" });
+    } catch {
+      segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
+    }
+    if (segmenters.size >= 16) segmenters.delete(segmenters.keys().next().value!);
+    segmenters.set(raw, segmenter);
+  }
   let words = 0;
   for (const segment of segmenter.segment(text)) if (segment.isWordLike) words++;
   return words;

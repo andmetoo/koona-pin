@@ -38,12 +38,14 @@ export function longPressFired(pointerId: number): boolean {
  * `onEnd` when it lifts after one. A click that follows a long press is swallowed. Only the first
  * finger presses: a second one starts nothing (nor leaves a timer behind), and its lift ends nothing.
  */
-export function useLongPress(onLongPress: () => void, onEnd?: () => void) {
+export function useLongPress(onLongPress: () => void, onEnd?: () => void, enabled = true) {
   const timer = useRef<number | null>(null);
   const origin = useRef<{ x: number; y: number } | null>(null);
   /** The finger pressing, until it lifts. */
   const pointer = useRef<number | null>(null);
   const fired = useRef(false);
+  const swallowUntil = useRef(0);
+  const unbind = useRef<(() => void) | null>(null);
   const callbacks = useRef({ onLongPress, onEnd });
   callbacks.current = { onLongPress, onEnd };
 
@@ -51,27 +53,58 @@ export function useLongPress(onLongPress: () => void, onEnd?: () => void) {
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
     origin.current = null;
+    unbind.current?.();
+    unbind.current = null;
+  };
+  const finish = () => {
+    cancel();
+    pointer.current = null;
+    if (fired.current) {
+      fired.current = false;
+      swallowUntil.current = Date.now() + 400;
+      callbacks.current.onEnd?.();
+    }
   };
   /** The finger lifted (or the system took it): the press is over. */
   const lift = (e: PointerEvent) => {
     if (e.pointerId !== pointer.current) return;
-    cancel();
-    pointer.current = null;
-    if (fired.current) callbacks.current.onEnd?.();
+    finish();
   };
+  useEffect(() => {
+    if (!enabled) {
+      const wasFired = fired.current;
+      fired.current = false;
+      swallowUntil.current = 0;
+      pointer.current = null;
+      cancel();
+      if (wasFired) callbacks.current.onEnd?.();
+    }
+  }, [enabled]);
   useEffect(() => cancel, []);
 
   return {
     onPointerDown: (e: PointerEvent) => {
-      if (!e.isPrimary) return;
+      if (!enabled || !e.isPrimary) return;
       // A press whose lift never came here (the finger was taken elsewhere) leaves no timer behind.
       cancel();
       const id = e.pointerId;
       pointer.current = id;
       fired.current = false;
+      swallowUntil.current = 0;
       origin.current = { x: e.clientX, y: e.clientY };
+      const onWindowEnd = (we: globalThis.PointerEvent) => {
+        if (we.pointerId !== pointer.current) return;
+        finish();
+      };
+      window.addEventListener("pointerup", onWindowEnd, true);
+      window.addEventListener("pointercancel", onWindowEnd, true);
+      unbind.current = () => {
+        window.removeEventListener("pointerup", onWindowEnd, true);
+        window.removeEventListener("pointercancel", onWindowEnd, true);
+      };
       timer.current = window.setTimeout(() => {
         timer.current = null;
+        origin.current = null;
         fired.current = true;
         markFired(id);
         callbacks.current.onLongPress();
@@ -83,14 +116,19 @@ export function useLongPress(onLongPress: () => void, onEnd?: () => void) {
     },
     onPointerUp: lift,
     onPointerCancel: lift,
-    // Something else took the pointer (a swipe between filters): no press any more.
+    // Something else took the pointer (a swipe between filters): finish if fired, else cancel before fire.
     onLostPointerCapture: (e: PointerEvent) => {
-      if (e.pointerId === pointer.current) cancel();
+      if (e.pointerId === pointer.current) {
+        if (fired.current) finish();
+        else cancel();
+      }
     },
     onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
-    onClickCapture: (e: { preventDefault: () => void; stopPropagation: () => void }) => {
-      if (!fired.current) return;
+    onClickCapture: (e: { detail?: number; preventDefault: () => void; stopPropagation: () => void }) => {
+      if (!fired.current && Date.now() > swallowUntil.current) return;
+      if (e.detail === 0) return;
       fired.current = false;
+      swallowUntil.current = 0;
       e.preventDefault();
       e.stopPropagation();
     },

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AppState } from "../../../app/appState";
-import { onBack } from "../../../platform/back";
+import { cancelBackDrag, onBack } from "../../../platform/back";
 import { selection } from "../../../platform/haptics";
+import { reducedMotion } from "../../../platform/motion";
 import { screenDrag, type ScreenDrag } from "./screenDrag";
-import { atRoot, back, detailOf, forPhone, initialStack, leave, push, replaceTop, type Route, type RouteName, select, selectTab, type Stack, type Tab, topRoute } from "./stack";
+import { atRoot, back, detailOf, forPhone, initialStack, leave, prune, push, replaceTop, type Route, type RouteName, select, selectTab, type Stack, type Tab, topRoute } from "./stack";
 
 /** What a tab shows of the app: its section of the library (Reading on its To read page), or Feeds on the feed last open. */
 export function enterTab(app: Pick<AppState, "navigate" | "openFeeds" | "feedPlace">, tab: Tab) {
@@ -30,6 +31,8 @@ export type PhoneStack = Stack & {
   openPost: (feedUid: string | null, itemId: number) => void;
   /** Closes the topmost route of that name and what was opened over it. */
   leave: (name: RouteName) => void;
+  /** Removes every route of that name without disturbing unrelated routes above it. */
+  prune: (name: RouteName) => void;
   /** One level back, as system Back does; false at the tab's root. */
   back: () => boolean;
   /** The last change was Back's motion: the route it popped still leaves (ScreenStack). */
@@ -68,16 +71,24 @@ export function usePhoneStack(app: AppState, fold = false): PhoneStack {
 
   /** The screen that moved last: one still leaving is finished before the next Back. */
   const moving = useRef<ScreenDrag | null>(null);
+  const stopMoving = useCallback(() => {
+    const drag = moving.current;
+    moving.current = null;
+    if (drag) {
+      drag.abort();
+      cancelBackDrag(drag);
+    }
+  }, []);
   /** The top screen and the one under it, as the stack draws them (`data-depth`), for Back's motion. */
   const dragTop = useCallback((): ScreenDrag | null => {
-    moving.current?.finish();
+    stopMoving();
     const depth = stackRef.current.routes.length;
     if (foldRef.current || depth === 0) return null;
     const at = (d: number) => document.querySelector<HTMLElement>(`.phone [data-depth="${d}"]:not([data-leaving])`);
     const top = at(depth);
     if (!top) return null;
     const under = at(depth - 1);
-    const reduce = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reduce = reducedMotion();
     const drag = screenDrag(
       top,
       under,
@@ -86,6 +97,9 @@ export function usePhoneStack(app: AppState, fold = false): PhoneStack {
         if (next) change(next, !reduce);
       },
       reduce,
+      () => {
+        if (moving.current === drag) moving.current = null;
+      },
     );
     // Kept to be finished by a next Back; once settled, finishing it does nothing.
     moving.current = drag;
@@ -94,19 +108,21 @@ export function usePhoneStack(app: AppState, fold = false): PhoneStack {
 
   const goBack = useCallback(() => {
     // A screen still moving settles first: this Back is the next level's.
-    moving.current?.finish();
+    stopMoving();
     const next = back(stackRef.current);
     if (!next) return false;
     const drag = dragTop();
     if (drag) drag.end(true);
     else change(next);
     return true;
-  }, [change, dragTop]);
+  }, [change, dragTop, stopMoving]);
 
   useEffect(() => onBack(goBack, 0, dragTop), [goBack, dragTop]);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    stopMoving();
     if (!fold) change(forPhone(stackRef.current));
-  }, [fold, change]);
+  }, [fold, change, stopMoving]);
+  useEffect(() => stopMoving, [stopMoving]);
 
   return useMemo(
     () => ({
@@ -115,26 +131,43 @@ export function usePhoneStack(app: AppState, fold = false): PhoneStack {
       atRoot: atRoot(stack),
       detail: detailOf(stack),
       selectTab: (tab: Tab) => {
+        stopMoving();
         if (stackRef.current.tab !== tab) {
           void selection();
           enterTab(appRef.current, tab);
         }
         change(selectTab(stackRef.current, tab));
       },
-      push: (route: Route) => change(push(stackRef.current, route)),
-      replaceTop: (route: Route) => change(replaceTop(stackRef.current, route)),
-      openBookmark: (bookmarkId: number) =>
+      push: (route: Route) => {
+        stopMoving();
+        change(push(stackRef.current, route));
+      },
+      replaceTop: (route: Route) => {
+        stopMoving();
+        change(replaceTop(stackRef.current, route));
+      },
+      openBookmark: (bookmarkId: number) => {
+        stopMoving();
         change(
           foldRef.current ? select(stackRef.current, { name: "bookmark", bookmarkId }) : push(stackRef.current, { name: "reader", bookmarkId }),
-        ),
+        );
+      },
       openPost: (feedUid: string | null, itemId: number) => {
+        stopMoving();
         const route: Route = { name: "post", feedUid, itemId };
         change(foldRef.current ? select(stackRef.current, route) : push(stackRef.current, route));
       },
-      leave: (name: RouteName) => change(leave(stackRef.current, name)),
+      leave: (name: RouteName) => {
+        stopMoving();
+        change(leave(stackRef.current, name));
+      },
+      prune: (name: RouteName) => {
+        stopMoving();
+        change(prune(stackRef.current, name));
+      },
       back: goBack,
       motion: motion.current,
     }),
-    [stack, change, goBack],
+    [stack, change, goBack, stopMoving],
   );
 }

@@ -2,6 +2,7 @@ import "./InboxScreen.css";
 import { type CSSProperties, useEffect, useLayoutEffect, useRef } from "react";
 import { BookOpen, Check, CircleAlert, Ellipsis, Trash2 } from "lucide-react";
 import { success } from "../../../platform/haptics";
+import { reducedMotion } from "../../../platform/motion";
 import { collectionTint } from "../../../services/collections";
 import { collectionKeys } from "../../../services/triage";
 import { DecisionPill } from "../inbox/DecisionPill";
@@ -12,6 +13,7 @@ import { coverOf, siteName } from "../../../services/cover";
 import { TriageCard } from "../inbox/TriageCard";
 import { type Leaving, useTriage } from "../inbox/useTriage";
 import { type Toward, useSwipe } from "../inbox/useSwipe";
+import { paneOf } from "../navigation/stack";
 import { useBottomLift, usePhone } from "../PhoneContext";
 import { Button } from "../ui/buttons";
 import { Chip } from "../ui/controls";
@@ -41,7 +43,8 @@ export function InboxScreen({ hidden }: { hidden: boolean }) {
   // iPhone Duo's inner display (DU3): two full-height panels, "Up next" and Undo on the left, the
   // card and the pill under the thumb on the right; no Done there (nor on the outer display, DO1).
   const duo = !!bar;
-  const spread = duo && fold;
+  const hasDetail = stack.routes.some((r) => paneOf(r) === "detail");
+  const spread = duo && fold && !hasDetail;
   const { t } = app;
   const triage = useTriage(app);
   const { state } = triage;
@@ -54,8 +57,8 @@ export function InboxScreen({ hidden }: { hidden: boolean }) {
   const sorting = state ? !empty : app.counts.inbox > 0;
   const toLibrary = () => stack.selectTab("all");
 
-  // The decision pill raises the snackbar while it shows.
-  useBottomLift(LIFT, !hidden && sorting && !done);
+  // The decision pill raises the snackbar while it shows (except in Duo spread mode, which places it left).
+  useBottomLift(LIFT, !hidden && sorting && !done && !spread);
 
   // `success()` once, when the last card is decided.
   const wasDone = useRef(done);
@@ -64,7 +67,7 @@ export function InboxScreen({ hidden }: { hidden: boolean }) {
     wasDone.current = done;
   }, [done, steps]);
 
-  const swipe = useSwipe((kind, from) => triage.decide(kind, { from }));
+  const swipe = useSwipe((kind, from) => triage.decide(kind, { from }), !hidden && sorting && !done, card?.id ?? null);
 
   const title = sorting ? t("triage.title") : t("phone.inbox.title");
   const { done: number, total } = progress(state);
@@ -75,7 +78,7 @@ export function InboxScreen({ hidden }: { hidden: boolean }) {
         <Header
           title={title}
           beside={sorting && total > 0 ? <span className="inb-count">{t("phone.kit.progress", { done: number, total })}</span> : undefined}
-          account={sorting && !spread ? false : undefined}
+          account={sorting && !(duo && fold) ? false : undefined}
           actions={
             sorting && !duo ? (
               <Button kind="clear" compact className="inb-finish" onClick={toLibrary}>
@@ -244,7 +247,7 @@ function LeavingCard({ leaving, onEnd }: { leaving: Leaving; onEnd: (n: number) 
           : kind === "reading"
             ? "translate3d(0, -110%, 0) scale(0.9)"
             : "translate3d(0, 60%, 0) scale(0.85)";
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reduce = reducedMotion();
     const frames = reduce ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: start, opacity: 1 }, { transform: end, opacity: 0 }];
     const animation = el.animate?.(frames, { duration: 220, easing: "cubic-bezier(0.32, 0.72, 0.24, 1)", fill: "forwards" });
     if (!animation) return onEnd(leaving.n);

@@ -77,7 +77,36 @@ function listDepth(stack: Stack) {
   return 0;
 }
 
-const sameRoute = (a: Route, b: Route) => JSON.stringify(a) === JSON.stringify(b);
+function sameRoute(a: Route, b: Route): boolean {
+  if (a.name !== b.name) return false;
+  switch (a.name) {
+    case "reader":
+    case "bookmark":
+      return a.bookmarkId === (b as typeof a).bookmarkId;
+    case "post":
+      return a.feedUid === (b as typeof a).feedUid && a.itemId === (b as typeof a).itemId;
+    case "settings":
+      return a.page === (b as typeof a).page;
+    case "search":
+      return true;
+  }
+}
+
+/** Stable React identity key for a route's DOM element across phone/Fold moves. */
+export function routeKey(route: Route): string {
+  switch (route.name) {
+    case "reader":
+      return `reader:${route.bookmarkId}`;
+    case "bookmark":
+      return `bookmark:${route.bookmarkId}`;
+    case "post":
+      return `post:${route.itemId}`;
+    case "settings":
+      return `settings:${route.page ?? ""}`;
+    case "search":
+      return "search";
+  }
+}
 
 /**
  * A tap on a row on the Fold: the bookmark or post becomes the detail pane's only route above the
@@ -120,4 +149,10 @@ export function forPhone(stack: Stack): Stack {
 export function leave(stack: Stack, name: RouteName): Stack {
   for (let i = stack.routes.length - 1; i >= 0; i--) if (stack.routes[i].name === name) return { ...stack, routes: stack.routes.slice(0, i) };
   return stack;
+}
+
+/** Removes all routes of `name` (leaving unrelated routes above them, e.g. `search` on the Fold, intact). */
+export function prune(stack: Stack, name: RouteName): Stack {
+  if (!stack.routes.some((r) => r.name === name)) return stack;
+  return { ...stack, routes: stack.routes.filter((r) => r.name !== name) };
 }

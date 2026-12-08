@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { ArrowRightLeft, BellRing, Check, CheckCheck, Copy, ExternalLink, Inbox, Pencil, Rss, UserMinus } from "lucide-react";
 import { usePhone } from "../PhoneContext";
 import { PhIcon } from "../ui/icons";
@@ -23,9 +24,12 @@ export function FeedMenuSheet({ props }: { props: FeedMenuSheetProps }) {
   const { app } = usePhone();
   const { t, feedActions } = app;
   const close = useCloseSheet();
+  const ranRef = useRef(false);
   const feed = app.feeds?.find((f) => f.uid === props.feedUid);
   if (!feed) return <Sheet label={t("feeds.title")} title={t("feeds.title")} />;
   const run = (action: () => void) => () => {
+    if (ranRef.current) return;
+    ranRef.current = true;
     close();
     action();
   };

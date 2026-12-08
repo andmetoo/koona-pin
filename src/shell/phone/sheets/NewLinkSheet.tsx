@@ -10,9 +10,9 @@ import type { Bookmark } from "../../../types";
 import { usePhone } from "../PhoneContext";
 import { showAllPosts } from "../screens/FeedsScreen";
 import { Button } from "../ui/buttons";
-import { Segmented, Toggle } from "../ui/controls";
+import { Segmented, Toggle, useSafeAutoFocus } from "../ui/controls";
 import { PhIcon } from "../ui/icons";
-import { Sheet, useCloseSheet } from "../ui/Sheet";
+import { Sheet, useCloseSheet, useSheetLeaving } from "../ui/Sheet";
 import { cameWhole } from "./editingLogic";
 import { LinkThumb } from "./LinkThumb";
 import "./editing.css";
@@ -34,14 +34,26 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
   const { app, stack } = usePhone();
   const { t } = app;
   const close = useCloseSheet();
+  const leaving = useSheetLeaving();
+  const leavingRef = useRef(leaving);
+  leavingRef.current = leaving;
   const formId = useId();
   const field = useRef<HTMLInputElement>(null);
+  useSafeAutoFocus(field);
   const [text, setText] = useState(props.url ?? "");
   /** The text as it came whole: only such a link gets its page asked (AddSheet, privacy policy). */
   const [pasted, setPasted] = useState<string | null>(props.url ?? null);
   const pasting = useRef(false);
   const [saveTo, setSaveTo] = useState<SaveTo>("inbox");
   const [busy, setBusy] = useState(false);
+  const savingRef = useRef(false);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<Bookmark | null>(null);
   const [existing, setExisting] = useState<{ url: string; bookmark: Bookmark | null } | null>(null);
@@ -111,13 +123,14 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
 
   const save = async () => {
     const link = typedLink(text);
-    if (busy || asking) return;
+    if (savingRef.current || busy || asking || leavingRef.current) return;
     if (!link) return field.current?.focus();
     const candidate = offer.kind === "offer" || offer.kind === "feed" ? offer.candidate : null;
     const following = candidate && (primary === "saveFollow" || primary === "follow") ? candidate : null;
     const already = !!there && samePage(there.url, link);
     // Known to be there: saving would change nothing; the sheet says so and offers it.
     if (already && !following) return;
+    savingRef.current = true;
     setBusy(true);
     setError("");
     // A feed's first posts come marked read: «Show» opens them on All, or Unread would look empty.
@@ -131,15 +144,23 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
           showAllPosts();
         },
       });
+    // The sheet may have been dismissed while this ran: what was asked for still happens, only the
+    // sheet's own state is left alone then.
+    const shown = () => alive.current && !leavingRef.current;
+    let closing = false;
     try {
       if (feedOnly && following) {
         const feed = await subscribeFeed(following.url, null, "feeds");
-        close();
+        if (shown()) {
+          closing = true;
+          close();
+        }
         followed(feed.uid);
         return;
       }
       if (already && following) {
-        setFollowedUid((await subscribeFeed(following.url, null, "feeds")).uid);
+        const subscribed = await subscribeFeed(following.url, null, "feeds");
+        if (shown()) setFollowedUid(subscribed.uid);
         return;
       }
       const added = await app.saveLink({
@@ -149,17 +170,26 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
         destination: saveTo,
       });
       if (added.existing) {
-        setText(link);
-        setSaved(added.bookmark);
+        if (shown()) {
+          setText(link);
+          setSaved(added.bookmark);
+        }
         return;
       }
       // The bookmark first, then the subscription (plan §6.5, as on the desktop).
       if (following) await subscribeFeed(following.url, null, "feeds");
+      if (!shown()) return;
+      closing = true;
       close();
     } catch (err) {
-      setError(describeError(err));
+      // With the sheet gone its error line is too: the snackbar says it instead.
+      if (shown()) setError(describeError(err));
+      else app.say(describeError(err), true);
     } finally {
-      setBusy(false);
+      if (!closing) {
+        savingRef.current = false;
+        if (alive.current) setBusy(false);
+      }
     }
   };
   const submit = (e: FormEvent) => {
@@ -202,7 +232,6 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
           <PhIcon icon={Link} at="field" />
           <input
             ref={field}
-            autoFocus
             type="url"
             inputMode="url"
             enterKeyHint="go"

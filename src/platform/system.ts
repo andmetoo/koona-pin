@@ -72,12 +72,11 @@ function changed() {
 /** Calls `listener` whenever the signals change; returns how to stop. */
 export function subscribeSystem(listener: () => void): () => void {
   const first = listeners.size === 0;
-  listeners.add(listener);
   if (first) {
-    window.addEventListener("koona-system", changed);
-    // What changed while nobody listened.
     changed();
+    window.addEventListener("koona-system", changed);
   }
+  listeners.add(listener);
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0) window.removeEventListener("koona-system", changed);

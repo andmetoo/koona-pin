@@ -412,3 +412,8 @@
 .phone .st-actions {
   margin: -8px var(--ph-side-chrome) var(--ph-gap-section);
 }
+@media (prefers-reduced-motion: reduce) {
+  .phone .ys-sync-circle[data-state="syncing"] svg {
+    animation: none;
+  }
+}

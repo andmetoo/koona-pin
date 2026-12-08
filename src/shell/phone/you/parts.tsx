@@ -8,7 +8,14 @@ import { PhIcon } from "../ui/icons";
 export function useVersion(): string {
   const [version, setVersion] = useState("");
   useEffect(() => {
-    void api.getVersion().then(setVersion).catch(() => {});
+    let alive = true;
+    void api
+      .getVersion()
+      .then((value) => alive && setVersion(value))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
   return version;
 }
@@ -17,7 +24,14 @@ export function useVersion(): string {
 export function useDataSummary(dataVersion: number) {
   const [data, setData] = useState<DataSummary | null>(null);
   useEffect(() => {
-    void api.getDataSummary().then(setData).catch(() => {});
+    let alive = true;
+    void api
+      .getDataSummary()
+      .then((summary) => alive && setData(summary))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, [dataVersion]);
   return [data, setData] as const;
 }

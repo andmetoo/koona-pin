@@ -61,9 +61,9 @@ export function LibraryScreen({ section, hidden }: { section: "all" | "reading";
   const reading = section === "reading";
   const title = reading ? t("phone.nav.reading") : t("phone.library.title");
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
-  const width = useWidth(scroller);
+  const width = useWidth(scroller, hidden);
   const probe = useRef<HTMLSpanElement>(null);
-  const scale = useTextScale(probe);
+  const scale = useTextScale(probe, !hidden);
   const sizes = scaledSizes(scale);
 
   // The app's list keeps its scroll here (a new link while scrolled waits behind "N new"; another
@@ -256,6 +256,7 @@ export function LibraryScreen({ section, hidden }: { section: "all" | "reading";
               scrollElement={scroller}
               hasMore={library.hasMore}
               loadingMore={library.loadingMore}
+              hidden={hidden}
               onMore={library.loadMore}
               renderLabel={(group) => <h2 className="lib-label">{t(LABELS[group as keyof typeof LABELS])}</h2>}
               renderRow={(b, entry) => (
@@ -329,14 +330,18 @@ function Skeleton({ label }: { label: string }) {
 }
 
 /** The width of the screen, for the grid's columns. */
-function useWidth(el: HTMLElement | null) {
+function useWidth(el: HTMLElement | null, hidden: boolean) {
   const [width, setWidth] = useState(393);
   useLayoutEffect(() => {
-    if (!el) return;
-    setWidth(el.clientWidth);
-    const observer = new ResizeObserver(() => setWidth(el.clientWidth));
+    if (!el || hidden) return;
+    const read = () => {
+      const next = el.clientWidth;
+      if (next > 0) setWidth((now) => (now === next ? now : next));
+    };
+    read();
+    const observer = new ResizeObserver(read);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [el]);
+  }, [el, hidden]);
   return width;
 }

@@ -1,5 +1,5 @@
 import "./FeedsScreen.css";
-import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { BookmarkCheck, Plus, RefreshCw, Rss } from "lucide-react";
 import { usePhone } from "../PhoneContext";
@@ -11,6 +11,7 @@ import { ColumnActions } from "../ui/ColumnActions";
 import { Header, Screen } from "../ui/Screen";
 import { useLongPress } from "../ui/useLongPress";
 import { useChipInView, useFilterSwipe } from "../ui/useFilterSwipe";
+import { useTextScale } from "../library/useTextScale";
 import { selection } from "../../../platform/haptics";
 import { FeedIcon } from "../../../components/feeds/FeedIcon";
 import { useFeedItems } from "../../../components/feeds/useFeeds";
@@ -82,22 +83,32 @@ export function FeedsScreen({ hidden }: { hidden: boolean }) {
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => setScroller(screen.current), []);
 
-  const refresh = () => {
+  const appRef = useRef(app);
+  appRef.current = app;
+  const stackRef = useRef(stack);
+  stackRef.current = stack;
+  const refresh = useCallback(() => {
     setKept(new Set());
-    void refreshFeeds(feedUid).catch((err) => app.say(describeError(err), true));
-  };
-  const openPost = (item: FeedItem) => {
-    if (scope === "unread") setKept((now) => new Set(now).add(item.id));
-    app.setFeedPlace((place) => ({ ...place, item: item.id }));
-    stack.openPost(feedUid, item.id);
-  };
+    void refreshFeeds(feedUid).catch((err) => appRef.current.say(describeError(err), true));
+  }, [feedUid]);
+  const openPost = useCallback(
+    (item: FeedItem) => {
+      if (scope === "unread") setKept((now) => new Set(now).add(item.id));
+      appRef.current.setFeedPlace((place) => ({ ...place, item: item.id }));
+      stackRef.current.openPost(feedUid, item.id);
+    },
+    [scope, feedUid],
+  );
 
   // A feed chosen by its chip or by a swipe, with the tick of a section change.
-  const chooseFeed = (uid: string | null) => {
-    if (uid === feedUid) return;
-    void selection();
-    app.openFeeds(uid);
-  };
+  const chooseFeed = useCallback(
+    (uid: string | null) => {
+      if (uid === feedUid) return;
+      void selection();
+      appRef.current.openFeeds(uid);
+    },
+    [feedUid],
+  );
   // The feed chips in their order, All feeds first: a swipe walks them.
   const order = useMemo(() => [null, ...feeds.map((f) => f.uid)], [feeds]);
   const at = order.indexOf(feedUid);
@@ -114,7 +125,7 @@ export function FeedsScreen({ hidden }: { hidden: boolean }) {
   const entries = useMemo(() => dayGroups(items), [items]);
   const first = entries[0]?.kind === "day" ? entries[0] : null;
   const rows = useMemo(() => (entries[0]?.kind === "day" ? entries.slice(1) : entries), [entries]);
-  const total = feeds.reduce((sum, f) => sum + f.unread, 0);
+  const total = useMemo(() => feeds.reduce((sum, f) => sum + f.unread, 0), [feeds]);
   const status = headerLine(feeds, feedUid, { t, language: i18n.language, refreshing: app.feedsRefreshing, ago: (iso) => relativeTime(iso, i18n.language) });
 
   return (
@@ -155,7 +166,7 @@ export function FeedsScreen({ hidden }: { hidden: boolean }) {
               {total > 0 && <span className="fd-count">{total}</span>}
             </Chip>
             {feeds.map((feed) => (
-              <FeedChip key={feed.uid} feed={feed} active={feed.uid === feedUid} onChoose={chooseFeed} />
+              <FeedChip key={feed.uid} feed={feed} active={feed.uid === feedUid} enabled={!hidden} onChoose={chooseFeed} />
             ))}
           </div>
           <div className="fd-dayrow">
@@ -186,7 +197,7 @@ export function FeedsScreen({ hidden }: { hidden: boolean }) {
                   )}
                 </div>
               ) : (
-                <PostList rows={rows} byUid={byUid} hasMore={hasMore} onMore={loadMore} onOpen={openPost} scroller={scroller} label={t("phone.feeds.title")} />
+                <PostList rows={rows} byUid={byUid} hasMore={hasMore} hidden={hidden} onMore={loadMore} onOpen={openPost} scroller={scroller} label={t("phone.feeds.title")} />
               )}
             </div>
           </div>
@@ -203,10 +214,45 @@ type Row = ReturnType<typeof dayGroups>[number];
  * day labels between days are measured as drawn; each day's shelf is one paper surface drawn
  * behind its rows (one shadow per day, not per row). The next page is asked for near the end.
  */
-function PostList({
+function useFeedScrollMargin(list: RefObject<HTMLDivElement | null>, scroller: HTMLElement | null, hidden: boolean) {
+  const [margin, setMargin] = useState(0);
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (!el || !scroller || hidden) return;
+    const measure = () => {
+      const top = el.offsetTop;
+      setMargin((now) => (now === top ? now : top));
+    };
+    measure();
+    const sizes = new ResizeObserver(measure);
+    const bindSizes = () => {
+      sizes.disconnect();
+      const inside = scroller.contains(el);
+      for (let node: Element | null = el; node && node !== scroller; node = inside ? node.parentElement : null) {
+        for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) sizes.observe(sibling);
+      }
+    };
+    bindSizes();
+    const children = new MutationObserver(() => {
+      bindSizes();
+      measure();
+    });
+    if (scroller.contains(el)) {
+      for (let node = el.parentElement; node; node = node === scroller ? null : node.parentElement) children.observe(node, { childList: true });
+    }
+    return () => {
+      sizes.disconnect();
+      children.disconnect();
+    };
+  }, [list, scroller, hidden]);
+  return margin;
+}
+
+export function PostList({
   rows,
   byUid,
   hasMore,
+  hidden,
   onMore,
   onOpen,
   scroller,
@@ -215,6 +261,7 @@ function PostList({
   rows: Row[];
   byUid: Map<string, Feed>;
   hasMore: boolean;
+  hidden: boolean;
   onMore: () => void;
   onOpen: (item: FeedItem) => void;
   scroller: HTMLElement | null;
@@ -223,11 +270,11 @@ function PostList({
   const { app, selected } = usePhone();
   const { t, i18n } = app;
   const list = useRef<HTMLDivElement>(null);
-  const [margin, setMargin] = useState(0);
-  useLayoutEffect(() => {
-    const top = list.current?.offsetTop ?? 0;
-    if (top !== margin) setMargin(top);
-  });
+  const probe = useRef<HTMLSpanElement>(null);
+  const textScale = useTextScale(probe, !hidden);
+  const layoutRef = useRef<{ width: number; textScale: number } | null>(null);
+  const dirtyMeasureRef = useRef(false);
+  const margin = useFeedScrollMargin(list, scroller, hidden);
   // Each row's day, and each day's first and last post.
   const { day, spans } = useMemo(() => {
     const day: number[] = [];
@@ -255,26 +302,92 @@ function PostList({
     scrollMargin: margin,
     overscan: 6,
   });
-  useEffect(() => virtualizer.measure(), [virtualizer, rows]);
+  const measureAllRef = useRef<() => void>(() => {});
+  useLayoutEffect(() => {
+    if (!scroller) return;
+    const measureAll = () => {
+      if (virtualizer.isScrolling) {
+        dirtyMeasureRef.current = true;
+        return;
+      }
+      dirtyMeasureRef.current = false;
+      virtualizer.measure();
+      virtualizer.getTotalSize();
+      const root = list.current;
+      if (!root) return;
+      for (const node of root.querySelectorAll<HTMLElement>("[data-index]")) {
+        virtualizer.measureElement(node);
+      }
+    };
+    measureAllRef.current = measureAll;
+    const widthNow = scroller.clientWidth;
+    if (widthNow > 0) {
+      if (!layoutRef.current) {
+        layoutRef.current = { width: widthNow, textScale };
+      } else if (layoutRef.current.width !== widthNow || layoutRef.current.textScale !== textScale) {
+        layoutRef.current = { width: widthNow, textScale };
+        if (hidden || virtualizer.isScrolling) dirtyMeasureRef.current = true;
+        else measureAll();
+      }
+    }
+    if (!hidden && dirtyMeasureRef.current) {
+      measureAll();
+    }
+    if (hidden) return;
+    const ro = new ResizeObserver(() => {
+      const w = scroller.clientWidth;
+      if (w <= 0) return;
+      if (!layoutRef.current) {
+        layoutRef.current = { width: w, textScale };
+        return;
+      }
+      if (layoutRef.current.width !== w) {
+        layoutRef.current = { width: w, textScale };
+        measureAll();
+      }
+    });
+    ro.observe(scroller);
+    return () => ro.disconnect();
+  }, [scroller, hidden, textScale, virtualizer]);
+  useLayoutEffect(() => {
+    if (!hidden && !virtualizer.isScrolling && dirtyMeasureRef.current) {
+      measureAllRef.current();
+    }
+  }, [hidden, virtualizer.isScrolling]);
   const virtual = virtualizer.getVirtualItems();
   const last = virtual.at(-1)?.index ?? -1;
   useEffect(() => {
-    if (hasMore && last >= rows.length - 6) onMore();
-  }, [hasMore, last, rows.length, onMore]);
+    if (!hidden && hasMore && last >= 0 && rows.length > 0 && last >= rows.length - 6) onMore();
+  }, [hidden, hasMore, last, rows.length, onMore]);
 
   const measured = virtualizer.measurementsCache;
   const days = [...new Set(virtual.map((row) => day[row.index]))].filter((d) => spans[d]);
   return (
     <div ref={list} role="list" aria-label={label} className="fd-list" style={{ height: virtualizer.getTotalSize() }}>
+      <span
+        ref={probe}
+        className="ph-meta"
+        aria-hidden="true"
+        style={{ position: "absolute", top: 0, left: 0, visibility: "hidden", pointerEvents: "none", whiteSpace: "nowrap" }}
+      >
+        Ag
+      </span>
       {days.map((d) => {
         const from = measured[spans[d].from];
         const to = measured[spans[d].to];
         if (!from || !to) return null;
-        return <div key={`shelf:${d}`} aria-hidden="true" className="fd-shelf" style={{ top: from.start - margin, height: to.end - from.start }} />;
+        return (
+          <div
+            key={`shelf:${d}`}
+            aria-hidden="true"
+            className="fd-shelf"
+            style={{ transform: `translate3d(0, ${from.start - margin}px, 0)`, height: to.end - from.start }}
+          />
+        );
       })}
       {virtual.map((row) => {
         const entry = rows[row.index];
-        const style = { transform: `translateY(${row.start - margin}px)` };
+        const style = { transform: `translate3d(0, ${row.start - margin}px, 0)` };
         if (entry.kind === "day")
           return (
             <div key={row.key} ref={virtualizer.measureElement} data-index={row.index} role="presentation" className="fd-row" style={style}>
@@ -365,10 +478,10 @@ function PostPicture({ item, feed, name }: { item: FeedItem; feed: Feed | undefi
 }
 
 /** A feed's chip: its avatar, name and unread count; a tap shows it, a long press opens its menu. */
-function FeedChip({ feed, active, onChoose }: { feed: Feed; active: boolean; onChoose: (uid: string) => void }) {
+function FeedChip({ feed, active, enabled, onChoose }: { feed: Feed; active: boolean; enabled: boolean; onChoose: (uid: string) => void }) {
   const { sheets } = usePhone();
   // The sheet gives the long-press tick (sheets/useSheets.ts).
-  const press = useLongPress(() => sheets.open({ kind: "feedMenu", props: { feedUid: feed.uid } }));
+  const press = useLongPress(() => sheets.open({ kind: "feedMenu", props: { feedUid: feed.uid } }), undefined, enabled);
   return (
     <Chip active={active} className="fd-chip" data-feed-uid={feed.uid} onClick={() => onChoose(feed.uid)} {...press}>
       <FeedIcon feed={feed} size={22} round />

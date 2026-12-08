@@ -37,6 +37,7 @@ export function DecisionPill({
     if (!el) return;
     // Measured beside the icons, before the frame is painted: stacked or not, the same answer.
     const fit = () => {
+      if (el.clientWidth === 0) return;
       el.removeAttribute("data-stacked");
       const cut = [...el.querySelectorAll<HTMLElement>(".inb-seg-label")].some((label) => label.scrollWidth > label.clientWidth + 0.5);
       if (cut) el.setAttribute("data-stacked", "");

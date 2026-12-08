@@ -533,6 +533,9 @@
   .phone .lib-card {
     transition-duration: 1ms;
   }
+  .phone .lib-pull-disc[data-pull="refreshing"] svg {
+    animation: none;
+  }
   .phone .lib-new-pill {
     animation-name: ph-fade-in;
   }
@@ -563,6 +566,9 @@
   border-radius: var(--ph-r-tile);
   background: var(--ph-accent-soft);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+[data-theme="dark"] .phone .lib-row[data-selected]::before {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 .phone .lib-row[data-selected] > * {
   position: relative;

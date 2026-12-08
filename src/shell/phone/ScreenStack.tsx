@@ -1,6 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DetailEmpty } from "./fold/DetailEmpty";
-import { paneOf, type Route, type Tab } from "./navigation/stack";
+import { paneOf, type Route, routeKey, type Tab } from "./navigation/stack";
 import { usePhone } from "./PhoneContext";
 import { BookmarkScreen } from "./screens/BookmarkScreen";
 import { FeedsScreen } from "./screens/FeedsScreen";
@@ -34,11 +34,30 @@ export function ScreenStack() {
   // The routes Back's motion has just popped, decided in the render that pops them (so their
   // elements are never unmounted in between).
   const [drawn, setDrawn] = useState(routes);
+  const [prevFold, setPrevFold] = useState(fold);
   const [leaving, setLeaving] = useState<Route[]>([]);
-  if (drawn !== routes) {
+  const [staticKeys, setStaticKeys] = useState<ReadonlySet<string>>(() => new Set());
+  if (drawn !== routes || prevFold !== fold) {
     const popped = routes.length < drawn.length && routes.every((route, i) => route === drawn[i]);
-    setDrawn(routes);
-    setLeaving(popped && stack.motion && !fold ? drawn.slice(routes.length) : []);
+    const nextKeys = new Set(routes.map((route, i) => `${i}:${routeKey(route)}`));
+    const nextStatic = new Set<string>();
+    for (const key of staticKeys) if (nextKeys.has(key)) nextStatic.add(key);
+    if (fold) {
+      routes.forEach((route, i) => {
+        const prev = drawn[i];
+        if (prev && paneOf(route) === "detail" && paneOf(prev) === "detail" && routeKey(route) !== routeKey(prev)) {
+          nextStatic.add(`${i}:${routeKey(route)}`);
+        }
+      });
+    }
+    if (prevFold !== fold) setPrevFold(fold);
+    if (drawn !== routes) {
+      setDrawn(routes);
+      setLeaving(popped && stack.motion && !fold ? drawn.slice(routes.length) : []);
+      setStaticKeys(nextStatic);
+    } else if (fold && leaving.length) {
+      setLeaving([]);
+    }
   }
   useEffect(() => {
     if (!leaving.length) return;
@@ -46,18 +65,27 @@ export function ScreenStack() {
     return () => window.clearTimeout(timer);
   }, [leaving]);
   // Let go: a route pushed meanwhile may have taken a leaving one's key, and so its element, with
-  // the leave's offset still on it. Cleared before this commit is painted.
-  const wasLeaving = useRef(false);
+  // the leave's offset still on it. Cleared only for exited keys that returned to `routes`, so an
+  // active edge-swipe drag on another depth is never stripped when an earlier leave timer expires.
+  const prevLeaving = useRef<Array<{ key: string; depth: number }>>([]);
   useLayoutEffect(() => {
-    if (wasLeaving.current && !leaving.length) {
-      for (const el of document.querySelectorAll<HTMLElement>(".phone [data-screen][data-dragged]:not([data-leaving])")) {
+    const nowLeaving = leaving.map((route, offset) => ({
+      key: `${routes.length + offset}:${routeKey(route)}`,
+      depth: routes.length + offset + 1,
+    }));
+    const nowKeys = new Set(nowLeaving.map((item) => item.key));
+    for (const item of prevLeaving.current) {
+      if (nowKeys.has(item.key)) continue;
+      const active = routes[item.depth - 1];
+      if (!active || `${item.depth - 1}:${routeKey(active)}` !== item.key) continue;
+      for (const el of document.querySelectorAll<HTMLElement>(`.phone [data-screen][data-depth="${item.depth}"][data-dragged]:not([data-leaving])`)) {
         delete el.dataset.dragged;
         el.style.transition = "";
         el.style.translate = "";
       }
     }
-    wasLeaving.current = leaving.length > 0;
-  }, [leaving]);
+    prevLeaving.current = nowLeaving;
+  }, [routes, leaving]);
   const all = [...routes, ...leaving].map((route, i) => ({ route, i, pane: paneOf(route) }));
   const top = routes.length - 1;
   const lists = all.filter((r) => r.pane === "list");
@@ -74,22 +102,28 @@ export function ScreenStack() {
         <StackPlace.Provider value={TAB_PLACE}>
           <TabScreen key={tab} tab={tab} hidden={fold ? topList >= 0 : routes.length > 0} />
         </StackPlace.Provider>
-        {lists.map(({ route, i }) => (
-          <StackPlace.Provider key={`${i}:${route.name}`} value={placeOf(i)}>
-            <RouteScreen route={route} hidden={!shown(i, "list")} />
-          </StackPlace.Provider>
-        ))}
+        {lists.map(({ route, i }) => {
+          const key = `${i}:${routeKey(route)}`;
+          return (
+            <StackPlace.Provider key={key} value={placeOf(i)}>
+              <RouteScreen route={route} hidden={!shown(i, "list")} staticRoute={staticKeys.has(key)} />
+            </StackPlace.Provider>
+          );
+        })}
         {fold && <div className="ph-fade-bottom ph-pane-fade" aria-hidden="true" />}
       </div>
       <section className="ph-pane-detail" data-pane="detail" data-empty={(fold && topDetail < 0) || undefined}>
         <div className="ph-pane-body">
           {/* The account cluster belongs to the list pane's header (iPhone Duo), never to the detail. */}
           <AccountSlot.Provider value={fold ? null : account}>
-            {details.map(({ route, i }) => (
-              <StackPlace.Provider key={`${i}:${route.name}`} value={placeOf(i)}>
-                <RouteScreen route={route} hidden={!shown(i, "detail")} />
-              </StackPlace.Provider>
-            ))}
+            {details.map(({ route, i }) => {
+              const key = `${i}:${routeKey(route)}`;
+              return (
+                <StackPlace.Provider key={key} value={placeOf(i)}>
+                  <RouteScreen route={route} hidden={!shown(i, "detail")} staticRoute={staticKeys.has(key)} />
+                </StackPlace.Provider>
+              );
+            })}
           </AccountSlot.Provider>
           {fold && topDetail < 0 && <DetailEmpty tab={tab} />}
         </div>
@@ -111,18 +145,18 @@ function TabScreen({ tab, hidden }: { tab: Tab; hidden: boolean }) {
   }
 }
 
-function RouteScreen({ route, hidden }: { route: Route; hidden: boolean }) {
+function RouteScreen({ route, hidden, staticRoute }: { route: Route; hidden: boolean; staticRoute: boolean }) {
   switch (route.name) {
     case "reader":
-      return <ReaderScreen route={route} hidden={hidden} />;
+      return <ReaderScreen route={route} hidden={hidden} staticRoute={staticRoute} />;
     case "bookmark":
-      return <BookmarkScreen route={route} hidden={hidden} />;
+      return <BookmarkScreen route={route} hidden={hidden} staticRoute={staticRoute} />;
     case "post":
-      return <PostScreen route={route} hidden={hidden} />;
+      return <PostScreen route={route} hidden={hidden} staticRoute={staticRoute} />;
     case "search":
-      return <SearchScreen hidden={hidden} />;
+      return <SearchScreen hidden={hidden} staticRoute={staticRoute} />;
     case "settings":
-      return <SettingsScreen route={route} hidden={hidden} />;
+      return <SettingsScreen route={route} hidden={hidden} staticRoute={staticRoute} />;
   }
 }
 

@@ -34,4 +34,13 @@ class WebViewVersionTest {
     assertNull(WebViewVersion.chromiumMajor(null, "unknown"))
     assertTrue(WebViewVersion.supported(null))
   }
+
+  @Test
+  fun onlyGooglePackagesUsePackageVersionFastPath() {
+    assertTrue(WebViewVersion.usesPackageVersion("com.google.android.webview"))
+    assertTrue(WebViewVersion.usesPackageVersion("com.android.chrome"))
+    assertFalse(WebViewVersion.usesPackageVersion("com.android.webview"))
+    assertFalse(WebViewVersion.usesPackageVersion("com.huawei.webview"))
+    assertFalse(WebViewVersion.usesPackageVersion(null))
+  }
 }

@@ -139,7 +139,8 @@ impl<P: Store, L: Store> Moving<P, L> {
     /// install, then moves what the files hold into `primary`.
     pub fn prepare(&self, folder: &Path, names: &[&str]) {
         let marker = folder.join(MARKER);
-        if !marker.exists() {
+        let had_marker = marker.exists();
+        if !had_marker {
             let old_files = names.iter().any(|name| matches!(self.legacy.read(&folder.join(name)), Ok(Some(_))));
             // The marker first: one that can't be written would make every start look like a fresh
             // install, clearing the secrets again each time. Without it nothing is cleared.
@@ -161,7 +162,12 @@ impl<P: Store, L: Store> Moving<P, L> {
             }
         }
         for name in names {
-            if let Err(error) = self.read(&folder.join(name)) {
+            let path = folder.join(name);
+            // Once the marker exists and no legacy file sits on disk, skip redundant Keychain XPCs.
+            if had_marker && !path.exists() {
+                continue;
+            }
+            if let Err(error) = self.read(&path) {
                 eprintln!("Koona Pin: {name} could not be read yet: {error}");
             }
         }
@@ -228,6 +234,7 @@ mod tests {
     struct Fake {
         items: Mutex<HashMap<String, String>>,
         broken: Mutex<bool>,
+        reads: Mutex<usize>,
     }
 
     fn name(path: &Path) -> String {
@@ -236,6 +243,7 @@ mod tests {
 
     impl Store for &Fake {
         fn read(&self, path: &Path) -> io::Result<Option<String>> {
+            *self.reads.lock().unwrap() += 1;
             Ok(self.items.lock().unwrap().get(&name(path)).cloned())
         }
         fn write(&self, path: &Path, text: &str) -> io::Result<()> {
@@ -396,6 +404,37 @@ mod tests {
 
         assert_eq!(store.read(&path).unwrap(), None);
         assert_eq!(store.read(&aside).unwrap().as_deref(), Some("{broken"));
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn prepare_skips_primary_reads_after_migration_marker() {
+        let (fake, folder) = (Fake::default(), folder());
+        let store = Moving { primary: &fake, legacy: Files };
+        let names = ["account.json", "sync-device.json"];
+        store.prepare(&folder, &names);
+        *fake.reads.lock().unwrap() = 0;
+
+        store.prepare(&folder, &names);
+
+        assert_eq!(*fake.reads.lock().unwrap(), 0);
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn prepare_migrates_leftover_legacy_file_even_after_migration_marker() {
+        let (fake, folder) = (Fake::default(), folder());
+        let store = Moving { primary: &fake, legacy: Files };
+        let names = ["account.json", "sync-device.json"];
+        store.prepare(&folder, &names);
+        assert!(folder.join(MARKER).exists());
+
+        // Emulate a legacy file left on disk from an earlier launch whose Keychain was locked.
+        std::fs::write(folder.join("sync-device.json"), "device-1").unwrap();
+        store.prepare(&folder, &names);
+
+        assert!(!folder.join("sync-device.json").exists());
+        assert_eq!(store.read(&folder.join("sync-device.json")).unwrap().as_deref(), Some("device-1"));
         let _ = std::fs::remove_dir_all(folder);
     }
 }

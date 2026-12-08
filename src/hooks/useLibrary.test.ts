@@ -3,23 +3,24 @@ import { createElement } from "react";
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Bookmark, BookmarkChange, FilterState } from "../types";
+import type { Bookmark, BookmarkChange, Collection, FilterState } from "../types";
 
 // The list's event handling against a fake backend: the events are delivered by hand.
-const handlers: { one?: (c: BookmarkChange) => void; many?: (c: BookmarkChange[]) => void } = {};
+const handlers: { one?: (c: BookmarkChange) => void; many?: (c: BookmarkChange[]) => void; invalidate?: () => void } = {};
 const fake = vi.hoisted(() => ({
   getBookmarks: vi.fn(),
   getBookmarkIds: vi.fn(),
-  getCollections: vi.fn(async () => []),
+  getCollections: vi.fn(async (): Promise<Collection[]> => []),
   getTags: vi.fn(async () => []),
   getDomains: vi.fn(async () => []),
   getCounts: vi.fn(async () => ({})),
   createStarterLibrary: vi.fn(async () => ({ collections: [], links: [] })),
   setSortLanguage: vi.fn(async () => true),
+  moveCollection: vi.fn(async () => ({})),
   reorderCollections: vi.fn(async () => {}),
   onBookmarkChanged: vi.fn(),
   onBookmarksChanged: vi.fn(),
-  onLibraryInvalidated: vi.fn(() => () => {}),
+  onLibraryInvalidated: vi.fn((_fn: () => void) => () => {}),
   onDuplicatesChanged: vi.fn(() => () => {}),
   onResumed: vi.fn(() => () => {}),
 }));
@@ -80,6 +81,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   fake.onBookmarkChanged.mockImplementation((fn: (c: BookmarkChange) => void) => ((handlers.one = fn), () => {}));
   fake.onBookmarksChanged.mockImplementation((fn: (c: BookmarkChange[]) => void) => ((handlers.many = fn), () => {}));
+  fake.onLibraryInvalidated.mockImplementation((fn: () => void) => ((handlers.invalidate = fn), () => {}));
   fake.getBookmarks.mockImplementation(async (_f: FilterState, cursor: { id?: number; limit?: number }) =>
     cursor.limit === 1 ? { items: [], total: 0, next: null } : { items: [row], total: 1, next: null },
   );
@@ -142,5 +144,153 @@ describe("useLibrary events", () => {
     // The pause read the last word once.
     expect(reads()).toHaveLength(3);
     expect(reads()[2].search).toBe("wor");
+  });
+
+  it("does not run loadMore against a stale cursor while refresh is in flight", async () => {
+    fake.getBookmarks.mockResolvedValueOnce({ items: [row], total: 4, next: "cursor-1" });
+    root = createRoot(document.createElement("div"));
+    await act(async () => root.render(createElement(Probe)));
+    expect(state.hasMore).toBe(true);
+
+    let settleRefresh!: (page: { items: Bookmark[]; total: number; next: string | null }) => void;
+    fake.getBookmarks.mockImplementationOnce(
+      () => new Promise((resolve) => (settleRefresh = resolve)),
+    );
+
+    let pendingRefresh!: Promise<void>;
+    await act(async () => {
+      pendingRefresh = state.refresh();
+    });
+    const callsDuringRefresh = fake.getBookmarks.mock.calls.length;
+
+    await act(async () => {
+      await state.loadMore();
+    });
+    expect(fake.getBookmarks).toHaveBeenCalledTimes(callsDuringRefresh);
+
+    const freshRow = { ...row, id: 2, title: "Refreshed row" };
+    fake.getBookmarks.mockResolvedValueOnce({ items: [{ ...row, id: 3 }], total: 4, next: null });
+    await act(async () => {
+      settleRefresh({ items: [freshRow], total: 4, next: "cursor-2" });
+      await pendingRefresh;
+    });
+
+    await act(async () => {
+      await state.loadMore();
+    });
+    const lastCall = fake.getBookmarks.mock.calls.at(-1);
+    expect(lastCall?.[1]).toEqual({ after: "cursor-2", sort: "newest" });
+    expect(state.bookmarks.map((b) => b.id)).toEqual([2, 3]);
+  });
+
+  it("drops in-flight pre-invalidation refresh/loadMore revisions before setSortLanguage settles", async () => {
+    fake.getBookmarks.mockResolvedValueOnce({ items: [{ ...row, id: 1, revision: 1 }], total: 2, next: "c-1" });
+    root = createRoot(document.createElement("div"));
+    await act(async () => root.render(createElement(Probe)));
+
+    let resolvePreLoadMore!: (p: { items: Bookmark[]; total: number; next: string | null }) => void;
+    fake.getBookmarks.mockImplementationOnce(() => new Promise((r) => (resolvePreLoadMore = r)));
+    let loadPromise!: Promise<void>;
+    await act(async () => {
+      loadPromise = state.loadMore();
+    });
+
+    let resolvePreRefresh!: (p: { items: Bookmark[]; total: number; next: string | null }) => void;
+    fake.getBookmarks.mockImplementationOnce(() => new Promise((r) => (resolvePreRefresh = r)));
+    let preRefresh!: Promise<void>;
+    await act(async () => {
+      preRefresh = state.refresh();
+    });
+
+    let resolveSort!: (v: boolean) => void;
+    fake.setSortLanguage.mockImplementationOnce(() => new Promise<boolean>((r) => (resolveSort = r)));
+    await act(async () => {
+      handlers.invalidate!();
+    });
+
+    // Pre-restore responses with high revisions resolve before setSortLanguage settles: must be ignored.
+    await act(async () => {
+      resolvePreLoadMore({ items: [{ ...row, id: 99, revision: 80 }], total: 2, next: null });
+      resolvePreRefresh({ items: [{ ...row, id: 1, revision: 50 }], total: 1, next: null });
+      await Promise.all([loadPromise, preRefresh]);
+    });
+
+    // Post-restore refresh returns bookmark id 1 with lower revision 2, then revision 3 event arrives.
+    fake.getBookmarks.mockResolvedValue({ items: [{ ...row, id: 1, revision: 2, title: "Restored" }], total: 1, next: null });
+    await act(async () => {
+      resolveSort(true);
+      await vi.advanceTimersByTimeAsync(0);
+      await Promise.resolve();
+    });
+    expect(state.bookmarks.map((b) => ({ id: b.id, title: b.title }))).toEqual([{ id: 1, title: "Restored" }]);
+
+    await act(async () => {
+      handlers.one!({
+        kind: "updated",
+        id: 1,
+        revision: 3,
+        bookmark: { ...row, id: 1, revision: 3, title: "Post-restore edit" },
+      });
+    });
+    expect(state.bookmarks[0].title).toBe("Post-restore edit");
+  });
+
+  it("scopes errors to matching filters, supports debounce:false, and reconciles double collection failures", async () => {
+    let cur = { ...filters, search: "alpha" };
+    let debounceOpt = false;
+    function Custom() {
+      state = useLibrary(cur, "newest", { current: null }, { debounce: debounceOpt });
+      return null;
+    }
+
+    fake.getBookmarks.mockRejectedValueOnce(new Error("alpha failed"));
+    root = createRoot(document.createElement("div"));
+    await act(async () => root.render(createElement(Custom)));
+    expect(state.error).toBe("errors.code.internal");
+
+    // Switching search immediately clears/scopes away the stale error even before fetch settles, and debounce:false fetches immediately.
+    let settleBeta!: (p: { items: Bookmark[]; total: number; next: string | null }) => void;
+    fake.getBookmarks.mockImplementationOnce(() => new Promise((r) => (settleBeta = r)));
+    cur = { ...filters, search: "beta" };
+    await act(async () => root.render(createElement(Custom)));
+    expect(state.error).toBe("");
+    expect(fake.getBookmarks.mock.calls.at(-1)?.[0]).toMatchObject({ search: "beta" });
+
+    await act(async () => {
+      settleBeta({ items: [row], total: 1, next: null });
+    });
+    expect(state.error).toBe("");
+
+    // Overlapping failed collection moves must trigger refreshCatalog() to clear intermediate optimistic snapshot.
+    const c1: Collection = { id: 1, name: "A", parent_id: null, position: 0, color: null, icon: null, count: 0, created_at: "2026-10-01T00:00:00Z" };
+    const c2: Collection = { id: 2, name: "B", parent_id: null, position: 1, color: null, icon: null, count: 0, created_at: "2026-10-01T00:00:00Z" };
+    fake.getCollections.mockResolvedValueOnce([c1, c2]);
+    await act(async () => {
+      await state.refreshCatalog();
+    });
+
+    let rejectFirst!: (err: Error) => void;
+    let rejectSecond!: (err: Error) => void;
+    fake.moveCollection
+      .mockImplementationOnce(() => new Promise((_, rej) => (rejectFirst = rej)))
+      .mockImplementationOnce(() => new Promise((_, rej) => (rejectSecond = rej)));
+    fake.getCollections.mockResolvedValue([c1, c2]);
+
+    const p1 = act(async () => {
+      await expect(state.moveCollection({ id: 2, parent: 1, before: null })).rejects.toThrow("first failed");
+    });
+    const p2 = act(async () => {
+      await expect(state.moveCollection({ id: 1, parent: null, before: null })).rejects.toThrow("second failed");
+    });
+
+    await act(async () => {
+      rejectFirst(new Error("first failed"));
+    });
+    await p1;
+    await act(async () => {
+      rejectSecond(new Error("second failed"));
+    });
+    await p2;
+    expect(state.collections.map((c) => c.id)).toEqual([1, 2]);
   });
 });

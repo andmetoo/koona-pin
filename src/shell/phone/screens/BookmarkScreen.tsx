@@ -24,7 +24,7 @@ import type { Bookmark } from "../../../types";
  * chips for the collection and the tags, and the note. The rail's primary circle reads it: the reader opens in
  * this sheet. There is no Share: the app has no way to share on a phone yet.
  */
-export function BookmarkScreen({ route, hidden }: { route: Extract<Route, { name: "bookmark" }>; hidden: boolean }) {
+export function BookmarkScreen({ route, hidden, staticRoute = false }: { route: Extract<Route, { name: "bookmark" }>; hidden: boolean; staticRoute?: boolean }) {
   const { app, stack, fold } = usePhone();
   const { t } = app;
   const bookmark = useRouteBookmark(route.bookmarkId, app.library.bookmarks);
@@ -33,7 +33,7 @@ export function BookmarkScreen({ route, hidden }: { route: Extract<Route, { name
     fold && !hidden,
   );
   return (
-    <Screen label={bookmark ? bookmark.title || bookmark.url : t("phone.reader.title")} hidden={hidden} route className="rd-screen fl-detail">
+    <Screen label={bookmark ? bookmark.title || bookmark.url : t("phone.reader.title")} hidden={hidden} route staticRoute={staticRoute} className="rd-screen fl-detail">
       {bookmark ? <Detail b={bookmark} shown={fold && !hidden} /> : <div className="rd-loading" role="status" aria-label={t("reader.loading")} />}
     </Screen>
   );

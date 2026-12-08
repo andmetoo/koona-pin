@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { TFunction } from "i18next";
 import type { Feed, FeedItem } from "../types";
-import { articleOfPost, captionOf, dayGroups, headerLine, parsePlace, pictureUrl, postAge, startsWithPicture } from "./feedsView";
+import { articleOfPost, captionOf, dayGroups, dayLabel, headerLine, healthLine, parsePlace, pictureUrl, postAge, startsWithPicture } from "./feedsView";
 
 const t = ((key: string, values?: Record<string, unknown>) => (values ? `${key} ${JSON.stringify(values)}` : key)) as unknown as TFunction;
 const now = new Date(2026, 9, 16, 12, 0).getTime();
@@ -154,4 +154,9 @@ it("remembers the place on the page, and ignores a broken one", () => {
   // Today is every feed's: a feed with it is that feed.
   expect(parsePlace('{"feed":null,"item":null,"today":true}')).toEqual({ feed: null, item: null, today: true });
   expect(parsePlace('{"feed":"a","item":null,"today":true}')).toEqual({ feed: "a", item: null, today: false });
+});
+
+it("degrades safely on invalid dates in dayLabel and healthLine", () => {
+  expect(dayLabel({ kind: "day", day: "date", key: "bad", date: "not-a-date" }, t, "en")).toBe("");
+  expect(healthLine(feed({ health: { state: "failing", since: "not-a-date", reason: "timeout" } }), t, "en")).toBeNull();
 });

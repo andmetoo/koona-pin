@@ -156,6 +156,9 @@ describe("counting", () => {
     expect(countWords("Go is an open source programming language.", "en")).toBe(7);
     expect(countWords("Заглушка возвращает ответы.", "ru")).toBe(3);
     expect(countWords("日本語の記事を読む", "ja")).toBeGreaterThan(2);
+    expect(countWords("Fallback handles invalid tags", "en-1")).toBe(4);
+    expect(countWords("Fallback handles underscores", "en_US")).toBe(3);
+    expect(countWords("Fallback handles incomplete subtag", "en-x")).toBe(4);
   });
 
   it("measures how much of the text is links", () => {

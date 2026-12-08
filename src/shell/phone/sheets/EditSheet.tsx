@@ -1,4 +1,4 @@
-import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, type MutableRefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AlertCircle, ChevronDown, Folder, Hash, Plus, Trash2, X } from "lucide-react";
 import { cleanTag, SEPARATORS, useCommaEnds } from "../../../components/library/Fields";
 import { describeError } from "../../../services/errors";
@@ -6,7 +6,7 @@ import { composing } from "../../../services/ime";
 import type { Bookmark } from "../../../types";
 import { usePhone } from "../PhoneContext";
 import { Button } from "../ui/buttons";
-import { Chip } from "../ui/controls";
+import { Chip, useSafeAutoFocus } from "../ui/controls";
 import { CollectionGlyph } from "../ui/CollectionGlyph";
 import { PhIcon } from "../ui/icons";
 import { Sheet, SheetBar, useCloseSheet } from "../ui/Sheet";
@@ -64,9 +64,20 @@ function EditForm({ bookmark }: { bookmark: Bookmark }) {
   const [titleError, setTitleError] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const busy = saving || deleting;
+  const savingRef = useRef(false);
+  const alive = useRef(true);
+  const flushTagsRef = useRef<(() => string[]) | null>(null);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   // The title has the focus (and the keyboard) with the caret at its end, as in B1.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const field = titleField.current;
     if (!field) return;
     field.focus({ preventScroll: true });
@@ -75,21 +86,28 @@ function EditForm({ bookmark }: { bookmark: Bookmark }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (saving) return;
+    if (savingRef.current || busy) return;
     if (!title.trim()) {
       setTitleError(t("editor.titleRequired"));
       titleField.current?.focus();
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     setError("");
+    const tagsToSave = flushTagsRef.current?.() ?? tags;
+    let saved = false;
     try {
       // Saved, the editor closes, and the sheet with it.
-      await app.saveEdit({ title: title.trim(), notes, collection_id: collection, tags });
+      await app.saveEdit({ title: title.trim(), notes, collection_id: collection, tags: tagsToSave });
+      saved = true;
     } catch (err) {
-      setError(describeError(err));
+      if (alive.current) setError(describeError(err));
     } finally {
-      setSaving(false);
+      if (!saved) {
+        savingRef.current = false;
+        if (alive.current) setSaving(false);
+      }
     }
   };
 
@@ -114,7 +132,7 @@ function EditForm({ bookmark }: { bookmark: Bookmark }) {
           }
           title={t("phone.edit.title")}
           right={
-            <Button compact kind="primary" type="submit" form={formId} disabled={saving}>
+            <Button compact kind="primary" type="submit" form={formId} disabled={busy}>
               {saving ? t("editor.saving") : error ? t("editor.saveAgain") : t("phone.edit.save")}
             </Button>
           }
@@ -182,7 +200,7 @@ function EditForm({ bookmark }: { bookmark: Bookmark }) {
           </span>
         </button>
 
-        <Tags tags={tags} onChange={setTags} />
+        <Tags tags={tags} onChange={setTags} flushRef={flushTagsRef} />
 
         {error && (
           <div role="alert" className="ed-alert">
@@ -193,12 +211,45 @@ function EditForm({ bookmark }: { bookmark: Bookmark }) {
           </div>
         )}
 
-        <Button kind="ghost" icon={Trash2} className="ed-trash" onClick={() => app.deleteEdit(bookmark)}>
+        <Button
+          kind="ghost"
+          icon={Trash2}
+          className="ed-trash"
+          disabled={busy}
+          onClick={() => {
+            if (savingRef.current || busy) return;
+            savingRef.current = true;
+            setDeleting(true);
+            void app
+              .deleteEdit(bookmark)
+              .then(
+                (closed) => {
+                  if (!closed) {
+                    savingRef.current = false;
+                    if (alive.current) setDeleting(false);
+                  }
+                },
+                () => {
+                  savingRef.current = false;
+                  if (alive.current) setDeleting(false);
+                },
+              );
+          }}
+        >
           {t("phone.edit.trash")}
         </Button>
       </form>
     </Sheet>
   );
+}
+
+function mergeTags(tags: string[], text: string, language: string): string[] {
+  const next = [...tags];
+  for (const part of text.split(SEPARATORS)) {
+    const tag = cleanTag(part, language);
+    if (tag && !next.includes(tag)) next.push(tag);
+  }
+  return next;
 }
 
 /**
@@ -207,43 +258,77 @@ function EditForm({ bookmark }: { bookmark: Bookmark }) {
  * script ends a tag, an IME's Enter confirms the character); leaving the field adds a tag still
  * being typed. The library's tags that match are offered under it.
  */
-function Tags({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) => void }) {
+function Tags({ tags, onChange, flushRef }: { tags: string[]; onChange: (tags: string[]) => void; flushRef: MutableRefObject<(() => string[]) | null> }) {
   const { app } = usePhone();
   const { t, i18n } = app;
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
+  const draftRef = useRef("");
+  const tagsRef = useRef(tags);
+  tagsRef.current = tags;
   const listId = useId();
-  const add = (text: string) => {
-    const next = [...tags];
-    for (const part of text.split(SEPARATORS)) {
-      const tag = cleanTag(part, i18n.language);
-      if (tag && !next.includes(tag)) next.push(tag);
-    }
+  const updateDraft = (value: string) => {
+    draftRef.current = value;
+    setDraft(value);
+  };
+  const commitTags = (next: string[]) => {
+    tagsRef.current = next;
     onChange(next);
-    setDraft("");
+  };
+  const add = (text: string) => {
+    const next = mergeTags(tagsRef.current, text, i18n.language);
+    commitTags(next);
+    updateDraft("");
+    return next;
+  };
+  flushRef.current = () => {
+    const pending = draftRef.current;
+    return pending.trim() ? add(pending) : tagsRef.current;
   };
   const commas = useCommaEnds(add);
+  const tagInputRef = useRef<HTMLInputElement>(null);
+  const addTagBtnRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef(false);
+  useSafeAutoFocus(tagInputRef, adding);
+  useLayoutEffect(() => {
+    if (!adding && restoreFocusRef.current) {
+      restoreFocusRef.current = false;
+      addTagBtnRef.current?.focus({ preventScroll: true });
+    }
+  }, [adding]);
   const offered = adding ? tagSuggestions(app.library.tags, draft, tags) : [];
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (composing(e)) return;
     if (e.key === "Enter") {
       e.preventDefault();
-      if (draft.trim()) add(draft);
-      else setAdding(false);
+      if (draftRef.current.trim()) add(draftRef.current);
+      else {
+        restoreFocusRef.current = true;
+        setAdding(false);
+      }
     } else if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
-      setDraft("");
+      restoreFocusRef.current = true;
+      updateDraft("");
       setAdding(false);
-    } else if (e.key === "Backspace" && !draft && tags.length) {
-      onChange(tags.slice(0, -1));
+    } else if (e.key === "Backspace" && !draftRef.current && tagsRef.current.length) {
+      commitTags(tagsRef.current.slice(0, -1));
     }
   };
   return (
     <div className="ed-tags">
       <div className="ed-tag-row">
         {tags.map((tag) => (
-          <Chip key={tag} icon={Hash} aria-pressed={undefined} aria-label={t("phone.edit.removeTag", { tag })} onClick={() => onChange(tags.filter((x) => x !== tag))}>
+          <Chip
+            key={tag}
+            icon={Hash}
+            aria-pressed={undefined}
+            aria-label={t("phone.edit.removeTag", { tag })}
+            onPointerDown={(e) => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => commitTags(tagsRef.current.filter((x) => x !== tag))}
+          >
             <span data-user-text>{tag}</span>
             <PhIcon icon={X} size={14} strokeWidth={1.5} className="ed-tag-x" />
           </Chip>
@@ -252,7 +337,7 @@ function Tags({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) =
           <label className="ed-tag-input">
             <PhIcon icon={Hash} at="chip" />
             <input
-              autoFocus
+              ref={tagInputRef}
               aria-label={t("phone.edit.tagField")}
               aria-controls={offered.length ? listId : undefined}
               value={draft}
@@ -260,17 +345,23 @@ function Tags({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) =
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
-              onChange={(e) => commas.ended(e) || setDraft(e.target.value)}
+              onChange={(e) => {
+                if (commas.ended(e)) {
+                  draftRef.current = "";
+                  return;
+                }
+                updateDraft(e.target.value);
+              }}
               onCompositionEnd={commas.onCompositionEnd}
               onKeyDown={onKeyDown}
               onBlur={() => {
-                if (draft.trim()) add(draft);
+                if (draftRef.current.trim()) add(draftRef.current);
                 setAdding(false);
               }}
             />
           </label>
         ) : (
-          <button type="button" className="ed-add-tag ph-hit" onClick={() => setAdding(true)}>
+          <button ref={addTagBtnRef} type="button" className="ed-add-tag ph-hit" onClick={() => setAdding(true)}>
             <PhIcon icon={Plus} at="chip" />
             {t("phone.edit.addTag")}
           </button>
@@ -284,6 +375,7 @@ function Tags({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) =
               icon={Hash}
               aria-pressed={undefined}
               // Keeps the field focused: its blur would close it first.
+              onPointerDown={(e) => e.preventDefault()}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => add(tag.name)}
             >

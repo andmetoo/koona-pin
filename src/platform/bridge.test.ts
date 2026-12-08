@@ -63,9 +63,10 @@ describe("a phone's safe area", () => {
       addEventListener: (type: string, fn: () => void) => (listeners[type] = fn),
       visualViewport: { addEventListener: (type: string, fn: () => void) => (viewport[type] = fn) },
     });
+    const remove = vi.fn();
     vi.stubGlobal("document", {
       documentElement: {},
-      createElement: () => ({ style: {}, remove() {} }),
+      createElement: () => ({ style: {}, remove }),
       body: { appendChild: () => {} },
     });
     vi.stubGlobal("getComputedStyle", () => {
@@ -81,11 +82,11 @@ describe("a phone's safe area", () => {
         observe() {}
       },
     );
-    return { page, resize: () => listeners.resize(), keyboard: () => viewport.resize(), bridge: () => observed!() };
+    return { page, resize: () => listeners.resize(), keyboard: () => viewport.resize(), bridge: () => observed!(), insets: () => listeners["koona-insets"](), remove };
   }
 
   it("is measured once and again only after something that can change it", async () => {
-    const { page, resize, keyboard, bridge } = phone();
+    const { page, resize, keyboard, bridge, insets, remove } = phone();
     const { isMobile } = await import("./platform");
     const { safeArea } = await import("./safeArea");
     expect(isMobile).toBe(true);
@@ -106,6 +107,42 @@ describe("a phone's safe area", () => {
     safeArea();
     safeArea();
     expect(page.measured).toBe(4);
+
+    // `koona-insets` invalidates safeArea without removing/recreating the persistent probe node.
+    page.bottom = "36px";
+    insets();
+    expect(safeArea().bottom).toBe(36);
+    expect(page.measured).toBe(5);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("reads synchronous bridge insets on keyboard without needing DOM style reads", async () => {
+    vi.resetModules();
+    const readComputed = vi.fn(() => {
+      throw new Error("should not read DOM styles");
+    });
+    vi.stubGlobal("getComputedStyle", readComputed);
+    vi.stubGlobal("window", {
+      __KOONA__: { platform: "android", capabilities: {} },
+      __KOONA_MOBILE__: { currentInsets: () => ({ bottom: 24, keyboard: 280 }) },
+      innerHeight: 852,
+      visualViewport: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+    vi.stubGlobal("document", { documentElement: { style: { getPropertyValue: () => "" } } });
+    vi.doMock("react", async () => {
+      const actual = await vi.importActual<typeof import("react")>("react");
+      return {
+        ...actual,
+        useState: <T>(init: T | (() => T)) => [typeof init === "function" ? (init as () => T)() : init, () => {}],
+        useEffect: () => {},
+      };
+    });
+    const { useKeyboardUp } = await import("./keyboard");
+    expect(useKeyboardUp()).toBe(true);
+    expect(readComputed).not.toHaveBeenCalled();
+    vi.doUnmock("react");
   });
 });
 
@@ -181,6 +218,16 @@ describe("system signals", () => {
     change();
     expect(heard).toHaveBeenCalledTimes(1);
   });
+
+  it("picks up changes delivered before the first subscriber attaches", async () => {
+    let now: Signals = { powerSave: false, lowRam: false, textScale: 1 };
+    const { system } = await loadSystem(() => now);
+    expect(system.systemSignals().powerSave).toBe(false);
+    now = { powerSave: true, lowRam: false, textScale: 1 };
+    const stop = system.subscribeSystem(vi.fn());
+    expect(system.systemSignals().powerSave).toBe(true);
+    stop();
+  });
 });
 
 async function loadBar(answer?: () => unknown) {
@@ -246,5 +293,113 @@ describe("the vertical bar", () => {
     now = null;
     change();
     expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it("picks up bar changes delivered before the first subscriber attaches", async () => {
+    let now: unknown = OUTER;
+    const { bar } = await loadBar(() => now);
+    expect(bar.verticalBar()).toEqual(OUTER);
+    now = INNER;
+    const stop = bar.subscribeBar(vi.fn());
+    expect(bar.verticalBar()).toEqual(INNER);
+    stop();
+  });
+});
+
+describe("Android bridge startup before documentElement exists", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("observes document until documentElement mounts and syncs insets and bar theme before DOMContentLoaded", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const source = readFileSync(resolve(process.cwd(), "src-tauri/plugins/koona-mobile/src/bridge.js"), "utf8");
+
+    const props: Record<string, string> = {};
+    const attrs: Record<string, string> = { "data-theme": "dark" };
+    const docListeners: Record<string, () => void> = {};
+    const dispatched: string[] = [];
+    const observers: Array<{ target: unknown; cb: () => void; disconnect: ReturnType<typeof vi.fn> }> = [];
+    const setBarTheme = vi.fn();
+
+    const doc: {
+      documentElement: { style: { setProperty: (k: string, v: string) => void }; getAttribute: (k: string) => string | null } | null;
+      addEventListener: (type: string, fn: () => void) => void;
+    } = {
+      documentElement: null,
+      addEventListener: (type, fn) => {
+        docListeners[type] = fn;
+      },
+    };
+
+    const win = {
+      KoonaMobileAndroid: {
+        insets: () => JSON.stringify([24, 0, 16, 0, 0]),
+        system: () => JSON.stringify({ powerSave: false, lowRam: false, textScale: 1, reduceTransparency: false }),
+        setBarTheme,
+      },
+      dispatchEvent: (e: Event) => {
+        dispatched.push(e.type);
+        return true;
+      },
+    };
+
+    class FakeObserver {
+      private cb: () => void;
+      disconnect = vi.fn();
+      constructor(cb: () => void) {
+        this.cb = cb;
+      }
+      observe(target: unknown) {
+        observers.push({ target, cb: this.cb, disconnect: this.disconnect });
+      }
+    }
+
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("document", doc);
+    vi.stubGlobal("MutationObserver", FakeObserver);
+    vi.stubGlobal(
+      "Event",
+      class {
+        type: string;
+        constructor(type: string) {
+          this.type = type;
+        }
+      },
+    );
+
+    new Function(source)();
+
+    expect(observers).toHaveLength(1);
+    expect(observers[0].target).toBe(doc);
+    expect(props).toEqual({});
+    expect(setBarTheme).not.toHaveBeenCalled();
+
+    // HTML parser creates <html> before DOMContentLoaded: bootObserver fires early.
+    const root = {
+      style: { setProperty: (k: string, v: string) => void (props[k] = v) },
+      getAttribute: (k: string) => attrs[k] ?? null,
+    };
+    doc.documentElement = root;
+    observers[0].cb();
+
+    expect(observers[0].disconnect).toHaveBeenCalledTimes(1);
+    expect(observers).toHaveLength(2);
+    expect(observers[1].target).toBe(root);
+    expect(props).toEqual({
+      "--kp-inset-top": "24px",
+      "--kp-inset-right": "0px",
+      "--kp-inset-bottom": "16px",
+      "--kp-inset-left": "0px",
+      "--kp-keyboard": "0px",
+    });
+    expect(dispatched).toEqual(["koona-insets"]);
+    expect(setBarTheme).toHaveBeenCalledWith(true);
+
+    // Subsequent DOMContentLoaded fallback stays idempotent.
+    docListeners.DOMContentLoaded?.();
+    expect(dispatched).toEqual(["koona-insets"]);
+    expect(setBarTheme).toHaveBeenCalledTimes(1);
   });
 });

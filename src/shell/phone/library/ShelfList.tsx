@@ -21,6 +21,7 @@ export function ShelfList<T>({
   renderCards,
   hasMore = false,
   loadingMore = false,
+  hidden = false,
   onMore,
   footer,
 }: {
@@ -31,12 +32,13 @@ export function ShelfList<T>({
   renderCards?: (entry: Extract<ShelfEntry<T>, { kind: "cards" }>) => ReactNode;
   hasMore?: boolean;
   loadingMore?: boolean;
+  hidden?: boolean;
   onMore?: () => void;
   /** Under the last entry: "Loading more…". */
   footer?: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const margin = useScrollMargin(box, scrollElement);
+  const margin = useScrollMargin(box, scrollElement, hidden);
   const starts = useMemo(() => entryStarts(entries), [entries]);
   const shelves = useMemo(() => shelvesOf(entries as ShelfEntry<unknown>[], starts), [entries, starts]);
   const grid = entries.some((e) => e.kind === "cards");
@@ -49,15 +51,13 @@ export function ShelfList<T>({
     scrollMargin: margin,
     overscan: grid ? OVERSCAN.grid : OVERSCAN.list,
   });
-  // Sizes are computed, not measured: lay out again when they change.
-  useEffect(() => virtualizer.measure(), [virtualizer, entries]);
 
   const items = virtualizer.getVirtualItems();
   const last = items.at(-1)?.index ?? -1;
   const ahead = grid ? MORE_MARGIN.grid : MORE_MARGIN.list;
   useEffect(() => {
-    if (onMore && hasMore && !loadingMore && entries.length > 0 && last >= entries.length - 1 - ahead) onMore();
-  }, [onMore, hasMore, loadingMore, entries.length, last, ahead]);
+    if (!hidden && onMore && hasMore && !loadingMore && entries.length > 0 && last >= 0 && last >= entries.length - 1 - ahead) onMore();
+  }, [hidden, onMore, hasMore, loadingMore, entries.length, last, ahead]);
 
   const total = starts.length ? starts[starts.length - 1] + entries[entries.length - 1].size : 0;
   const top = items.length ? items[0].start - margin : 0;
@@ -93,11 +93,11 @@ export function ShelfList<T>({
  * Where the list starts in its scrolling screen: the header, the search row and the chips are
  * above it, and grow with the text size and the fonts.
  */
-function useScrollMargin(box: React.RefObject<HTMLDivElement | null>, scrollElement: HTMLElement | null) {
+function useScrollMargin(box: React.RefObject<HTMLDivElement | null>, scrollElement: HTMLElement | null, hidden: boolean) {
   const [margin, setMargin] = useState(0);
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el || !scrollElement) return;
+    if (!el || !scrollElement || hidden) return;
     const measure = () => {
       const top = el.getBoundingClientRect().top - scrollElement.getBoundingClientRect().top + scrollElement.scrollTop;
       setMargin((now) => (Math.abs(now - top) < 0.5 ? now : top));
@@ -128,6 +128,6 @@ function useScrollMargin(box: React.RefObject<HTMLDivElement | null>, scrollElem
       sizes.disconnect();
       children.disconnect();
     };
-  }, [box, scrollElement]);
+  }, [box, scrollElement, hidden]);
   return margin;
 }

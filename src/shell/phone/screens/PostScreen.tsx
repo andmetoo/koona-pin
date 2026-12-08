@@ -34,7 +34,7 @@ const READ_AFTER_MS = 1000;
  * outer side; open original, favourite and Reading next to the list — and Save as the rail's
  * primary circle.
  */
-export function PostScreen({ route, hidden }: { route: Extract<Route, { name: "post" }>; hidden: boolean }) {
+export function PostScreen({ route, hidden, staticRoute = false }: { route: Extract<Route, { name: "post" }>; hidden: boolean; staticRoute?: boolean }) {
   const { app, stack, sheets, fold } = usePhone();
   const { t, i18n, readerLook } = app;
   const id = route.itemId;
@@ -42,14 +42,28 @@ export function PostScreen({ route, hidden }: { route: Extract<Route, { name: "p
   const feed = item ? app.feeds?.find((f) => f.uid === item.feed_uid) : route.feedUid ? app.feeds?.find((f) => f.uid === route.feedUid) : undefined;
   const scroller = useRef<HTMLElement | null>(null);
   const look = useMemo(() => phoneReaderLook(readerLook.look, readerLook.choice), [readerLook.look, readerLook.choice]);
-  useScreenLook(scroller, look);
+  useScreenLook(scroller, look, !fold && !hidden);
 
   const [post, setPost] = useState<FeedArticle | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [page, setPage] = useState<Article | null>(null);
   const [full, setFull] = useState<{ busy: boolean; failure: string | null }>({ busy: false, failure: null });
+  const savingRef = useRef(false);
+  const idRef = useRef(id);
+  idRef.current = id;
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
   useEffect(() => {
     let alive = true;
+    setPost(null);
+    setFailure(null);
+    setPage(null);
+    setFull({ busy: false, failure: null });
     getFeedArticle(id).then(
       (next) => alive && setPost(next),
       (err) => alive && setFailure(describeError(err)),
@@ -70,12 +84,13 @@ export function PostScreen({ route, hidden }: { route: Extract<Route, { name: "p
     return () => window.clearTimeout(timer);
   }, [id, unread, hidden]);
 
-  const { bookmark, hold, reload } = usePostBookmark(item?.bookmark_id ?? null);
-  // Saved here: the list underneath shows it at once, also for a post it keeps on Unread.
+  const { bookmark, removed, hold, reload } = usePostBookmark(item?.bookmark_id ?? null);
+  // Saved or removed here: update the cached post at once so Unread / Search keep accurate Saved state.
   const savedAs = bookmark?.id ?? null;
   useEffect(() => {
     if (savedAs !== null) updatePost(id, { bookmark_id: savedAs });
-  }, [id, savedAs]);
+    else if (removed) updatePost(id, { bookmark_id: null });
+  }, [id, savedAs, removed]);
   const url = post?.url ?? item?.url ?? null;
   const saved = !!bookmark || (item?.bookmark_id ?? null) !== null;
   const favorite = !!bookmark?.is_favorite;
@@ -96,19 +111,27 @@ export function PostScreen({ route, hidden }: { route: Extract<Route, { name: "p
    */
   const save = async (kind: "library" | "favorite" | "reading") => {
     if (!url) return app.say(t("feeds.notice.noLink"), true);
+    if (savingRef.current) return;
+    savingRef.current = true;
+    const targetId = id;
     try {
       if (kind === "library" && saved) return app.say(t("feeds.notice.alreadySaved"));
       if (kind === "favorite" && bookmark?.is_favorite) {
         const { command } = await api.bulkUpdate([bookmark.id], { action: "favorite", favorite: false });
+        if (!aliveRef.current || idRef.current !== targetId) return;
         await reload(bookmark.id);
+        if (!aliveRef.current || idRef.current !== targetId) return;
         return app.say(t("feeds.notice.unfavorited"), false, app.undoing(command));
       }
       if (kind === "reading" && bookmark?.reading_at) {
         const { command } = await api.bulkUpdate([bookmark.id], { action: "reading", reading: false });
+        if (!aliveRef.current || idRef.current !== targetId) return;
         await reload(bookmark.id);
+        if (!aliveRef.current || idRef.current !== targetId) return;
         return app.say(t("notice.fromReading"), false, app.undoing(command));
       }
-      const result = await saveFeedItem(id, kind === "reading" ? "reading" : "library", kind === "favorite");
+      const result = await saveFeedItem(targetId, kind === "reading" ? "reading" : "library", kind === "favorite");
+      if (!aliveRef.current || idRef.current !== targetId) return;
       let command = result.command;
       let topped = false;
       // A link already in the library comes back as it was: the heart and Reading still do what they say.
@@ -119,8 +142,11 @@ export function PostScreen({ route, hidden }: { route: Extract<Route, { name: "p
         ({ command } = await api.bulkUpdate([result.bookmark.id], { action: "reading", reading: true }));
         topped = true;
       }
-      if (topped) await reload(result.bookmark.id);
-      else hold(result.bookmark);
+      if (!aliveRef.current || idRef.current !== targetId) return;
+      if (topped) {
+        await reload(result.bookmark.id);
+        if (!aliveRef.current || idRef.current !== targetId) return;
+      } else hold(result.bookmark);
       const undo = result.created && !topped ? () => app.unsave(result.bookmark.id, false) : command !== null ? app.undoing(command) : undefined;
       const there = !result.created && result.command === null && !topped;
       const text = there
@@ -132,7 +158,9 @@ export function PostScreen({ route, hidden }: { route: Extract<Route, { name: "p
             : t("add.savedTo", { place: t("import.library") });
       app.say(text, false, undo);
     } catch (err) {
-      failed(err);
+      if (aliveRef.current && idRef.current === targetId) failed(err);
+    } finally {
+      savingRef.current = false;
     }
   };
 
@@ -152,7 +180,7 @@ export function PostScreen({ route, hidden }: { route: Extract<Route, { name: "p
   const author = article?.author ?? item?.author ?? null;
 
   return (
-    <Screen label={title || t("phone.post.title")} hidden={hidden} route className="rd-screen rd-post" scrollRef={scroller}>
+    <Screen label={title || t("phone.post.title")} hidden={hidden} route staticRoute={staticRoute} className="rd-screen rd-post" scrollRef={scroller}>
       {fold ? (
         // FL2: clear circles along the detail sheet's top; Save is the rail's primary circle.
         <PaneBar
@@ -263,16 +291,21 @@ export function PostScreen({ route, hidden }: { route: Extract<Route, { name: "p
               kind="clear"
               disabled={full.busy}
               onClick={() => {
+                const targetId = id;
                 setFull({ busy: true, failure: null });
                 // The page itself, through the reader's request, on this tap only (NP-120).
                 cachedArticle(url).then(
                   (read) => {
+                    if (!aliveRef.current || idRef.current !== targetId) return;
                     if (read.ok) {
                       setPage(read.article);
                       setFull({ busy: false, failure: null });
                     } else setFull({ busy: false, failure: failureText(read.failure, t) });
                   },
-                  (err: unknown) => setFull({ busy: false, failure: describeError(err) }),
+                  (err: unknown) => {
+                    if (!aliveRef.current || idRef.current !== targetId) return;
+                    setFull({ busy: false, failure: describeError(err) });
+                  },
                 );
               }}
             >
@@ -296,23 +329,53 @@ export function PostScreen({ route, hidden }: { route: Extract<Route, { name: "p
  */
 function usePostBookmark(id: number | null) {
   const [bookmark, setBookmark] = useState<Bookmark | null>(null);
+  const [removed, setRemoved] = useState(false);
+  const aliveRef = useRef(true);
+  const seqRef = useRef(0);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
   const reload = useCallback(async (which: number) => {
+    const seq = ++seqRef.current;
     const found = await api.getBookmarks({}, { id: which, limit: 1 }).then(
-      (page) => page.items[0] ?? null,
-      () => null,
+      (page) => (page.items[0] ?? null) as Bookmark | null,
+      () => "error" as const,
     );
+    if (!aliveRef.current || seq !== seqRef.current || found === "error") return;
+    setRemoved(found === null);
     setBookmark(found);
   }, []);
+  const hold = useCallback((next: Bookmark | null) => {
+    seqRef.current++;
+    setRemoved(false);
+    setBookmark(next);
+  }, []);
   useEffect(() => {
-    if (id === null) return;
+    if (id === null) {
+      seqRef.current++;
+      setRemoved(false);
+      setBookmark(null);
+      return;
+    }
+    setRemoved(false);
+    setBookmark((prev) => (prev?.id === id ? prev : null));
     void reload(id);
   }, [id, reload]);
-  const current = bookmark?.id ?? id;
+  const current = id ?? bookmark?.id ?? null;
   useEffect(() => {
     if (current === null) return;
-    const take = (change: BookmarkChange) => change.id === current && setBookmark(change.bookmark && !change.bookmark.deleted_at ? change.bookmark : null);
+    const take = (change: BookmarkChange) => {
+      if (change.id !== current) return;
+      seqRef.current++;
+      const active = change.bookmark && !change.bookmark.deleted_at ? change.bookmark : null;
+      setRemoved(active === null);
+      setBookmark(active);
+    };
     const offs = [api.onBookmarkChanged(take), api.onBookmarksChanged((changes) => changes.forEach(take))];
     return () => offs.forEach((off) => off());
   }, [current]);
-  return { bookmark, hold: setBookmark, reload };
+  return { bookmark, removed, hold, reload };
 }
