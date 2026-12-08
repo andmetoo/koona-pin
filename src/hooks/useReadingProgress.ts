@@ -140,7 +140,9 @@ export function useReadingProgress(
   }, [active, save]);
 
   // Changed from outside, not by a write of ours: an Undo, a finish elsewhere, a reset. A higher
-  // or lower value is what was read, and what was read since still counts. A reset to 0 starts
+  // value is what was read, and what was read here beyond it still counts. A lower one wins over
+  // what was read here and not yet saved (an Undo is meant to undo it; a later write elsewhere is
+  // the newer one), and reading counts again only past where the article is now. A reset to 0 starts
   // over: sent to Reading again once read, the article goes back to its top; reset otherwise
   // (marked unread, an Undo to nothing read), it stays where it is and counts again only past
   // there, so the end it was left at does not read it to the end again on the next scroll.

@@ -128,7 +128,7 @@ describe("backDrag", () => {
     offSecond();
   });
 
-  it("consumes superseded or covered drags on Android goBack without closing covering layers or throwing on abort", () => {
+  it("closes a layer that covered the drag on Android goBack, consumes a drag whose screen went, and survives a throwing abort", () => {
     const coverHandler = vi.fn(() => true);
     const dragHandler = vi.fn(() => true);
     const firstEnd = vi.fn();
@@ -141,13 +141,11 @@ describe("backDrag", () => {
     // Higher overlay opens mid-swipe -> dragSuperseded = true.
     const offCover = onBack(coverHandler, openPlace());
     expect(firstEnd).toHaveBeenCalledWith(false);
-    // Android commits the superseded drag via goBack(claim): must claim Back, return true, and NOT close coverHandler.
+    // Android commits the superseded drag via goBack(claim): the Back closes the layer now on top.
     expect(goBack(claim)).toBe(true);
     expect(claim).toHaveBeenCalledTimes(1);
-    expect(coverHandler).not.toHaveBeenCalled();
-    // Subsequent normal Back closes the covering overlay.
-    expect(goBack(claim)).toBe(true);
     expect(coverHandler).toHaveBeenCalledTimes(1);
+    expect(dragHandler).not.toHaveBeenCalled();
     offCover();
 
     // Unmount mid-swipe -> goBack consumes without falling through to lower handler.
@@ -156,7 +154,7 @@ describe("backDrag", () => {
     expect(goBack(claim)).toBe(true);
     expect(lowerHandler).not.toHaveBeenCalled();
 
-    // Overlay active() turns true before commit (isDragCovered() in goBack) -> cancels drag and consumes commit.
+    // Overlay active() turns true before commit (isDragCovered() in goBack) -> cancels drag, the Back closes it.
     let activeOverlay = false;
     const lowerEnd = vi.fn();
     const offLowerDrag = onBack(lowerHandler, openPlace(), () => ({ move: vi.fn(), end: lowerEnd }));
@@ -165,7 +163,8 @@ describe("backDrag", () => {
     activeOverlay = true;
     expect(goBack(claim)).toBe(true);
     expect(lowerEnd).toHaveBeenLastCalledWith(false);
-    expect(coverHandler).toHaveBeenCalledTimes(1);
+    expect(coverHandler).toHaveBeenCalledTimes(2);
+    expect(lowerHandler).not.toHaveBeenCalled();
     offLateOverlay();
 
     // Throwing drag.end(false) must not prevent onBack() from registering the superseding layer.
@@ -181,9 +180,8 @@ describe("backDrag", () => {
     const registered = vi.fn(() => true);
     const offRegistered = onBack(registered, openPlace());
     expect(goBack(claim)).toBe(true);
-    expect(registered).not.toHaveBeenCalled();
-    expect(goBack(claim)).toBe(true);
     expect(registered).toHaveBeenCalledTimes(1);
+    expect(dragHandler).not.toHaveBeenCalled();
     consoleSpy.mockRestore();
 
     offRegistered();

@@ -133,6 +133,18 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
   private var pendingInsets = false
 
   /**
+   * The insets call in flight, so a late answer from a document replaced meanwhile is ignored. Its
+   * answer can be lost with that document; the watchdog then frees the latch, or the next keyboard
+   * height would never reach the page.
+   */
+  private var insetsSendId = 0L
+  private val insetsWatchdog = Runnable {
+    insetsSendId++
+    val view = webView
+    if (view != null) releaseInsets(view) else insetsInFlight = false
+  }
+
+  /**
    * What the page's look follows, read on the main thread whenever it can have changed. The page
    * reads it synchronously from its own thread as the bridge starts (`KoonaMobileAndroid.system`),
    * so its first render already draws flat glass on battery saver.
@@ -286,6 +298,7 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
     insets = null
     activeImeAnimations.clear()
     lastKbCss = 0f
+    insetsSendId++
     insetsInFlight = false
     pendingInsets = false
     val found = this.found
@@ -375,6 +388,8 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
       }
     }
     pendingGiveUps.clear()
+    view?.removeCallbacks(insetsWatchdog)
+    insetsSendId++
     insetsInFlight = false
     pendingInsets = false
     webView = null
@@ -580,18 +595,29 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
     }
     pendingInsets = false
     insetsInFlight = true
+    val id = ++insetsSendId
+    webView.removeCallbacks(insetsWatchdog)
+    webView.postDelayed(insetsWatchdog, INSETS_WAIT_MS)
     webView.evaluateJavascript("window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.insets($sides)") {
-      insetsInFlight = false
-      if (pendingInsets && this.webView === webView) {
-        sendInsets(webView)
-      }
+      if (id == insetsSendId) releaseInsets(webView)
     }
+  }
+
+  /** The call in flight answered (or never will): the latest insets waiting go next. */
+  private fun releaseInsets(webView: WebView) {
+    webView.removeCallbacks(insetsWatchdog)
+    insetsInFlight = false
+    if (pendingInsets && this.webView === webView) sendInsets(webView)
   }
 
   private fun watchRenderer(webView: WebView) {
     val client = webView.webViewClient
     if (client is RendererWatch) return
     webView.webViewClient = RendererWatch(client, onLoaded = {
+      // A new document: a call still in flight went with the old one, so its answer may never come.
+      webView.removeCallbacks(insetsWatchdog)
+      insetsSendId++
+      insetsInFlight = false
       sendInsets(webView)
       sendSignals(webView)
       darkBar?.let { applyBarTheme(it) }
@@ -629,6 +655,8 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
   private companion object {
     /** How long Back waits for a busy page before it moves the app to the background anyway. */
     const val BACK_WAIT_MS = 1000L
+    /** How long an insets call may go unanswered before the next one is sent anyway. */
+    const val INSETS_WAIT_MS = 500L
     const val COLOR_CANVAS_LIGHT = 0xFFFAF9F6.toInt()
     const val COLOR_CANVAS_DARK = 0xFF141413.toInt()
   }

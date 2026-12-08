@@ -38,7 +38,12 @@ export function openPlace(): number {
 let dragging: BackDrag | null = null;
 let draggingPlace = 0;
 let draggingEntry: Entry | null = null;
-let dragSuperseded = false;
+/**
+ * Why the last drag ended before its gesture did. `covered`: a layer opened over it, so the
+ * gesture's Back (Android's commit) closes that layer. `gone`: its screen went (unmounted, a push
+ * replaced it), so the gesture's Back is used up and closes nothing more.
+ */
+let dragSuperseded: "covered" | "gone" | null = null;
 
 function higherEntryExists(entry: Entry | null, minPlace: number): boolean {
   return entries.some(
@@ -55,7 +60,7 @@ function isDragCovered(): boolean {
   return higherEntryExists(draggingEntry, draggingPlace);
 }
 
-function cancelActiveDrag(superseded = false) {
+function cancelActiveDrag(superseded: "covered" | "gone" | null = null) {
   const drag = dragging;
   if (!drag) return;
   dragging = null;
@@ -72,14 +77,14 @@ function cancelActiveDrag(superseded = false) {
 /** Aborts an in-flight drag owned by `target` (e.g. a pushed route replacing the gesture) and consumes any lingering native `end`. */
 export function cancelBackDrag(target?: BackDrag | null): void {
   if (!dragging || (target && dragging !== target)) return;
-  cancelActiveDrag(true);
+  cancelActiveDrag("gone");
 }
 
 /**
  * Goes back one level: the handler at the highest place that closes something. With nothing open it
  * says false at once; otherwise `claim` comes first, and a Back it refuses (Android gave up waiting
  * and moved the app to the background) closes nothing. Completes an active Predictive Back drag when
- * committed on Android.
+ * committed on Android; when a layer opened over that drag meanwhile, the Back closes the layer.
  */
 export function goBack(claim: () => boolean = () => true): boolean {
   if (dragging) {
@@ -88,7 +93,7 @@ export function goBack(claim: () => boolean = () => true): boolean {
       dragging = null;
       draggingPlace = 0;
       draggingEntry = null;
-      dragSuperseded = false;
+      dragSuperseded = null;
       if (!claim()) {
         try {
           drag.end(false);
@@ -104,12 +109,14 @@ export function goBack(claim: () => boolean = () => true): boolean {
       }
       return true;
     }
-    cancelActiveDrag(false);
-    return claim();
-  }
-  if (dragSuperseded) {
-    dragSuperseded = false;
-    return claim();
+    // Its own layer closing: the Back is used up. A layer over it: this Back closes that one.
+    const gone = !!draggingEntry?.active && !draggingEntry.active();
+    cancelActiveDrag();
+    if (gone) return claim();
+  } else if (dragSuperseded) {
+    const gone = dragSuperseded === "gone";
+    dragSuperseded = null;
+    if (gone) return claim();
   }
   const activeEntries = entries.filter((entry) => !entry.active || entry.active());
   if (!activeEntries.length || !claim()) return false;
@@ -139,11 +146,11 @@ export function onBack(
   const supersedes =
     !!dragging && (!active || active()) && (place > draggingPlace || (place === draggingPlace && entry.seq > (draggingEntry?.seq ?? 0)));
   entries.push(entry);
-  if (supersedes) cancelActiveDrag(true);
+  if (supersedes) cancelActiveDrag("covered");
   return () => {
     const at = entries.indexOf(entry);
     if (at >= 0) entries.splice(at, 1);
-    if (dragging && draggingEntry === entry) cancelActiveDrag(true);
+    if (dragging && draggingEntry === entry) cancelActiveDrag("gone");
   };
 }
 
@@ -163,8 +170,8 @@ export function swipeGoesBack(x: number, velocity: number, width: number): boole
  */
 export function backDrag(phase: "begin" | "move" | "end" | "cancel", x: number, velocity: number, width: number): boolean {
   if (phase === "begin") {
-    dragSuperseded = false;
-    cancelActiveDrag(false);
+    dragSuperseded = null;
+    cancelActiveDrag();
     const top = entries.reduce<Entry | null>(
       (best, entry) =>
         entry.active && !entry.active()
@@ -184,13 +191,13 @@ export function backDrag(phase: "begin" | "move" | "end" | "cancel", x: number, 
   const drag = dragging;
   if (!drag) {
     if ((phase === "end" || phase === "cancel") && dragSuperseded) {
-      dragSuperseded = false;
+      dragSuperseded = null;
       return true;
     }
     return false;
   }
   if (isDragCovered()) {
-    cancelActiveDrag(phase === "move");
+    cancelActiveDrag(phase === "move" ? "covered" : null);
     return true;
   }
   if (phase === "move") {
@@ -200,7 +207,7 @@ export function backDrag(phase: "begin" | "move" | "end" | "cancel", x: number, 
   dragging = null;
   draggingPlace = 0;
   draggingEntry = null;
-  dragSuperseded = false;
+  dragSuperseded = null;
   drag.end(phase === "end" && swipeGoesBack(x, velocity, width));
   return true;
 }

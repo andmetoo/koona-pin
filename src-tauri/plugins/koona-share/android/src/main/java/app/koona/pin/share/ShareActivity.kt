@@ -106,29 +106,42 @@ class ShareActivity : Activity() {
     }
     closeAfterWrite = false
     val (url, title) = shared
-    if (queue) {
-      writing++
-      val folder = ShareQueue.folder(this)
-      val item = ShareItem(UUID.randomUUID().toString(), url, title, Instant.now().toString())
-      io.execute {
-        val error = try {
-          ShareQueue.write(folder, item)
-          null
-        } catch (err: Exception) {
-          err
+    // A sheet made again (the phone turned) shows at once: its link is in the queue already.
+    if (!queue) return show(url, title)
+    // Written off the main thread; the sheet says "saved" only once the link is in the queue.
+    writing++
+    val folder = ShareQueue.folder(this)
+    val item = ShareItem(UUID.randomUUID().toString(), url, title, Instant.now().toString())
+    io.execute {
+      val error = try {
+        ShareQueue.write(folder, item)
+        null
+      } catch (err: Exception) {
+        err
+      }
+      handler.post {
+        writing--
+        if (isFinishing || isDestroyed) return@post
+        if (error != null) {
+          Log.e(TAG, "Cannot queue the shared link", error)
+          Toast.makeText(applicationContext, R.string.koona_share_failed, Toast.LENGTH_SHORT).show()
+          // A sheet for a link saved before stays; with none, and no other write coming, away.
+          val sheetShown = ::sheet.isInitialized && sheet.visibility == View.VISIBLE
+          if (writing == 0 && (closeAfterWrite || !sheetShown)) finish()
+          return@post
         }
-        handler.post {
-          writing--
-          if (error != null) {
-            Log.e(TAG, "Cannot queue the shared link", error)
-            Toast.makeText(applicationContext, R.string.koona_share_failed, Toast.LENGTH_SHORT).show()
-            if (writing == 0 && !isFinishing) finish()
-            return@post
-          }
-          if (closeAfterWrite && writing == 0 && !isFinishing) finish()
+        // Closed while it was being written: away once the last write is done, without the sheet.
+        if (closeAfterWrite) {
+          if (writing == 0) finish()
+          return@post
         }
+        show(url, title)
       }
     }
+  }
+
+  /** The sheet for a link in the queue; it closes by itself after a moment unless touched. */
+  private fun show(url: String, title: String) {
     setContentView(content(url, title))
     val accessibility = getSystemService(AccessibilityManager::class.java)
     val stay = accessibility?.getRecommendedTimeoutMillis(

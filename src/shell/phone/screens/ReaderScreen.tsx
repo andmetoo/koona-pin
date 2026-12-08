@@ -223,6 +223,9 @@ function Reader({ bookmark: b, hidden, staticRoute }: { bookmark: Bookmark; hidd
       {outer ? (
         // DO2: the actions on a slab under the status block, the progress as the drop in the rail's "+" slot.
         <>
+          <div className="rd-dock">
+            <div className="rd-fade-bottom" aria-hidden="true" />
+          </div>
           <ColumnActions rank={0} active={!hidden}>
             <div role="toolbar" aria-label={t("phone.reader.actions")} className="ph-vbar-slab ph-glass">
               {favorite}
