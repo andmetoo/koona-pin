@@ -207,8 +207,8 @@ function dressAsPhone(box: HTMLElement, inDialog: boolean) {
 }
 
 /**
- * The app's notice as the snackbar: Undo, Show or Try again as its action; an alert stays until
- * closed. A new notice is a new snackbar with its own 5 s.
+ * What a screen reader hears (`app.announcement`) in a polite live region, read from the notices'
+ * store so an announcement re-renders this line and not the shell.
  */
 function PhoneAnnouncement() {
   const { app } = usePhone();

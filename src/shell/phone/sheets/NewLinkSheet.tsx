@@ -144,19 +144,23 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
           showAllPosts();
         },
       });
+    // The sheet may have been dismissed while this ran: what was asked for still happens, only the
+    // sheet's own state is left alone then.
+    const shown = () => alive.current && !leavingRef.current;
     let closing = false;
     try {
       if (feedOnly && following) {
         const feed = await subscribeFeed(following.url, null, "feeds");
-        if (!alive.current || leavingRef.current) return;
-        closing = true;
-        close();
+        if (shown()) {
+          closing = true;
+          close();
+        }
         followed(feed.uid);
         return;
       }
       if (already && following) {
         const subscribed = await subscribeFeed(following.url, null, "feeds");
-        if (alive.current && !leavingRef.current) setFollowedUid(subscribed.uid);
+        if (shown()) setFollowedUid(subscribed.uid);
         return;
       }
       const added = await app.saveLink({
@@ -165,19 +169,22 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
         tags: [],
         destination: saveTo,
       });
-      if (!alive.current || leavingRef.current) return;
       if (added.existing) {
-        setText(link);
-        setSaved(added.bookmark);
+        if (shown()) {
+          setText(link);
+          setSaved(added.bookmark);
+        }
         return;
       }
       // The bookmark first, then the subscription (plan §6.5, as on the desktop).
       if (following) await subscribeFeed(following.url, null, "feeds");
-      if (!alive.current || leavingRef.current) return;
+      if (!shown()) return;
       closing = true;
       close();
     } catch (err) {
-      if (alive.current && !leavingRef.current) setError(describeError(err));
+      // With the sheet gone its error line is too: the snackbar says it instead.
+      if (shown()) setError(describeError(err));
+      else app.say(describeError(err), true);
     } finally {
       if (!closing) {
         savingRef.current = false;

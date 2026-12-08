@@ -158,6 +158,38 @@ test("New link: Follow turns Save into Save and follow; the feed is followed aft
   await expect(newLink(page).locator("[data-feed-offer]")).toContainText("You follow this site");
 });
 
+test("New link: Save and follow still follows when the sheet is closed while it saves", async ({ page }) => {
+  await openPhone(page);
+  await navPill(page).getByRole("button", { name: "New link" }).click();
+  const sheet = newLink(page);
+  await paste(page, "fieldnotes.example.com/walking-the-old-railway");
+  await sheet.getByRole("switch", { name: "Follow Field Notes" }).click();
+  await expect(sheet.locator("[data-feed-offer]")).toHaveAttribute("data-feed-offer", "ready");
+  // The save waits until the test lets it go, so the sheet can be closed meanwhile.
+  await page.evaluate(async () => {
+    const { api } = await import("/src/services/api.ts");
+    const target = api as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
+    const original = target.addBookmark;
+    let release!: () => void;
+    const gate = new Promise<void>((done) => (release = done));
+    (window as unknown as { releaseSave: () => void }).releaseSave = release;
+    target.addBookmark = async (...args) => {
+      target.addBookmark = original;
+      await gate;
+      return original(...args);
+    };
+  });
+  await sheet.getByRole("button", { name: "Save and follow" }).click();
+  expect(await systemBack(page)).toBe(true);
+  await expect(sheet).toHaveCount(0);
+  await page.evaluate(() => (window as unknown as { releaseSave: () => void }).releaseSave());
+  await expect(snackbar(page)).toContainText("Saved to Inbox");
+  // The feed was followed after the link, though the sheet was gone by then.
+  await navPill(page).getByRole("button", { name: "New link" }).click();
+  await paste(page, "fieldnotes.example.com/another-walk");
+  await expect(newLink(page).locator("[data-feed-offer]")).toContainText("You follow this site");
+});
+
 test("New link: a typed link is looked up on Go, not saved; Go again saves it", async ({ page }) => {
   await openPhone(page);
   await navPill(page).getByRole("button", { name: "New link" }).click();
