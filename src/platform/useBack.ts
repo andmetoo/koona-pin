@@ -16,14 +16,19 @@ export function useBack(close: () => void | boolean, open = true) {
     // Closed once already: a second Back before React re-renders goes to the layer below.
     let closed = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const off = onBack(() => {
-      if (closed) return false;
-      if (latest.current() === false) return true;
-      closed = true;
-      // Still open a moment later (its close only started something): it answers Back again.
-      timer = setTimeout(() => (closed = false), 400);
-      return true;
-    }, openPlace());
+    const off = onBack(
+      () => {
+        if (closed) return false;
+        if (latest.current() === false) return true;
+        closed = true;
+        // Still open a moment later (its close only started something): it answers Back again.
+        timer = setTimeout(() => (closed = false), 400);
+        return true;
+      },
+      openPlace(),
+      undefined,
+      () => !closed,
+    );
     return () => {
       clearTimeout(timer);
       off();

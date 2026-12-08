@@ -1,4 +1,4 @@
-import { createContext, type KeyboardEvent, type PointerEvent, type ReactNode, useContext, useEffect, useRef } from "react";
+import { createContext, type PointerEvent, type ReactNode, useContext, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CircleButton } from "./buttons";
@@ -10,12 +10,17 @@ import { glass } from "./Glass";
  * how to close it (scrim, drag, the close button, Escape; Back goes through the layer), and when
  * its exit has played.
  */
-export type SheetHandle = { leaving: boolean; close: () => void; exited: () => void };
+export type SheetHandle = { leaving: boolean; isTop: boolean; close: () => void; exited: () => void };
 export const SheetHandleContext = createContext<SheetHandle | null>(null);
 
 /** Closes the sheet this component is in (a Cancel or Done of its own). */
 export function useCloseSheet(): () => void {
   return useContext(SheetHandleContext)?.close ?? (() => {});
+}
+
+/** Whether the hosting sheet has begun its exit transition. */
+export function useSheetLeaving(): boolean {
+  return !!useContext(SheetHandleContext)?.leaving;
 }
 
 /** A drag this far down, or a quick flick, dismisses. */
@@ -69,27 +74,71 @@ export function Sheet({
    * the height) for the flick.
    */
   const drag = useRef<{ id: number; y: number; dy: number; from: number; dragging: boolean; samples: Sample[] } | null>(null);
+  const frame = useRef(0);
+  const pendingY = useRef<number | null>(null);
+  const cancelFrame = () => {
+    if (frame.current) {
+      window.cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    }
+    pendingY.current = null;
+  };
+  useEffect(() => cancelFrame, []);
 
-  // The sheet takes focus when it opens, unless something in it asked for it.
+  // The sheet takes focus when it opens or returns to top, unless something in it asked for it.
+  const isTop = handle ? handle.isTop : true;
   useEffect(() => {
     const el = ref.current;
-    if (!inline && el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
-  }, [inline]);
+    if (!inline && isTop && el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+  }, [inline, isTop]);
 
   // Its exit is the transition to below the screen.
   const leaving = !!handle?.leaving;
   useEffect(() => {
     const el = ref.current;
     if (!leaving || !el || !handle) return;
-    const done = (e: TransitionEvent) => e.target === el && handle.exited();
+    cancelFrame();
+    drag.current = null;
+    el.style.transition = "";
+    el.style.transform = "";
+    let active = true;
+    const done = (e: TransitionEvent) => {
+      if (e.target === el && !e.pseudoElement && (e.propertyName === "transform" || e.propertyName === "opacity")) handle.exited();
+    };
     el.addEventListener("transitionend", done);
-    return () => el.removeEventListener("transitionend", done);
+    const toMs = (s: string) => s.split(",").map((v) => parseFloat(v) * (v.trim().endsWith("ms") ? 1 : 1000) || 0);
+    const style = getComputedStyle(el);
+    // Flush computed styles before inspecting active exit transitions.
+    void style.opacity;
+    const durs = toMs(style.transitionDuration);
+    const dels = toMs(style.transitionDelay);
+    const maxMs = Math.max(0, ...durs.map((d, i) => d + (dels[i % dels.length] ?? 0)));
+    const hasExitTransition =
+      typeof el.getAnimations === "function"
+        ? el
+            .getAnimations()
+            .some(
+              (a) =>
+                !(a.effect as KeyframeEffect | null)?.pseudoElement &&
+                "transitionProperty" in a &&
+                (a.transitionProperty === "transform" || a.transitionProperty === "opacity"),
+            )
+        : maxMs > 0;
+    if (!hasExitTransition) {
+      queueMicrotask(() => {
+        if (active) handle.exited();
+      });
+    }
+    return () => {
+      active = false;
+      el.removeEventListener("transitionend", done);
+    };
   }, [leaving, handle]);
 
   // Only the first finger drags the sheet; a second one neither moves nor lets go of it. (A primary
   // pointer goes down only with no other finger down, so it may replace a drag whose end was lost.)
   const onPointerDown = (e: PointerEvent) => {
-    if (inline || e.button !== 0 || !e.isPrimary) return;
+    if (inline || leaving || e.button !== 0 || !e.isPrimary) return;
     drag.current = { id: e.pointerId, y: e.clientY, dy: 0, from: 0, dragging: false, samples: [{ x: e.clientY, t: e.timeStamp }] };
   };
   const onPointerMove = (e: PointerEvent) => {
@@ -102,33 +151,56 @@ export function Sheet({
       if (d.dy < SLOP) return;
       d.dragging = true;
       // Only now: captured from the start, a tap on Cancel or Save would land on the bar.
-      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+      try {
+        (e.currentTarget as Element).setPointerCapture(e.pointerId);
+      } catch {
+        // Already lifted or detached; pointerup/pointercancel handles cleanup.
+      }
       d.from = takeOver(el);
       el.style.transition = "none";
     }
-    el.style.transform = `translateY(${Math.max(0, d.from + e.clientY - d.y)}px)`;
+    pendingY.current = Math.max(0, d.from + e.clientY - d.y);
+    if (!frame.current) {
+      frame.current = window.requestAnimationFrame(() => {
+        frame.current = 0;
+        const node = ref.current;
+        if (node && pendingY.current !== null && drag.current?.dragging) {
+          node.style.transform = `translate3d(0, ${pendingY.current}px, 0)`;
+          pendingY.current = null;
+        }
+      });
+    }
   };
-  const onPointerEnd = (e: PointerEvent) => {
+  const endDrag = (e: PointerEvent, dismissible: boolean) => {
     const d = drag.current;
     const el = ref.current;
     if (!d || d.id !== e.pointerId) return;
+    const lastY = pendingY.current;
     drag.current = null;
+    cancelFrame();
     if (!el || !d.dragging) return;
+    if (lastY !== null) el.style.transform = `translate3d(0, ${lastY}px, 0)`;
     // The speed of the drag's end, not its average: a slow drag that ends in a flick dismisses.
-    const speed = e.type === "pointercancel" ? 0 : liftVelocity(d.samples, e.timeStamp);
+    const speed = dismissible && e.type !== "pointercancel" ? liftVelocity(d.samples, e.timeStamp) : 0;
     // Measured before the transform goes: reading the layout after it would start the spring back
     // from there, ahead of the exit.
     const height = el.offsetHeight;
+    const shouldDismiss = dismissible && (d.dy > Math.min(DISMISS_PX, height * 0.35) || (speed > FLICK && d.dy > 24));
+    if (shouldDismiss) {
+      close();
+      return;
+    }
     el.style.transition = "";
     el.style.transform = "";
-    if (d.dy > Math.min(DISMISS_PX, height * 0.35) || (speed > FLICK && d.dy > 24)) close();
   };
-  const dragArea = { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd };
-
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== "Escape") return;
-    e.stopPropagation();
-    close();
+  const dragArea = {
+    onPointerDown,
+    onPointerMove,
+    onPointerUp: (e: PointerEvent) => endDrag(e, true),
+    onPointerCancel: (e: PointerEvent) => endDrag(e, false),
+    onLostPointerCapture: (e: PointerEvent) => {
+      if (e.target === e.currentTarget && drag.current?.dragging) endDrag(e, false);
+    },
   };
 
   const sheet = (
@@ -142,7 +214,6 @@ export function Sheet({
       data-variant={variant}
       className={`ph-sheet ${glass("sheet")} ${className}`}
       style={inline ? { position: "relative", inset: "auto", animation: "none" } : undefined}
-      onKeyDown={onKeyDown}
     >
       <div className="ph-sheet-grab" {...dragArea}>
         <span className="ph-grabber" />
@@ -165,13 +236,7 @@ export function Sheet({
       {footer && <div className="ph-sheet-footer">{footer}</div>}
     </section>
   );
-  if (inline) return sheet;
-  return (
-    <>
-      <div className="ph-scrim" aria-hidden="true" onClick={close} />
-      {sheet}
-    </>
-  );
+  return sheet;
 }
 
 /**
@@ -186,7 +251,7 @@ function takeOver(el: HTMLElement): number {
   const y = now && now !== "none" && typeof DOMMatrixReadOnly === "function" ? new DOMMatrixReadOnly(now).m42 : 0;
   // Pinned there first, so no frame shows it without the animation and without the drag.
   el.style.transition = "none";
-  el.style.transform = `translateY(${y}px)`;
+  el.style.transform = `translate3d(0, ${y}px, 0)`;
   for (const a of moving) a.cancel();
   return Math.max(0, y);
 }

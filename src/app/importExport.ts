@@ -47,6 +47,7 @@ export function useImportExport(
   { surfaceNow, setSurface, setDroppedFile }: Pick<Surfaces, "surfaceNow" | "setSurface" | "setDroppedFile">,
   { library }: Pick<LibraryView, "library">,
   readingRef: MutableRefObject<unknown>,
+  desktop = true,
 ) {
   /** A link just saved by hand (2026-10-16): its card lands first with a spring. */
   const [fresh, setFresh] = useState<number | null>(null);
@@ -67,6 +68,7 @@ export function useImportExport(
   // event carries the clipboard itself: no permission, nothing read before the person pastes.
   // In a field, under a dialog, the editor or the reading mode the paste is theirs.
   useEffect(() => {
+    if (!desktop) return;
     const paste = (e: ClipboardEvent) => {
       const target = e.target instanceof HTMLElement ? e.target : null;
       if (target?.closest("input, textarea, select, [contenteditable=true]") || quickBlocked()) return;
@@ -78,7 +80,7 @@ export function useImportExport(
     };
     document.addEventListener("paste", paste);
     return () => document.removeEventListener("paste", paste);
-  }, []);
+  }, [desktop]);
   // A link dragged from a browser or another app frosts the list; dropped, it is saved, with
   // Shift into the inbox (2026-10-16). The app's own drags are left alone: the selection's drag is
   // a pointer drag and never starts one of these. A file asks to be imported (NP-139): a `.kpin`
@@ -91,6 +93,7 @@ export function useImportExport(
   // Whether the pointer is in the area goes by where it is, not by which child it entered, so
   // moving between cards never flickers the zone.
   useEffect(() => {
+    if (!desktop) return;
     let depth = 0;
     let accepting: "link" | "file" | "dialog" | null = null;
     let fileZone: FileZone | null = null;
@@ -232,7 +235,7 @@ export function useImportExport(
       window.removeEventListener("dragleave", leave);
       window.removeEventListener("drop", drop);
     };
-  }, []);
+  }, [desktop]);
   // The lists Rust keeps (a `.kpin` opened with the app, a `koonapin://` link) wait in
   // openRequests for the list dialog (NP-139, NP-142); one refused because another is open is said.
   useEffect(() => receiveNativeOpens(() => sayRef.current(t("add.dropImportBusy"), true)), []);
@@ -339,17 +342,22 @@ export function useImportExport(
    * «Undo» of a saved link: a new one is gone again, for good — it was never
    * there; one that came back from the trash goes back to it.
    */
+  const unsaving = useRef(new Set<number>());
   const unsave = (id: number, restored: boolean) => {
+    if (unsaving.current.has(id)) return;
+    unsaving.current.add(id);
     setNotice(null);
     setFresh(null);
     void api
       .trashBookmark(id)
       .then(() => (restored ? undefined : api.deleteForever(id)))
-      .then(() => library.refresh())
       .then(
         () => setNotice({ text: t("add.removed"), alert: false, glass: true }),
         (err) => say(describeError(err), true),
-      );
+      )
+      .finally(() => {
+        unsaving.current.delete(id);
+      });
   };
   /** `⌘V` and a drop save at once, where the person is; `toInbox`: Shift held on the drop. */
   const quickSave = (url: string, toInbox = false) => {

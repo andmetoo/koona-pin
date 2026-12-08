@@ -77,8 +77,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 48px;
-  padding: 0 6px 0 16px;
+  min-height: 48px;
+  padding: 6px 6px 6px 16px;
   border: 0;
   border-radius: 999px;
   background: var(--ph-well);
@@ -99,9 +99,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
+  min-height: 36px;
   max-width: 60%;
-  padding: 0 12px 0 14px;
+  padding: 4px 12px 4px 14px;
   border-radius: 999px;
   background: var(--ph-paper);
   box-shadow:
@@ -128,7 +128,7 @@
 .phone .ed-tag-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px 8px;
 }
 .phone .ed-tag-row .ph-chip svg {
   color: var(--ph-icon);
@@ -141,8 +141,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 14px 0 12px;
+  min-height: 36px;
+  padding: 4px 14px 4px 12px;
   border: 1.25px dashed var(--ph-faint);
   border-radius: 999px;
   background: transparent;
@@ -155,9 +155,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
+  min-height: 36px;
   min-width: 150px;
-  padding: 0 14px 0 12px;
+  padding: 4px 14px 4px 12px;
   border-radius: 999px;
   background: var(--ph-paper);
   color: var(--ph-icon);
@@ -174,8 +174,8 @@
   background: transparent;
   color: var(--ph-ink);
   font: inherit;
-  font-size: 14px;
-  line-height: 18px;
+  font-size: 16px;
+  line-height: 20px;
 }
 .phone .ed-tag-suggestions .ph-chip {
   background: var(--ph-well);
@@ -269,6 +269,10 @@
   margin: 0;
   box-shadow: inset 0 0 0 1px var(--ph-hairline);
 }
+.phone .cp-row:focus-visible,
+.phone .cp-line .cp-fold:focus-visible {
+  outline-offset: -2px;
+}
 .phone .cp-row {
   position: relative;
   display: flex;
@@ -317,7 +321,7 @@
 .phone .cp-line + .cp-row::before {
   left: 44px;
 }
-.phone .cp-fold {
+.phone .cp-line .cp-fold {
   position: absolute;
   z-index: 1;
   top: 0;
@@ -406,13 +410,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 52px;
-  padding: 0 6px 0 18px;
+  min-height: 52px;
+  padding: 4px 6px 4px 18px;
   border-radius: 999px;
   background: var(--ph-paper);
   box-shadow: inset 0 0 0 1px var(--ph-hairline);
   color: var(--ph-icon);
-  transition: box-shadow 160ms ease-out;
 }
 .phone .nl-url:focus-within {
   box-shadow:

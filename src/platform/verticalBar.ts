@@ -75,11 +75,11 @@ function changed() {
 /** Calls `listener` whenever the bar changes (a fold, a rotation); returns how to stop. */
 export function subscribeBar(listener: () => void): () => void {
   const first = listeners.size === 0;
-  listeners.add(listener);
   if (first) {
-    window.addEventListener("koona-bar", changed);
     changed();
+    window.addEventListener("koona-bar", changed);
   }
+  listeners.add(listener);
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0) window.removeEventListener("koona-bar", changed);

@@ -8,7 +8,7 @@ import type { LibraryView } from "./library";
  * What waits in the inbox, as the notification centre and the Inbox section's pill say it
  * (NP-020, 2026-10-16), and the offer to import from a browser (sheet 43, NP-117).
  */
-export function useInbox({ library }: Pick<LibraryView, "library">, filters: FilterState) {
+export function useInbox({ library }: Pick<LibraryView, "library">, filters: FilterState, fetchThumbs = true) {
   /** The newest inbox bookmark when the banner was hidden: it returns for a newer one. */
   const [bannerHidden, setBannerHidden] = useState(() => storedValue("inboxBannerHidden"));
   const hideBanner = () => {
@@ -33,7 +33,7 @@ export function useInbox({ library }: Pick<LibraryView, "library">, filters: Fil
   /** The newest three waiting bookmarks, fanned in the inbox notification. */
   const [inboxThumbs, setInboxThumbs] = useState<Bookmark[]>([]);
   useEffect(() => {
-    if (!library.counts.inbox) return setInboxThumbs([]);
+    if (!fetchThumbs || !library.counts.inbox) return setInboxThumbs([]);
     let current = true;
     api
       .getBookmarks({ onlyInbox: true }, { limit: 3 })
@@ -42,7 +42,7 @@ export function useInbox({ library }: Pick<LibraryView, "library">, filters: Fil
     return () => {
       current = false;
     };
-  }, [library.counts.inbox, library.counts.inbox_newest]);
+  }, [fetchThumbs, library.counts.inbox, library.counts.inbox_newest]);
   const { counts } = library;
   // The inbox notification is hidden until a bookmark newer than the remembered one arrives (NP-020).
   const inboxHidden = !!(bannerHidden && counts.inbox_newest && counts.inbox_newest <= bannerHidden);

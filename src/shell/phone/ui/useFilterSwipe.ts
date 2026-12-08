@@ -1,4 +1,5 @@
 import { type DragEvent, type MouseEvent, type PointerEvent, type RefObject, useEffect, useRef } from "react";
+import { reducedMotion } from "../../../platform/motion";
 import { backEdges } from "../../../platform/system";
 import { longPressFired } from "./useLongPress";
 import { atEdge, axisOf, landOn, liftVelocity, offsetOf, pushSample, type Sample } from "./filterSwipe";
@@ -16,8 +17,6 @@ const OUT = 160;
 const WAIT = 1500;
 /** --ph-spring-time (phone.css), for the end of a move that waits on it. */
 const SPRING = 350;
-
-const reduceMotion = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Keeps `el` on its own layer (`data-swiping`, `will-change: transform`) until the transition just
@@ -67,10 +66,11 @@ function copyOver(el: HTMLElement, scroller: HTMLElement | null): HTMLElement {
   copy.setAttribute("aria-hidden", "true");
   copy.inert = true;
   copy.dataset.swiping = "";
-  // Where the page lies without the drag's shift, which the copy keeps as its own transform.
+  // Batch layout reads before mutating styles on the cloned overlay.
   const shift = el.style.transform;
   el.style.transform = "";
   const at = el.getBoundingClientRect();
+  const box = scroller?.getBoundingClientRect() ?? null;
   el.style.transform = shift;
   Object.assign(copy.style, {
     position: "absolute",
@@ -81,16 +81,13 @@ function copyOver(el: HTMLElement, scroller: HTMLElement | null): HTMLElement {
     margin: "0",
     pointerEvents: "none",
     transition: "none",
+    clipPath: box ? `inset(${Math.max(0, box.top - at.top)}px 0 ${Math.max(0, at.bottom - box.bottom)}px 0)` : "",
   });
   if (scroller) scroller.after(copy);
   else el.after(copy);
   const base = (copy.offsetParent ?? document.documentElement).getBoundingClientRect();
   copy.style.top = `${at.top - base.top}px`;
   copy.style.left = `${at.left - base.left}px`;
-  if (scroller) {
-    const box = scroller.getBoundingClientRect();
-    copy.style.clipPath = `inset(${Math.max(0, box.top - at.top)}px 0 ${Math.max(0, at.bottom - box.bottom)}px 0)`;
-  }
   return copy;
 }
 
@@ -112,7 +109,7 @@ export function useChipInView(row: RefObject<HTMLElement | null>, active: unknow
     const at = chip.getBoundingClientRect();
     const by = at.left < box.left + CHIP_ROOM ? at.left - box.left - CHIP_ROOM : at.right > box.right - CHIP_ROOM ? at.right - box.right + CHIP_ROOM : 0;
     if (by === 0) return;
-    el.scrollBy({ left: by, behavior: reduceMotion() ? "auto" : "smooth" });
+    el.scrollBy({ left: by, behavior: reducedMotion() ? "auto" : "smooth" });
   }, [row, active]);
 }
 
@@ -156,6 +153,8 @@ export function useFilterSwipe({
 }) {
   const page = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ x: number; y: number; id: number; sideways: boolean; dx: number; samples: Sample[] } | null>(null);
+  const frame = useRef(0);
+  const pendingDx = useRef<number | null>(null);
   /** When the last swipe lifted (the event's timeStamp), for the click that follows it. */
   const swipedAt = useRef<number | null>(null);
   /** A filter on its way in: which way the old one left, and what it still waits for. */
@@ -175,6 +174,19 @@ export function useFilterSwipe({
   const latest = useRef({ index, count, onChange, failed });
   latest.current = { index, count, onChange, failed };
 
+  const cancelFrame = () => {
+    if (frame.current) {
+      window.cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    }
+    pendingDx.current = null;
+  };
+  const flushDrag = (el: HTMLElement | null) => {
+    const nextX = pendingDx.current;
+    cancelFrame();
+    if (el && nextX !== null) el.style.transform = `translate3d(${nextX}px, 0, 0)`;
+  };
+
   /** Brings the new filter in: from the side opposite the one the old left, or in place (now: no motion). */
   const comeIn = (now = false) => {
     const t = turn.current;
@@ -184,7 +196,7 @@ export function useFilterSwipe({
     t.copy?.remove();
     const el = page.current;
     if (!el) return;
-    const slide = !now && !reduceMotion() && !latest.current.failed;
+    const slide = !now && !reducedMotion() && !latest.current.failed;
     el.style.transition = "none";
     el.style.transform = slide ? `translate3d(${-t.dir * el.offsetWidth}px, 0, 0)` : "";
     if (now) {
@@ -200,6 +212,8 @@ export function useFilterSwipe({
     el.style.transform = "";
     el.style.opacity = "";
   };
+  const comeInRef = useRef(comeIn);
+  comeInRef.current = comeIn;
   const step = (part: "out" | "ready") => {
     const t = turn.current;
     if (!t) return;
@@ -215,8 +229,20 @@ export function useFilterSwipe({
   useEffect(() => {
     if (content !== null && content !== undefined) steps.current("ready");
   }, [content]);
+  useEffect(() => {
+    if (enabled) return;
+    cancelFrame();
+    if (gesture.current?.sideways && page.current) {
+      delete page.current.dataset.swiping;
+      page.current.style.transition = "";
+      page.current.style.transform = "";
+    }
+    gesture.current = null;
+    comeInRef.current(true);
+  }, [enabled]);
   useEffect(
     () => () => {
+      cancelFrame();
       turn.current?.timers.forEach((timer) => window.clearTimeout(timer));
       turn.current?.copy?.remove();
       release.current?.();
@@ -229,12 +255,20 @@ export function useFilterSwipe({
     if (!g || e.pointerId !== g.id) return;
     gesture.current = null;
     const el = page.current;
+    flushDrag(g.sideways ? el : null);
     if (!g.sideways || !el) return;
     swipedAt.current = e.timeStamp;
     const { dx } = g;
     const { index, count, onChange } = latest.current;
     const to = land ? landOn(dx, liftVelocity(g.samples, e.timeStamp), el.offsetWidth, index, count) : index;
     if (to === index) {
+      if (reducedMotion()) {
+        release.current?.();
+        delete el.dataset.swiping;
+        el.style.transition = "none";
+        el.style.transform = "";
+        return;
+      }
       hold(el, SPRING);
       el.style.transition = "transform var(--ph-spring-time) var(--ph-spring)";
       el.style.transform = "";
@@ -259,7 +293,7 @@ export function useFilterSwipe({
     };
     turn.current = next;
     onChange(to);
-    const reduce = reduceMotion();
+    const reduce = reducedMotion();
     void copy.offsetWidth;
     copy.style.transition = reduce ? `opacity ${OUT}ms ease-in` : `transform ${OUT}ms ease-in, opacity ${OUT}ms ease-in`;
     if (!reduce) copy.style.transform = `translate3d(${dir * el.offsetWidth}px, 0, 0)`;
@@ -269,6 +303,7 @@ export function useFilterSwipe({
 
   const bind = {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      if (e.isPrimary) swipedAt.current = null;
       // A filter whose list has come shows at once; one still loading stays out of sight (the old
       // list is all the page has) and takes no swipe meanwhile, while the list still scrolls.
       if (turn.current && !turn.current.ready) return;
@@ -310,18 +345,29 @@ export function useFilterSwipe({
       }
       g.dx = dx;
       pushSample(g.samples, { x: dx, t: e.timeStamp });
-      el.style.transform = `translate3d(${offsetOf(dx, latest.current.index, latest.current.count)}px, 0, 0)`;
+      pendingDx.current = offsetOf(dx, latest.current.index, latest.current.count);
+      if (!frame.current) {
+        frame.current = window.requestAnimationFrame(() => {
+          frame.current = 0;
+          const node = page.current;
+          if (node && pendingDx.current !== null && gesture.current?.sideways) {
+            node.style.transform = `translate3d(${pendingDx.current}px, 0, 0)`;
+            pendingDx.current = null;
+          }
+        });
+      }
     },
     onPointerUp: (e: PointerEvent<HTMLElement>) => end(e, true),
     // The browser took the touch for its scroll, or the system took it.
     onPointerCancel: (e: PointerEvent<HTMLElement>) => end(e, false),
     // The area itself lost the pointer it took (the screen hid): the swipe ends where it is.
     onLostPointerCapture: (e: PointerEvent<HTMLElement>) => {
-      if (e.target === e.currentTarget) end(e, true);
+      if (e.target === e.currentTarget && gesture.current?.sideways) end(e, false);
     },
     // A picture or a link would start the browser's own drag, which cancels the pointer.
     onDragStart: (e: DragEvent<HTMLElement>) => e.preventDefault(),
     onClickCapture: (e: MouseEvent<HTMLElement>) => {
+      if (e.detail === 0) return;
       const at = swipedAt.current;
       if (at === null || e.timeStamp - at > SWIPE_CLICK) return;
       swipedAt.current = null;

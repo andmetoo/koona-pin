@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, type Ref, useContext, useEffect, useLayoutEffect, useRef } from "react";
+import { createContext, type ReactNode, type Ref, useCallback, useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CircleButton } from "./buttons";
@@ -52,13 +52,21 @@ export function Header({
   const cluster = account === false ? null : (account ?? shellAccount);
   const row = useRef<HTMLDivElement>(null);
   const buttons = useRef<HTMLDivElement>(null);
+  const lastRoom = useRef<number | null>(null);
   // Under a back circle the title starts below the buttons; otherwise it shares their line.
   const shared = !onBack && !!(actions || cluster);
   useLayoutEffect(() => {
     const el = row.current;
     if (!el) return;
     const fit = () => {
-      if (shared) el.style.setProperty("--ph-header-room", `${buttons.current?.offsetWidth ?? 0}px`);
+      if (el.clientWidth === 0) return;
+      if (shared) {
+        const room = buttons.current?.offsetWidth ?? 0;
+        if (room !== lastRoom.current) {
+          lastRoom.current = room;
+          el.style.setProperty("--ph-header-room", `${room}px`);
+        }
+      }
       el.removeAttribute("data-break");
       if (el.scrollWidth > el.clientWidth + 1) el.setAttribute("data-break", "");
     };
@@ -106,6 +114,7 @@ export function Screen({
   label,
   hidden = false,
   route,
+  staticRoute = false,
   children,
   className = "",
   scrollRef,
@@ -115,29 +124,46 @@ export function Screen({
   hidden?: boolean;
   /** A pushed screen: it slides in over its tab. */
   route?: boolean;
+  /** Skip the entrance animation (in-place replacement in a Fold pane). */
+  staticRoute?: boolean;
   children: ReactNode;
   className?: string;
   scrollRef?: Ref<HTMLElement>;
 }) {
   const own = useRef<HTMLElement>(null);
   const place = useContext(StackPlace);
+  const shown = !hidden || !!place?.leaving;
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const setRef = useCallback(
+    (el: HTMLElement | null) => {
+      own.current = el;
+      if (typeof scrollRef === "function") scrollRef(el);
+      else if (scrollRef) scrollRef.current = el;
+    },
+    [scrollRef],
+  );
   useEffect(() => {
     const el = own.current;
     if (!el) return;
-    const onScroll = () => {
+    const sync = () => {
+      if (!shownRef.current) return;
       const scrolled = el.scrollTop > 4;
       if (scrolled !== el.hasAttribute("data-scrolled")) el.toggleAttribute("data-scrolled", scrolled);
     };
-    el.addEventListener("scroll", onScroll, { passive: true });
-    return () => el.removeEventListener("scroll", onScroll);
+    sync();
+    el.addEventListener("scroll", sync, { passive: true });
+    return () => el.removeEventListener("scroll", sync);
   }, []);
+  useEffect(() => {
+    const el = own.current;
+    if (!el || !shown) return;
+    const scrolled = el.scrollTop > 4;
+    if (scrolled !== el.hasAttribute("data-scrolled")) el.toggleAttribute("data-scrolled", scrolled);
+  }, [shown]);
   return (
     <main
-      ref={(el) => {
-        own.current = el;
-        if (typeof scrollRef === "function") scrollRef(el);
-        else if (scrollRef) scrollRef.current = el;
-      }}
+      ref={setRef}
       aria-label={label}
       hidden={hidden && !place?.leaving}
       inert={hidden || undefined}
@@ -145,6 +171,7 @@ export function Screen({
       data-depth={place?.depth}
       data-leaving={place?.leaving || undefined}
       data-route={route || undefined}
+      data-static={(route && staticRoute) || undefined}
       className={`ph-screen ${className}`}
     >
       <div className="ph-fade-top" aria-hidden="true" />

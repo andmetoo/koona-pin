@@ -30,13 +30,13 @@ type Hook = ReturnType<typeof useFeedItems>;
 let hook: Hook;
 let root: Root;
 let container: HTMLDivElement;
-const Probe = ({ changed }: { changed: number }) => {
-  hook = useFeedItems(null, "", changed);
+const Probe = ({ changed, feedUid = null }: { changed: number; feedUid?: string | null }) => {
+  hook = useFeedItems(feedUid, "", changed);
   return null;
 };
 const flush = () => act(async () => {});
-async function render(changed: number) {
-  await act(async () => root.render(createElement(Probe, { changed })));
+async function render(changed: number, feedUid: string | null = null) {
+  await act(async () => root.render(createElement(Probe, { changed, feedUid })));
   await flush();
 }
 async function scrollTo(rows: number) {
@@ -128,5 +128,26 @@ describe("useFeedItems past 500 posts", () => {
     } finally {
       posts.splice(10, 0, gone);
     }
+  });
+
+  it("does not return a stale in-flight loadMore promise after switching feed key away and back (A -> B -> A)", async () => {
+    await render(0, null);
+    await scrollTo(100);
+    let release1!: () => void;
+    fake.listFeedItems.mockImplementationOnce((q: FeedItemQuery) => new Promise((done) => (release1 = () => done(answer(q)))));
+    let first!: Promise<boolean>;
+    await act(async () => void (first = hook.loadMore()));
+
+    // Switch to another feed ("other") and back to null before the first loadMore settles.
+    await render(0, "other");
+    await render(0, null);
+    let second!: Promise<boolean>;
+    await act(async () => void (second = hook.loadMore()));
+    expect(second).not.toBe(first);
+
+    await act(async () => release1());
+    await flush();
+    expect(await first).toBe(false);
+    expect(await second).toBe(true);
   });
 });

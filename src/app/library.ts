@@ -28,6 +28,7 @@ export function useLibraryView(
   useEffect(() => {
     // A link check runs in the background (NP-036): written results change the
     // sidebar count; its end is announced when the section is not open.
+    let alive = true;
     let running = false;
     let timer = 0;
     const off = api.onLinkCheck((progress) => {
@@ -45,13 +46,17 @@ export function useLibraryView(
         void libraryRef.current.refreshCatalog();
         // A check of the pages a refresh of previews could not open reports in the notification centre.
         if (progress.state === "idle" && pageRef.current !== "links" && !handingOffRef.current())
-          void api.getCounts().then((counts) => {
-            if (counts.links > 0)
-              setNotice({ text: t("links.finished", { count: counts.links }), alert: false, long: true, show: () => openLinksRef.current() });
-          });
+          void api
+            .getCounts()
+            .then((counts) => {
+              if (alive && counts.links > 0)
+                setNotice({ text: t("links.finished", { count: counts.links }), alert: false, long: true, show: () => openLinksRef.current() });
+            })
+            .catch(() => {});
       }
     });
     return () => {
+      alive = false;
       off();
       window.clearTimeout(timer);
     };

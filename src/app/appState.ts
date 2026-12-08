@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import type { AppNotification } from "../components/shell/NotificationCenter";
 import { useHeight } from "../hooks/useHeight";
 import { usePreviewRefresh } from "../hooks/usePreviewRefresh";
 import { useSelection } from "../hooks/useSelection";
@@ -23,6 +24,8 @@ import { findNode, treeOf } from "../services/collectionTree";
 import { useAppSettings, useLibraryHealth, useSupporter } from "./status";
 import { useSurfaces } from "./surfaces";
 
+const EMPTY_NOTIFICATIONS: AppNotification[] = [];
+
 /**
  * The app's state and what changes it, by concern (NP-072a): what both shells show of the library.
  * `desktop` is what only the desktop shell reads (the update, the browsers' capture); a phone's
@@ -30,15 +33,16 @@ import { useSurfaces } from "./surfaces";
  */
 export function useAppState(desktop: DesktopStatus | null, { noticeTiming }: { noticeTiming?: NoticeTiming } = {}) {
   const { t, i18n } = useTranslation();
-  const narrow = useMedia(NARROW);
-  const wide = useMedia(WIDE);
-  const notices = useNotices(noticeTiming);
-  const editing = useEditing();
+  const isDesktop = desktop !== null;
+  const narrow = useMedia(NARROW, isDesktop);
+  const wide = useMedia(WIDE, isDesktop);
+  const notices = useNotices(noticeTiming, { external: !isDesktop });
+  const editing = useEditing(isDesktop);
   /** How many bookmarks wait in the inbox, for triage: known once the library below is read. */
   const inboxCount = useRef<() => number>(() => 0);
   const nav = useNavigation(editing, notices, () => inboxCount.current());
   /** The toolbar lies over the list as glass (2026-10-16): the list starts below it and scrolls under it. */
-  const [headRef, headHeight] = useHeight<HTMLDivElement>(60);
+  const [headRef, headHeight] = useHeight<HTMLDivElement>(60, isDesktop);
   const searchRef = useRef<HTMLInputElement>(null);
   const supporter = useSupporter();
   const look = useLook(supporter.supporter);
@@ -51,7 +55,7 @@ export function useAppState(desktop: DesktopStatus | null, { noticeTiming }: { n
   const { library } = lib;
   inboxCount.current = () => library.counts.inbox;
   /** Selected bookmarks (NP-028): cleared by another section, settings or triage. */
-  const selection = useSelection(nav.filters, nav.page === "library" && !nav.triage);
+  const selection = useSelection(nav.filters, nav.page === "library" && !nav.triage, isDesktop);
   const selectionRef = useRef(selection);
   selectionRef.current = selection;
   const reading = useReading(t, notices, selectionRef, lib.loadedRef, library.bookmarks);
@@ -61,7 +65,7 @@ export function useAppState(desktop: DesktopStatus | null, { noticeTiming }: { n
   });
   const health = useLibraryHealth();
   const appSettings = useAppSettings(nav.page, notices.say);
-  const io = useImportExport(t, notices, editing, nav, surfaces, lib, reading.readingRef);
+  const io = useImportExport(t, notices, editing, nav, surfaces, lib, reading.readingRef, isDesktop);
   const links = linkActions(t, notices);
   const feeds = useFeedsView(notices, links, nav);
   const bookmarks = useBookmarkActions({
@@ -80,7 +84,7 @@ export function useAppState(desktop: DesktopStatus | null, { noticeTiming }: { n
     io,
     links,
   });
-  const inbox = useInbox(lib, nav.filters);
+  const inbox = useInbox(lib, nav.filters, isDesktop);
 
   const { filters } = nav;
   const { counts } = library;
@@ -88,28 +92,30 @@ export function useAppState(desktop: DesktopStatus | null, { noticeTiming }: { n
   // One tree per change of the collections, shared with the menus (2.19.0).
   const collectionTree = treeOf(library.collections);
   const section = sectionName(filters, collection, t);
-  const notifications = notificationsOf(
-    {
-      capture,
-      counts,
-      inboxHidden: inbox.inboxHidden,
-      inboxThumbs: inbox.inboxThumbs,
-      importOffer: inbox.importOffer,
-      feeds: feeds.feeds,
-      previews,
-    },
-    {
-      browserDetails: () => nav.setPage("settings"),
-      sortInbox: nav.openTriage,
-      hideInbox: inbox.hideBanner,
-      importOffer: () => surfaces.setSurface("import"),
-      hideImportOffer: inbox.endImportOffer,
-      openFeeds: nav.openFeeds,
-      unfollow: (uid) => void unsubscribeFeed(uid).catch((err) => notices.say(describeError(err), true)),
-      openLinks: nav.openLinks,
-    },
-    t,
-  );
+  const notifications = isDesktop
+    ? notificationsOf(
+        {
+          capture,
+          counts,
+          inboxHidden: inbox.inboxHidden,
+          inboxThumbs: inbox.inboxThumbs,
+          importOffer: inbox.importOffer,
+          feeds: feeds.feeds,
+          previews,
+        },
+        {
+          browserDetails: () => nav.setPage("settings"),
+          sortInbox: nav.openTriage,
+          hideInbox: inbox.hideBanner,
+          importOffer: () => surfaces.setSurface("import"),
+          hideImportOffer: inbox.endImportOffer,
+          openFeeds: nav.openFeeds,
+          unfollow: (uid) => void unsubscribeFeed(uid).catch((err) => notices.say(describeError(err), true)),
+          openLinks: nav.openLinks,
+        },
+        t,
+      )
+    : EMPTY_NOTIFICATIONS;
   const clearNotifications = () => {
     if (counts.inbox > 0) inbox.hideBanner();
     if (inbox.importOffer) inbox.endImportOffer();

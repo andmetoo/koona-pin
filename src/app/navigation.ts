@@ -15,6 +15,15 @@ export type Page = "library" | "settings" | "duplicates" | "links" | "feeds";
  */
 export type Mode = "bookmarks" | "feeds";
 
+function useSavedPreference(name: string, value: string) {
+  const prev = useRef({ name, value });
+  useEffect(() => {
+    if (prev.current.name === name && prev.current.value === value) return;
+    prev.current = { name, value };
+    savePreference(name, value);
+  }, [name, value]);
+}
+
 /**
  * Where the person is (filters and sections): the page, the library's section with its search, tag
  * and site, triage over the inbox, the feed and post open on Feeds, and how the list looks.
@@ -41,10 +50,10 @@ export function useNavigation({ setEditing }: Pick<Editing, "setEditing">, { set
   const triageRef = useRef(triage);
   triageRef.current = triage;
 
-  useEffect(() => savePreference("view", view), [view]);
-  useEffect(() => savePreference("feeds.last", JSON.stringify(feedPlace)), [feedPlace]);
-  useEffect(() => savePreference("sort", sort), [sort]);
-  useEffect(() => savePreference("mode", mode), [mode]);
+  useSavedPreference("view", view);
+  useSavedPreference("feeds.last", JSON.stringify(feedPlace));
+  useSavedPreference("sort", sort);
+  useSavedPreference("mode", mode);
   const modeRef = useRef(mode);
   modeRef.current = mode;
   /** Leaving Bookmarks for Feeds: remember where it was (not a Feeds view of the library). */
@@ -58,6 +67,7 @@ export function useNavigation({ setEditing }: Pick<Editing, "setEditing">, { set
     if (next.onlyFeed) leaveBookmarks();
     setMode(next.onlyFeed ? "feeds" : "bookmarks");
     setPage("library");
+    triageRef.current = null;
     setTriage(null);
     scrollRef.current?.scrollTo({ top: 0 });
     filtersRef.current = next;
@@ -73,12 +83,16 @@ export function useNavigation({ setEditing }: Pick<Editing, "setEditing">, { set
     setPage("library");
     setEditing(null);
     setNotice(null);
-    setTriage(filters);
-    setFilters({ ...initialFilters, onlyInbox: true });
+    triageRef.current = filtersRef.current;
+    setTriage(filtersRef.current);
+    const next = { ...initialFilters, onlyInbox: true };
+    filtersRef.current = next;
+    setFilters(next);
   };
   /** The section «Дубликаты» (NP-035): from the sidebar or the menu «⋯». */
   const openDuplicates = () => {
     setMode("bookmarks");
+    triageRef.current = null;
     setTriage(null);
     setEditing(null);
     setPage("duplicates");
@@ -87,6 +101,7 @@ export function useNavigation({ setEditing }: Pick<Editing, "setEditing">, { set
   const openFeeds = (feedUid: string | null, { today = false } = {}) => {
     leaveBookmarks();
     setMode("feeds");
+    triageRef.current = null;
     setTriage(null);
     setEditing(null);
     setPage("feeds");
@@ -95,6 +110,7 @@ export function useNavigation({ setEditing }: Pick<Editing, "setEditing">, { set
   /** The section «Проверка ссылок» (NP-036): from the sidebar or the menu «⋯». */
   const openLinks = () => {
     setMode("bookmarks");
+    triageRef.current = null;
     setTriage(null);
     setEditing(null);
     setPage("links");
@@ -103,6 +119,7 @@ export function useNavigation({ setEditing }: Pick<Editing, "setEditing">, { set
   openLinksRef.current = openLinks;
   /** Settings, from the sidebar, a notification or a dialog that sends the person there. */
   const openSettings = () => {
+    triageRef.current = null;
     setTriage(null);
     setPage("settings");
   };
@@ -114,6 +131,7 @@ export function useNavigation({ setEditing }: Pick<Editing, "setEditing">, { set
   const switchMode = (next: Mode) => {
     const home: Page = next === "feeds" ? "feeds" : "library";
     if (modeRef.current === next && pageRef.current === home) return;
+    triageRef.current = null;
     setTriage(null);
     setEditing(null);
     if (next === "feeds") {
@@ -136,9 +154,12 @@ export function useNavigation({ setEditing }: Pick<Editing, "setEditing">, { set
   };
   /** «Закончить» `Esc`: back where triage was opened. */
   const finishTriage = () => {
-    if (!triage) return;
+    const back = triageRef.current;
+    if (!back) return;
     setNotice(null);
-    setFilters(triage);
+    filtersRef.current = back;
+    setFilters(back);
+    triageRef.current = null;
     setTriage(null);
   };
 

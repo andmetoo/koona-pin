@@ -11,30 +11,61 @@ private let queueFolderName = "share-queue"
 /// The Darwin notification the extension posts after each share it queues.
 private let queuedNotification = "app.koona.pin.share.queued"
 
+private final class WeakSharePlugin {
+  weak var value: KoonaSharePlugin?
+  init(_ value: KoonaSharePlugin) { self.value = value }
+}
+
+private final class ShareRegistry: @unchecked Sendable {
+  static let shared = ShareRegistry()
+  private let lock = NSLock()
+  private var entries: [UnsafeRawPointer: WeakSharePlugin] = [:]
+
+  func register(_ token: UnsafeRawPointer, plugin: KoonaSharePlugin) {
+    lock.lock()
+    entries[token] = WeakSharePlugin(plugin)
+    lock.unlock()
+  }
+
+  func unregister(_ token: UnsafeRawPointer) {
+    lock.lock()
+    entries.removeValue(forKey: token)
+    lock.unlock()
+  }
+
+  func lookup(_ token: UnsafeRawPointer) -> KoonaSharePlugin? {
+    lock.lock()
+    let plugin = entries[token]?.value
+    lock.unlock()
+    return plugin
+  }
+}
+
 /// The app's side of the share extension, in the app's process: where the queue is, asked once by
 /// the crate's Rust side, and the `queued` event when the extension renames a share into it while
 /// the app runs, so a share made over a Koona Pin that stays alive is taken in at once rather than
 /// at the next resume. The extension itself runs in a process of its own (koonapin_Share).
 class KoonaSharePlugin: Plugin {
-  private var observing = false
+  private var observerToken: UnsafeMutableRawPointer?
 
   @objc public override func load(webview: WKWebView) {
-    if observing { return }
-    let observer = Unmanaged.passUnretained(self).toOpaque()
+    if observerToken != nil { return }
+    let token = Unmanaged.passUnretained(self).toOpaque()
+    ShareRegistry.shared.register(UnsafeRawPointer(token), plugin: self)
+    observerToken = token
     CFNotificationCenterAddObserver(
-      CFNotificationCenterGetDarwinNotifyCenter(), observer,
+      CFNotificationCenterGetDarwinNotifyCenter(), token,
       { _, observer, _, _, _ in
-        guard let observer = observer else { return }
-        let plugin = Unmanaged<KoonaSharePlugin>.fromOpaque(observer).takeUnretainedValue()
+        guard let observer = observer, let plugin = ShareRegistry.shared.lookup(UnsafeRawPointer(observer)) else { return }
         DispatchQueue.main.async { plugin.trigger("queued", data: JSObject()) }
       },
       queuedNotification as CFString, nil, .deliverImmediately)
-    observing = true
   }
 
   deinit {
-    if observing {
-      CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque())
+    if let token = observerToken {
+      ShareRegistry.shared.unregister(UnsafeRawPointer(token))
+      CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(), token)
     }
   }
 

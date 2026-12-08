@@ -28,6 +28,7 @@ export function NavPill({
   tab,
   inbox,
   hidden = false,
+  inert: blocked = false,
   onTab,
   onNew,
 }: {
@@ -35,24 +36,26 @@ export function NavPill({
   /** The Inbox's count; none shown at 0. */
   inbox: number;
   hidden?: boolean;
+  inert?: boolean;
   onTab: (tab: Tab) => void;
   onNew: () => void;
 }) {
   const { t } = useTranslation();
   const index = TABS.indexOf(tab);
+  const interactive = !hidden && !blocked;
   return (
     <nav
       aria-label={t("phone.nav.label")}
       data-navpill
       data-hidden={hidden || undefined}
       aria-hidden={hidden || undefined}
-      inert={hidden || undefined}
+      inert={hidden || blocked || undefined}
       className={`ph-navpill ${glass()}`}
       style={{ "--index": index } as CSSProperties}
     >
       <span className="ph-navpill-active" aria-hidden="true" />
       {TABS.map((place) => (
-        <Slot key={place} name={t(`phone.nav.${place}`)} label={tabLabel(t, place, inbox)} current={place === tab} onClick={() => onTab(place)}>
+        <Slot key={place} name={t(`phone.nav.${place}`)} label={tabLabel(t, place, inbox)} current={place === tab} enabled={interactive} onClick={() => onTab(place)}>
           <PhIcon icon={TAB_ICONS[place]} at="nav" />
           {place === "inbox" && inbox > 0 && (
             <span className="ph-badge" aria-hidden="true">
@@ -61,7 +64,7 @@ export function NavPill({
           )}
         </Slot>
       ))}
-      <Slot name={t("phone.nav.new")} onClick={onNew}>
+      <Slot name={t("phone.nav.new")} enabled={interactive} onClick={onNew}>
         <span className="ph-navpill-new">
           <PhIcon icon={Plus} at="nav" />
         </span>
@@ -71,11 +74,12 @@ export function NavPill({
 }
 
 /** `name` shows on a long press; `label` (the name by default) is what a screen reader says. */
-function Slot({ name, label = name, current, onClick, children }: { name: string; label?: string; current?: boolean; onClick: () => void; children: ReactNode }) {
+function Slot({ name, label = name, current, enabled = true, onClick, children }: { name: string; label?: string; current?: boolean; enabled?: boolean; onClick: () => void; children: ReactNode }) {
   const [named, setNamed] = useState(false);
   const press = useLongPress(
     () => setNamed(true),
     () => setNamed(false),
+    enabled,
   );
   return (
     <button type="button" className="ph-navpill-slot" aria-label={label} aria-current={current ? "page" : undefined} onClick={onClick} {...press}>

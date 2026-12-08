@@ -6,6 +6,7 @@ import { collectionTint } from "../../../services/collections";
 import { describeError } from "../../../services/errors";
 import { feedName, listFeedItems } from "../../../services/feeds";
 import type { Bookmark, FeedItem } from "../../../types";
+import { mergePosts, seedPost } from "../feeds/posts";
 import { BookmarkRow, PostRow } from "../library/BookmarkTiles";
 import { Empty } from "../library/Empty";
 import { ShelfList } from "../library/ShelfList";
@@ -32,7 +33,7 @@ const POSTS_WAIT_MS = 200;
  * its section and scroll); Feeds searches the feeds' posts (titles and excerpts). All shows the
  * bookmarks, then the posts. The nav pill is hidden: it is a pushed route.
  */
-export function SearchScreen({ hidden }: { hidden: boolean }) {
+export function SearchScreen({ hidden, staticRoute = false }: { hidden: boolean; staticRoute?: boolean }) {
   const { app, stack, sheets, selected } = usePhone();
   const { t, i18n } = app;
   const [query, setQuery] = useState("");
@@ -41,17 +42,32 @@ export function SearchScreen({ hidden }: { hidden: boolean }) {
   // Not this screen: new links merge into the results at once instead of waiting behind "N new".
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const probe = useRef<HTMLSpanElement>(null);
-  const sizes = scaledSizes(useTextScale(probe));
+  const sizes = scaledSizes(useTextScale(probe, !hidden));
   const trimmed = query.trim();
+  const [debounced, setDebounced] = useState("");
+  useEffect(() => {
+    if (!trimmed) {
+      setDebounced("");
+      return;
+    }
+    const timer = window.setTimeout(() => setDebounced(trimmed), POSTS_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [trimmed]);
 
-  // The whole library (no section), in the app's order; its own list, live like the tab's.
-  const filters = useMemo(() => ({ ...initialFilters, search: query }), [query]);
-  const library = useLibrary(filters, app.sort, scrollRef);
-  const posts = usePosts(scope === "library" ? "" : trimmed);
+  // The whole library (no section), in the app's order; lightweight search-only list without catalog traffic.
+  const filters = useMemo(() => ({ ...initialFilters, search: debounced }), [debounced]);
+  const library = useLibrary(filters, app.sort, scrollRef, { catalog: false, enabled: scope !== "feeds" && !!debounced, debounce: false });
+  const posts = usePosts(scope === "library" ? "" : debounced);
 
-  const bookmarks = scope === "feeds" || !trimmed ? [] : library.bookmarks;
+  const libraryCurrent = library.shownFor?.search === debounced;
+  const bookmarks = scope === "feeds" || !trimmed || !libraryCurrent ? [] : library.bookmarks;
+  const libraryPending =
+    scope !== "feeds" &&
+    !!trimmed &&
+    (trimmed !== debounced || library.loading || (!library.error && library.shownFor?.search !== debounced));
+  const postsPending = scope !== "library" && !!trimmed && (trimmed !== debounced || posts.loading);
   // Posts come after every bookmark is read: All's second shelf.
-  const showPosts = scope === "feeds" || (scope === "all" && !library.hasMore && !library.loading);
+  const showPosts = scope === "feeds" || (scope === "all" && (!!library.error || !library.hasMore) && !libraryPending);
   const results = useMemo<Result[]>(
     () => [
       ...bookmarks.map((bookmark) => ({ kind: "bookmark" as const, bookmark })),
@@ -69,7 +85,7 @@ export function SearchScreen({ hidden }: { hidden: boolean }) {
       }),
     [results, scope, bookmarks.length, sizes.row, sizes.label],
   );
-  const bookmarkCount = scope === "feeds" || !trimmed ? 0 : library.total;
+  const bookmarkCount = scope === "feeds" || !trimmed || !libraryCurrent ? 0 : library.total;
   const postCount = scope === "library" ? 0 : posts.items.length;
   const more = scope !== "library" && posts.next !== null;
   const count = bookmarkCount + postCount;
@@ -83,16 +99,20 @@ export function SearchScreen({ hidden }: { hidden: boolean }) {
   stackRef.current = stack;
   const onOpen = useCallback((b: Bookmark) => stackRef.current.openBookmark(b.id), []);
   const onMenu = useCallback((b: Bookmark) => sheets.open({ kind: "bookmarkMenu", props: { bookmarkId: b.id, bookmark: b } }), [sheets]);
-  const onPost = useCallback((post: FeedItem) => stackRef.current.openPost(post.feed_uid, post.id), []);
+  const onPost = useCallback((post: FeedItem) => {
+    seedPost(post);
+    stackRef.current.openPost(post.feed_uid, post.id);
+  }, []);
   const feedNames = useMemo(() => new Map((app.feeds ?? []).map((f) => [f.uid, feedName(f)])), [app.feeds]);
   const favorite = t("phone.library.favorite");
 
-  const loading = (scope !== "feeds" && library.loading) || (scope !== "library" && posts.loading);
-  const onMore = scope === "feeds" || (showPosts && !library.hasMore) ? posts.loadMore : library.loadMore;
-  const hasMore = scope === "feeds" ? more : library.hasMore || (showPosts && more);
+  const loading = libraryPending || postsPending;
+  const onMore = scope === "feeds" || (showPosts && (!library.hasMore || !!library.error)) ? posts.loadMore : library.loadMore;
+  const hasMore = scope === "feeds" ? more : (!library.error && library.hasMore) || (showPosts && more);
+  const partialError = (scope !== "feeds" && library.error) || (scope !== "library" && posts.error) || "";
 
   return (
-    <Screen label={t("phone.search.title")} hidden={hidden} route scrollRef={setScroller} className="srch-screen">
+    <Screen label={t("phone.search.title")} hidden={hidden} route staticRoute={staticRoute} scrollRef={setScroller} className="srch-screen">
       <span ref={probe} className="ph-meta lib-probe" aria-hidden="true">
         Ag
       </span>
@@ -130,49 +150,59 @@ export function SearchScreen({ hidden }: { hidden: boolean }) {
           <p className="srch-hint ph-subhead" role="status">
             {t("phone.search.searching")}
           </p>
-        ) : posts.error && scope === "feeds" ? (
+        ) : library.error && scope !== "feeds" ? (
+          <Empty icon={Search} title={library.error} />
+        ) : posts.error && scope !== "library" ? (
           <Empty icon={Search} title={posts.error} />
         ) : (
           <Empty icon={Search} title={t("empty.noResultsFor", { query: trimmed })} text={t("empty.searchHint")} />
         )
       ) : (
-        <ShelfList
-          entries={entries}
-          scrollElement={scroller}
-          hasMore={hasMore}
-          loadingMore={library.loadingMore || posts.loading}
-          onMore={onMore}
-          renderLabel={(group) => (
-            <h2 className="lib-label">
-              {group === "posts" ? t("phone.search.fromFeeds") : t(more ? "phone.search.resultsMore" : "phone.search.results", { count })}
-            </h2>
+        <>
+          {partialError && (
+            <p className="srch-hint ph-subhead" role="alert">
+              {partialError}
+            </p>
           )}
-          renderRow={(r, entry) =>
-            r.kind === "bookmark" ? (
-              <BookmarkRow
-                bookmark={r.bookmark}
-                dot={dotOf(r.bookmark)}
-                language={i18n.language}
-                favorite={favorite}
-                onOpen={onOpen}
-                onMenu={onMenu}
-                first={entry.first}
-                last={entry.last}
-                selected={r.bookmark.id === selected.bookmarkId}
-              />
-            ) : (
-              <PostRow
-                post={r.post}
-                source={feedNames.get(r.post.feed_uid) ?? ""}
-                language={i18n.language}
-                onOpen={onPost}
-                first={entry.first}
-                last={entry.last}
-                selected={r.post.id === selected.postId}
-              />
-            )
-          }
-        />
+          <ShelfList
+            entries={entries}
+            scrollElement={scroller}
+            hasMore={hasMore}
+            loadingMore={library.loadingMore || posts.loading}
+            hidden={hidden}
+            onMore={onMore}
+            renderLabel={(group) => (
+              <h2 className="lib-label">
+                {group === "posts" ? t("phone.search.fromFeeds") : t(more ? "phone.search.resultsMore" : "phone.search.results", { count })}
+              </h2>
+            )}
+            renderRow={(r, entry) =>
+              r.kind === "bookmark" ? (
+                <BookmarkRow
+                  bookmark={r.bookmark}
+                  dot={dotOf(r.bookmark)}
+                  language={i18n.language}
+                  favorite={favorite}
+                  onOpen={onOpen}
+                  onMenu={onMenu}
+                  first={entry.first}
+                  last={entry.last}
+                  selected={r.bookmark.id === selected.bookmarkId}
+                />
+              ) : (
+                <PostRow
+                  post={r.post}
+                  source={feedNames.get(r.post.feed_uid) ?? ""}
+                  language={i18n.language}
+                  onOpen={onPost}
+                  first={entry.first}
+                  last={entry.last}
+                  selected={r.post.id === selected.postId}
+                />
+              )
+            }
+          />
+        </>
       )}
     </Screen>
   );
@@ -192,34 +222,55 @@ function usePosts(query: string) {
   });
   const latest = useRef(query);
   latest.current = query;
+  const aliveRef = useRef(true);
+  const seqRef = useRef(0);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
+    const seq = ++seqRef.current;
     if (!query) {
       setState({ query, items: [], next: null, loading: false, error: "" });
       return;
     }
     setState((now) => ({ ...now, loading: true }));
-    const timer = window.setTimeout(() => {
-      listFeedItems({ search: query, unread_only: false, limit: POSTS_PAGE }).then(
-        (page) => latest.current === query && setState({ query, items: page.items, next: page.next, loading: false, error: "" }),
-        (err) => latest.current === query && setState({ query, items: [], next: null, loading: false, error: describeError(err) }),
-      );
-    }, POSTS_WAIT_MS);
-    return () => window.clearTimeout(timer);
+    listFeedItems({ search: query, unread_only: false, limit: POSTS_PAGE }).then(
+      (page) => {
+        if (!aliveRef.current || seq !== seqRef.current || latest.current !== query) return;
+        mergePosts(page.items);
+        setState({ query, items: page.items, next: page.next, loading: false, error: "" });
+      },
+      (err) =>
+        aliveRef.current &&
+        seq === seqRef.current &&
+        latest.current === query &&
+        setState({ query, items: [], next: null, loading: false, error: describeError(err) }),
+    );
   }, [query]);
 
   const loadMore = useCallback(() => {
     if (state.loading || !state.next || state.query !== latest.current) return;
     const { query: asked, next } = state;
+    const seq = seqRef.current;
     setState((now) => ({ ...now, loading: true }));
     listFeedItems({ search: asked, unread_only: false, limit: POSTS_PAGE, after: next }).then(
-      (page) =>
-        latest.current === asked &&
+      (page) => {
+        if (!aliveRef.current || seq !== seqRef.current || latest.current !== asked) return;
+        mergePosts(page.items);
         setState((now) => {
           const known = new Set(now.items.map((p) => p.id));
           return { ...now, items: [...now.items, ...page.items.filter((p) => !known.has(p.id))], next: page.next, loading: false };
-        }),
-      (err) => latest.current === asked && setState((now) => ({ ...now, next: null, loading: false, error: describeError(err) })),
+        });
+      },
+      (err) =>
+        aliveRef.current &&
+        seq === seqRef.current &&
+        latest.current === asked &&
+        setState((now) => ({ ...now, next: null, loading: false, error: describeError(err) })),
     );
   }, [state]);
 

@@ -21,13 +21,13 @@ const TITLES = {
  * it (Appearance, Language, Layout, Reading, Sync, Backups, About & licences). Built from the
  * shared settings logic, never the desktop's SettingsPage; a phone shows only what it has.
  */
-export function SettingsScreen({ route, hidden }: { route: Extract<Route, { name: "settings" }>; hidden: boolean }) {
+export function SettingsScreen({ route, hidden, staticRoute = false }: { route: Extract<Route, { name: "settings" }>; hidden: boolean; staticRoute?: boolean }) {
   const { app, stack } = usePhone();
   const { t } = app;
   const page = settingsPage(route.page);
   const title = t(page ? TITLES[page] : "phone.settings.title");
   return (
-    <Screen label={title} hidden={hidden} route className="st-screen">
+    <Screen label={title} hidden={hidden} route staticRoute={staticRoute} className="st-screen">
       <Header title={title} account={false} onBack={stack.back} />
       <div className="st-body" data-settings-page={page ?? "list"}>
         {page === "appearance" ? (

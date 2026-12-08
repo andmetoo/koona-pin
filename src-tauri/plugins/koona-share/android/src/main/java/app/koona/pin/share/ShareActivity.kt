@@ -38,6 +38,7 @@ import android.window.OnBackInvokedDispatcher
 import java.io.IOException
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.Executors
 
 private const val TAG = "KoonaPin"
 
@@ -53,8 +54,11 @@ private const val AUTO_CLOSE_MS = 2000
  */
 class ShareActivity : Activity() {
   private val handler = Handler(Looper.getMainLooper())
+  private val io = Executors.newSingleThreadExecutor()
   private val autoClose = Runnable { close() }
   private lateinit var sheet: LinearLayout
+  private var writing = 0
+  private var closeAfterWrite = false
 
   override fun onCreate(saved: Bundle?) {
     super.onCreate(saved)
@@ -100,14 +104,29 @@ class ShareActivity : Activity() {
       tell(R.string.koona_share_no_link)
       return
     }
+    closeAfterWrite = false
     val (url, title) = shared
     if (queue) {
-      try {
-        ShareQueue.write(ShareQueue.folder(this), ShareItem(UUID.randomUUID().toString(), url, title, Instant.now().toString()))
-      } catch (error: IOException) {
-        Log.e(TAG, "Cannot queue the shared link", error)
-        tell(R.string.koona_share_failed)
-        return
+      writing++
+      val folder = ShareQueue.folder(this)
+      val item = ShareItem(UUID.randomUUID().toString(), url, title, Instant.now().toString())
+      io.execute {
+        val error = try {
+          ShareQueue.write(folder, item)
+          null
+        } catch (err: Exception) {
+          err
+        }
+        handler.post {
+          writing--
+          if (error != null) {
+            Log.e(TAG, "Cannot queue the shared link", error)
+            Toast.makeText(applicationContext, R.string.koona_share_failed, Toast.LENGTH_SHORT).show()
+            if (writing == 0 && !isFinishing) finish()
+            return@post
+          }
+          if (closeAfterWrite && writing == 0 && !isFinishing) finish()
+        }
       }
     }
     setContentView(content(url, title))
@@ -136,7 +155,9 @@ class ShareActivity : Activity() {
   /** A short word; without a sheet showing a link already, away too. */
   private fun tell(message: Int) {
     Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
-    if (!::sheet.isInitialized) finish()
+    if (!::sheet.isInitialized || sheet.visibility != View.VISIBLE) {
+      if (writing > 0) closeAfterWrite = true else if (!isFinishing) finish()
+    }
   }
 
   override fun dispatchTouchEvent(event: MotionEvent): Boolean {
@@ -154,6 +175,7 @@ class ShareActivity : Activity() {
 
   override fun onDestroy() {
     handler.removeCallbacks(autoClose)
+    io.shutdown()
     super.onDestroy()
   }
 
@@ -166,6 +188,11 @@ class ShareActivity : Activity() {
   /** Away with the system's own window animation, which slides the sheet down with its dim. */
   private fun close() {
     handler.removeCallbacks(autoClose)
+    if (writing > 0) {
+      closeAfterWrite = true
+      if (::sheet.isInitialized) sheet.visibility = View.INVISIBLE
+      return
+    }
     if (!isFinishing) finish()
   }
 
@@ -249,26 +276,29 @@ class ShareActivity : Activity() {
       maxLines = 2
       ellipsize = TextUtils.TruncateAt.END
     }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = px(12) })
-    // 16 dp below the icon, whose box holds the check's overhang too.
-    sheet.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(64)).apply { topMargin = px(8) })
+    // 16 dp below the icon, whose box holds the check's overhang too; wrap_content lets text scale to 2.0x without clipping.
+    card.minimumHeight = px(64)
+    sheet.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(8) })
 
     val done = text(16f, 20f, 600, colors.onPrimary, getString(R.string.koona_share_done)).apply {
       gravity = Gravity.CENTER
+      minimumHeight = px(52)
+      setPadding(px(16), px(12), px(16), px(12))
       background = RippleDrawable(ColorStateList.valueOf(colors.ripple), rounded(colors.primary, 26f), null)
       isClickable = true
       isFocusable = true
       setOnClickListener { close() }
     }
-    sheet.addView(done, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(52)).apply { topMargin = px(16) })
+    sheet.addView(done, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(16) })
 
     // Full width on a phone held upright, 480 dp at most on anything wider.
-    val width = minOf(resources.configuration.screenWidthDp - 16, 480).let { if (it > 0) px(it) else ViewGroup.LayoutParams.MATCH_PARENT }
+    val initialWidth = minOf(resources.configuration.screenWidthDp - 16, 480).let { if (it > 0) px(it) else ViewGroup.LayoutParams.MATCH_PARENT }
     val margin = px(8)
-    root.addView(sheet, FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+    root.addView(sheet, FrameLayout.LayoutParams(initialWidth, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
       setMargins(margin, margin, margin, margin)
     })
-    // Above the navigation bar and clear of a cutout, whatever the bars are.
-    root.setOnApplyWindowInsetsListener { _, insets ->
+    // Above the navigation bar and clear of a cutout, constraining width inside horizontal insets.
+    root.setOnApplyWindowInsetsListener { view, insets ->
       val (left, right, bottom) = if (Build.VERSION.SDK_INT >= 30) {
         val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
         Triple(bars.left, bars.right, bars.bottom)
@@ -276,9 +306,15 @@ class ShareActivity : Activity() {
         @Suppress("DEPRECATION")
         Triple(insets.systemWindowInsetLeft, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
       }
-      (sheet.layoutParams as ViewGroup.MarginLayoutParams).setMargins(margin + left, margin, margin + right, margin + bottom)
+      val lp = sheet.layoutParams as FrameLayout.LayoutParams
+      val rootWidth = view.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+      lp.width = minOf(maxOf(0, rootWidth - left - right - 2 * margin), px(480))
+      lp.setMargins(margin + left, margin, margin + right, margin + bottom)
       sheet.requestLayout()
       insets
+    }
+    root.addOnLayoutChangeListener { view, left, _, right, _, oldLeft, _, oldRight, _ ->
+      if (right - left != oldRight - oldLeft) view.requestApplyInsets()
     }
     return root
   }

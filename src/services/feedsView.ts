@@ -4,20 +4,69 @@ import type { TFunction } from "i18next";
 import type { Feed, FeedArticle, FeedItem } from "../types";
 import { feedName } from "./feeds";
 import { pictureAddress, preparePictures, restorePictures } from "./articlePictures";
-import { Article, countWords, sanitize } from "./reader";
+import { Article, countWords, sanitizeBody } from "./reader";
+
+const unitFormats = new Map<string, Intl.NumberFormat>();
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+let tzSigCache: { at: number; sig: string } | null = null;
+const normalizeLocale = (language: string) => language.trim().replace(/_/g, "-") || undefined;
+function tzSignature(nowMs = Date.now()): string {
+  if (tzSigCache && nowMs >= tzSigCache.at && nowMs - tzSigCache.at < 60_000) return tzSigCache.sig;
+  let sig = "";
+  try {
+    const resolved = new Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+    const year = new Date(nowMs).getFullYear();
+    const jan = new Date(year, 0, 1).getTimezoneOffset();
+    const jul = new Date(year, 6, 1).getTimezoneOffset();
+    sig = `${resolved}|${jan}|${jul}|${new Date(nowMs).getTimezoneOffset()}`;
+  } catch {
+    sig = String(new Date(nowMs).getTimezoneOffset());
+  }
+  tzSigCache = { at: nowMs, sig };
+  return sig;
+}
+function dateFormatter(key: string, language: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const sig = tzSignature();
+  return cached(dateFormats, `${language}|${key}|${sig}`, () => {
+    const loc = normalizeLocale(language);
+    try {
+      return new Intl.DateTimeFormat(loc, options);
+    } catch {
+      return new Intl.DateTimeFormat(undefined, options);
+    }
+  });
+}
+const cached = <T>(map: Map<string, T>, key: string, make: () => T): T => {
+  let hit = map.get(key);
+  if (!hit) {
+    hit = make();
+    if (map.size >= 32) map.delete(map.keys().next().value!);
+    map.set(key, hit);
+  }
+  return hit;
+};
 
 /** «3h», «2d»: the age in the list's first line, short as the frame has it; a week on, the date. */
 export function postAge(iso: string | null, language: string, now = Date.now()): string {
   if (!iso) return "";
   const time = Date.parse(iso);
   if (Number.isNaN(time)) return "";
+  const unit = (value: number, u: "minute" | "hour" | "day") =>
+    cached(unitFormats, `${language}|${u}`, () => {
+      const loc = normalizeLocale(language);
+      try {
+        return new Intl.NumberFormat(loc, { style: "unit", unit: u, unitDisplay: "narrow" });
+      } catch {
+        return new Intl.NumberFormat(undefined, { style: "unit", unit: u, unitDisplay: "narrow" });
+      }
+    })
+      .format(value)
+      .replace(/\s+/g, "");
   const minutes = Math.max(0, Math.floor((now - time) / 60_000));
-  const unit = (value: number, unit: "minute" | "hour" | "day") =>
-    new Intl.NumberFormat(language, { style: "unit", unit, unitDisplay: "narrow" }).format(value).replace(/\s+/g, "");
   if (minutes < 60) return unit(Math.max(1, minutes), "minute");
   if (minutes < 24 * 60) return unit(Math.floor(minutes / 60), "hour");
   if (minutes < 7 * 24 * 60) return unit(Math.floor(minutes / (24 * 60)), "day");
-  return new Date(time).toLocaleDateString(language, { day: "numeric", month: "short" });
+  return dateFormatter("short", language, { day: "numeric", month: "short" }).format(time);
 }
 
 export type FeedDay = "today" | "yesterday" | "date";
@@ -48,8 +97,14 @@ export function dayGroups(items: FeedItem[], now = new Date()): FeedEntry[] {
 export function dayLabel(entry: Extract<FeedEntry, { kind: "day" }>, t: TFunction, language: string): string {
   if (entry.day !== "date") return t(`groups.${entry.day}`);
   const date = new Date(entry.date);
+  if (Number.isNaN(date.getTime())) return "";
   const sameYear = date.getFullYear() === new Date().getFullYear();
-  return date.toLocaleDateString(language, { weekday: "long", day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }) });
+  return dateFormatter(`day|${sameYear}`, language, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    ...(sameYear ? {} : { year: "numeric" }),
+  }).format(date);
 }
 
 /** «Today at 9:12», «Yesterday at 18:40», «Oct 3 at 7:05» above the article. */
@@ -57,18 +112,35 @@ export function publishedLine(iso: string | null, t: TFunction, language: string
   if (!iso) return null;
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return null;
-  const time = at.toLocaleTimeString(language, { hour: "numeric", minute: "2-digit" });
+  const time = dateFormatter("time", language, { hour: "numeric", minute: "2-digit" }).format(at);
   if (at.getTime() >= midnight(now)) return t("feeds.todayAt", { time });
   if (at.getTime() >= midnight(now, 1)) return t("feeds.yesterdayAt", { time });
   const sameYear = at.getFullYear() === now.getFullYear();
-  return t("feeds.dateAt", { date: at.toLocaleDateString(language, { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) }), time });
+  return t("feeds.dateAt", {
+    date: dateFormatter(`date|${sameYear}`, language, {
+      day: "numeric",
+      month: "short",
+      ...(sameYear ? {} : { year: "numeric" }),
+    }).format(at),
+    time,
+  });
 }
 
 const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
+let lastParserCtor: typeof DOMParser | undefined;
+let cachedParser: DOMParser | null = null;
+function domParser(): DOMParser {
+  if (!cachedParser || lastParserCtor !== DOMParser) {
+    lastParserCtor = DOMParser;
+    cachedParser = new DOMParser();
+  }
+  return cachedParser;
+}
+
 /** Text of HTML without running or loading anything of it. */
 function textOf(html: string): string {
-  return new DOMParser().parseFromString(html, "text/html").body.textContent ?? "";
+  return domParser().parseFromString(html, "text/html").body.textContent ?? "";
 }
 
 /**
@@ -84,7 +156,7 @@ export function captionOf(excerpt: string, html: string): string | null {
 
 /** The content opens with its own picture: the post's thumbnail is not shown over it. */
 export function startsWithPicture(html: string): boolean {
-  const doc = new DOMParser().parseFromString(html, "text/html");
+  const doc = domParser().parseFromString(html, "text/html");
   // NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT: the first picture or words, in reading order.
   const walker = doc.createTreeWalker(doc.body, 0x1 | 0x4);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -108,7 +180,7 @@ export function pictureUrl(raw: string | null | undefined): string | null {
  * `sanitize()` — no scripts, frames, forms, SVG or media reach the sheet.
  */
 export function articleOfPost(post: FeedArticle, site: string | null): Article {
-  const doc = new DOMParser().parseFromString(post.html, "text/html");
+  const doc = domParser().parseFromString(post.html, "text/html");
   const base = post.url ?? "about:blank";
   for (const a of Array.from(doc.querySelectorAll("a"))) {
     const raw = a.getAttribute("href")?.trim();
@@ -130,7 +202,8 @@ export function articleOfPost(post: FeedArticle, site: string | null): Article {
   }
   restorePictures(doc);
   preparePictures(doc, base);
-  const html = sanitize(doc.body.innerHTML);
+  const { html, body } = sanitizeBody(doc.body.innerHTML);
+  const language = post.language ?? null;
   return {
     url: post.url ?? "",
     title: post.title,
@@ -139,9 +212,9 @@ export function articleOfPost(post: FeedArticle, site: string | null): Article {
     published: post.published_at,
     description: null,
     // The feed names it; the post's HTML is a fragment with no <html lang> of its own.
-    language: post.language ?? null,
+    language,
     html,
-    words: countWords(textOf(html), null),
+    words: countWords(body.textContent ?? "", language),
     linkDensity: 0,
     onTopic: true,
   };
@@ -171,10 +244,12 @@ export const feedInitial = (name: string) => (name.match(/[\p{L}\p{N}]/u)?.[0] ?
 export function healthLine(feed: Pick<Feed, "health">, t: TFunction, language: string): string | null {
   const health = feed.health;
   switch (health.state) {
-    case "failing":
-      return health.reason === "blocked"
-        ? t("feeds.blocked")
-        : t("feeds.notUpdating", { date: new Date(health.since).toLocaleDateString(language, { day: "numeric", month: "short" }) });
+    case "failing": {
+      if (health.reason === "blocked") return t("feeds.blocked");
+      const since = new Date(health.since);
+      if (Number.isNaN(since.getTime())) return null;
+      return t("feeds.notUpdating", { date: dateFormatter("short", language, { day: "numeric", month: "short" }).format(since) });
+    }
     case "gone":
       return t("feeds.gone");
     case "moved":

@@ -12,6 +12,7 @@ import app.tauri.plugin.Invoke
 import app.tauri.plugin.Plugin
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClient.BillingResponseCode
+import com.android.billingclient.api.BillingClient.ConnectionState
 import com.android.billingclient.api.BillingClient.ProductType
 import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
@@ -23,6 +24,7 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 private const val TAG = "KoonaPlay"
 
@@ -94,26 +96,41 @@ class KoonaPlayPlugin(activity: Activity) : Plugin(activity), PurchasesUpdatedLi
     val failed = { message: String ->
       BillingResult.newBuilder().setResponseCode(BillingResponseCode.SERVICE_DISCONNECTED).setDebugMessage(message).build()
     }
-    // Each call has its time limit: a connection whose callback never comes fails it alone. The
-    // attempt is not ended (endConnection closes the client for good) nor started again (Play
-    // refuses startConnection while connecting): later calls join it until its callback comes.
-    timer.postDelayed({
-      if (waiting.expire(action)) {
+    val timerLock = Any()
+    var timerCancelled = false
+    lateinit var timeout: Runnable
+    timeout = Runnable {
+      val stillConnecting = client.connectionState == ConnectionState.CONNECTING
+      if (waiting.expire(action, stillConnecting)) {
         Log.w(TAG, "Google Play did not answer the connection in time")
         action(failed("Google Play did not answer the connection in time"))
       }
-    }, CONNECT_WAIT_MS)
-    if (!waiting.add(action)) return
-    client.startConnection(object : BillingClientStateListener {
-      override fun onBillingSetupFinished(result: BillingResult) {
-        waiting.settle().forEach { it(result) }
+    }
+    val attempt = waiting.startOrJoin(action, stillConnecting = client.connectionState == ConnectionState.CONNECTING) {
+      synchronized(timerLock) {
+        timerCancelled = true
+        timer.removeCallbacks(timeout)
       }
+    }
+    synchronized(timerLock) {
+      if (!timerCancelled) timer.postDelayed(timeout, CONNECT_WAIT_MS)
+    }
+    if (attempt == 0L) return
+    try {
+      client.startConnection(object : BillingClientStateListener {
+        override fun onBillingSetupFinished(result: BillingResult) {
+          waiting.settle(attempt).forEach { it(result) }
+        }
 
-      // Later calls reconnect by themselves (enableAutoServiceReconnection); those waiting now fail.
-      override fun onBillingServiceDisconnected() {
-        waiting.settle().forEach { it(failed("The connection to Google Play dropped")) }
-      }
-    })
+        // Later calls reconnect by themselves (enableAutoServiceReconnection); those waiting now fail.
+        override fun onBillingServiceDisconnected() {
+          waiting.settle(attempt).forEach { it(failed("The connection to Google Play dropped")) }
+        }
+      })
+    } catch (err: Throwable) {
+      Log.w(TAG, "Google Play startConnection failed", err)
+      waiting.settle(attempt).forEach { it(failed(err.message ?: "Google Play startConnection failed")) }
+    }
   }
 
   override fun onResume(activity: AppCompatActivity) {
@@ -136,7 +153,7 @@ class KoonaPlayPlugin(activity: Activity) : Plugin(activity), PurchasesUpdatedLi
     val products = ids.map { QueryProductDetailsParams.Product.newBuilder().setProductId(it).setProductType(type).build() }
     client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(products).build()) { result, queried ->
       val list = queried.productDetailsList
-      list.forEach { details[it.productId] = it }
+      if (ok(result)) list.forEach { details[it.productId] = it }
       done(result, list)
     }
   }
@@ -144,18 +161,41 @@ class KoonaPlayPlugin(activity: Activity) : Plugin(activity), PurchasesUpdatedLi
   @Command
   fun products(invoke: Invoke) {
     val args = invoke.parseArgs(ProductsArgs::class.java)
-    details.clear()
     ready { setup ->
       if (!ok(setup)) return@ready reject(invoke, setup)
-      // One type per query: Play refuses a list that mixes them.
-      query(args.subscriptions.toList(), ProductType.SUBS) { subsResult, subscriptions ->
-        if (!ok(subsResult)) return@query reject(invoke, subsResult)
-        query(args.oneTime.toList(), ProductType.INAPP) { oneTimeResult, oneTime ->
-          if (!ok(oneTimeResult)) return@query reject(invoke, oneTimeResult)
-          val prices = subscriptions.flatMap { Catalog.subscription(it.productId, offers(it)) } +
-            oneTime.mapNotNull { Catalog.oneTime(it.productId, options(it)) }
-          invoke.resolveObject(Products(prices))
+      // Query SUBS and INAPP concurrently to cut Play Store catalog latency in half.
+      val remaining = AtomicInteger(2)
+      val doneLock = Any()
+      var subsResult: BillingResult? = null
+      var oneTimeResult: BillingResult? = null
+      var subscriptions: List<ProductDetails> = emptyList()
+      var oneTime: List<ProductDetails> = emptyList()
+      val finishBoth = {
+        if (remaining.decrementAndGet() == 0) {
+          val (results, items) = synchronized(doneLock) {
+            (subsResult!! to oneTimeResult!!) to (subscriptions to oneTime)
+          }
+          val (sResult, oResult) = results
+          val (subsList, oneTimeList) = items
+          when {
+            !ok(sResult) -> reject(invoke, sResult)
+            !ok(oResult) -> reject(invoke, oResult)
+            else -> {
+              details.keys.retainAll((subsList + oneTimeList).map { it.productId }.toSet())
+              val prices = subsList.flatMap { Catalog.subscription(it.productId, offers(it)) } +
+                oneTimeList.mapNotNull { Catalog.oneTime(it.productId, options(it)) }
+              invoke.resolveObject(Products(prices))
+            }
+          }
         }
+      }
+      query(args.subscriptions.toList(), ProductType.SUBS) { r, list ->
+        synchronized(doneLock) { subsResult = r; subscriptions = list }
+        finishBoth()
+      }
+      query(args.oneTime.toList(), ProductType.INAPP) { r, list ->
+        synchronized(doneLock) { oneTimeResult = r; oneTime = list }
+        finishBoth()
       }
     }
   }
@@ -201,43 +241,60 @@ class KoonaPlayPlugin(activity: Activity) : Plugin(activity), PurchasesUpdatedLi
       .build()
     val over = current
     over.runOnUiThread {
+      if (over.isFinishing || over.isDestroyed) {
+        finish(invoke, "error", emptyList())
+        return@runOnUiThread
+      }
+      val active = synchronized(lock) { buying === invoke }
+      if (!active) return@runOnUiThread
       val result = client.launchBillingFlow(over, flow)
       // Otherwise the answer comes in onPurchasesUpdated.
       if (!ok(result)) {
         Log.w(TAG, "The purchase did not start: ${result.responseCode} ${result.debugMessage}")
-        answer(invoke, result.responseCode, emptyList())
+        val claimed = claimInvoke(invoke)
+        if (claimed) answerClaimed(invoke, result.responseCode, emptyList())
       }
     }
   }
 
-  /** The answer to `buy`, once; a purchase owned already comes with what this account owns. */
-  private fun answer(invoke: Invoke, code: Int, purchases: List<PurchaseFacts>) {
+  private fun claimInvoke(invoke: Invoke): Boolean = synchronized(lock) {
+    (buying === invoke).also {
+      if (it) {
+        buying = null
+        buyingAccount = null
+      }
+    }
+  }
+
+  /** Resolves an already-claimed `buy` invoke (safe across async ITEM_ALREADY_OWNED queries). */
+  private fun answerClaimed(invoke: Invoke, code: Int, purchases: List<PurchaseFacts>) {
     if (code == BillingResponseCode.ITEM_ALREADY_OWNED) {
-      owned { _, owned -> finish(invoke, "already_owned", owned) }
+      owned { _, owned -> invoke.resolveObject(BuyResult("already_owned", owned.map(Catalog::bought))) }
     } else {
-      finish(invoke, Catalog.outcome(code, purchases), purchases)
+      invoke.resolveObject(BuyResult(Catalog.outcome(code, purchases), purchases.map(Catalog::bought)))
     }
   }
 
   private fun finish(invoke: Invoke, outcome: String, purchases: List<PurchaseFacts>) {
-    val current = synchronized(lock) {
-      (buying === invoke).also {
-        if (it) {
-          buying = null
-          buyingAccount = null
-        }
-      }
-    }
-    if (current) invoke.resolveObject(BuyResult(outcome, purchases.map(Catalog::bought)))
+    if (claimInvoke(invoke)) invoke.resolveObject(BuyResult(outcome, purchases.map(Catalog::bought)))
   }
 
   override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
     val facts = purchases.orEmpty().map(::facts)
-    val (invoke, account) = synchronized(lock) { buying to buyingAccount }
+    val claimed = synchronized(lock) {
+      val inv = buying
+      if (inv != null && Catalog.answers(result.responseCode, facts, buyingAccount)) {
+        buying = null
+        buyingAccount = null
+        inv
+      } else {
+        null
+      }
+    }
     // While a purchase waits, an update about another one (a slow payment completing) is not its
     // answer: that goes to the app as an event, and the sheet keeps waiting for its own.
-    if (invoke != null && Catalog.answers(result.responseCode, facts, account)) {
-      answer(invoke, result.responseCode, facts)
+    if (claimed != null) {
+      answerClaimed(claimed, result.responseCode, facts)
     } else if (facts.isNotEmpty()) {
       // A slow payment that completed, or a purchase made while no sheet waited: the app verifies it.
       triggerObject("purchases", BuyResult(Catalog.outcome(result.responseCode, facts), facts.map(Catalog::bought)))
@@ -256,14 +313,35 @@ class KoonaPlayPlugin(activity: Activity) : Plugin(activity), PurchasesUpdatedLi
   private fun owned(done: (BillingResult?, List<PurchaseFacts>) -> Unit) {
     ready { setup ->
       if (!ok(setup)) return@ready done(setup, emptyList())
-      val subs = QueryPurchasesParams.newBuilder().setProductType(ProductType.SUBS).includeSuspendedSubscriptions(true).build()
-      client.queryPurchasesAsync(subs) { subsResult, subscriptions ->
-        if (!ok(subsResult)) return@queryPurchasesAsync done(subsResult, emptyList())
-        val oneTime = QueryPurchasesParams.newBuilder().setProductType(ProductType.INAPP).build()
-        client.queryPurchasesAsync(oneTime) { oneTimeResult, products ->
-          if (!ok(oneTimeResult)) return@queryPurchasesAsync done(oneTimeResult, emptyList())
-          done(null, (subscriptions + products).map(::facts))
+      val remaining = AtomicInteger(2)
+      val doneLock = Any()
+      var subsResult: BillingResult? = null
+      var oneTimeResult: BillingResult? = null
+      var subscriptions: List<Purchase> = emptyList()
+      var products: List<Purchase> = emptyList()
+      val finishBoth = {
+        if (remaining.decrementAndGet() == 0) {
+          val (results, items) = synchronized(doneLock) {
+            (subsResult!! to oneTimeResult!!) to (subscriptions to products)
+          }
+          val (sr, or) = results
+          val (subsList, productsList) = items
+          when {
+            !ok(sr) -> done(sr, emptyList())
+            !ok(or) -> done(or, emptyList())
+            else -> done(null, (subsList + productsList).map(::facts))
+          }
         }
+      }
+      val subs = QueryPurchasesParams.newBuilder().setProductType(ProductType.SUBS).includeSuspendedSubscriptions(true).build()
+      client.queryPurchasesAsync(subs) { r, list ->
+        synchronized(doneLock) { subsResult = r; subscriptions = list }
+        finishBoth()
+      }
+      val oneTime = QueryPurchasesParams.newBuilder().setProductType(ProductType.INAPP).build()
+      client.queryPurchasesAsync(oneTime) { r, list ->
+        synchronized(doneLock) { oneTimeResult = r; products = list }
+        finishBoth()
       }
     }
   }

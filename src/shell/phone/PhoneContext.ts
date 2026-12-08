@@ -45,12 +45,10 @@ export type Phone = {
   keyboardUp: boolean;
   /** The nav pill shows (or, on iPhone Duo's outer display, the rail in the column): a tab's root, no keyboard, not on the Fold. */
   pillShown: boolean;
-  /** Raises the snackbar above a screen's own floating bar (the decision pill), in px. */
-  setBottomLift: (px: number) => void;
+  /** Raises the snackbar above a screen's own floating bar (the decision pill), in px, keyed by token. */
+  setBottomLift: (token: symbol, px: number | null) => void;
   /** On the Fold, the bookmark or post the detail pane shows: its row is marked selected. */
   selected: { bookmarkId: number | null; postId: number | null };
-  /** The rail's primary action, set by the screen in the detail pane. */
-  primary: PrimaryAction | null;
   setPrimary: Dispatch<SetStateAction<PrimaryAction | null>>;
   /**
    * Links shared from other apps arrive here: the build has a share sheet and the app its queue (an
@@ -60,6 +58,7 @@ export type Phone = {
 };
 
 export const PhoneContext = createContext<Phone | null>(null);
+export const PrimaryActionContext = createContext<PrimaryAction | null>(null);
 
 /** The phone shell's state, for a screen or a sheet. */
 export function usePhone(): Phone {
@@ -68,16 +67,21 @@ export function usePhone(): Phone {
   return phone;
 }
 
+/** The rail's primary action alone so updates do not re-render every screen or sheet. */
+export const usePrimary = () => useContext(PrimaryActionContext);
+
 /**
  * While the calling screen shows, the snackbar sits `px` higher: above its own floating bar at
- * the bottom, as above triage's decision pill (60 + 12).
+ * the bottom, as above triage's decision pill (60 + 12). Token-keyed so transitioning screens
+ * never clobber each other's lift.
  */
 export function useBottomLift(px: number, active = true) {
   const { setBottomLift } = usePhone();
   useEffect(() => {
     if (!active) return;
-    setBottomLift(px);
-    return () => setBottomLift(0);
+    const token = Symbol();
+    setBottomLift(token, px);
+    return () => setBottomLift(token, null);
   }, [px, active, setBottomLift]);
 }
 

@@ -10,6 +10,10 @@
    each glass level spells its numbers out. */
 
 /* ---------------------------------------------------------------- Tokens, light */
+:root[data-platform] {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
 .phone {
   --ph-bg: #faf9f6;
   --ph-paper: #fffefa;
@@ -134,7 +138,7 @@
 .phone {
   position: fixed;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   background: var(--ph-mesh), var(--ph-bg);
   color: var(--ph-ink);
   font-family: var(--np-font);
@@ -153,6 +157,9 @@
 }
 .phone ::-webkit-scrollbar {
   display: none;
+}
+.phone button {
+  touch-action: manipulation;
 }
 
 /* The screen area; on the Fold the rail sits beside it (`data-fold`, `data-hand`) and the area
@@ -299,7 +306,7 @@
   box-shadow: 0 -2px 40px rgb(0 0 0 / 0.5);
 }
 [data-theme="dark"] .phone .ph-glass-sheet::before {
-  background: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 12%);
+  background: linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.06) 14%, rgb(255 255 255 / 0.05));
 }
 
 /* Toast: dark glass in both themes. */
@@ -372,6 +379,10 @@
   [data-theme="dark"] .phone .ph-glass-toast {
     background: #3a3a37;
   }
+  [data-theme="dark"] .phone .ph-glass::before,
+  [data-theme="dark"] .phone .ph-glass-sheet::before {
+    background: var(--ph-hairline);
+  }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .phone .ph-glass,
@@ -392,6 +403,10 @@
   }
   [data-theme="dark"] .phone .ph-glass-toast {
     background: #3a3a37;
+  }
+  [data-theme="dark"] .phone .ph-glass::before,
+  [data-theme="dark"] .phone .ph-glass-sheet::before {
+    background: var(--ph-hairline);
   }
 }
 
@@ -438,9 +453,20 @@
 .phone[data-pill] .ph-screen {
   padding-bottom: var(--ph-pill-clearance);
 }
-.phone .ph-screen[hidden] {
-  display: flex;
-  visibility: hidden;
+@layer base {
+  .phone .ph-screen[hidden] {
+    display: flex !important;
+    visibility: hidden;
+    pointer-events: none;
+    contain: layout style;
+  }
+}
+.phone .ph-screen[hidden] * {
+  animation-play-state: paused !important;
+}
+.phone .ph-screen[hidden] :is(.ph-glass, .ph-glass-sheet, .ph-glass-toast) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 /* Back as a motion (navigation/screenDrag.ts): the top screen moves off the one under it (shown and
    still inert meanwhile) with a soft shadow on its left edge, taking no touch. */
@@ -452,6 +478,9 @@
 .phone .ph-screen[data-route] {
   animation: ph-push var(--ph-spring-time) var(--ph-spring);
   background: var(--ph-mesh), var(--ph-bg);
+}
+.phone .ph-screen[data-route][data-static] {
+  animation: none;
 }
 @keyframes ph-push {
   from {
@@ -579,6 +608,10 @@
 .phone .ph-circle:active {
   transform: scale(0.94);
 }
+.phone .ph-circle:disabled {
+  opacity: 0.45;
+  transform: none;
+}
 .phone .ph-circle[data-kind="clear"] {
   box-shadow: inset 0 0 0 1px var(--ph-clear-rim);
   color: var(--ph-ink);
@@ -686,8 +719,8 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 14px;
+  min-height: 36px;
+  padding: 4px 14px;
   border: 0;
   border-radius: 999px;
   font-size: 14px;
@@ -699,8 +732,8 @@
   box-shadow: inset 0 0 0 1px var(--ph-hairline);
 }
 .phone .ph-chip[data-size="large"] {
-  height: 40px;
-  padding: 0 16px;
+  min-height: 40px;
+  padding: 4px 16px;
 }
 .phone .ph-chip[data-active] {
   background: var(--ph-ink-button);
@@ -760,6 +793,12 @@
   transform: translateX(calc(100% * var(--index)));
   transition: transform 220ms var(--ph-spring);
 }
+[data-theme="dark"] .phone .ph-segmented-thumb {
+  background: #30302d;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 1px 3px rgb(0 0 0 / 0.35);
+}
 .phone .ph-segment {
   position: relative;
   display: inline-flex;
@@ -788,12 +827,11 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 44px;
-  padding: 0 6px 0 16px;
+  min-height: 44px;
+  padding: 4px 6px 4px 16px;
   border-radius: 999px;
   background: var(--ph-well);
   color: var(--ph-icon);
-  transition: box-shadow 160ms ease-out;
 }
 .phone .ph-search:focus-within,
 .phone .ph-field:focus-within {
@@ -840,7 +878,6 @@
   border-radius: 999px;
   background: var(--ph-paper);
   box-shadow: inset 0 0 0 1px var(--ph-hairline);
-  transition: box-shadow 160ms ease-out;
 }
 .phone .ph-field[data-multiline] {
   border-radius: var(--ph-r-field);
@@ -931,6 +968,9 @@
   background: transparent;
   color: var(--ph-ink);
   text-align: left;
+}
+.phone .ph-shelf-row:focus-visible {
+  outline-offset: -2px;
 }
 .phone .ph-shelf-row + .ph-shelf-row::before {
   content: "";
@@ -1027,13 +1067,14 @@
 /* ---------------------------------------------------------------- Snackbar */
 .phone .ph-snackbar-slot {
   position: absolute;
-  z-index: 30;
+  z-index: 50;
   left: max(var(--ph-side-chrome), var(--safe-left));
   right: max(var(--ph-side-chrome), var(--safe-right));
-  bottom: calc(max(16px, var(--safe-bottom) + 8px) + var(--ph-lift, 0px));
+  bottom: max(16px, var(--safe-bottom) + 8px);
   display: flex;
   justify-content: center;
   pointer-events: none;
+  transform: translate3d(0, calc(-1 * var(--ph-lift, 0px)), 0);
   transition: transform var(--ph-spring-time) var(--ph-spring);
 }
 /* In the top layer over an open dialog (ui/overDialogs.ts): none of a popover's own box. */
@@ -1049,7 +1090,7 @@
   background: none;
 }
 .phone[data-pill] .ph-snackbar-slot {
-  bottom: calc(var(--ph-pill-bottom) + var(--ph-pill-height) + 12px + var(--ph-lift, 0px));
+  bottom: calc(var(--ph-pill-bottom) + var(--ph-pill-height) + 12px);
 }
 .phone[data-fold] .ph-snackbar-slot {
   right: calc(var(--ph-rail-edge) + var(--ph-rail-width) + 16px + var(--safe-right));
@@ -1130,6 +1171,12 @@
   transition:
     transform var(--ph-spring-time) var(--ph-spring),
     opacity 180ms ease-out;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.phone .ph-navpill * {
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 /* iOS: the pill keeps inside the side insets too — the iPhone Duo's outer display has its time,
    Wi-Fi and camera in a column at the right edge, and a phone on its side has the Dynamic Island
@@ -1344,6 +1391,12 @@
   transition:
     transform var(--ph-spring-time) var(--ph-spring),
     opacity 180ms ease-out;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.phone .ph-rail-column * {
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 .phone[data-hand="left"] .ph-rail-column {
   right: auto;
@@ -1405,6 +1458,9 @@
   background: var(--ph-accent-soft);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
   color: var(--ph-accent);
+}
+[data-theme="dark"] .phone .ph-rail-slot[aria-current="page"] {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 .phone .ph-rail-badge {
   position: absolute;
@@ -1552,7 +1608,9 @@
 .phone .ph-rail-thumb .lq-caption {
   max-width: 64px;
   overflow: hidden;
-  height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-height: 15px;
   font-size: 9.5px;
   line-height: 15px;
 }
@@ -1576,6 +1634,7 @@
   right: 0;
   width: auto;
   --ph-side: 8px;
+  --ph-side-chrome: 8px;
 }
 .phone[data-fold][data-vbar] .ph-pane-detail {
   top: calc(var(--safe-top) + 16px);
@@ -1594,6 +1653,10 @@
 .phone[data-fold][data-vbar] .ph-snackbar-slot {
   left: calc(var(--vbar-fold-end, 50%) + 8px);
   right: calc(var(--vbar-w) + 8px);
+}
+.phone[data-fold][data-vbar="left"] .ph-snackbar-slot {
+  left: calc(var(--vbar-w) + 8px);
+  right: calc(100% - var(--vbar-fold-start, 50%) + 8px);
 }
 
 /* FL3's popover: beside the rail, its bottom on the rail's. */
@@ -1720,13 +1783,19 @@
   position: absolute;
   inset: 0;
   z-index: 40;
+  pointer-events: none;
 }
 .phone .ph-scrim {
   position: absolute;
+  z-index: 40;
   inset: 0;
   background: var(--ph-scrim);
   animation: ph-fade-in 200ms ease-out;
   transition: opacity 200ms ease-out;
+}
+.phone .ph-scrim[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
 }
 .phone .ph-sheet {
   position: absolute;
@@ -1734,8 +1803,33 @@
   flex-direction: column;
   border-radius: var(--ph-r-sheet);
   outline: 0;
+  pointer-events: auto;
   animation: ph-sheet-in var(--ph-spring-time) var(--ph-spring);
   transition: transform var(--ph-spring-time) var(--ph-spring);
+}
+.phone .ph-sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 20;
+  background: rgb(46 48 43 / 0.14);
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+[data-theme="dark"] .phone .ph-sheet::after {
+  background: rgb(0 0 0 / 0.32);
+}
+.phone .ph-sheet-host[data-under] .ph-sheet {
+  pointer-events: none;
+  transform: scale(0.97) translate3d(0, -4px, 0);
+}
+.phone .ph-sheet-host[data-under] .ph-sheet[data-variant="attached"] {
+  transform: scale(0.96);
+}
+.phone .ph-sheet-host[data-under] .ph-sheet::after {
+  opacity: 1;
 }
 /* Compact sheets float 8 from the edges, concentric with the phone's corners. */
 .phone .ph-sheet[data-variant="detached"] {
@@ -1758,6 +1852,7 @@
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
   padding-bottom: var(--safe-bottom);
+  transform-origin: 50% 100%;
 }
 .phone[data-fold] .ph-sheet[data-variant="detached"] {
   max-width: 480px;
@@ -1766,6 +1861,7 @@
    detached sheet rises with it, over the keyboard's own time and curve, instead of jumping there in
    one frame and waiting for the keyboard to catch up. Android passes the inset frame by frame. */
 :root[data-platform="ios"] .phone .ph-sheet[data-variant="detached"] {
+  --ph-sheet-off: max(24px, calc(env(safe-area-inset-bottom) + 24px), calc(var(--kp-inset-bottom, 0px) + 24px));
   /* Floats 8 above the keyboard as it does above the screen's edge: iOS sends the keyboard alone
      as the bottom inset, which --safe-bottom would put the sheet right on. */
   bottom: max(8px, env(safe-area-inset-bottom), calc(var(--kp-inset-bottom, 0px) + 8px));
@@ -1775,20 +1871,23 @@
     bottom var(--kp-keyboard-time, 250ms) var(--ph-keyboard-curve),
     max-height var(--kp-keyboard-time, 250ms) var(--ph-keyboard-curve);
 }
+:root[data-platform="android"] .phone .ph-sheet[data-variant="detached"] {
+  --ph-sheet-off: max(24px, calc(var(--safe-bottom) + 24px), calc(var(--kp-keyboard, 0px) + 24px));
+  bottom: max(8px, var(--safe-bottom), calc(var(--kp-keyboard, 0px) + 8px));
+  max-height: calc(100% - var(--safe-top) - max(8px, var(--safe-bottom), calc(var(--kp-keyboard, 0px) + 8px)) - 16px);
+}
 /* A leaving sheet lets touches through at once: a tap right after closing reaches the screen. */
 .phone .ph-sheet-host[data-leaving],
 .phone .ph-sheet-host[data-leaving] * {
   pointer-events: none;
 }
-.phone .ph-sheet-host[data-leaving] .ph-scrim {
-  opacity: 0;
-}
 .phone .ph-sheet-host[data-leaving] .ph-sheet {
-  transform: translateY(calc(100% + 16px));
+  animation: none;
+  transform: translate3d(0, calc(100% + var(--ph-sheet-off, 16px)), 0);
 }
 @keyframes ph-sheet-in {
   from {
-    transform: translateY(calc(100% + 16px));
+    transform: translate3d(0, calc(100% + var(--ph-sheet-off, 16px)), 0);
   }
 }
 @keyframes ph-fade-in {
@@ -1874,21 +1973,42 @@
   .phone .ph-longpress-label,
   .phone .ph-rail-menu {
     animation-name: ph-fade-in;
+    animation-duration: 150ms;
+    animation-timing-function: ease-out;
   }
-  .phone .ph-sheet-host[data-leaving] .ph-sheet {
+  .phone .ph-navpill,
+  .phone .ph-rail,
+  .phone .ph-rail-column,
+  .phone .ph-sheet,
+  .phone .ph-snackbar-slot,
+  .phone .ph-navpill-active,
+  .phone .ph-segmented-thumb,
+  .phone .ph-toggle::before,
+  .phone .ph-progress-fill,
+  :root[data-platform="ios"] .phone .ph-sheet[data-variant="detached"] {
+    transition-duration: 1ms;
+  }
+  .phone .ph-sheet::after {
+    transition-duration: 150ms;
+  }
+  .phone .ph-sheet-host[data-leaving] .ph-sheet,
+  :root[data-platform="ios"] .phone .ph-sheet-host[data-leaving] .ph-sheet[data-variant="detached"] {
+    animation: none;
     transform: none;
     opacity: 0;
     transition: opacity 150ms ease-out;
   }
-  .phone .ph-navpill,
-  .phone .ph-rail,
-  .phone .ph-navpill-active,
-  .phone .ph-segmented-thumb,
-  .phone .ph-toggle::before,
-  .phone .ph-progress-fill {
-    transition-duration: 1ms;
+  .phone .ph-sheet-host[data-under] .ph-sheet,
+  .phone .ph-sheet-host[data-under] .ph-sheet[data-variant="attached"] {
+    transform: none;
   }
-  .phone .ph-account-sync[data-state="syncing"] svg {
+  .phone .ph-account-sync[data-state="syncing"] svg,
+  .phone .ys-sync-circle[data-state="syncing"] svg,
+  .phone .sp-spinner,
+  .phone .lib-pull-disc[data-pull="refreshing"] svg,
+  .phone .cover-pending,
+  .phone .animate-pulse,
+  .phone .animate-spin {
     animation: none;
   }
 }

@@ -44,18 +44,28 @@ export function phoneReaderLook(look: ReaderLook, choice: ReaderChoice): PhoneRe
     "--ph-accent": dark ? "#8fd0ae" : "#2f6b4f",
     "--ph-accent-hi": dark ? "#a6ddc0" : "#3b8060",
     "--ph-on-accent": dark ? "#141413" : "#ffffff",
+    "--ph-accent-soft": dark ? "#20302a" : "#e2eee6",
+    "--ph-on-accent-soft": dark ? "#8fd0ae" : "#1f4a36",
     "--ph-accent-shadow": `0 4px 12px -6px ${dark ? "rgb(143 208 174 / 0.35)" : "rgb(47 107 79 / 0.35)"}`,
+    "--ph-accent-halo": dark ? "rgb(143 208 174 / 0.16)" : "rgb(47 107 79 / 0.16)",
+    "--ph-ink-button": dark ? "#ecebe6" : "#24251f",
+    "--ph-on-ink-button": dark ? "#161615" : "#fbfaf6",
     colorScheme: dark ? "dark" : "light",
   });
   return { style, page: dark ? "dark" : "light", font: look.font };
 }
 
+/** Which screen look currently owns the document status-bar tone override (`data-bar-theme`). */
+let barThemeOwner: symbol | null = null;
+
 /**
  * Puts the look on the screen's own element (the kit's `Screen` takes no style): its background,
  * its top edge's fade and everything in it follow the tokens, the glass the page's tone. What a
- * new look no longer has is taken off again.
+ * new look no longer has is taken off again. When `ownsBar` is true (full-screen phone reading, not
+ * folded or hidden) and a custom page tone is chosen, `data-bar-theme` on `<html>` mirrors it so
+ * native status bar icons stay legible.
  */
-export function useScreenLook(screen: RefObject<HTMLElement | null>, { style, page, font }: PhoneReaderLook) {
+export function useScreenLook(screen: RefObject<HTMLElement | null>, { style, page, font }: PhoneReaderLook, ownsBar = false) {
   useLayoutEffect(() => {
     const element = screen.current;
     if (!element) return;
@@ -69,6 +79,18 @@ export function useScreenLook(screen: RefObject<HTMLElement | null>, { style, pa
       delete element.dataset.readerFont;
     };
   }, [screen, style, page, font]);
+  useLayoutEffect(() => {
+    if (!ownsBar || !page) return;
+    const token = Symbol();
+    barThemeOwner = token;
+    document.documentElement.dataset.barTheme = page;
+    return () => {
+      if (barThemeOwner === token) {
+        barThemeOwner = null;
+        delete document.documentElement.dataset.barTheme;
+      }
+    };
+  }, [page, ownsBar]);
 }
 
 /** The Aa sheet's size steps: one smaller or larger, none past either end. */

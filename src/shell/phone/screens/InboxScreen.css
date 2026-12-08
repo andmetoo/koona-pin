@@ -703,20 +703,20 @@
    the left the title and the progress, the collections, "Up next" and the Undo row at the bottom;
    on the right, under the thumb, the account cluster, the card stack and the decision pill. It
    fits the screen and does not scroll; no detail sheet and no fades meanwhile. */
-.phone[data-fold][data-vbar] .ph-main:has(.inb-screen:not([hidden]) .inb-stack) .ph-pane-list {
+.phone[data-fold][data-vbar] .ph-main:has(.ph-pane-detail[data-empty]):has(.inb-screen:not([hidden]) .inb-stack) .ph-pane-list {
   left: 0;
   --ph-side: 24px;
 }
-.phone[data-fold][data-vbar] .ph-main:has(.inb-screen:not([hidden]) .inb-stack) :is(.ph-pane-detail, .ph-pane-fade) {
+.phone[data-fold][data-vbar] .ph-main:has(.ph-pane-detail[data-empty]):has(.inb-screen:not([hidden]) .inb-stack) :is(.ph-pane-detail, .ph-pane-fade) {
   display: none;
 }
-.phone[data-fold][data-vbar] .inb-screen:has(.inb-stack) {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-screen:has(.inb-stack) {
   overflow: hidden;
 }
-.phone[data-fold][data-vbar] .inb-screen:has(.inb-stack) > .ph-fade-top {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-screen:has(.inb-stack) > .ph-fade-top {
   display: none;
 }
-.phone[data-fold][data-vbar] .inb-column:has(.inb-stack) {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-column:has(.inb-stack) {
   --inb-left: calc(var(--vbar-fold-start, 50%) - 8.5px - 16px);
   --inb-right-x: calc(var(--vbar-fold-end, 50%) + 7.5px);
   position: relative;
@@ -729,8 +729,8 @@
   padding: 16px 8px 0 16px;
 }
 /* The two panels: flat glass (paper 70 % and a rim; no blur behind it, the mesh is still). */
-.phone[data-fold][data-vbar] .inb-column:has(.inb-stack)::before,
-.phone[data-fold][data-vbar] .inb-column:has(.inb-stack)::after {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-column:has(.inb-stack)::before,
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-column:has(.inb-stack)::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -743,40 +743,40 @@
     inset 0 0 0 1px rgb(46 48 43 / 0.06),
     0 10px 28px -10px rgb(42 44 38 / 0.18);
 }
-[data-theme="dark"] .phone[data-fold][data-vbar] .inb-column:has(.inb-stack)::before,
-[data-theme="dark"] .phone[data-fold][data-vbar] .inb-column:has(.inb-stack)::after {
+[data-theme="dark"] .phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-column:has(.inb-stack)::before,
+[data-theme="dark"] .phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-column:has(.inb-stack)::after {
   background: rgb(38 38 36 / 0.7);
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.06),
     0 10px 28px -10px rgb(0 0 0 / 0.65);
 }
-.phone[data-fold][data-vbar] .inb-column:has(.inb-stack)::before {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-column:has(.inb-stack)::before {
   left: 16px;
   width: var(--inb-left);
 }
-.phone[data-fold][data-vbar] .inb-column:has(.inb-stack)::after {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-column:has(.inb-stack)::after {
   left: var(--inb-right-x);
   right: 8px;
 }
 /* Left: title and progress, the chips wrapping, "Up next". */
-.phone[data-fold][data-vbar] .inb-column:has(.inb-stack) > .ph-header {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-column:has(.inb-stack) > .ph-header {
   grid-area: 1 / 1;
   padding-top: 20px;
 }
-.phone[data-fold][data-vbar] .inb-column:has(.inb-stack) > .inb-file {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-column:has(.inb-stack) > .inb-file {
   grid-area: 2 / 1;
   width: auto;
   margin: 18px 0 0;
   --ph-side: 20px;
 }
 .phone[data-fold][data-vbar] .inb-file-label {
-  padding-left: 24px;
+  padding-left: calc(var(--ph-side) + 4px);
 }
 .phone[data-fold][data-vbar] .inb-file .ph-chips {
   flex-wrap: wrap;
   overflow: visible;
 }
-.phone[data-fold][data-vbar] .inb-next {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-next {
   display: block;
   grid-area: 3 / 1;
   min-width: 0;
@@ -825,7 +825,7 @@
   margin-top: 10px;
 }
 /* Right: the account cluster at the top, the card stack under the thumb, the pill under it. */
-.phone[data-fold][data-vbar] .inb-column:has(.inb-stack) > .ph-header-bar {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-column:has(.inb-stack) > .ph-header-bar {
   position: relative;
   top: auto;
   grid-area: 1 / 2;
@@ -833,27 +833,27 @@
   height: auto;
   padding: 16px 16px 0 0;
 }
-.phone[data-fold][data-vbar] .inb-stack {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-stack {
   --inb-cover: 190px;
   grid-area: 1 / 2 / 5 / 3;
   align-self: start;
-  width: 300px;
+  width: min(332px, calc(100% - 24px));
   height: auto;
   margin: 96px auto 0;
   padding-bottom: 22px;
 }
-.phone[data-fold][data-vbar] .inb-stack > .inb-card {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-stack > .inb-card {
   bottom: 22px;
   height: auto;
 }
-.phone[data-fold][data-vbar] .inb-stack > .inb-card[data-slot="0"] {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-stack > .inb-card[data-slot="0"] {
   position: relative;
   padding-bottom: 18px;
 }
-.phone[data-fold][data-vbar] .inb-stack > .inb-card:not([data-slot="0"]) > * {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-stack > .inb-card:not([data-slot="0"]) > * {
   visibility: hidden;
 }
-.phone[data-fold][data-vbar] .inb-column:has(.inb-stack) > .inb-decide-slot {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-column:has(.inb-stack) > .inb-decide-slot {
   position: relative;
   grid-area: 5 / 2;
   bottom: auto;
@@ -861,13 +861,14 @@
   padding: 0 8px 20px;
 }
 /* The Undo row inside the left panel, quiet: an inset on the panel, no blur of its own. */
-.phone[data-fold][data-vbar]:has(.inb-screen:not([hidden]) .inb-stack) .ph-snackbar-slot {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]):has(.inb-screen:not([hidden]) .inb-stack) .ph-snackbar-slot {
   left: 24px;
   right: auto;
   width: calc(var(--vbar-fold-start, 50%) - 8.5px - 32px);
   bottom: calc(var(--safe-bottom) + 20px);
+  transform: none;
 }
-.phone[data-fold][data-vbar]:has(.inb-screen:not([hidden]) .inb-stack) .ph-snackbar {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]):has(.inb-screen:not([hidden]) .inb-stack) .ph-snackbar {
   max-width: none;
   min-height: 60px;
   border-radius: 20px;
@@ -877,14 +878,14 @@
   box-shadow: none;
   color: var(--ph-ink);
 }
-.phone[data-fold][data-vbar]:has(.inb-screen:not([hidden]) .inb-stack) .ph-snackbar::before {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]):has(.inb-screen:not([hidden]) .inb-stack) .ph-snackbar::before {
   content: none;
 }
-.phone[data-fold][data-vbar]:has(.inb-screen:not([hidden]) .inb-stack) :is(.ph-snackbar-icon, .ph-snackbar-action) {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]):has(.inb-screen:not([hidden]) .inb-stack) :is(.ph-snackbar-icon, .ph-snackbar-action) {
   color: var(--ph-accent);
 }
 /* A grip on the card: it lifts up into Reading. */
-.phone[data-fold][data-vbar] .inb-stack > .inb-card[data-slot="0"]::after {
+.phone[data-fold][data-vbar]:has(.ph-pane-detail[data-empty]) .inb-stack > .inb-card[data-slot="0"]::after {
   content: "";
   position: absolute;
   z-index: 3;

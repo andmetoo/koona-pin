@@ -114,7 +114,7 @@ test("the account cluster opens You & sync; the scrim and Back close it", async 
   await topScreen(page).locator("[data-account]").click();
   const you = page.locator('[data-sheet-kind="you"]');
   await expect(you.getByRole("dialog", { name: "You & sync" })).toBeVisible();
-  await you.locator(".ph-scrim").click({ position: { x: 20, y: 20 } });
+  await page.locator(".ph-scrim").click({ position: { x: 20, y: 20 } });
   await expect(you).toHaveCount(0);
 
   await topScreen(page).locator("[data-account]").click();

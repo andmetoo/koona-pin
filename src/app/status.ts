@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, isTauri } from "../services/api";
 import { describeError } from "../services/errors";
 import { preference } from "../services/preferences";
@@ -15,16 +15,37 @@ export function useSupporter() {
   /** The Supporter badge's heart in the colour of the season; a perk the dialog turns off. */
   const [badge, setBadge] = useState(() => preference("supporterBadge", ["on", "off"], "on") === "on");
   useEffect(() => {
-    void api.getSupporterStatus().then(setSupporter).catch(() => {});
-    return api.onSupporterStatus(setSupporter);
+    let alive = true;
+    let updated = false;
+    const stop = api.onSupporterStatus((status) => {
+      if (!alive) return;
+      updated = true;
+      setSupporter(status);
+    });
+    void api
+      .getSupporterStatus()
+      .then((status) => {
+        if (alive && !updated) setSupporter(status);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      stop();
+    };
   }, []);
   useEffect(() => {
-    const stop = api.onSyncStatus(setSync);
+    let alive = true;
+    const stop = api.onSyncStatus((status) => {
+      if (alive) setSync(status);
+    });
     void api
       .getSyncStatus()
-      .then(setSync)
+      .then((status) => alive && setSync(status))
       .catch(() => {});
-    return stop;
+    return () => {
+      alive = false;
+      stop();
+    };
   }, [setSync]);
   return { supporter, sync, setSync, badge, setBadge };
 }
@@ -42,22 +63,34 @@ export function useLibraryHealth() {
   const [movedAside, setMovedAside] = useState("");
   useEffect(() => {
     if (!isTauri()) return;
+    let alive = true;
+    let updated = false;
     // The background integrity check reports damage after the start.
     const apply = (status: LibraryStatus) => {
-      if (status.state !== "ready") return;
+      if (!alive || status.state !== "ready") return;
+      updated = true;
       setDamaged(status.damaged);
       if (status.moved_aside) setMovedAside(status.moved_aside);
     };
     const off = api.onLibraryStatus(apply);
-    void api.getLibraryStatus().then(apply).catch(() => {});
-    return off;
+    void api.getLibraryStatus().then((status) => {
+      if (!updated) apply(status);
+    }).catch(() => {});
+    return () => {
+      alive = false;
+      off();
+    };
   }, []);
   useEffect(() => {
     if (!damaged) return setLatestCopy(null);
+    let alive = true;
     void api
       .listBackups()
-      .then((copies) => setLatestCopy(copies.find((copy) => copy.bookmarks !== null) ?? null))
+      .then((copies) => alive && setLatestCopy(copies.find((copy) => copy.bookmarks !== null) ?? null))
       .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, [damaged]);
   return { damaged, latestCopy, dataVersion, setDataVersion, movedAside, setMovedAside };
 }
@@ -65,12 +98,20 @@ export function useLibraryHealth() {
 /** Settings (NP-124 and before): read again each time the page opens. */
 export function useAppSettings(page: string, say: (text: string, alert?: boolean) => void) {
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  const seq = useRef(0);
+  const sayRef = useRef(say);
+  sayRef.current = say;
   useEffect(() => {
     if (page !== "settings") return;
+    let alive = true;
+    const id = ++seq.current;
     api
       .getAppSettings()
-      .then(setSettings)
-      .catch((err) => say(describeError(err), true));
+      .then((loaded) => alive && id === seq.current && setSettings(loaded))
+      .catch((err) => alive && id === seq.current && sayRef.current(describeError(err), true));
+    return () => {
+      alive = false;
+    };
   }, [page]);
   return { settings, setSettings };
 }

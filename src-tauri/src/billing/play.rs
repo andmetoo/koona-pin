@@ -951,11 +951,10 @@ mod commands {
         tauri::async_runtime::spawn(async move {
             let store = Play(play);
             loop {
-                foreground.wait().await;
+                foreground.next_resume().await;
                 if let Err(error) = resume(&Live(&app), &store, None, false).await {
                     eprintln!("Koona Pin: Play purchases could not be verified: {}", error.message);
                 }
-                foreground.suspended().await;
             }
         });
     }

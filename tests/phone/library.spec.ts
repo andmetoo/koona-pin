@@ -300,7 +300,7 @@ test.describe("on the Fold's inner screen", () => {
     await expect(cards.first()).toBeVisible();
     const tops = await cards.evaluateAll((all) => all.map((c) => c.getBoundingClientRect().top));
     // Two panes (wave 2): the list pane holds two columns, all inside it.
-    expect(tops.filter((top) => top === tops[0]).length).toBe(2);
+    expect(tops.filter((top) => Math.abs(top - tops[0]) < 1).length).toBe(2);
     const pane = (await page.locator('[data-pane="list"]').boundingBox())!;
     const rights = await cards.evaluateAll((all) => all.map((c) => c.getBoundingClientRect().right));
     expect(Math.max(...rights)).toBeLessThanOrEqual(pane.x + pane.width);

@@ -13,7 +13,7 @@ import { phoneReaderLook, useScreenLook } from "../reader/look";
 import { ArticleView, type ArticleStatus } from "../../../components/reader/ArticleView";
 import { SiteMark } from "../../../components/library/Bookmarks";
 import { usePicture } from "../../../hooks/usePicture";
-import { useReadingProgress } from "../../../hooks/useReadingProgress";
+import { useReadingProgress, type ReadingProgressControl } from "../../../hooks/useReadingProgress";
 import { api } from "../../../services/api";
 import { coverOf, siteName } from "../../../services/cover";
 import { knownMinutes, readingMinutes } from "../../../services/reader";
@@ -34,13 +34,13 @@ import type { Bookmark, BookmarkChange } from "../../../types";
  * above it. A page that cannot be read shows why and opens
  * the original. There is no Share: the app has no way to share on a phone yet.
  */
-export function ReaderScreen({ route, hidden }: { route: Extract<Route, { name: "reader" }>; hidden: boolean }) {
+export function ReaderScreen({ route, hidden, staticRoute = false }: { route: Extract<Route, { name: "reader" }>; hidden: boolean; staticRoute?: boolean }) {
   const { app, stack, sheets } = usePhone();
   const { t } = app;
   const bookmark = useRouteBookmark(route.bookmarkId, app.library.bookmarks);
   if (!bookmark)
     return (
-      <Screen label={t("phone.reader.title")} hidden={hidden} route className="rd-screen">
+      <Screen label={t("phone.reader.title")} hidden={hidden} route staticRoute={staticRoute} className="rd-screen">
         <ReaderBar
           onBack={stack.back}
           actions={<CircleButton icon={Ellipsis} size={44} label={t("phone.reader.more")} onClick={() => sheets.open({ kind: "bookmarkMenu", props: { bookmarkId: route.bookmarkId } })} />}
@@ -48,31 +48,44 @@ export function ReaderScreen({ route, hidden }: { route: Extract<Route, { name: 
         <div className="rd-column rd-loading" role="status" aria-label={t("reader.loading")} />
       </Screen>
     );
-  return <Reader key={bookmark.id} bookmark={bookmark} hidden={hidden} />;
+  return <Reader key={bookmark.id} bookmark={bookmark} hidden={hidden} staticRoute={staticRoute} />;
 }
 
-function Reader({ bookmark: b, hidden }: { bookmark: Bookmark; hidden: boolean }) {
+function Reader({ bookmark: b, hidden, staticRoute }: { bookmark: Bookmark; hidden: boolean; staticRoute: boolean }) {
   const { app, stack, sheets, bar, fold } = usePhone();
   const { t, readerLook } = app;
   const scroller = useRef<HTMLElement | null>(null);
+  const progressControl = useRef<ReadingProgressControl | null>(null);
+  const restoreFrame = useRef(0);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      window.cancelAnimationFrame(restoreFrame.current);
+    };
+  }, []);
   const [status, setStatus] = useState<ArticleStatus | null>(null);
   const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const progress = useReadingProgress(b, scroller, ready);
+  const progress = useReadingProgress(b, scroller, ready, { active: !hidden, controlRef: progressControl });
   const article = status?.kind === "article" ? status.article : null;
   const minutes = article ? readingMinutes(article.words) : knownMinutes(b.url);
   const percent = Math.round(progress * 100);
   const look = useMemo(() => phoneReaderLook(readerLook.look, readerLook.choice), [readerLook.look, readerLook.choice]);
-  useScreenLook(scroller, look);
+  useScreenLook(scroller, look, !fold && !hidden);
 
   // Where reading stopped: the article, once on the page, scrolls there; from then on scrolling counts.
-  const restore = () =>
-    requestAnimationFrame(() => {
+  const restore = () => {
+    window.cancelAnimationFrame(restoreFrame.current);
+    restoreFrame.current = requestAnimationFrame(() => {
+      restoreFrame.current = 0;
       const element = scroller.current;
       if (element && b.reading_progress > 0 && b.reading_progress < 1)
         element.scrollTo({ top: b.reading_progress * (element.scrollHeight - element.clientHeight) });
-      setReady(true);
+      if (alive.current) setReady(true);
     });
+  };
 
   // Finishing marks the bookmark read to the end, so it moves to Reading's Read page; one command
   // with one Undo (app/actions.ts `readingChange`); the reader stays. Once only: a snap and a tap,
@@ -91,10 +104,24 @@ function Reader({ bookmark: b, hidden }: { bookmark: Bookmark; hidden: boolean }
     if (!b.reading_at || finished || finishing.current) return;
     finishing.current = true;
     setFinished(true);
-    void app.readingChange(b, { action: "finish" }).then((done) => {
-      finishing.current = false;
-      if (!done) setFinished(false);
-    });
+    const prev = progressControl.current?.markFinished();
+    void app
+      .readingChange(b, { action: "finish" })
+      .then((done) => {
+        if (!done && alive.current) {
+          setFinished(false);
+          if (prev) progressControl.current?.restore(prev);
+        }
+      })
+      .catch(() => {
+        if (alive.current) {
+          setFinished(false);
+          if (prev) progressControl.current?.restore(prev);
+        }
+      })
+      .finally(() => {
+        finishing.current = false;
+      });
   };
   const ask = () => sheets.open({ kind: "finishReading", props: { onFinish: finish } });
   const left = minutes !== null && progress < 1 ? Math.max(1, Math.ceil(minutes * (1 - progress))) : null;
@@ -147,7 +174,7 @@ function Reader({ bookmark: b, hidden }: { bookmark: Bookmark; hidden: boolean }
   );
 
   return (
-    <Screen label={b.title || b.url} hidden={hidden} route className="rd-screen" scrollRef={scroller}>
+    <Screen label={b.title || b.url} hidden={hidden} route staticRoute={staticRoute} className="rd-screen" scrollRef={scroller}>
       <>
         <ReaderBar
           onBack={stack.back}
@@ -196,9 +223,6 @@ function Reader({ bookmark: b, hidden }: { bookmark: Bookmark; hidden: boolean }
       {outer ? (
         // DO2: the actions on a slab under the status block, the progress as the drop in the rail's "+" slot.
         <>
-          <div className="rd-dock">
-            <div className="rd-fade-bottom" aria-hidden="true" />
-          </div>
           <ColumnActions rank={0} active={!hidden}>
             <div role="toolbar" aria-label={t("phone.reader.actions")} className="ph-vbar-slab ph-glass">
               {favorite}
@@ -275,12 +299,12 @@ export function Hero({ b, articleTitle }: { b: Bookmark; articleTitle: string | 
  */
 export function useRouteBookmark(id: number, loaded: Bookmark[]): Bookmark | null {
   const listed = loaded.find((b) => b.id === id) ?? null;
-  const [own, setOwn] = useState<Bookmark | null>(null);
+  const [own, setOwn] = useState<{ id: number; bookmark: Bookmark | null }>({ id, bookmark: null });
   useEffect(() => {
     if (listed) return;
     let alive = true;
     api.getBookmarks({}, { id, limit: 1 }).then(
-      (page) => alive && page.items[0] && setOwn(page.items[0]),
+      (page) => alive && page.items[0] && setOwn({ id, bookmark: page.items[0] }),
       () => {},
     );
     return () => {
@@ -288,12 +312,14 @@ export function useRouteBookmark(id: number, loaded: Bookmark[]): Bookmark | nul
     };
   }, [id, !!listed]);
   useEffect(() => {
-    const take = (change: BookmarkChange) => change.id === id && change.bookmark && setOwn(change.bookmark);
+    const take = (change: BookmarkChange) => change.id === id && change.bookmark && setOwn({ id, bookmark: change.bookmark });
     const offs = [api.onBookmarkChanged(take), api.onBookmarksChanged((changes) => changes.forEach(take))];
     return () => offs.forEach((off) => off());
   }, [id]);
   // The last one known stays on screen: a bookmark moved to the Trash from its menu is still read.
   const last = useRef<Bookmark | null>(null);
-  last.current = listed ?? own ?? last.current;
+  if (last.current?.id !== id) last.current = null;
+  const currentOwn = own.id === id ? own.bookmark : null;
+  last.current = listed ?? currentOwn ?? last.current;
   return last.current;
 }

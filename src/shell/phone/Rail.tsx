@@ -1,9 +1,9 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Plus, Settings } from "lucide-react";
 import { selection } from "../../platform/haptics";
 import { useBack } from "../../platform/useBack";
 import { TABS } from "./navigation/stack";
-import { usePhone } from "./PhoneContext";
+import { usePhone, usePrimary } from "./PhoneContext";
 import { CircleButton } from "./ui/buttons";
 import { glass } from "./ui/Glass";
 import { TAB_ICONS, tabLabel } from "./ui/NavPill";
@@ -28,16 +28,36 @@ import { openSettings } from "./you/settingsRoute";
  * the nav pill would (`hidden`: a pushed screen, the keyboard), and in the reader, whose drop takes
  * the "+" slot (`thumb`): the rail stays where it is on every screen.
  */
-export function Rail({ account, hidden = false, thumb }: { account: ReactNode; hidden?: boolean; thumb?: (el: HTMLElement | null) => void }) {
-  const { app, stack, sheets, primary, keyboardUp, bar } = usePhone();
+export function Rail({
+  account,
+  hidden = false,
+  inert: sheetInert = false,
+  thumb,
+}: {
+  account: ReactNode;
+  hidden?: boolean;
+  inert?: boolean;
+  thumb?: (el: HTMLElement | null) => void;
+}) {
+  const { app, stack, sheets, keyboardUp, bar } = usePhone();
+  const primary = usePrimary();
   const { t } = app;
   const [menu, setMenu] = useState(false);
-  const press = useLongPress(() => {
-    if (bar) return;
-    void selection();
-    setMenu(true);
-  });
   const away = keyboardUp || hidden;
+  const blocked = away || sheetInert;
+  useEffect(() => {
+    if (blocked) setMenu(false);
+  }, [blocked]);
+  const press = useLongPress(
+    () => {
+      if (bar) return;
+      void selection();
+      setMenu(true);
+    },
+    undefined,
+    !bar && !blocked,
+  );
+  const closeMenu = useCallback(() => setMenu(false), []);
   const inbox = app.counts.inbox;
   const then = (run: () => void) => () => {
     setMenu(false);
@@ -45,14 +65,14 @@ export function Rail({ account, hidden = false, thumb }: { account: ReactNode; h
   };
   return (
     <>
-      <div className="ph-rail-column" data-hidden={away || undefined} inert={away || undefined} data-open={menu || undefined}>
+      <div className="ph-rail-column" data-hidden={away || undefined} inert={blocked || undefined} data-open={menu || undefined}>
       {account && <div className="ph-rail-account">{account}</div>}
       <nav
         aria-label={t("phone.rail.label")}
         data-rail
         data-open={menu || undefined}
         data-hidden={away || undefined}
-        inert={away || undefined}
+        inert={blocked || undefined}
         className={`ph-rail ${glass()}`}
         {...press}
       >
@@ -95,7 +115,7 @@ export function Rail({ account, hidden = false, thumb }: { account: ReactNode; h
         </CircleButton>
       </nav>
       </div>
-      {menu && <RailMenu onClose={() => setMenu(false)} />}
+      {menu && <RailMenu onClose={closeMenu} />}
     </>
   );
 }
@@ -108,12 +128,26 @@ function RailMenu({ onClose }: { onClose: () => void }) {
   const { app, stack, hand, setHand } = usePhone();
   const { t } = app;
   const first = useRef<HTMLButtonElement>(null);
+  const opener = useRef<Element | null>(null);
   useBack(onClose);
   useEffect(() => {
+    opener.current = document.activeElement;
     first.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing || e.keyCode === 229 || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      const active = document.activeElement;
+      if (!active || active === document.body || active === document.documentElement || !!active.closest?.("[data-rail-menu]")) {
+        const back = opener.current;
+        if (back instanceof HTMLElement && back.isConnected && !back.closest("[inert]")) back.focus({ preventScroll: true });
+      }
+    };
   }, [onClose]);
   const other = hand === "right" ? "left" : "right";
   return (

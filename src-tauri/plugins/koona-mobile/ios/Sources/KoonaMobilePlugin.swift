@@ -14,7 +14,9 @@ import WebKit
   guard let content = webView.scrollView.subviews.first(where: { NSStringFromClass(type(of: $0)).hasPrefix("WKContent") })
   else { return }
   let base: AnyClass = type(of: content)
-  let name = NSStringFromClass(base) + "_KoonaNoFormBar"
+  let baseName = NSStringFromClass(base)
+  if baseName.hasSuffix("_KoonaNoFormBar") { return }
+  let name = baseName + "_KoonaNoFormBar"
   let selector = #selector(getter: UIResponder.inputAccessoryView)
   var subclass: AnyClass? = NSClassFromString(name)
   if subclass == nil, let made = objc_allocateClassPair(base, name, 0), let method = class_getInstanceMethod(UIResponder.self, selector) {
@@ -60,14 +62,51 @@ class KoonaMobilePlugin: Plugin {
   private weak var webView: WKWebView?
   /// The theme the page draws ("light" or "dark"), for the status bar; nil until it says.
   private var pageTheme: String?
+  private var observersInstalled = false
+  private var resettingOffset = false
+  private var barWorkItems: [DispatchWorkItem] = []
+
+  private var lastPowerSave: Bool?
+  private var lastReduceTransparency: Bool?
+
+  private var dragActive = false
+  private var dragPending = false
+  private var moveInFlight = false
+  private var pendingMoveX: CGFloat?
+  private var dragGeneration: UInt64 = 0
+
+  private weak var hapticView: WKWebView?
+  private var selectionGen: UISelectionFeedbackGenerator?
+  private var lightGen: UIImpactFeedbackGenerator?
+  private var mediumGen: UIImpactFeedbackGenerator?
+  private var notifyGen: UINotificationFeedbackGenerator?
+
+  private static let canvasColor = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(red: 0.078, green: 0.078, blue: 0.075, alpha: 1)
+      : UIColor(red: 0.980, green: 0.976, blue: 0.965, alpha: 1)
+  }
+
+  deinit {
+    NotificationCenter.default.removeObserver(self)
+    pinned?.invalidate()
+    barWorkItems.forEach { $0.cancel() }
+  }
 
   @objc public override func load(webview: WKWebView) {
+    let sameWebView = webView === webview
     webView = webview
-    let swipe = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe(_:)))
-    swipe.edges = .left
-    webview.addGestureRecognizer(swipe)
+    if !sameWebView {
+      let swipe = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe(_:)))
+      swipe.edges = .left
+      webview.addGestureRecognizer(swipe)
+    }
 
     MainActor.assumeIsolated { hideFormBar(webview) }
+
+    webview.isOpaque = false
+    webview.backgroundColor = Self.canvasColor
+    webview.scrollView.backgroundColor = Self.canvasColor
 
     // The page is a fixed frame whose screens scroll by themselves: the WebView's own scroll view
     // bouncing would move the bars with it.
@@ -92,40 +131,50 @@ class KoonaMobilePlugin: Plugin {
       }
     #endif
 
-    // The keyboard: the page learns its height as the bottom inset, as Android passes it
-    // (`--kp-inset-bottom`, the bridge's `insets`), so sheets and bars rise above it; while it is
-    // up the WebView does not scroll the whole page up to reveal a field, which moved the bars off
-    // the screen. Otherwise WebKit's own scrolling is left alone.
+    // Pin scrollView.contentOffset unconditionally: `.phone` is always fixed edge-to-edge and
+    // screens scroll inside it. Gating on `self.keyboard > 0` allowed 1-frame shifts while opening
+    // and dismissing.
+    pinned?.invalidate()
     pinned = webview.scrollView.observe(\.contentOffset, options: [.new]) { [weak self] scroll, _ in
       MainActor.assumeIsolated {
-        guard let self = self, self.keyboard > 0 else { return }
-        if scroll.contentOffset != .zero { scroll.contentOffset = .zero }
+        guard let self = self, !self.resettingOffset, scroll.zoomScale <= 1.001 else { return }
+        if scroll.contentOffset != .zero {
+          self.resettingOffset = true
+          scroll.contentOffset = .zero
+          self.resettingOffset = false
+        }
       }
     }
 
-    // Each page load asks for the system's signals and reports its theme as it changes.
+    // Seed initial look signals before first render, and report theme/ready on load.
     let controller = webview.configuration.userContentController
-    // A second load must not add the handler twice (WebKit throws on a name it has).
     controller.removeScriptMessageHandler(forName: "koonaMobile")
     controller.add(WeakMessages(self), name: "koonaMobile")
-    controller.addUserScript(WKUserScript(source: Self.pageScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+    if !sameWebView {
+      controller.addUserScript(WKUserScript(source: Self.pageScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+    }
 
-    let center = NotificationCenter.default
-    center.addObserver(self, selector: #selector(keyboardChanged(_:)), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
-    center.addObserver(self, selector: #selector(keyboardChanged(_:)), name: UIResponder.keyboardWillHideNotification, object: nil)
-    center.addObserver(self, selector: #selector(systemChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
-    center.addObserver(
-      self, selector: #selector(systemChanged), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
-    #if DEBUG
-      center.addObserver(self, selector: #selector(logLayout), name: UIApplication.didBecomeActiveNotification, object: nil)
-      center.addObserver(self, selector: #selector(logLayout), name: UIDevice.orientationDidChangeNotification, object: nil)
-    #endif
-    // iOS 27.1's vertical bar (iPhone Duo): where it is, again as the display, the fold or the
-    // orientation changes.
-    center.addObserver(self, selector: #selector(barSoon), name: UIDevice.orientationDidChangeNotification, object: nil)
-    center.addObserver(self, selector: #selector(barSoon), name: UIApplication.didBecomeActiveNotification, object: nil)
+    if !observersInstalled {
+      observersInstalled = true
+      let center = NotificationCenter.default
+      center.addObserver(self, selector: #selector(keyboardChanged(_:)), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+      center.addObserver(self, selector: #selector(keyboardChanged(_:)), name: UIResponder.keyboardWillHideNotification, object: nil)
+      center.addObserver(self, selector: #selector(systemChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
+      center.addObserver(
+        self, selector: #selector(systemChanged), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+      center.addObserver(self, selector: #selector(didBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
+      #if DEBUG
+        center.addObserver(self, selector: #selector(logLayout), name: UIApplication.didBecomeActiveNotification, object: nil)
+        center.addObserver(self, selector: #selector(logLayout), name: UIDevice.orientationDidChangeNotification, object: nil)
+      #endif
+      #if compiler(>=6.4)
+        if #available(iOS 27.1, *) {
+          center.addObserver(self, selector: #selector(orientationChanged), name: UIDevice.orientationDidChangeNotification, object: nil)
+        }
+      #endif
+    }
     #if compiler(>=6.4)
-      if #available(iOS 27.1, *) {
+      if #available(iOS 27.1, *), !sameWebView {
         MainActor.assumeIsolated {
           let traits = UITraitCollection.systemTraitsAffectingVerticalBarEdge + [
             UITraitHorizontalSizeClass.self, UITraitVerticalSizeClass.self, UITraitLayoutDirection.self,
@@ -135,18 +184,40 @@ class KoonaMobilePlugin: Plugin {
         }
       }
     #endif
-    // The page may be loading already: tell it now as well.
-    systemChanged()
+    if !sameWebView {
+      lastPowerSave = nil
+      lastReduceTransparency = nil
+      systemChanged()
+    }
   }
 
   /// What the page was last told of the vertical bar (JSON), so a change is sent once.
   private var sentBar: String?
 
+  @objc private func didBecomeActive() {
+    MainActor.assumeIsolated { followTheme() }
+    #if compiler(>=6.4)
+      if #available(iOS 27.1, *) { barSoon() }
+    #endif
+  }
+
+  @objc private func orientationChanged() {
+    let orientation = UIDevice.current.orientation
+    guard orientation != .faceUp, orientation != .faceDown, orientation != .unknown else { return }
+    barSoon()
+  }
+
   /// The bar now and again once the layout has settled: a fold or a rotation moves the safe area
   /// and the reserved regions after the traits change.
   @objc private func barSoon() {
+    barWorkItems.forEach { $0.cancel() }
+    barWorkItems.removeAll()
     for delay in [0.0, 0.35, 1.0] {
-      DispatchQueue.main.asyncAfter(deadline: .now() + delay) { self.sendBar() }
+      let item = DispatchWorkItem { [weak self] in
+        MainActor.assumeIsolated { self?.sendBar() }
+      }
+      barWorkItems.append(item)
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
     }
   }
 
@@ -194,24 +265,37 @@ class KoonaMobilePlugin: Plugin {
   private var keyboardTime: Double = 0.25
 
   @objc private func keyboardChanged(_ note: Notification) {
-    DispatchQueue.main.async {
-      guard let webView = self.webView else { return }
-      var height: CGFloat = 0
-      if let time = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double, time > 0 {
-        self.keyboardTime = time
-      }
-      if note.name != UIResponder.keyboardWillHideNotification,
-        let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
-      {
-        let inView = webView.convert(frame, from: nil)
-        height = max(0, webView.bounds.maxY - inView.minY)
-      }
-      if height == self.keyboard { return }
-      self.keyboard = height
-      // Up or down again: the page where it belongs, whatever WebKit scrolled before we heard.
-      if webView.scrollView.contentOffset != .zero { webView.scrollView.contentOffset = .zero }
-      self.sendInsets()
+    if Thread.isMainThread {
+      MainActor.assumeIsolated { handleKeyboard(note) }
+    } else {
+      DispatchQueue.main.async { [weak self] in self?.handleKeyboard(note) }
     }
+  }
+
+  @MainActor private func handleKeyboard(_ note: Notification) {
+    guard let webView = webView else { return }
+    var height: CGFloat = 0
+    if let time = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double, time >= 0 {
+      keyboardTime = time
+    }
+    if note.name != UIResponder.keyboardWillHideNotification,
+      let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue,
+      !frame.isEmpty
+    {
+      let inView = webView.convert(frame, from: nil)
+      let overlap = webView.bounds.intersection(inView)
+      if !overlap.isNull && overlap.height > 0 && inView.maxY >= webView.bounds.maxY - 1 {
+        height = overlap.height
+      }
+    }
+    if height == keyboard { return }
+    keyboard = height
+    if webView.scrollView.zoomScale <= 1.001 && webView.scrollView.contentOffset != .zero {
+      resettingOffset = true
+      webView.scrollView.contentOffset = .zero
+      resettingOffset = false
+    }
+    sendInsets()
   }
 
   /// Only the keyboard: the other sides come from `env(safe-area-inset-*)`, which iOS fills. With
@@ -219,22 +303,29 @@ class KoonaMobilePlugin: Plugin {
   /// starts, and what rises with the keyboard moves over the same time (phone.css), not in one frame.
   @MainActor private func sendInsets() {
     let time = Int((keyboardTime * 1000).rounded())
+    let kb = Int(keyboard.rounded())
     webView?.evaluateJavaScript(
-      "document.documentElement.style.setProperty('--kp-keyboard-time','\(time)ms');"
-        + "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.insets(0,0,\(Int(keyboard.rounded())),0)",
+      "document.documentElement && document.documentElement.style.setProperty('--kp-keyboard-time','\(time)ms');"
+        + "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.insets(0,0,0,0,\(kb))",
       completionHandler: nil)
   }
 
   /// Runs at the end of each page's document: the page asks for the signals, and the root's
-  /// `data-theme` (src/services/preferences.ts) is passed on whenever it changes.
+  /// `data-bar-theme` (reader look) / `data-theme` (src/services/preferences.ts) is passed on whenever it changes.
   private static let pageScript = """
     (function () {
       var post = function (message) { window.webkit.messageHandlers.koonaMobile.postMessage(message); };
       post({ kind: 'ready' });
       var root = document.documentElement;
-      var theme = function () { post({ kind: 'theme', theme: root.getAttribute('data-theme') || '' }); };
+      var lastTheme = null;
+      var theme = function () {
+        var next = root.getAttribute('data-bar-theme') || root.getAttribute('data-theme') || '';
+        if (next === lastTheme) return;
+        lastTheme = next;
+        post({ kind: 'theme', theme: next });
+      };
       theme();
-      new MutationObserver(theme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+      new MutationObserver(theme).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-bar-theme'] });
     })();
     """
 
@@ -242,10 +333,14 @@ class KoonaMobilePlugin: Plugin {
     guard let body = message.body as? [String: Any], let kind = body["kind"] as? String else { return }
     switch kind {
     case "ready":
+      lastPowerSave = nil
+      lastReduceTransparency = nil
       systemChanged()
       // A new page: its bridge knows nothing yet.
       sentBar = nil
-      barSoon()
+      #if compiler(>=6.4)
+        if #available(iOS 27.1, *) { barSoon() }
+      #endif
       if keyboard > 0 { sendInsets() }
       #if DEBUG
         logLayout()
@@ -262,10 +357,13 @@ class KoonaMobilePlugin: Plugin {
   /// accessibility setting. iOS has no low-RAM class and no text zoom for the page (Dynamic Type
   /// does not reach a WebView's CSS pixels), so those stay as the bridge has them.
   @objc private func systemChanged() {
-    DispatchQueue.main.async {
-      guard let webView = self.webView else { return }
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self, let webView = self.webView else { return }
       let powerSave = ProcessInfo.processInfo.isLowPowerModeEnabled
       let reduceTransparency = UIAccessibility.isReduceTransparencyEnabled
+      if self.lastPowerSave == powerSave && self.lastReduceTransparency == reduceTransparency { return }
+      self.lastPowerSave = powerSave
+      self.lastReduceTransparency = reduceTransparency
       #if DEBUG
         NSLog("Koona Pin: system powerSave=%d reduceTransparency=%d", powerSave ? 1 : 0, reduceTransparency ? 1 : 0)
       #endif
@@ -285,6 +383,13 @@ class KoonaMobilePlugin: Plugin {
       root.overrideUserInterfaceStyle = style
       root.setNeedsStatusBarAppearanceUpdate()
     }
+    let bg: UIColor = pageTheme == "dark"
+      ? UIColor(red: 0.078, green: 0.078, blue: 0.075, alpha: 1)
+      : pageTheme == "light"
+        ? UIColor(red: 0.980, green: 0.976, blue: 0.965, alpha: 1)
+        : Self.canvasColor
+    webView.backgroundColor = bg
+    webView.scrollView.backgroundColor = bg
     keepSystemStyle()
   }
 
@@ -305,30 +410,90 @@ class KoonaMobilePlugin: Plugin {
   /// The swipe as it moves goes to the page (`backDrag`, src/platform/back.ts), whose top screen
   /// follows the finger and decides on the lift whether it went back. A page that did not take it
   /// (a sheet open, an older page) gets Back when the swipe ends far enough, as before.
-  @objc private func edgeSwipe(_ swipe: UIScreenEdgePanGestureRecognizer) {
+  @MainActor @objc private func edgeSwipe(_ swipe: UIScreenEdgePanGestureRecognizer) {
     guard let webView = webView else { return }
     let x = swipe.translation(in: webView).x
-    let drag = { (phase: String, velocity: CGFloat) -> String in
-      "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.backDrag ? window.__KOONA_MOBILE__.backDrag('\(phase)', \(Double(x)), \(Double(velocity))) : false"
-    }
+    let roundedX = Double((x * 2).rounded() / 2)
     switch swipe.state {
     case .began:
-      webView.evaluateJavaScript(drag("begin", 0), completionHandler: nil)
+      dragGeneration &+= 1
+      let gen = dragGeneration
+      dragActive = false
+      dragPending = true
+      moveInFlight = false
+      pendingMoveX = nil
+      webView.evaluateJavaScript(
+        "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.backDrag ? window.__KOONA_MOBILE__.backDrag('begin', \(roundedX), 0) : false"
+      ) { [weak self, weak webView] taken, _ in
+        MainActor.assumeIsolated {
+          guard let self = self, self.dragGeneration == gen, self.dragPending else { return }
+          self.dragPending = false
+          self.dragActive = (taken as? Bool) == true
+          if self.dragActive, let webView = webView, self.pendingMoveX != nil, !self.moveInFlight {
+            self.flushPendingMove(webView)
+          }
+        }
+      }
     case .changed:
-      webView.evaluateJavaScript(drag("move", 0), completionHandler: nil)
+      guard dragActive || dragPending else { return }
+      pendingMoveX = CGFloat(roundedX)
+      if dragActive && !moveInFlight {
+        flushPendingMove(webView)
+      }
     case .ended:
-      let distance = self.distance
-      webView.evaluateJavaScript(drag("end", swipe.velocity(in: webView).x)) { [weak webView] taken, _ in
-        guard (taken as? Bool) != true, x >= distance, let webView = webView else { return }
+      let wasActive = dragActive || dragPending
+      dragGeneration &+= 1
+      dragActive = false
+      dragPending = false
+      moveInFlight = false
+      pendingMoveX = nil
+      let distance = Double(self.distance)
+      let velocity = Double(swipe.velocity(in: webView).x)
+      if wasActive {
+        webView.evaluateJavaScript(
+          "(function(){var m=window.__KOONA_MOBILE__;if(!m)return;var t=m.backDrag?m.backDrag('end',\(roundedX),\(velocity)):false;if(!t&&\(roundedX)>=\(distance))m.back();})()",
+          completionHandler: nil)
+      } else if x >= self.distance {
         #if DEBUG
           NSLog("Koona Pin: edge swipe, back")
         #endif
         webView.evaluateJavaScript("window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.back()", completionHandler: nil)
       }
     case .cancelled, .failed:
-      webView.evaluateJavaScript(drag("cancel", 0), completionHandler: nil)
+      let wasActive = dragActive || dragPending
+      dragGeneration &+= 1
+      dragActive = false
+      dragPending = false
+      moveInFlight = false
+      pendingMoveX = nil
+      if wasActive {
+        webView.evaluateJavaScript(
+          "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.backDrag && window.__KOONA_MOBILE__.backDrag('cancel', 0, 0)",
+          completionHandler: nil)
+      }
     default:
       break
+    }
+  }
+
+  @MainActor private func flushPendingMove(_ webView: WKWebView) {
+    guard dragActive, let x = pendingMoveX else {
+      moveInFlight = false
+      return
+    }
+    let gen = dragGeneration
+    pendingMoveX = nil
+    moveInFlight = true
+    webView.evaluateJavaScript(
+      "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.backDrag && window.__KOONA_MOBILE__.backDrag('move', \(Double(x)), 0)"
+    ) { [weak self, weak webView] _, _ in
+      MainActor.assumeIsolated {
+        guard let self = self, self.dragGeneration == gen else { return }
+        self.moveInFlight = false
+        if self.dragActive, let webView = webView, self.pendingMoveX != nil {
+          self.flushPendingMove(webView)
+        }
+      }
     }
   }
 
@@ -347,22 +512,40 @@ class KoonaMobilePlugin: Plugin {
     }
   #endif
 
+  @MainActor private func ensureHapticGenerators() {
+    guard hapticView !== webView else { return }
+    hapticView = webView
+    if #available(iOS 17.5, *), let view = webView {
+      selectionGen = UISelectionFeedbackGenerator(view: view)
+      lightGen = UIImpactFeedbackGenerator(style: .light, view: view)
+      mediumGen = UIImpactFeedbackGenerator(style: .medium, view: view)
+      notifyGen = UINotificationFeedbackGenerator(view: view)
+    } else {
+      selectionGen = UISelectionFeedbackGenerator()
+      lightGen = UIImpactFeedbackGenerator(style: .light)
+      mediumGen = UIImpactFeedbackGenerator(style: .medium)
+      notifyGen = UINotificationFeedbackGenerator()
+    }
+  }
+
   /// A haptic of the page; an unknown name plays nothing. It never fails.
   @objc public func haptic(_ invoke: Invoke) throws {
     let args = try invoke.parseArgs(HapticArgs.self)
-    DispatchQueue.main.async {
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self else { return }
       #if DEBUG
         NSLog("Koona Pin: haptic %@", args.kind)
       #endif
+      self.ensureHapticGenerators()
       switch args.kind {
       case "selection":
-        UISelectionFeedbackGenerator().selectionChanged()
+        self.selectionGen?.selectionChanged()
       case "impactLight":
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        self.lightGen?.impactOccurred()
       case "impactMedium":
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        self.mediumGen?.impactOccurred()
       case "success":
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        self.notifyGen?.notificationOccurred(.success)
       default:
         break
       }

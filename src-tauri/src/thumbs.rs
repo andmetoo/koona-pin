@@ -64,6 +64,9 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// saved a moment ago, a restore, a post still on screen.
 const GRACE: Duration = DAY;
 /// The whole folder; over it, the oldest written go down to 90%.
+#[cfg(any(target_os = "android", target_os = "ios"))]
+pub const CAP: u64 = 256 * 1024 * 1024;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub const CAP: u64 = 1024 * 1024 * 1024;
 /// Fetches at once, the displayed and the warmed together.
 pub const PARALLEL: usize = 8;
@@ -86,6 +89,9 @@ const JPEG_QUALITY: u8 = 80;
 const MAX_SVG: usize = 64 * 1024;
 /// Against image bombs: a header can promise any size.
 const MAX_SIDE: u32 = 8000;
+#[cfg(any(target_os = "android", target_os = "ios"))]
+const MAX_ALLOC: u64 = 64 * 1024 * 1024;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const MAX_ALLOC: u64 = 100 * 1024 * 1024;
 /// Fast, and smooth enough at these sizes: a 4000 × 3000 JPEG is decoded and
 /// made a preview in about 45 ms (release build).
@@ -118,7 +124,10 @@ fn loopback_or_public(ip: std::net::IpAddr) -> bool {
 #[cfg(not(feature = "public-release"))]
 const LOOPBACK_LIMITS: Limits = Limits { allow: loopback_or_public, ..LIMITS };
 
-/// Decodes at once: each may take 100 MB.
+/// Decodes at once: each may take up to MAX_ALLOC of memory.
+#[cfg(any(target_os = "android", target_os = "ios"))]
+static DECODES: Semaphore = Semaphore::const_new(1);
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 static DECODES: Semaphore = Semaphore::const_new(2);
 static QUEUE: LazyLock<Queue> = LazyLock::new(|| Queue::new(PARALLEL, PER_HOST));
 /// The fetch under way for each file: whoever asks meanwhile waits for it.
@@ -266,21 +275,24 @@ fn uid_like(s: &str) -> bool {
 /// The source address of a library picture; none for an empty one. Bookmarks
 /// in the trash too: the trash shows its cards.
 pub fn library_source(conn: &Connection, picture: &Picture) -> rusqlite::Result<Option<String>> {
-    let (column, id) = match picture {
-        Picture::BookmarkImage(id) => ("image_url", *id),
-        Picture::BookmarkIcon(id) => ("favicon_url", *id),
+    let (sql, id) = match picture {
+        Picture::BookmarkImage(id) => ("SELECT image_url FROM bookmarks WHERE id = ?1", *id),
+        Picture::BookmarkIcon(id) => ("SELECT favicon_url FROM bookmarks WHERE id = ?1", *id),
         _ => return Ok(None),
     };
-    let address: Option<Option<String>> =
-        conn.query_row(&format!("SELECT {column} FROM bookmarks WHERE id = ?1"), [id], |r| r.get(0)).optional()?;
+    let address: Option<Option<String>> = conn.prepare_cached(sql)?.query_row([id], |r| r.get(0)).optional()?;
     Ok(address.flatten().filter(|a| !a.trim().is_empty()))
 }
 
 /// The source address of a feed picture, from the feed cache.
 pub fn feed_source(conn: &Connection, picture: &Picture) -> rusqlite::Result<Option<String>> {
     let address: Option<Option<String>> = match picture {
-        Picture::PostThumb(id) => conn.query_row("SELECT thumbnail_url FROM feed_items WHERE id = ?1", [id], |r| r.get(0)).optional()?,
-        Picture::FeedIcon(uid) => conn.query_row("SELECT icon_url FROM feed_state WHERE feed_uid = ?1", [uid], |r| r.get(0)).optional()?,
+        Picture::PostThumb(id) => {
+            conn.prepare_cached("SELECT thumbnail_url FROM feed_items WHERE id = ?1")?.query_row([*id], |r| r.get(0)).optional()?
+        }
+        Picture::FeedIcon(uid) => {
+            conn.prepare_cached("SELECT icon_url FROM feed_state WHERE feed_uid = ?1")?.query_row([uid], |r| r.get(0)).optional()?
+        }
         _ => return Ok(None),
     };
     Ok(address.flatten().filter(|a| !a.trim().is_empty()))
@@ -746,7 +758,17 @@ fn decode(bytes: &[u8]) -> Option<DynamicImage> {
 
 /// Some pixel shows what is behind it.
 fn transparent(image: &DynamicImage) -> bool {
-    image.color().has_alpha() && image.to_rgba8().pixels().any(|p| p.0[3] < 255)
+    if !image.color().has_alpha() {
+        return false;
+    }
+    match image {
+        DynamicImage::ImageRgba8(img) => img.pixels().any(|p| p.0[3] < 255),
+        DynamicImage::ImageLumaA8(img) => img.pixels().any(|p| p.0[1] < 255),
+        DynamicImage::ImageRgba16(img) => img.pixels().any(|p| p.0[3] < u16::MAX),
+        DynamicImage::ImageLumaA16(img) => img.pixels().any(|p| p.0[1] < u16::MAX),
+        DynamicImage::ImageRgba32F(img) => img.pixels().any(|p| p.0[3] < 1.0),
+        _ => image.pixels().any(|(_, _, p)| p.0[3] < 255),
+    }
 }
 
 /// A preview: taller than 2:1 cropped to its top, at most 640 px wide; JPEG
@@ -862,10 +884,13 @@ async fn fly(thumbs: Arc<Thumbs>, key: String, url: Url, size: Size, rank: Arc<A
 /// picture (`wait` set) waits that long for the fetch to start, then gives
 /// up and leaves it queued; a warm one only starts it.
 async fn fetch(thumbs: &Arc<Thumbs>, address: &str, size: Size, wait: Option<Duration>) -> Outcome {
+    fetch_with_key(thumbs, address, key(address), size, wait).await
+}
+
+async fn fetch_with_key(thumbs: &Arc<Thumbs>, address: &str, key: String, size: Size, wait: Option<Duration>) -> Outcome {
     if thumbs.broken() {
         return Outcome::Nothing;
     }
-    let key = key(address);
     // Kept under the address it was asked by; a phone fetches a synced Google icon from the site.
     let url = match Url::parse(crate::metadata::fetched_icon(address).trim()) {
         Ok(url) if matches!(url.scheme(), "http" | "https") && url.host_str().is_some() => url,
@@ -948,38 +973,46 @@ fn refused() -> Response<Vec<u8>> {
 /// a failed or slow fetch, offline: the card may load the address itself);
 /// 400 for a path that names nothing. `?v=` is not read: it only tells the
 /// WebView a picture changed.
+enum Lookup {
+    Hit(Vec<u8>, Format),
+    Known(Outcome),
+    Fetch(String, String),
+}
+
 pub async fn respond(thumbs: &Arc<Thumbs>, path: &str) -> Response<Vec<u8>> {
     let Some(picture) = Picture::parse(path) else {
         return respond_with(StatusCode::BAD_REQUEST, &[], Vec::new());
     };
     let size = picture.size();
-    // The lookup, the stat and the read in one blocking step.
-    let found = {
+    // Single blocking step: look up the URL, stat once, and read cached bytes on hit.
+    let lookup = {
         let thumbs = thumbs.clone();
         tokio::task::spawn_blocking(move || {
             let address = thumbs.source(&picture)?;
-            let hit = match cached(&thumbs.root, &key(&address), size, SystemTime::now()) {
-                Cached::File(path, format) => fs::read(path).ok().map(|bytes| (bytes, format)),
-                _ => None,
-            };
-            Some((address, hit))
+            let k = key(&address);
+            let entry = cached(&thumbs.root, &k, size, SystemTime::now());
+            Some(match entry {
+                Cached::File(path, format) => match fs::read(&path) {
+                    Ok(bytes) => Lookup::Hit(bytes, format),
+                    Err(_) => Lookup::Fetch(address, k),
+                },
+                other => match of_cached(other) {
+                    Some(outcome) => Lookup::Known(outcome),
+                    None => Lookup::Fetch(address, k),
+                },
+            })
         })
         .await
         .ok()
         .flatten()
     };
     let not_found = || respond_with(StatusCode::NOT_FOUND, &[], Vec::new());
-    let Some((address, hit)) = found else { return not_found() };
     let served = |bytes: Vec<u8>, format: Format| respond_with(StatusCode::OK, &[("Content-Type", format.mime()), ("Cache-Control", CACHE_CONTROL)], bytes);
-    if let Some((bytes, format)) = hit {
-        return served(bytes, format);
-    }
-    let root = thumbs.root.clone();
-    let k = key(&address);
-    let known = tokio::task::spawn_blocking(move || of_cached(cached(&root, &k, size, SystemTime::now()))).await.ok().flatten();
-    let outcome = match known {
-        Some(outcome) => outcome,
-        None => fetch(thumbs, &address, size, Some(SLOT_WAIT)).await,
+    let outcome = match lookup {
+        None => return not_found(),
+        Some(Lookup::Hit(bytes, format)) => return served(bytes, format),
+        Some(Lookup::Known(outcome)) => outcome,
+        Some(Lookup::Fetch(address, k)) => fetch_with_key(thumbs, &address, k, size, Some(SLOT_WAIT)).await,
     };
     match outcome {
         Outcome::File(path, format) => match tokio::task::spawn_blocking(move || fs::read(path)).await {
@@ -1163,8 +1196,16 @@ pub fn start<R: Runtime>(app: &AppHandle<R>) {
         }
     };
     app.manage(thumbs.clone());
+    let mut screen = crate::lifecycle::foreground(app);
     tauri::async_runtime::spawn(async move {
+        // On mobile, defer initial filesystem sweep until after cold startup (or explicit purge).
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        tokio::select! {
+            _ = tokio::time::sleep(Duration::from_secs(45)) => {}
+            _ = SWEEP.notified() => {}
+        }
         loop {
+            screen.wait().await;
             let swept = {
                 let thumbs = thumbs.clone();
                 tokio::task::spawn_blocking(move || sweep(&thumbs)).await.ok().flatten()
@@ -1341,6 +1382,26 @@ mod tests {
         let icon = decoded(&make(&tiny, Size::Icon).unwrap().0);
         assert_eq!(icon.dimensions(), (16, 16), "icons are not upscaled");
         assert!(icon.color().has_alpha(), "an icon keeps its transparency");
+    }
+
+    #[test]
+    fn transparent_detects_luma_a8_and_rgba16_alpha() {
+        let opaque_luma = DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_pixel(2, 2, image::LumaA([120, 255])));
+        assert!(!transparent(&opaque_luma));
+        let mut partial_luma = image::GrayAlphaImage::from_pixel(2, 2, image::LumaA([120, 255]));
+        partial_luma.put_pixel(1, 0, image::LumaA([120, 128]));
+        assert!(transparent(&DynamicImage::ImageLumaA8(partial_luma)));
+
+        let opaque_rgba16 = DynamicImage::ImageRgba16(image::ImageBuffer::<image::Rgba<u16>, Vec<u16>>::from_pixel(
+            2,
+            2,
+            image::Rgba([0, 0, 0, u16::MAX]),
+        ));
+        assert!(!transparent(&opaque_rgba16));
+        let mut partial_rgba16 =
+            image::ImageBuffer::<image::Rgba<u16>, Vec<u16>>::from_pixel(2, 2, image::Rgba([0, 0, 0, u16::MAX]));
+        partial_rgba16.put_pixel(0, 1, image::Rgba([0, 0, 0, u16::MAX - 1]));
+        assert!(transparent(&DynamicImage::ImageRgba16(partial_rgba16)));
     }
 
     #[test]
