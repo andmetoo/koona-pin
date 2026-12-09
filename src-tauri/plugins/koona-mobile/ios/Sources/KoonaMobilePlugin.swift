@@ -91,6 +91,7 @@ class KoonaMobilePlugin: Plugin {
     NotificationCenter.default.removeObserver(self)
     pinned?.invalidate()
     barWorkItems.forEach { $0.cancel() }
+    sideInsetItems.forEach { $0.cancel() }
   }
 
   @objc public override func load(webview: WKWebView) {
@@ -163,6 +164,7 @@ class KoonaMobilePlugin: Plugin {
       center.addObserver(
         self, selector: #selector(systemChanged), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
       center.addObserver(self, selector: #selector(didBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
+      center.addObserver(self, selector: #selector(sideInsetsSoon), name: UIDevice.orientationDidChangeNotification, object: nil)
       #if DEBUG
         center.addObserver(self, selector: #selector(logLayout), name: UIApplication.didBecomeActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(logLayout), name: UIDevice.orientationDidChangeNotification, object: nil)
@@ -195,7 +197,10 @@ class KoonaMobilePlugin: Plugin {
   private var sentBar: String?
 
   @objc private func didBecomeActive() {
-    MainActor.assumeIsolated { followTheme() }
+    MainActor.assumeIsolated {
+      followTheme()
+      fixSideInsets()
+    }
     #if compiler(>=6.4)
       if #available(iOS 27.1, *) { barSoon() }
     #endif
@@ -219,6 +224,39 @@ class KoonaMobilePlugin: Plugin {
       barWorkItems.append(item)
       DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
     }
+  }
+
+  private var sideInsetItems: [DispatchWorkItem] = []
+
+  /// The side insets now and again once a rotation has settled.
+  @objc private func sideInsetsSoon() {
+    sideInsetItems.forEach { $0.cancel() }
+    sideInsetItems.removeAll()
+    for delay in [0.0, 0.35, 1.0] {
+      let item = DispatchWorkItem { [weak self] in
+        MainActor.assumeIsolated { self?.fixSideInsets() }
+      }
+      sideInsetItems.append(item)
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
+    }
+  }
+
+  /// A sideways iPhone: tao's window keeps the upright safe area (the Dynamic Island's depth on
+  /// top, nothing at the sides), so `env(safe-area-inset-left/right)` stayed 0 and the page ran
+  /// under the island. When the window is landscape on an upright-built screen and still reports
+  /// that upright shape, the root view controller adds the island's depth to both sides, as iOS
+  /// itself gives a landscape iPhone; once the window reports real side insets nothing is added.
+  @MainActor private func fixSideInsets() {
+    guard let webView = webView, let window = webView.window, let root = window.rootViewController else { return }
+    let raw = window.safeAreaInsets
+    let size = window.bounds.size
+    let native = window.screen.nativeBounds.size
+    let upright =
+      window.traitCollection.userInterfaceIdiom == .phone && size.width > size.height && native.height > native.width
+      && raw.left == 0 && raw.right == 0 && raw.top > 0
+    let side = upright ? raw.top : 0
+    let want = UIEdgeInsets(top: 0, left: side, bottom: 0, right: side)
+    if root.additionalSafeAreaInsets != want { root.additionalSafeAreaInsets = want }
   }
 
   @MainActor private func sendBar() {
@@ -342,6 +380,7 @@ class KoonaMobilePlugin: Plugin {
         if #available(iOS 27.1, *) { barSoon() }
       #endif
       if keyboard > 0 { sendInsets() }
+      fixSideInsets()
       #if DEBUG
         logLayout()
       #endif
