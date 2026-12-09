@@ -83,7 +83,8 @@ Defined in `src/styles/phone.css` on `.phone` (light) and `[data-theme="dark"] .
 
 ## Foldables and iPhone Duo
 
-- **Unfolded foldables (`>= 840 dp` width, `fold`):**
+- **Unfolded foldables (`>= 840 dp` width and `>= 600 dp` height, `fold`):**
+  - The height gate keeps phones held sideways (about `891 × 411 dp`) on the phone layout with the nav pill: the rail's column (up to `471 px` with a Supporter's account and a primary action) would otherwise climb under the status bar. The keyboard arrives as an inset, so typing never drops the Fold layout.
   - Replaces `NavPill` with a vertical `72 px` chrome-glass `Rail` on the **right edge by default** (clear of the `24 dp` system back-gesture zone), holding the four destinations above and the context primary action + `+` ink disc in the lower thumb zone.
   - **Handedness (`foldHand`):** Settings → Layout (or long-pressing the rail) mirrors the rail and panes to the left edge (`data-hand="left"`), stored per device.
   - **Two panes:** list pane next to the rail, raised paper detail sheet (`r 28`, `e2`) on the far side (`bookmark`, `reader`, `post`, `settings`, or `DetailEmpty`). Folding/unfolding preserves mounted screens and unsaved sheet drafts.
