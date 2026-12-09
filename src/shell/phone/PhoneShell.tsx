@@ -31,6 +31,7 @@ import { useOverDialogs } from "../../components/ui/overDialogs";
  * would climb under the status bar. Below 600 tall the window keeps the phone's layout, as a
  * narrower phone held sideways does; the unfolded Fold (821) and iPhone Duo's inner display (669)
  * stay above it. The keyboard does not count: it comes as an inset, the window keeps its height.
+ * tests/phone/fold.spec.ts pins the 600 (`FOLD_MIN_HEIGHT`) with the tallest column: change both.
  */
 const FOLD = "(min-width: 840px) and (min-height: 600px)";
 

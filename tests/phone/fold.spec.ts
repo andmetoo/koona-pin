@@ -242,14 +242,17 @@ test("folding and unfolding keeps the tab, the open bookmark or post, and an edi
 
 /** A Galaxy S23+ held sideways (2340 × 1080 at density 420): wider than 840, but 411 tall. */
 const SIDEWAYS = { width: 891, height: 411 };
+/** The Fold layout's least height: `FOLD` in src/shell/phone/PhoneShell.tsx says the same. */
+const FOLD_MIN_HEIGHT = 600;
 const SUPPORTER = { "demo.supporter": "supporter", "demo.sync": "on" };
 
-/** The topmost edge of anything drawn in the rail's column, or null when there is no column. */
+/** The topmost edge of anything drawn in the rail's column, or null when nothing of it is drawn. */
 const columnTop = (page: Page) =>
   page.evaluate(() => {
     const column = document.querySelector(".ph-rail-column");
     if (!column) return null;
-    return Math.min(...[column, ...column.querySelectorAll("*")].map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0).map((b) => b.top));
+    const tops = [column, ...column.querySelectorAll("*")].map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0).map((b) => b.top);
+    return tops.length ? Math.min(...tops) : null;
   });
 
 test("a phone held sideways keeps the phone's layout: nothing climbs under the status bar", async ({ page }) => {
@@ -276,18 +279,19 @@ test("a phone held sideways keeps the phone's layout: nothing climbs under the s
 test("at its shortest the Fold's layout keeps the rail's tallest column below the status bar", async ({ page }) => {
   // A Supporter's upright heart and sync circle, a primary action and Android's three-button bar.
   const insets = { top: 32, right: 0, bottom: 48, left: 0 };
-  await openPhone(page, { viewport: { width: SIDEWAYS.width, height: 600 }, insets, settings: SUPPORTER });
+  await openPhone(page, { viewport: { width: SIDEWAYS.width, height: FOLD_MIN_HEIGHT }, insets, settings: SUPPORTER });
   await expect(page.locator("[data-phone]")).toHaveAttribute("data-fold", "true");
   await expect(page.locator(".ph-rail-account [data-account]")).toBeVisible();
   await rows(page).nth(1).click();
   await expect(primary(page)).toBeVisible();
+  await expect(page.locator(".ph-rail-column")).toBeVisible();
   await expect(page.locator(".ph-rail-column")).not.toHaveAttribute("data-hidden");
   const top = await columnTop(page);
   expect(top).not.toBeNull();
   expect(top!).toBeGreaterThanOrEqual(insets.top + 16);
 
   // A pixel shorter is a phone's window.
-  await page.setViewportSize({ width: SIDEWAYS.width, height: 599 });
+  await page.setViewportSize({ width: SIDEWAYS.width, height: FOLD_MIN_HEIGHT - 1 });
   await expect(page.locator("[data-phone]")).not.toHaveAttribute("data-fold");
   await expect(rail(page)).toHaveCount(0);
 });

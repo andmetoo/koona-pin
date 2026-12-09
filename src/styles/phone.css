@@ -1377,7 +1377,11 @@
 }
 
 /* ---------------------------------------------------------------- The Fold: rail */
-/* The rail and, above it, the account cluster: one column on the side the person holds. */
+/* The rail and, above it, the account cluster: one column on the side the person holds. It grows
+   up from the bottom with no top of its own: the Fold layout's least height (600, `FOLD` in
+   PhoneShell.tsx) keeps its tallest (471: a Supporter's account and a primary action) clear of the
+   status bar, and tests/phone/fold.spec.ts measures that at 891 × 600. A taller column needs a
+   taller gate, not a clipped or scrolling rail. */
 .phone .ph-rail-column {
   position: absolute;
   z-index: 20;
