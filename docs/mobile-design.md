@@ -11,7 +11,7 @@ Visual language for Koona Pin on phones and foldables (Android and iOS on Tauri 
 
 ## Colour and surface tokens (`--ph-*`)
 
-Defined in `src/styles/phone.css` for `:root` (light) and `[data-theme="dark"]`:
+Defined in `src/styles/phone.css` on `.phone` (light) and `[data-theme="dark"] .phone` (never on `:root`, so mobile tokens cannot leak into the desktop shell):
 
 | Token | Light | Dark | Role |
 | --- | --- | --- | --- |

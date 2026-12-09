@@ -1,4 +1,5 @@
 // swift-tools-version:5.5
+// Koona Pin Commercial License (LICENSE-COMMERCIAL.md, see NOTICE.md in `commercial`).
 
 import PackageDescription
 

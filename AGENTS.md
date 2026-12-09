@@ -61,7 +61,7 @@ Use fast targeted checks while iterating, then run the full gate matching your c
 | --- | --- | --- |
 | TypeScript / React logic | `bun x tsc --noEmit && bun x tsc -p tsconfig.app.json --noEmit` + `bun run test <path>` | `bun run check` |
 | Desktop or phone UI | `bun run test:ui -- --project desktop <spec>` or `--project phone <spec>` (see `koona-ui-check` skill) | `bun run check` + relevant `test:ui` specs (`@languages` if copy/layout changed) |
-| Locales (`src/locales/`, `extension/src/_locales/`) | `bun run locales check` + `bun run test src/i18n/locales.test.ts` | `bun run test` + `bun run test:ui -- --grep @languages` |
+| Locales (`src/locales/`, `extension/src/_locales/`) | `bun run locales check` + `bun run test src/i18n/locales.test.ts src/i18n/nativeStrings.test.ts` | `bun run test` + `bun run test:ui -- --grep @languages` |
 | Rust core / SQLite / IPC | `cargo test --manifest-path src-tauri/Cargo.toml <filter>` | `bun run check` + `bun run check:bindings` |
 | Browser extension (`extension/src/`) | `bun run test extension/` | `bun run check` + `bun run extension:lint` |
 

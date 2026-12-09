@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && tsc -p tsconfig.app.json && vite build",
-    "test": "vitest run",
+    "test": "vitest run --configLoader runner",
     "clean": "bun scripts/clean.mjs",
     "precheck": "bun scripts/clean.mjs",
     "check": "cargo test --locked --manifest-path src-tauri/Cargo.toml && bun run build && bun run test",

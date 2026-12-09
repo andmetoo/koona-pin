@@ -18,7 +18,13 @@ Koona Pin ships in **15 languages**: `en` (source & fallback), `de`, `es`, `fr`,
    - Plain, calm American English (`“…”` quotes, contractions like `Couldn’t`, sentence case for buttons and alert titles).
    - Capitalize place names (`Inbox`, `Reading`, `Favorites`, `Trash`, `Library`, `Collection`) consistently.
    - Keep `Sort` (inbox triage) and `Sort by` (list ordering) distinct verbs in every language.
-   - Preserve placeholders (`{{name}}`, `{{count}}`) verbatim and provide every plural suffix required by `Intl.PluralRules` (`_one`, `_few`, `_many`, `_other`). Where `_one` covers `21` (`ru`, `uk`, `sr`) or `0` (`fr`), include `{{count}}` in `_one`.
+   - Preserve placeholders (`{{name}}`, `{{count}}`) verbatim and provide **exact** `Intl.PluralRules` suffixes per locale (enforced by both `bun run locales` and `locales.test.ts`):
+     - `ja`, `ko`, `zh-CN`: `_other` only (never `_one`)
+     - `de`, `en`, `tr`: `_one`, `_other`
+     - `sr` (and generated `sr-Latn`): `_one`, `_few`, `_other` (never `_many`)
+     - `es`, `fr`, `it`, `pt-BR`: `_one`, `_many`, `_other`
+     - `pl`, `ru`, `uk`: `_one`, `_few`, `_many`, `_other`
+     - Where `_one` covers `21` (`ru`, `uk`, `sr`) or `0` (`fr`), include `{{count}}` in `_one`.
    - Use each language's required address (`de` Sie, `fr` vous, `es` tú, `it` tu, `pt-BR` você, `pl` ty, `ru`/`uk`/`sr` вы/ви, `tr` siz, `zh-CN` 你, `ja` です/ます, `ko` 해요체 for sentences and short verbs for buttons) and typography (`« … »` with NBSP in `fr`, `'` U+0027 in `uk`, spaces between CJK and Latin/digits).
 
 ## Commands (`bun run locales`)
@@ -64,5 +70,5 @@ If browser extension UI copy changed, update every `extension/src/_locales/<code
 
 ## Verification
 
-1. `bun run test src/i18n/locales.test.ts src/i18n/nativeStrings.test.ts` (and `extension/src/locales.test.js` if extension strings changed).
+1. `bun run test src/i18n/locales.test.ts src/i18n/nativeStrings.test.ts` (and `extension/src/packaging.test.js` if extension strings changed).
 2. `bun run test:ui -- --grep @languages` whenever visible labels changed (catches overflow in German, French, Polish and fixed-width sidebar slots).

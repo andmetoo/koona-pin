@@ -1,3 +1,5 @@
+// Koona Pin Commercial License (LICENSE-COMMERCIAL.md, see NOTICE.md in `commercial`).
+
 import StoreKit
 import SwiftRs
 import Tauri
