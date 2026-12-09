@@ -3693,6 +3693,15 @@
   --safe-bottom: max(env(safe-area-inset-bottom), var(--kp-inset-bottom, 0px));
   --safe-left: max(env(safe-area-inset-left), var(--kp-inset-left, 0px));
 }
+/* iOS: the plugin passes the scene's own safe area and marks the root (data-native-safe). tao's
+   window keeps the safe area it had at launch, so env() still holds the upright one once the phone
+   turns (the page ran under the Dynamic Island); the scene's values are the right ones, both ways. */
+:root[data-platform][data-native-safe] {
+  --safe-top: var(--kp-inset-top, env(safe-area-inset-top));
+  --safe-right: var(--kp-inset-right, env(safe-area-inset-right));
+  --safe-bottom: var(--kp-inset-bottom, env(safe-area-inset-bottom));
+  --safe-left: var(--kp-inset-left, env(safe-area-inset-left));
+}
 :root[data-platform] dialog.app-dialog[open] {
   inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px);
