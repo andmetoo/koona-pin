@@ -6,7 +6,7 @@ import { PhIcon } from "../ui/icons";
 import type { Toward } from "./useSwipe";
 
 /**
- * The decision pill (doc/mobile-design.md; frames I1, I2, Components board): a flat chrome-glass
+ * The decision pill (docs/mobile-design.md; frames I1, I2, Components board): a flat chrome-glass
  * slab 353×60, Trash | Reading | Keep. Keep is the primary, a flat accent capsule 38 % wide;
  * Trash and Reading are transparent with icons, a pressed one a flat well pill. While a card is
  * dragged toward Trash, Trash shows pressed and Keep steps back to transparent with a hairline

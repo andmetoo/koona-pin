@@ -92,10 +92,11 @@ if (args.has("--list")) {
 }
 
 const targets = await scratch();
+const countBytes = args.has("--bytes");
 let freed = 0;
 const busy = [];
 for (const target of targets) {
-  const bytes = await size(target);
+  const bytes = countBytes ? await size(target) : 0;
   try {
     await rm(target, { recursive: true, force: true, maxRetries: 2 });
     freed += bytes;
@@ -104,7 +105,8 @@ for (const target of targets) {
     busy.push(path.relative(root, target) || target);
   }
 }
-console.log(`clean: ${targets.length - busy.length} folders, ${mb(freed)} freed${busy.length ? `; in use, left: ${busy.join(", ")}` : ""}`);
+const freedNote = countBytes ? `, ${mb(freed)} freed` : "";
+console.log(`clean: ${targets.length - busy.length} folders removed${freedNote}${busy.length ? `; in use, left: ${busy.join(", ")}` : ""}`);
 
 if (args.has("--cargo")) {
   for (const project of cargoProjects) {

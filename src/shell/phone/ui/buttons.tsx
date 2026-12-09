@@ -44,7 +44,7 @@ export function CircleButton({
 export type ButtonKind = "primary" | "clear" | "soft" | "ink" | "ghost";
 
 /**
- * A pill button (doc/mobile-design.md, Buttons), flat: `primary` the one accent fill of a screen
+ * A pill button (docs/mobile-design.md, Buttons), flat: `primary` the one accent fill of a screen
  * (Save, Keep, Done); `clear` transparent with a hairline (Cancel, secondary); `soft` accent-soft;
  * `ink` the create action (New link); `ghost` text and icon. 52 tall, 44 `compact`.
  */

@@ -1,4 +1,5 @@
 [tools]
-# The same Rust as rust-toolchain.toml: with "latest" mise set RUSTUP_TOOLCHAIN to a newer one and local
-# builds stopped matching CI (NP-151).
+# Bun 1.4+ (CI pins exact 1.4.4 via .bun-version; vitest.config.ts enforces >= 1.4.4 for jsdom)
+# and exact Rust matching rust-toolchain.toml so local builds match CI (NP-151).
+bun = "1.4"
 rust = "1.100.0"

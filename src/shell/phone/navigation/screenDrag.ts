@@ -14,7 +14,7 @@ export type ScreenDrag = BackDrag & {
 };
 
 /**
- * Back as a motion (doc/mobile-design.md, Navigation): the top screen follows the finger to the
+ * Back as a motion (docs/mobile-design.md, Navigation): the top screen follows the finger to the
  * right while the one under it comes in from a third to the left, as UINavigationController does.
  * The one under loses `hidden` meanwhile (Tailwind's preflight keeps a hidden element out of the
  * layout with an `!important` no style can undo) and keeps `inert`; it is hidden again if the top

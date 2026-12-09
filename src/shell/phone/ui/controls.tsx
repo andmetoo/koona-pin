@@ -11,7 +11,7 @@ export function useSafeAutoFocus(ref: RefObject<HTMLElement | null>, enabled = t
 }
 
 /**
- * A chip (doc/mobile-design.md, Chips): a pill 36 tall, 40 `large` (triage). At rest paper with a
+ * A chip (docs/mobile-design.md, Chips): a pill 36 tall, 40 `large` (triage). At rest paper with a
  * hairline; `active` an ink fill (the filter on); `dot` a collection's colour; `suggested` that
  * colour as its edge and a soft glow of it, with the accent-soft "Suggested" tag. Opaque: chips
  * are content, never glass.

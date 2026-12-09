@@ -1,3 +1,5 @@
+//! Koona Pin Commercial License (LICENSE-COMMERCIAL.md, see NOTICE.md in `commercial`).
+//!
 //! Supporter through Google Play Billing (NP-154), in the Play build only: the app's feature
 //! `store-play` brings this crate in, so the site's APK carries no billing library and no
 //! `com.android.vending.BILLING` permission.

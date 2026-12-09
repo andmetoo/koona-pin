@@ -107,7 +107,7 @@ Also seen: `storage.local.set` rejects small writes with «Exceeded storage quot
 
 ## Remaining work from the documents and GitHub
 
-Reviewed `doc/decisions.md` (Р-26 and Р-44), `doc/roadmap.md`, `doc/release-checklist.md`, the public `docs/building.md` and `docs/testing.md`, and GitHub Issues on 10 October 2026. `doc/` is a separate private notes repository, ignored by this repository; this PR keeps the review result in `docs/`.
+Reviewed the architecture decisions, [`release-checklist.md`](release-checklist.md), [`building.md`](building.md), [`testing.md`](testing.md), and GitHub Issues on 10 October 2026.
 
 | Work | Current evidence / next step |
 | --- | --- |

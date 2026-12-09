@@ -67,6 +67,8 @@ jobs:
               # The .kpin spec, schema and conformance suite: the Rust reader's tests and Vitest read them,
               # and run on Linux; nothing in them differs on Windows or macOS.
               docs/kpin/* | docs/kpin.tag) linux=true ;;
+              # Commercial NOTICE.md inventories are verified by Vitest (`src/commercial-boundaries.test.ts`).
+              */NOTICE.md) linux=true ;;
               docs/* | changelog/* | design/* | *.md | LICENSE* | .github/workflows/release.yml | .github/workflows/extension.yml) ;;
               # The Safari extension on macOS embeds the web extension built from extension/.
               extension/*) linux=true macos=true ;;
@@ -326,7 +328,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: node scripts/check-kpin-copy.mjs
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun scripts/check-kpin-copy.mjs
 
   ci:
     name: CI

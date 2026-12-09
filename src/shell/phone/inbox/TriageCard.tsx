@@ -8,7 +8,7 @@ import type { Bookmark } from "../../../types";
 import { CircleButton } from "../ui/buttons";
 
 /**
- * The triage card (doc/mobile-design.md, Triage card; frame I1): paper r 28 with e2; the picture
+ * The triage card (docs/mobile-design.md, Triage card; frame I1): paper r 28 with e2; the picture
  * inset 8 with r 20 and the site as an eyebrow over it — without a picture the site's cover
  * gradient with the site's name large, as the desktop's poster cover; the source row (favicon,
  * domain · time, heart, more), the title 21/27 and two lines of description. Opaque, two glyphs.

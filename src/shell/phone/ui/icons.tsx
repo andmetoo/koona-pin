@@ -1,6 +1,6 @@
 import { BookMarked, createLucideIcon, type LucideIcon, type LucideProps } from "lucide-react";
 
-// The phone's icons (doc/mobile-design.md, Icons): Lucide geometry at four sizes, with the app's
+// The phone's icons (docs/mobile-design.md, Icons): Lucide geometry at four sizes, with the app's
 // own paperclip (All bookmarks) and inbox tray (Inbox) from src/components/icons.tsx.
 export { ClipIcon, InboxTray, Mascot } from "../../../components/icons";
 

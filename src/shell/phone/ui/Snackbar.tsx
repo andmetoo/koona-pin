@@ -6,7 +6,7 @@ import { PhIcon } from "./icons";
 export const SNACKBAR_MS = 5000;
 
 /**
- * The snackbar (doc/mobile-design.md): a toast-glass pill 48 tall above the nav pill (or the
+ * The snackbar (docs/mobile-design.md): a toast-glass pill 48 tall above the nav pill (or the
  * decision pill), a mint icon, the message, a hairline and the action in mint (Undo). It goes by
  * itself after 5 s — not an `alert`, which stays until closed — and waits while a finger is on it.
  * Swiping or tapping it is not a dismissal: the action or the time is.

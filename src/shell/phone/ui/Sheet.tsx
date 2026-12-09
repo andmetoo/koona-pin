@@ -30,7 +30,7 @@ const FLICK = 0.6;
 const SLOP = 8;
 
 /**
- * A bottom sheet (doc/mobile-design.md, Sheets): sheet glass, r 34, a grabber. `detached`: compact,
+ * A bottom sheet (docs/mobile-design.md, Sheets): sheet glass, r 34, a grabber. `detached`: compact,
  * 8 from the edges, over a scrim (C1, N1, A1, menus). `attached`: full height for editing (B1),
  * its `bar` (Cancel · title · Save, see {@link SheetBar}) at the top so it stays above the
  * keyboard. Dragging the grabber or the top down dismisses it, as do the scrim, Escape and Back.

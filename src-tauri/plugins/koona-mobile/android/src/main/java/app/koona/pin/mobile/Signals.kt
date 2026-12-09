@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 /**
  * What the system says about how the page should draw (NP-072b), as the bridge script reads it
  * (`window.__KOONA_MOBILE__.system()`): battery saver and a low-RAM device draw the glass flat
- * (doc/mobile-design.md, performance rule 6); the text scale is the WebView's text zoom, which
+ * (docs/mobile-design.md, performance rule 6); the text scale is the WebView's text zoom, which
  * follows the system's font size.
  */
 internal data class Signals(

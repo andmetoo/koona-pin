@@ -8,7 +8,7 @@
 export const LABEL_HEIGHT = 46;
 /** A section without a label (one run, sorted by title) still keeps the 20 above it. */
 export const GAP_HEIGHT = 20;
-/** A list row: title 2 lines, meta, a 64 picture (doc/mobile-design.md, Spacing). */
+/** A list row: title 2 lines, meta, a 64 picture (docs/mobile-design.md, Spacing). */
 export const ROW_HEIGHT = 88;
 /** Between rows of grid cards (L2: 12 both ways). */
 export const CARD_GAP = 12;

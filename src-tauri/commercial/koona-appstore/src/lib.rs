@@ -1,3 +1,5 @@
+//! Koona Pin Commercial License (LICENSE-COMMERCIAL.md, see NOTICE.md in `commercial`).
+//!
 //! Supporter through the App Store (StoreKit 2), in the App Store build only: the app's feature
 //! `store-appstore` brings this crate in on iOS, so the Simulator's build without it has no
 //! purchase at all.

@@ -465,7 +465,7 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
   }
 
   /**
-   * The WebView's text zoom is the system's font scale (doc/mobile-design.md, Dynamic Type): it
+   * The WebView's text zoom is the system's font scale (docs/mobile-design.md, Dynamic Type): it
    * scales `font-size` and `line-height`, not boxes. Chromium sets it so only when it makes the
    * WebView; this keeps it so while the app runs.
    */

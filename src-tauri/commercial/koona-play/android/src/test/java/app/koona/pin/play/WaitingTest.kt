@@ -1,3 +1,4 @@
+// Koona Pin Commercial License (LICENSE-COMMERCIAL.md, see NOTICE.md in `commercial`).
 package app.koona.pin.play
 
 import org.junit.Assert.assertEquals

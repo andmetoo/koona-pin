@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { navPill, openPhone, topScreen } from "./fixtures";
 
-// Swipes between filters (owner, 20 October 2026; doc/mobile-design.md, frames SW1–SW4): a
+// Swipes between filters (owner, 20 October 2026; docs/mobile-design.md, frames SW1–SW4): a
 // sideways drag on the list moves to the neighbouring chip, feed or Reading page.
 
 /** A drag from (x, y) by dx sideways and dy down, as a finger that moves and lets go. */

@@ -190,7 +190,7 @@ export function useSheetState() {
           }
         }
         const id = nextId.current++;
-        // A long-press menu opens with a tick (doc/mobile-design.md, Motion).
+        // A long-press menu opens with a tick (docs/mobile-design.md, Motion).
         if (request.kind === "bookmarkMenu" || request.kind === "feedMenu") void selection();
         const entry = {
           ...request,
