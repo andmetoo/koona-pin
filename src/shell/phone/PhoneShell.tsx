@@ -24,8 +24,15 @@ import { AccountSlot } from "./ui/Screen";
 import { Snackbar } from "./ui/Snackbar";
 import { useOverDialogs } from "../../components/ui/overDialogs";
 
-/** From this width the window is "expanded" (Material): the unfolded Fold gets the rail. */
-const FOLD = "(min-width: 840px)";
+/**
+ * From this width the window is "expanded" (Material): the unfolded Fold gets the rail. It needs the
+ * height too: a phone held sideways is wider than 840 (891 × 411 on a Galaxy S23+), and the rail's
+ * column (up to 471 with a Supporter's account and a primary action, 16 above the gesture inset)
+ * would climb under the status bar. Below 600 tall the window keeps the phone's layout, as a
+ * narrower phone held sideways does; the unfolded Fold (821) and iPhone Duo's inner display (669)
+ * stay above it. The keyboard does not count: it comes as an inset, the window keeps its height.
+ */
+const FOLD = "(min-width: 840px) and (min-height: 600px)";
 
 /**
  * A phone's app (NP-072b, "Paper & Glass", docs/mobile-design.md): the static mesh background, the
