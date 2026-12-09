@@ -195,7 +195,11 @@ class KoonaMobilePlugin: Plugin {
   private var sentBar: String?
 
   @objc private func didBecomeActive() {
-    MainActor.assumeIsolated { followTheme() }
+    MainActor.assumeIsolated {
+      followTheme()
+      watchGeometry()
+      sendInsets()
+    }
     #if compiler(>=6.4)
       if #available(iOS 27.1, *) { barSoon() }
     #endif
@@ -298,15 +302,76 @@ class KoonaMobilePlugin: Plugin {
     sendInsets()
   }
 
-  /// Only the keyboard: the other sides come from `env(safe-area-inset-*)`, which iOS fills. With
-  /// it, how long the keyboard's slide takes (`--kp-keyboard-time`): the height arrives as the slide
-  /// starts, and what rises with the keyboard moves over the same time (phone.css), not in one frame.
+  /// The scene's safe area as iOS gives it to a window made for the scene now. tao attaches its
+  /// window by the pre-scene route, and that window keeps the safe area it had at launch: turned
+  /// sideways it still reports the upright one (the island's depth on top, nothing at the sides), so
+  /// `env(safe-area-inset-*)` let the page run under the Dynamic Island. A fresh window follows the
+  /// scene. iOS 16 and later, where the scene's geometry says when to measure again.
+  @MainActor private func sceneSafeArea() -> UIEdgeInsets? {
+    guard #available(iOS 16.0, *), let scene = webView?.window?.windowScene else { return nil }
+    let window = UIWindow(windowScene: scene)
+    defer { window.windowScene = nil }
+    var insets = window.safeAreaInsets
+    // A vertical bar (iPhone Duo) is a column on one side that only the shown window's own safe
+    // area leaves free (iOS 27 keeps that one current). A cutout always takes both sides alike, so
+    // an inset on one side only is that column, and the side keeps its width.
+    if let own = webView?.safeAreaInsets, (own.left > 0) != (own.right > 0) {
+      insets.left = max(insets.left, own.left)
+      insets.right = max(insets.right, own.right)
+      hasVerticalBar = true
+    }
+    return insets
+  }
+
+  private var geometry: NSKeyValueObservation?
+
+  /// Measures the safe area again whenever the scene turns or resizes.
+  @MainActor private func watchGeometry() {
+    guard geometry == nil, #available(iOS 16.0, *), let scene = webView?.window?.windowScene else { return }
+    geometry = scene.observe(\.effectiveGeometry, options: [.new]) { [weak self] _, _ in
+      DispatchQueue.main.async {
+        self?.followOrientation()
+        self?.sendInsets()
+      }
+    }
+    followOrientation()
+  }
+
+  private var hasVerticalBar = false
+
+  /// A sideways iPhone (a compact height) hides the status bar, as iOS does for any app that leaves
+  /// it the choice: tao's view controller answers `prefersStatusBarHidden` from a stored flag
+  /// (false), which kept the bar over the page's top corners with no inset left for it. A device
+  /// with a vertical bar (iPhone Duo) keeps it in every posture: there the bar is a column at the
+  /// side, which the safe area already leaves free.
+  @MainActor private func followOrientation() {
+    guard let window = webView?.window, let root = window.rootViewController,
+      root.responds(to: NSSelectorFromString("setPrefersStatusBarHidden:"))
+    else { return }
+    #if compiler(>=6.4)
+      if #available(iOS 27.1, *), window.traitCollection.verticalBarEdge != .unspecified { hasVerticalBar = true }
+    #endif
+    let hide =
+      !hasVerticalBar && window.traitCollection.userInterfaceIdiom == .phone
+      && window.traitCollection.verticalSizeClass == .compact
+    if (root.value(forKey: "prefersStatusBarHidden") as? Bool) != hide {
+      root.setValue(hide, forKey: "prefersStatusBarHidden")
+    }
+  }
+
+  /// The scene's safe area (`data-native-safe`: app.css then takes these over `env()`) and the
+  /// keyboard. With them, how long the keyboard's slide takes (`--kp-keyboard-time`): the height
+  /// arrives as the slide starts, and what rises with the keyboard moves over the same time
+  /// (phone.css), not in one frame. Without a measurement the sides stay `env()`'s.
   @MainActor private func sendInsets() {
     let time = Int((keyboardTime * 1000).rounded())
     let kb = Int(keyboard.rounded())
+    let safe = sceneSafeArea()
+    let s = safe ?? .zero
+    let flag = safe == nil ? "" : "r.setAttribute('data-native-safe','');"
     webView?.evaluateJavaScript(
-      "document.documentElement && document.documentElement.style.setProperty('--kp-keyboard-time','\(time)ms');"
-        + "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.insets(0,0,0,0,\(kb))",
+      "(function(r){if(!r)return;\(flag)r.style.setProperty('--kp-keyboard-time','\(time)ms');})(document.documentElement);"
+        + "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.insets(\(Int(s.top.rounded())),\(Int(s.right.rounded())),\(Int(s.bottom.rounded())),\(Int(s.left.rounded())),\(kb))",
       completionHandler: nil)
   }
 
@@ -341,7 +406,8 @@ class KoonaMobilePlugin: Plugin {
       #if compiler(>=6.4)
         if #available(iOS 27.1, *) { barSoon() }
       #endif
-      if keyboard > 0 { sendInsets() }
+      watchGeometry()
+      sendInsets()
       #if DEBUG
         logLayout()
       #endif
