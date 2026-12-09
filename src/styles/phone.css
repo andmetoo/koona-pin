@@ -1067,7 +1067,9 @@
 /* ---------------------------------------------------------------- Snackbar */
 .phone .ph-snackbar-slot {
   position: absolute;
-  z-index: 50;
+  /* Under the sheets (40): a notice left from before (Kept · Undo) never covers a sheet opened
+     after it. An alert, which a sheet may raise while it stays open, goes above them. */
+  z-index: 30;
   left: max(var(--ph-side-chrome), var(--safe-left));
   right: max(var(--ph-side-chrome), var(--safe-right));
   bottom: max(16px, var(--safe-bottom) + 8px);
@@ -1076,6 +1078,9 @@
   pointer-events: none;
   transform: translate3d(0, calc(-1 * var(--ph-lift, 0px)), 0);
   transition: transform var(--ph-spring-time) var(--ph-spring);
+}
+.phone .ph-snackbar-slot:has(.ph-snackbar[data-alert]) {
+  z-index: 50;
 }
 /* In the top layer over an open dialog (ui/overDialogs.ts): none of a popover's own box. */
 .phone .ph-snackbar-slot[popover] {

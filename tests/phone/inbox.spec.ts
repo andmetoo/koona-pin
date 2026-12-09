@@ -51,6 +51,23 @@ test("Keep moves on; the snackbar's Undo brings the card back", async ({ page })
   await expect(snackbar(page)).toContainText("Back in the queue");
 });
 
+test("the Kept notice stays under a sheet opened after it", async ({ page }) => {
+  await openInbox(page);
+  await pill(page).getByRole("button", { name: "Keep" }).click();
+  await expect(snackbar(page)).toContainText("Kept · ");
+
+  await navPill(page).getByRole("button", { name: "New link", exact: true }).click();
+  const sheet = page.locator('[data-sheet-kind="newLink"]');
+  await expect(sheet).toBeVisible();
+  // Wherever the snackbar stands, what is on top there is the sheet, not the notice.
+  const bar = (await snackbar(page).boundingBox())!;
+  const onTop = await page.evaluate(
+    ([x, y]) => !!document.elementFromPoint(x, y)?.closest("[data-snackbar]"),
+    [bar.x + bar.width / 2, bar.y + bar.height / 2],
+  );
+  expect(onTop).toBe(false);
+});
+
 test("a swipe left past the threshold trashes, a short one springs back, one from the edge is ignored", async ({ page }) => {
   await openInbox(page);
   const first = await card(page).getAttribute("data-triage-card");
