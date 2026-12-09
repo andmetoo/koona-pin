@@ -27,7 +27,7 @@ export type Phone = {
   app: AppState;
   stack: PhoneStack;
   sheets: Sheets;
-  /** The window is wider than 840 dp (an unfolded Fold): the rail instead of the nav pill, two panes. */
+  /** The window is wider than 840 dp and at least 600 tall (an unfolded Fold, not a phone held sideways): the rail instead of the nav pill, two panes. */
   fold: boolean;
   /** Which side the Fold's rail and main buttons are on (Settings → Layout, a long press on the rail). */
   hand: "right" | "left";

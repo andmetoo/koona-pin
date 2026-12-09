@@ -35,7 +35,7 @@ const { app, stack, sheets, fold, keyboardUp, pillShown } = usePhone();
 
 `app` is everything `useAppState` returns, as on the desktop: `library` (bookmarks of the current section, `collections`, `tags`, `loadMore`…), `filters`, `counts`, `sectionCount`, `navigate`, `changeFilters`, `actions` (`open`, `favorite`, `trash`…), `editing`/`setEditing`/`saveEdit`, `say`, `undoing`, `supporter`, `sync`, `setSurface`, `feeds`, `feedPlace`, `t`. Read it, call it; the shell does not wrap it.
 
-On a window wider than 840 dp (`fold`), the rail replaces the nav pill and the screen area holds two panes (below, "The Fold"). `hand` (`"right"` by default) and `setHand` keep the Fold's handedness per device (the preference `foldHand`); the shell mirrors the layout with `data-hand` on its root.
+On a window wider than 840 dp and at least 600 dp tall (`fold`), the rail replaces the nav pill and the screen area holds two panes (below, "The Fold"). `hand` (`"right"` by default) and `setHand` keep the Fold's handedness per device (the preference `foldHand`); the shell mirrors the layout with `data-hand` on its root.
 
 A tab sets the app's section itself (`navigation/usePhoneStack.ts`, `enterTab`): Inbox `navigate({ onlyInbox: true })`, All bookmarks `navigate()`, Reading `navigate({ onlyReading: true, read: false })` (its To read page; the Read page is `read: true`), Feeds `openFeeds(feedPlace.feed)`. A screen narrows further with `changeFilters` (search, a collection chip). A sideways swipe on the list moves to the neighbouring chip, feed or Reading page (`ui/useFilterSwipe.ts`, its rules in `ui/filterSwipe.ts`; `docs/mobile-design.md`, "Horizontal filter swipes"): the area under the chips takes the pointer once a drag turns sideways (a row's long press lets go, and its slop is the long press's plus 2), a flick is measured over the drag's last 100 ms, and the old filter leaves the way the finger went while the new list loads; the new one comes in from the other side when the screen's `content` changes (at most 400 ms), or fades in where it is when the load failed.
 
@@ -52,7 +52,7 @@ Routes are typed in `navigation/stack.ts` (`reader`, `bookmark` (the Fold's), `p
 
 ## The Fold (wave 2)
 
-On a window wider than 840 dp (`fold`, an unfolded Galaxy Z Fold; frames FL1–FL3) the screen has two panes and the rail:
+On a window wider than 840 dp and at least 600 dp tall (`fold`, an unfolded Galaxy Z Fold; frames FL1–FL3) the screen has two panes and the rail. A phone held sideways (891 × 411 on a Galaxy S23+) is wide enough but too short for the rail's column, so it keeps the phone's layout, as a narrower phone held sideways does:
 
 - **The rail** (`Rail.tsx`): chrome glass 72 wide, 32 from the edge the person holds (clear of the 24 back-gesture strip), 16 above the gesture inset; the four places, a hairline, the screen's primary action, "+". A long press opens its popover (move the controls to the other side, Layout settings…). It hides while the keyboard is up.
 - **The list pane** next to the rail: the tab's screen, or Search over it. Its screens get `--safe-left/right: 0` and a 16 side margin.

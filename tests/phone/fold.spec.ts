@@ -239,3 +239,55 @@ test("folding and unfolding keeps the tab, the open bookmark or post, and an edi
   await expect(navPill(page)).toBeAttached();
   await expect(field).toHaveValue("A draft that survives the hinge");
 });
+
+/** A Galaxy S23+ held sideways (2340 × 1080 at density 420): wider than 840, but 411 tall. */
+const SIDEWAYS = { width: 891, height: 411 };
+const SUPPORTER = { "demo.supporter": "supporter", "demo.sync": "on" };
+
+/** The topmost edge of anything drawn in the rail's column, or null when there is no column. */
+const columnTop = (page: Page) =>
+  page.evaluate(() => {
+    const column = document.querySelector(".ph-rail-column");
+    if (!column) return null;
+    return Math.min(...[column, ...column.querySelectorAll("*")].map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0).map((b) => b.top));
+  });
+
+test("a phone held sideways keeps the phone's layout: nothing climbs under the status bar", async ({ page }) => {
+  const insets = { top: 24, right: 0, bottom: 24, left: 0 };
+  await openPhone(page, { viewport: SIDEWAYS, insets, settings: SUPPORTER });
+  await expect(page.locator("[data-phone]")).not.toHaveAttribute("data-fold");
+  await expect(navPill(page)).toBeVisible();
+  await expect(rail(page)).toHaveCount(0);
+  // Nothing in a rail column sits above the status bar (there is no column at all).
+  expect(await columnTop(page)).toBeNull();
+  // The account stands in the list's header, below the status bar; the pill above the gesture inset.
+  const account = await box(topScreen(page).locator("[data-account]"));
+  expect(account.y).toBeGreaterThanOrEqual(insets.top);
+  const pill = await box(navPill(page));
+  expect(pill.y + pill.height).toBeLessThanOrEqual(SIDEWAYS.height - insets.bottom);
+
+  // Turned upright again, then unfolded: the Fold's layout comes back.
+  await page.setViewportSize({ width: SIDEWAYS.height, height: SIDEWAYS.width });
+  await expect(navPill(page)).toBeVisible();
+  await page.setViewportSize(FOLD);
+  await expect(rail(page)).toBeVisible();
+});
+
+test("at its shortest the Fold's layout keeps the rail's tallest column below the status bar", async ({ page }) => {
+  // A Supporter's upright heart and sync circle, a primary action and Android's three-button bar.
+  const insets = { top: 32, right: 0, bottom: 48, left: 0 };
+  await openPhone(page, { viewport: { width: SIDEWAYS.width, height: 600 }, insets, settings: SUPPORTER });
+  await expect(page.locator("[data-phone]")).toHaveAttribute("data-fold", "true");
+  await expect(page.locator(".ph-rail-account [data-account]")).toBeVisible();
+  await rows(page).nth(1).click();
+  await expect(primary(page)).toBeVisible();
+  await expect(page.locator(".ph-rail-column")).not.toHaveAttribute("data-hidden");
+  const top = await columnTop(page);
+  expect(top).not.toBeNull();
+  expect(top!).toBeGreaterThanOrEqual(insets.top + 16);
+
+  // A pixel shorter is a phone's window.
+  await page.setViewportSize({ width: SIDEWAYS.width, height: 599 });
+  await expect(page.locator("[data-phone]")).not.toHaveAttribute("data-fold");
+  await expect(rail(page)).toHaveCount(0);
+});
