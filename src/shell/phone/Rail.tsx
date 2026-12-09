@@ -12,7 +12,7 @@ import { useLongPress } from "./ui/useLongPress";
 import { openSettings } from "./you/settingsRoute";
 
 /**
- * The Fold's vertical rail (doc/mobile-design.md, "Foldables"; FL1R/FL2R, mirrored in FL1/FL2): a
+ * The Fold's vertical rail (docs/mobile-design.md, "Foldables"; FL1R/FL2R, mirrored in FL1/FL2): a
  * floating chrome-glass pill 72 wide, clear of the edge's back-gesture strip and anchored low above
  * the gesture inset, on the side the person holds (`data-hand` on the shell's root). On top the
  * four places (Inbox with its count; the open one on an accent-soft pill), a hairline, then the

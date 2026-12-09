@@ -1,6 +1,6 @@
 # The phone shell (NP-072b)
 
-The phone's own interface, "Paper & Glass" (`doc/mobile-design.md` in the notes, the NP-070 frames). It runs when `src/main.tsx` sees a phone platform; the desktop never loads its components, and its CSS is scoped under `.phone`, so the desktop's look cannot change. The split rules are in `docs/building.md`, "Phone builds: how the code is split".
+The phone's own interface, "Paper & Glass" ([`docs/mobile-design.md`](../../../docs/mobile-design.md)). It runs when `src/main.tsx` sees a phone platform; the desktop never loads its components, and its CSS is scoped under `.phone`, so the desktop's look cannot change. The split rules are in [`docs/building.md`](../../../docs/building.md#phone-builds-how-the-code-is-split).
 
 ## Where things are
 
@@ -15,8 +15,8 @@ The phone's own interface, "Paper & Glass" (`doc/mobile-design.md` in the notes,
 | `sheets/useSheets.ts`, `SheetLayer.tsx`, `registry.ts`, `useAppSheets.ts` | The sheet system | foundation |
 | `ui/` | The kit (below) | foundation |
 | `supporter/` | Supporter, sign-in and the plan as sheets: Paddle's checkout where `capabilities.purchase` is `paddle` (the site's APK), Google Play Billing where it is `play` (the Play build, NP-154; its steps in `playFlow.ts`), nothing sold where it is `none`; a plan paid through Google Play is managed there. On the App Store build (`appstore`) what StoreKit lists (`supporter.store_entitled`) turns on Paper, Sepia and the heart without an account (App Review 5.1.1(v)); the email only turns on sync | wave 2 |
-| `screens/*Screen.tsx` | One file per screen, stubs now | wave 1 |
-| `sheets/EditSheet.tsx`, `CollectionPicker.tsx`, `NewLinkSheet.tsx`, `YouSheet.tsx`, `BookmarkMenu.tsx` | One file per sheet, stubs now | wave 1 |
+| `screens/*Screen.tsx` | Top-level screens (`LibraryScreen`, `InboxScreen`, `ReaderScreen`, `FeedsScreen`, `PostScreen`, `SearchScreen`, `SettingsScreen`, `BookmarkScreen`) | wave 1–2 |
+| `sheets/*.tsx` | Detached and full-height sheets (`EditSheet`, `CollectionPicker`, `NewLinkSheet`, `YouSheet`, `BookmarkMenu`, `FeedMenuSheet`, `ReaderLookSheet`, `FinishSheet`) | wave 1–2 |
 | `Rail.tsx` | The Fold's rail and its long-press popover (FL3) | wave 2 |
 | `fold/` | The Fold's detail sheet: `PaneBar` (its circles), `DetailEmpty`, `savedLine`, `fold.css` | wave 2 |
 | `screens/BookmarkScreen.tsx` | FL1: a bookmark in the detail sheet (route `bookmark`, Fold only) | wave 2 |
@@ -25,7 +25,7 @@ The phone's own interface, "Paper & Glass" (`doc/mobile-design.md` in the notes,
 | `src/platform/system.ts` | The system's signals: battery saver (iOS: Low Power Mode), low RAM, the text scale, iOS's Reduce Transparency | native |
 | `src/platform/verticalBar.ts`, `ui/ColumnActions.tsx` | iPhone Duo's vertical bar (iOS 27.1) and the screens' actions in its slots | native |
 
-Replace a stub in place: keep its file name, its export and its props type (`hidden`, `route`, `{ props }`), and the shell picks it up. A screen's own CSS goes in a file next to it (`screens/LibraryScreen.css`, imported by the screen) with classes under `.phone` and a prefix of its own (`.phone .lib-…`). Strings go to `src/locales/en.json` under the screen's own group (`phone.library.*`, `phone.inbox.*`, …) and into every other locale, as for the desktop (`docs/translating.md`).
+Each screen exports its component with the standard screen props (`hidden`, `route`, `{ props }`) mounted by `ScreenStack.tsx`. A screen's own CSS goes in a file next to it (`screens/InboxScreen.css`, imported by the screen) with classes under `.phone` and a prefix of its own (`.phone .inb-…`). Strings go to `src/locales/en.json` under the screen's own group (`phone.library.*`, `phone.inbox.*`, …) and into every other locale, as for the desktop ([`docs/translating.md`](../../../docs/translating.md)).
 
 ## The app's state
 
@@ -37,7 +37,7 @@ const { app, stack, sheets, fold, keyboardUp, pillShown } = usePhone();
 
 On a window wider than 840 dp (`fold`), the rail replaces the nav pill and the screen area holds two panes (below, "The Fold"). `hand` (`"right"` by default) and `setHand` keep the Fold's handedness per device (the preference `foldHand`); the shell mirrors the layout with `data-hand` on its root.
 
-A tab sets the app's section itself (`navigation/usePhoneStack.ts`, `enterTab`): Inbox `navigate({ onlyInbox: true })`, All bookmarks `navigate()`, Reading `navigate({ onlyReading: true, read: false })` (its To read page; the Read page is `read: true`), Feeds `openFeeds(feedPlace.feed)`. A screen narrows further with `changeFilters` (search, a collection chip). A sideways swipe on the list moves to the neighbouring chip, feed or Reading page (`ui/useFilterSwipe.ts`, its rules in `ui/filterSwipe.ts`; doc/mobile-design.md, "Swipes between filters"): the area under the chips takes the pointer once a drag turns sideways (a row's long press lets go, and its slop is the long press's plus 2), a flick is measured over the drag's last 100 ms, and the old filter leaves the way the finger went while the new list loads; the new one comes in from the other side when the screen's `content` changes (at most 400 ms), or fades in where it is when the load failed.
+A tab sets the app's section itself (`navigation/usePhoneStack.ts`, `enterTab`): Inbox `navigate({ onlyInbox: true })`, All bookmarks `navigate()`, Reading `navigate({ onlyReading: true, read: false })` (its To read page; the Read page is `read: true`), Feeds `openFeeds(feedPlace.feed)`. A screen narrows further with `changeFilters` (search, a collection chip). A sideways swipe on the list moves to the neighbouring chip, feed or Reading page (`ui/useFilterSwipe.ts`, its rules in `ui/filterSwipe.ts`; `docs/mobile-design.md`, "Horizontal filter swipes"): the area under the chips takes the pointer once a drag turns sideways (a row's long press lets go, and its slop is the long press's plus 2), a flick is measured over the drag's last 100 ms, and the old filter leaves the way the finger went while the new list loads; the new one comes in from the other side when the screen's `content` changes (at most 400 ms), or fades in where it is when the load failed.
 
 ## Navigation and Back
 

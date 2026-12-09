@@ -25,7 +25,7 @@ export function AccountWell({ size = 72 }: { size?: number }) {
 
 /**
  * A line that needs attention: a failure (danger, read out at once) or a notice (amber, a status).
- * Errors only are red (doc/mobile-design.md).
+ * Errors only are red (docs/mobile-design.md).
  */
 export function Note({ tone, children }: { tone: "danger" | "amber"; children: ReactNode }) {
   return (

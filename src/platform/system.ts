@@ -90,14 +90,14 @@ export function useSystemSignals(): SystemSignals {
 }
 
 /**
- * The glass is drawn as opaque paper (doc/mobile-design.md, "Glass levels" fallback and performance
+ * The glass is drawn as opaque paper (docs/mobile-design.md, "Glass levels" fallback and performance
  * rule 6): battery saver asks the phone to spare its GPU, and a low-RAM device has little to spare;
  * on iOS, Reduce Transparency asks for it in so many words.
  */
 export const flatGlass = (signals: SystemSignals) => signals.powerSave || signals.lowRam || signals.reduceTransparency;
 
 /**
- * The accessibility text sizes (doc/mobile-design.md, Dynamic Type): from here floating chrome
+ * The accessibility text sizes (docs/mobile-design.md, Dynamic Type): from here floating chrome
  * no longer keeps labels beside icons, and a row's value moves under its name. iOS's first
  * accessibility size draws body text about 1.65 times larger; Android's font sizes are 1.3, 1.5,
  * 1.8 and 2.0 above normal, so 1.8 and 2.0 count. Up to 1.5 the phone's layout holds as designed.

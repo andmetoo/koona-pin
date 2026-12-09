@@ -3,7 +3,7 @@ import { ChevronRight, type LucideIcon } from "lucide-react";
 import { PhIcon } from "./icons";
 
 /**
- * A shelf (doc/mobile-design.md, Cards and lists): one opaque paper surface per section, r 24, one
+ * A shelf (docs/mobile-design.md, Cards and lists): one opaque paper surface per section, r 24, one
  * shadow for the group; its rows are separated by inset hairlines. `label` is the section's name
  * above it ("Today", "Settings").
  */

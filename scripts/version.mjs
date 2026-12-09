@@ -1,4 +1,4 @@
-// The app's version number in its six places (doc/development-process.md: bumped in the PR that changes
+// The app's version number in its six places (docs/how-it-is-built.md: bumped in the PR that changes
 // the app), and the changelog file that goes with it:
 //   bun run version:bump               prints the number of each place; fails when they differ
 //   bun run version:bump 0.12.0        writes 0.12.0 to package.json, src-tauri/Cargo.toml, the koonapin

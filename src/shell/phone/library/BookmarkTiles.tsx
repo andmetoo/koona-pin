@@ -7,7 +7,7 @@ import { useLongPress } from "../ui/useLongPress";
 import { shortAge } from "./age";
 
 /**
- * The phone's bookmark row and grid card (doc/mobile-design.md, Cards and lists): opaque paper,
+ * The phone's bookmark row and grid card (docs/mobile-design.md, Cards and lists): opaque paper,
  * one picture, at most two small glyphs (the collection's dot and a heart), no hover, no tooltip;
  * a tap opens it, a long press its menu sheet. Both are memoized: a list redraws only what changed.
  */

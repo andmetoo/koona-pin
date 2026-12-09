@@ -1,8 +1,22 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
 import { defineConfig } from "vitest/config";
 
-// `node-fast` runs all other test files with `isolate: false` (shared worker context).
-// Any new test file that requires a DOM (`jsdom`) MUST be added to `jsdomFiles`.
-const jsdomFiles = [
+// Guard against stale global `~/.bun/bin/bun` (< 1.4.4) when sandboxed shells hide mise:
+// jsdom 31 crashes inside Bun worker_threads before Bun 1.4.4 with an opaque EventTarget TypeError.
+if (process.versions.bun) {
+  const minBun = readFileSync(".bun-version", "utf8").trim();
+  if (Bun.semver.order(process.versions.bun, minBun) < 0) {
+    throw new Error(
+      `Bun ${process.versions.bun} (${process.execPath}) is older than .bun-version (${minBun}); ` +
+        `jsdom worker_threads crash before Bun ${minBun}. Use mise's Bun >= ${minBun} or upgrade ~/.bun/bin/bun.`,
+    );
+  }
+}
+
+// Explicit fast lists + automatic header/content detection so newly added tests never silently
+// fail in the shared `node-fast` worker context (`isolate: false`, Node environment).
+const explicitJsdomFiles = new Set([
   "extension/src/search.test.js",
   "src/components/feeds/useFeeds.test.ts",
   "src/hooks/useLibrary.test.ts",
@@ -14,17 +28,52 @@ const jsdomFiles = [
   "src/services/offline.test.ts",
   "src/services/reader.test.ts",
   "src/shell/phone/ui/useLongPress.test.ts",
-];
+]);
 
-// Any new Node test file that uses `vi.mock()`, `vi.resetModules()`, or mutates
-// module/process globals MUST be added to `nodeIsolatedFiles` (`isolate: true`).
-const nodeIsolatedFiles = [
+const explicitIsolatedFiles = new Set([
   "src/components/bundle/actions.test.ts",
   "src/platform/haptics.test.ts",
   "src/platform/bridge.test.ts",
   "src/services/pictures.test.ts",
-  "supabase/**/*.test.ts",
-];
+]);
+
+function findTests(dir: string, matcher: RegExp, acc: string[] = []): string[] {
+  let entries: string[];
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return acc;
+  }
+  for (const name of entries) {
+    if (name === "node_modules" || name === "dist" || name.startsWith(".")) continue;
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) {
+      findTests(full, matcher, acc);
+    } else if (matcher.test(name)) {
+      acc.push(full.replace(/\\/g, "/"));
+    }
+  }
+  return acc;
+}
+
+const jsdomFiles = new Set(explicitJsdomFiles);
+const nodeIsolatedFiles = new Set<string>([...explicitIsolatedFiles, "supabase/**/*.test.ts"]);
+
+for (const file of [
+  ...findTests("src", /\.test\.tsx?$/),
+  ...findTests("extension", /\.test\.js$/),
+]) {
+  if (jsdomFiles.has(file) || nodeIsolatedFiles.has(file)) continue;
+  const source = readFileSync(file, "utf8");
+  if (/@vitest-environment\s+jsdom\b/.test(source) || file.endsWith(".test.tsx")) {
+    jsdomFiles.add(file);
+  } else if (/@vitest-isolated\b|\bvi\.(?:mock|doMock|resetModules|unstubAllGlobals|stubGlobal)\s*\(/.test(source)) {
+    nodeIsolatedFiles.add(file);
+  }
+}
+
+const jsdomList = [...jsdomFiles];
+const isolatedList = [...nodeIsolatedFiles];
 
 export default defineConfig({
   test: {
@@ -36,7 +85,7 @@ export default defineConfig({
         test: {
           name: "node-fast",
           include: ["src/**/*.test.ts", "extension/**/*.test.js"],
-          exclude: [...jsdomFiles, ...nodeIsolatedFiles],
+          exclude: [...jsdomList, ...isolatedList],
           environment: "node",
           isolate: false,
           pool: "threads",
@@ -45,7 +94,7 @@ export default defineConfig({
       {
         test: {
           name: "node-isolated",
-          include: nodeIsolatedFiles,
+          include: isolatedList,
           environment: "node",
           isolate: true,
           pool: "threads",
@@ -54,7 +103,7 @@ export default defineConfig({
       {
         test: {
           name: "jsdom",
-          include: jsdomFiles,
+          include: jsdomList,
           environment: "jsdom",
           isolate: true,
           pool: "threads",

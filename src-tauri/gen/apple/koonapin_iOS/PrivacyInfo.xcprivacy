@@ -6,7 +6,7 @@
   timestamps), statfs and fstatfs (disk space). No UserDefaults, no boot time, no keyboards. The first
   App Store Connect upload's warnings complete the list (docs/building.md).
   Collected, each linked to the person, for the app's function only, as the App Privacy answers say
-  (doc/appstore-listing.md): the email of the sign-in (Supporter and sync); the App Store purchase the
+  (src-tauri/store/appstore/README.md): the email of the sign-in (Supporter and sync); the App Store purchase the
   app sends for verification (billing/appstore.rs); the account id in the sign-in token the sync relay
   checks; with sync on, this install's random device id; feedback, only when sent, with the app's
   version, system and language. The synced library is end-to-end encrypted and unreadable on the relay.

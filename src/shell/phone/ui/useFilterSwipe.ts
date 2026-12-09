@@ -117,7 +117,7 @@ export function useChipInView(row: RefObject<HTMLElement | null>, active: unknow
 }
 
 /**
- * The swipe between a screen's filters (doc/mobile-design.md, "Swipes between filters"): `bind`
+ * The swipe between a screen's filters (docs/mobile-design.md, "Swipes between filters"): `bind`
  * goes on the area under the chips (`.ph-swipe`, which takes `touch-action: pan-y`, so the browser
  * keeps the vertical scroll and pull to refresh and sends us only the sideways drags, and fills
  * the screen's height), `page` on the content inside it (`.ph-swipe-page`). The area stays put, so

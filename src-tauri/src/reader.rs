@@ -135,7 +135,9 @@ mod tests {
 
     /// A one-address HTTP server that answers every request with `reply` and counts them.
     fn server(address: &str, reply: impl Fn(u16) -> Vec<u8> + Send + 'static) -> (u16, Arc<AtomicUsize>) {
-        let listener = TcpListener::bind((address, 0)).unwrap();
+        let listener = TcpListener::bind((address, 0)).unwrap_or_else(|e| {
+            panic!("bind {address}:0 failed ({e}); on macOS configure loopback aliases: for i in {{2..11}}; do sudo ifconfig lo0 alias \"127.0.0.$i\" up; done")
+        });
         let port = listener.local_addr().unwrap().port();
         let hits = Arc::new(AtomicUsize::new(0));
         let counted = hits.clone();

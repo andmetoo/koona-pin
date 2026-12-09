@@ -326,7 +326,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: node scripts/check-kpin-copy.mjs
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun scripts/check-kpin-copy.mjs
 
   ci:
     name: CI

@@ -25,6 +25,7 @@
     "test:extension": "bun scripts/smoke-extension.mjs",
     "pretest:extension:firefox": "bun scripts/clean.mjs",
     "test:extension:firefox": "bun scripts/smoke-extension-firefox.mjs",
+    "locales": "bun scripts/locales.mjs",
     "locales:sr-latn": "bun scripts/sr-latn.mjs",
     "locales:android": "bun scripts/android-strings.mjs",
     "locales:ios": "bun scripts/ios-strings.mjs",

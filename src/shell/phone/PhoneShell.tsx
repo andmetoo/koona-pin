@@ -28,7 +28,7 @@ import { useOverDialogs } from "../../components/ui/overDialogs";
 const FOLD = "(min-width: 840px)";
 
 /**
- * A phone's app (NP-072b, "Paper & Glass", doc/mobile-design.md): the static mesh background, the
+ * A phone's app (NP-072b, "Paper & Glass", docs/mobile-design.md): the static mesh background, the
  * tab's screen or the route pushed over it, the nav pill (the rail on an unfolded Fold), the
  * snackbar for the app's notices and Undo, one layer of sheets, and the shared dialogs a phone
  * still shows. Screens and sheets reach all of it through `usePhone()` (src/shell/phone/README.md).
@@ -46,7 +46,7 @@ export function PhoneShell() {
   // what keeps its size and for the accessibility sizes' layout.
   const system = useSystemSignals();
   const [bottomLift, setBottomLift] = useState(0);
-  // The Fold's controls on the right by default; per device, not synced (doc/mobile-design.md).
+  // The Fold's controls on the right by default; per device, not synced (docs/mobile-design.md).
   const [chosenHand, setHandState] = useState(() => preference<"right" | "left">("foldHand", ["right", "left"], "right"));
   const setHand = useCallback((side: "right" | "left") => {
     setHandState(side);

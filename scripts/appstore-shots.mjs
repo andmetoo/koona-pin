@@ -1,5 +1,5 @@
 // Fills Koona Pin in the iOS Simulator with the sample library of the site's shots, for the App Store
-// screenshots (src-tauri/store/appstore/README.md), as doc/play/shots.mjs does on an Android emulator.
+// screenshots (src-tauri/store/appstore/README.md), matching the Android Play store setup (src-tauri/store/play/README.md).
 // The screens are reached by hand afterwards (the Simulator, or `xcrun simctl io` taps from a tool):
 // the app has no deep links, and WKWebView has no DevTools a script could drive.
 //
@@ -38,7 +38,7 @@ if (process.platform !== "darwin") throw new Error("appstore-shots.mjs drives th
 const BUNDLE = "app.koona.pin";
 const MODEL = "iPhone 17 Pro Max";
 const MODEL_TYPE = "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max";
-// Not fetched: the pictures are in the cache before the library names them (as doc/play/shots.mjs).
+// Not fetched: the pictures are in the cache before the library names them (matching the Play store setup).
 const BASE = "https://koona.app/pin/shots";
 const work = path.join(root, ".test-data", "appstore-shots");
 // The posts' times read against the status bar's 9:41: published before 9:41 today (yesterday when it

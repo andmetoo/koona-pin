@@ -19,7 +19,7 @@ const AXIS = 28;
 const MOVES = ["translate", "rotate", "scale"] as const;
 
 /**
- * The triage card's swipe (doc/mobile-design.md, Triage card; owner, 19 October): it follows the
+ * The triage card's swipe (docs/mobile-design.md, Triage card; owner, 19 October): it follows the
  * finger, leaning sideways; past the threshold `impactLight()` ticks once (again after coming back
  * and crossing anew) and letting go decides from where it is — left Trash, up Reading (keep and
  * add to Reading), right Keep; short of it the card springs back. Only a drag that starts on the

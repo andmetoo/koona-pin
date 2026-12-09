@@ -17,7 +17,7 @@ export const AccountSlot = createContext<ReactNode>(null);
 export const StackPlace = createContext<{ depth: number; leaving?: boolean } | null>(null);
 
 /**
- * A large-title header (doc/mobile-design.md, Headers): the title (display) with an optional meta
+ * A large-title header (docs/mobile-design.md, Headers): the title (display) with an optional meta
  * line or a `beside` (triage's "5 of 12") on the left, circle buttons and the account cluster on
  * the right. The title scrolls with the content; the buttons stay, over the top edge's fade.
  * Put it first in a {@link Screen}. `account={false}` leaves the cluster out (triage, Search);
@@ -98,7 +98,7 @@ export function Header({
 }
 
 /**
- * One screen (doc/mobile-design.md, Screens): it scrolls by itself under the safe area, keeps its
+ * One screen (docs/mobile-design.md, Screens): it scrolls by itself under the safe area, keeps its
  * last rows clear of the nav pill while the pill shows, and fades its top edge once scrolled.
  * `hidden`: a pushed route covers it; it stays mounted and keeps its scroll.
  */

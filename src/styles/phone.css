@@ -1,10 +1,10 @@
-/* The phone's look (NP-072b): "Paper & Glass", doc/mobile-design.md and the NP-070 frames.
+/* The phone's look (NP-072b): "Paper & Glass", docs/mobile-design.md and the NP-070 frames.
    Imported by the phone shell only, but bundled with the app like any CSS: every rule here is
    scoped under `.phone` (the shell's root), so the desktop's look cannot change. Tokens are
    `--ph-*`; the dark set follows `data-theme` on <html> as the desktop's does (applyTheme,
    src/services/preferences.ts). Classes are `ph-*`, apart from the desktop's.
 
-   Rules (doc/mobile-design.md, performance): glass (backdrop-filter) only on floating chrome,
+   Rules (docs/mobile-design.md, performance): glass (backdrop-filter) only on floating chrome,
    sheets and the snackbar, never on rows, cards or chips; cards are opaque paper; motion on
    transform and opacity only. WebKit reads -webkit-backdrop-filter with literal values only, so
    each glass level spells its numbers out. */
@@ -77,7 +77,7 @@
   --ph-rail-width: 72px;
   --ph-rail-edge: 32px;
 
-  /* Three large glows behind content, painted once (doc/mobile-design.md "mesh"). */
+  /* Three large glows behind content, painted once (docs/mobile-design.md "mesh"). */
   --ph-mesh:
     radial-gradient(75% 45% at 0% 0%, rgb(245 217 192 / 0.62), transparent 72%),
     radial-gradient(70% 50% at 100% 50%, rgb(207 229 216 / 0.55), transparent 72%),
@@ -975,7 +975,7 @@
   line-height: 20px;
   color: var(--ph-meta);
 }
-/* At the accessibility text sizes (`data-text-large`, doc/mobile-design.md, Dynamic Type) a row's
+/* At the accessibility text sizes (`data-text-large`, docs/mobile-design.md, Dynamic Type) a row's
    value goes under its name, so the two never share a line too narrow for both; the icon, a toggle
    and the chevron stay beside them. */
 .phone[data-text-large] .ph-shelf-row:has(> .ph-shelf-detail) {

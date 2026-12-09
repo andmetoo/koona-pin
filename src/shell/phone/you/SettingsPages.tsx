@@ -43,7 +43,7 @@ import { opener } from "../../../services/opener";
 // shelves of rows and a page per topic. Hidden here, by capability or because a phone has no use
 // for it: start at sign-in, the tray, quitting, updates (the store's), browser capture, AI
 // assistants, the folder picker and the file manager; "Open links" (a tap opens the reader),
-// offline copies (no offline copy on a phone, doc/mobile-design.md R1) and the feeds' check
+// offline copies (no offline copy on a phone, docs/mobile-design.md R1) and the feeds' check
 // interval (NP-152).
 
 /** The reader's theme by name: "System" follows the app's theme (FL3). */

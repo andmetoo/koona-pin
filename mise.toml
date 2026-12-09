@@ -1,4 +1,5 @@
 [tools]
-# The same Rust as rust-toolchain.toml: with "latest" mise set RUSTUP_TOOLCHAIN to a newer one and local
-# builds stopped matching CI (NP-151).
+# Matched to .bun-version and rust-toolchain.toml so local mise shells match CI (NP-151) and
+# Vitest's jsdom worker_threads never hit pre-1.4.4 EventTarget bugs.
+bun = "1.4.4"
 rust = "1.100.0"

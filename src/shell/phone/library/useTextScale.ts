@@ -6,7 +6,7 @@ const META_LINE = 18;
 
 /**
  * How much larger than designed the text is drawn (Android's font scale reaches the WebView as
- * a text zoom; doc/mobile-design.md, Dynamic Type): one meta line in `probe`, its font size over
+ * a text zoom; docs/mobile-design.md, Dynamic Type): one meta line in `probe`, its font size over
  * 13 or its height over 18, whichever grew more. The list's fixed sizes grow with it, so 200 %
  * still fits two lines of title.
  */

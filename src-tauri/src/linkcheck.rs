@@ -980,9 +980,15 @@ mod tests {
         offline_after: 8,
     };
 
+    fn bind_loopback(address: &str) -> TcpListener {
+        TcpListener::bind((address, 0)).unwrap_or_else(|e| {
+            panic!("bind {address}:0 failed ({e}); on macOS configure loopback aliases: for i in {{2..11}}; do sudo ifconfig lo0 alias \"127.0.0.$i\" up; done")
+        })
+    }
+
     /// A server on `address` that answers request number `n` (from 0) with `reply(n, port)`.
     fn server(address: &str, reply: impl Fn(usize, u16) -> String + Send + 'static) -> (u16, Arc<AtomicUsize>) {
-        let listener = TcpListener::bind((address, 0)).unwrap();
+        let listener = bind_loopback(address);
         let port = listener.local_addr().unwrap().port();
         let hits = Arc::new(AtomicUsize::new(0));
         let counted = hits.clone();
@@ -1140,7 +1146,7 @@ mod tests {
         let closed: Vec<String> = (2..12)
             .map(|i| {
                 let address = format!("127.0.0.{i}");
-                let port = TcpListener::bind((address.as_str(), 0)).unwrap().local_addr().unwrap().port();
+                let port = bind_loopback(&address).local_addr().unwrap().port();
                 format!("http://{address}:{port}/")
             })
             .collect();
@@ -1171,7 +1177,7 @@ mod tests {
         let closed: Vec<String> = (2..12)
             .map(|i| {
                 let address = format!("127.0.0.{i}");
-                let port = TcpListener::bind((address.as_str(), 0)).unwrap().local_addr().unwrap().port();
+                let port = bind_loopback(&address).local_addr().unwrap().port();
                 format!("http://{address}:{port}/")
             })
             .collect();

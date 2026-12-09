@@ -1,4 +1,4 @@
-/* I1–I3 and E1, the Inbox (NP-072b, doc/mobile-design.md; the frames at 393×852 with insets 54 / 34).
+/* I1–I3 and E1, the Inbox (NP-072b, docs/mobile-design.md; the frames at 393×852 with insets 54 / 34).
    Content is opaque paper; the decision pill is the screen's one glass layer of its own. */
 
 /* The screen's column fills it, so the decision pill sits at its bottom. */
@@ -426,7 +426,7 @@
 .phone[data-text-large] .inb-seg-rule {
   align-self: center;
 }
-/* At the accessibility text sizes (doc/mobile-design.md, Dynamic Type) the labels are always under
+/* At the accessibility text sizes (docs/mobile-design.md, Dynamic Type) the labels are always under
    their icons, in three equal thirds; they grow up to the first accessibility size (1.6) and no
    further, so that a word still fits its third. */
 .phone[data-text-large] .inb-decide {

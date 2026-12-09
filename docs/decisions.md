@@ -99,3 +99,27 @@ Linux binaries are compiled once, on Void Linux with glibc 2.41, the same floor 
 ## A static site with no scripts
 
 The site (its own repository, `andmetoo/koona-site`) is built with Astro into static files. The built pages carry no JavaScript of their own. The few pages that show the current release (downloads, changelog, the landing's download block) are filled at request time by the web server's templates from the deployed `release.json`, so a release needs no site build and the browser runs nothing. The update feed and the Firefox update manifest are served alongside the pages.
+
+## Local MCP server over the app channel
+
+AI assistants on the same computer (`Claude Desktop`, `Claude Code`, `Cursor`, `Codex`) connect to `koonapin-mcp`, a separate stdio binary built on the official Rust `rmcp` SDK that shares `mcp_tools.rs` and `channel_client.rs` with the app. It opens no network port, forwards calls over the per-user pipe/socket, is `off` by default (`read` and `read_and_add` modes in Settings → Connections, never delete), strips control/bidi characters, caps output sizes, and saves new links into the Inbox with `source = 'mcp'`.
+
+## Reading mode in the WebView, offline copies on disk
+
+Pages opened in Reading mode are fetched by Rust through `net_guard` (no proxy, no `Referer`, public IPs only), decoded and extracted in the WebView with Defuddle + DOMPurify (`src/services/reader.ts`), falling back to an "Open in browser" card when extraction yields too little article text. Optional offline copies (`offline/<bookmark id>/` + `offline_copies`, schema 12) store sanitized HTML and images locally under GPL without syncing or exporting them.
+
+## Local cache of previews and icons (`kpimg`)
+
+Relying on the WebView's HTTP cache lost favicons and previews offline and re-requested third-party URLs with WebView state. Instead, Rust downloads previews (640 px JPEG) and icons (96 px PNG/SVG) once through `net_guard` into `thumbs/` (capped at 1 GB, swept against live bookmarks and feed items) and serves them exclusively through the custom `kpimg` scheme keyed by database ID.
+
+## Shareable `.kpin` lists (CC0) and a session-only bundle
+
+Library JSON backups carry internal UIDs, timestamps, Inbox and Trash flags, so they are unsuitable for publishing curated lists. Shareable lists use an open UTF-8 JSON envelope (`format: "koona"`, `.kpin`, specification and conformance suite dedicated to CC0 in `docs/kpin/`) containing content only (links, sections and feeds) and always preview before importing. Users assemble lists by dragging items into a session-only in-memory Bundle (never persisted or synced), and unified file import (`importFile.sniff`) detects `.kpin`, full JSON backups, OPML and Netscape HTML by content rather than file extension.
+
+## Phone apps on Tauri 2 with a dedicated shell and capability flags
+
+Android and iOS run on the same Tauri 2 Rust core, SQLite schema and `src/app/` hooks as desktop, avoiding three separate codebases while giving touch devices a purpose-built interface (`src/shell/phone/`, "Paper & Glass", [`mobile-design.md`](mobile-design.md)). Small native Swift/Kotlin plugins handle only OS bridges (`koona-mobile` for WebView lifecycle, insets, Back, system signals and iPhone Duo column geometry; `koona-share` for zero-Rust queue-file Share extensions; `koona-secrets` for Keychain/Keystore). Shared UI branches on Rust-injected `capabilities` (`window.__KOONA__`), never on `isMobile` (`src/shell/boundaries.test.ts`).
+
+## Two sidebar modes: Bookmarks and Feeds
+
+Placing Feeds inside the main library sidebar crowded long collection trees and conflated "New link" with "Follow a site". The desktop sidebar splits into two modes (`Bookmarks` and `Feeds`, switched at the top or via `⌘1`/`Ctrl 1` and `⌘2`/`Ctrl 2`), each with its own primary key (`New link` vs `Follow a site`) and sections, connected by `Saved from feeds`.

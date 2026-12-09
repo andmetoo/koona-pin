@@ -18,7 +18,7 @@ export const tabLabel = (t: TFunction, tab: Tab, inbox: number) =>
   tab === "inbox" && inbox > 0 ? t("nav.inboxWaiting", { count: inbox }) : t(`phone.nav.${tab}`);
 
 /**
- * The nav pill (doc/mobile-design.md): floating chrome glass 361 × 60, five equal slots — Inbox
+ * The nav pill (docs/mobile-design.md): floating chrome glass 361 × 60, five equal slots — Inbox
  * with its count, All bookmarks, Reading, Feeds — and "+" New link as an ink disc, an action that
  * looks unlike the places. The active place sits on an accent-soft pill that slides between them.
  * No labels: screen readers get the names, a long press shows them. `hidden` slides it away

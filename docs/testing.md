@@ -8,9 +8,21 @@
 
 No check touches your own library or browser profile: tests create their own SQLite files, WebView2 and browser profiles under `.test-data`, and their own capture channel name (`KOONAPIN_PIPE`). Prerequisites are those of [building.md](building.md).
 
+## Fast checks while iterating
+
+Run targeted checks while editing so you only pay for the area you changed, then run `bun run check` once before finishing:
+
+```sh
+bun x tsc --noEmit && bun x tsc -p tsconfig.app.json --noEmit   # TypeScript (tests + WebView app)
+bun run test src/services/reader.test.ts                        # single Vitest file
+cargo test --manifest-path src-tauri/Cargo.toml <filter>        # targeted Rust unit/integration test
+bun run test:ui -- --project desktop tests/ui/add.spec.ts       # single desktop Playwright spec
+bun run test:ui -- --project phone tests/phone/inbox.spec.ts    # single phone Playwright spec
+```
+
 ## Before every commit: `bun run check`
 
-```powershell
+```sh
 bun run check
 ```
 
@@ -26,7 +38,7 @@ It fails if `src/bindings` differs from the committed files, including new untra
 
 ### What the parts cover
 
-- **Rust** (`src-tauri/src/**` unit tests and `src-tauri/tests/`): storage and migrations on generated libraries, search, inbox, trash and its purge, undo journal, bulk actions, import, export and restore, backups, duplicates, link check against a local test server, the network guard, the capture protocol and receipts, the pipe or socket permissions, host manifests, the updater's status handling. `src-tauri/tests/english_source.rs` keeps user-facing text out of Rust.
+- **Rust** (`src-tauri/src/**` unit tests and `src-tauri/tests/`): storage and migrations on generated libraries, search, inbox, trash and its purge, undo journal, bulk actions, import, export and restore, backups, duplicates, link check against a local test server, the network guard, the capture protocol and receipts, the pipe or socket permissions, host manifests, the updater's status handling. The `english_source` module in `src-tauri/src/lib.rs` keeps user-facing text out of Rust.
 - **Vitest** (`vitest.config.ts`: `src/**/*.test.ts`, `extension/**/*.test.js`, `supabase/**/*.test.ts`): the pure rules in `src/services`, the extension's queue, messages and locales, the locale catalogs (`src/i18n/locales.test.ts`), the feedback function.
 - **Types.** `tsc` checks `src` with Node's types, which the tests need for `node:fs`; then `tsconfig.app.json` checks the app again without them, so `process` or `Buffer` in interface code fails the build instead of the webview. Only files named `*.test*` count as tests there: a helper only tests use is named that way too (`fixtures.test-helpers.ts`), or it is checked as app code.
 

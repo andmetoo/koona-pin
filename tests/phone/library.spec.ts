@@ -34,7 +34,7 @@ test("L1: the header, the search field, the switch, the chips and the shelves", 
   await expect(screen.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(screen.locator(".lib-label").first()).toBeVisible();
   await expect(screen.locator(".lib-shelf").first()).toBeVisible();
-  // Rows are 88 tall with a 64 picture (doc/mobile-design.md).
+  // Rows are 88 tall with a 64 picture (docs/mobile-design.md).
   const row = (await rows(page).first().boundingBox())!;
   expect(row.height).toBe(88);
   const thumb = (await rows(page).first().locator(".lib-thumb").boundingBox())!;

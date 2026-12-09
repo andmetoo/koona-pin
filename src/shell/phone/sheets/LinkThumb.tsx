@@ -5,7 +5,7 @@ import "./editing.css";
 
 /**
  * A link's picture as the editing sheets show it (B1's site row, N1's preview): the page's
- * picture or the site's cover, `size` square, r 14 (doc/mobile-design.md, Radii). The app's own
+ * picture or the site's cover, `size` square, r 14 (docs/mobile-design.md, Radii). The app's own
  * picture hook (local copy first) behind it, through the shared `Preview`.
  */
 export function LinkThumb({ bookmark, size }: { bookmark: Bookmark; size: number }) {

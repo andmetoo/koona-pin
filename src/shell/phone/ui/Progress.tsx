@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
 /**
- * Progress (doc/mobile-design.md): a 6 pt pill track with an accent → accent-hi fill. `label`
+ * Progress (docs/mobile-design.md): a 6 pt pill track with an accent → accent-hi fill. `label`
  * shows "5 of 12" under it; a screen that puts the count beside its title passes false.
  */
 export function Progress({ done, total, label = true, className = "" }: { done: number; total: number; label?: boolean; className?: string }) {

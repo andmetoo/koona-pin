@@ -18,6 +18,7 @@ dist-ssr/
 .test-data/
 test-results/
 playwright-report/
+*.tsbuildinfo
 *.local
 # Build settings and signing secrets (scripts/build-installer.mjs, .env.example)
 .env

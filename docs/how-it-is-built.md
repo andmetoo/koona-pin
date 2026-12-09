@@ -35,7 +35,7 @@ Empty fields mean planning is unfinished, not that the agent may invent the prod
 
 ## One branch and one pull request per task
 
-Each task gets its own branch and pull request. A pull request that changes the app (`src`, `src-tauri`) raises the app version in the same change: minor for a feature or a new database schema, patch for a fix. The number lives in `package.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` and `src-tauri/tauri.conf.json`. A change under `extension/src` raises the extension's own version in `extension/src/version.js`. This way any two builds that reach testers differ by number.
+Each task gets its own branch and pull request. When a pull request bumps the app version (minor for a feature or a new database schema, patch for a fix), run `bun run version:bump <x.y.z>`, which updates all six places (`package.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`, `src-tauri/gen/apple/koonapin_iOS/Info.plist` and `src-tauri/gen/apple/project.yml`) and starts `changelog/<version>.md`. When several tasks run in parallel waves, individual task branches leave version files and `changelog/` untouched so they merge cleanly, and the integration or release PR bumps the version once. A change under `extension/src` raises the extension's own version in `extension/src/version.js`. Coding agents follow the rules in [`AGENTS.md`](../AGENTS.md).
 
 ## Checks before merge
 

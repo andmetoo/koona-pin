@@ -739,7 +739,9 @@ mod tests {
 
     /// A server on `address` that answers each path with `route(path)`.
     fn server(address: &str, route: impl Fn(&str) -> Vec<u8> + Send + Sync + 'static) -> u16 {
-        let listener = TcpListener::bind((address, 0)).unwrap();
+        let listener = TcpListener::bind((address, 0)).unwrap_or_else(|e| {
+            panic!("bind {address}:0 failed ({e}); on macOS configure loopback aliases: for i in {{2..11}}; do sudo ifconfig lo0 alias \"127.0.0.$i\" up; done")
+        });
         let port = listener.local_addr().unwrap().port();
         let route = Arc::new(route);
         std::thread::spawn(move || {

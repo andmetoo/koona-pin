@@ -6,8 +6,8 @@
 // that neither side has a file the other lacks. The release's own tooling (TOOLING below) is not part
 // of the copy; everything else is, so a file the repository adds is reported until it is copied.
 //
-//   node scripts/check-kpin-copy.mjs               compare with the pinned release (git, network)
-//   node scripts/check-kpin-copy.mjs --from <dir>  compare with a local checkout of koona-project/kpin
+//   bun scripts/check-kpin-copy.mjs               compare with the pinned release (git, network)
+//   bun scripts/check-kpin-copy.mjs --from <dir>  compare with a local checkout of koona-project/kpin
 //
 // To move the copy: in koona-project/kpin, tag the release; here, write `<tag> <commit>` in
 // docs/kpin.tag, copy the release's files over docs/kpin/ (all but TOOLING), run the reader's tests,

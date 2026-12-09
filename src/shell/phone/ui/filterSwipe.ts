@@ -1,7 +1,7 @@
 import { LONG_PRESS_SLOP } from "./useLongPress";
 
 /**
- * The rules of the swipe between a screen's filters (doc/mobile-design.md, "Swipes between
+ * The rules of the swipe between a screen's filters (docs/mobile-design.md, "Swipes between
  * filters"; owner, 20 October 2026), apart from the DOM so Vitest checks them: Library's chips,
  * Feeds' feed chips, Reading's To read and Read.
  */
