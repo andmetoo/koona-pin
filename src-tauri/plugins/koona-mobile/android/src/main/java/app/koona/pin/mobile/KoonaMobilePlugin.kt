@@ -9,37 +9,42 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
-import android.net.Uri
-import android.view.Gravity
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.graphics.Bitmap
+import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Message
 import android.os.PowerManager
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
+import android.view.Gravity
 import android.view.KeyEvent
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.ClientCertRequest
 import android.webkit.HttpAuthHandler
+import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SafeBrowsingResponse
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
-import android.webkit.JavascriptInterface
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -47,6 +52,9 @@ import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.roundToInt
 
 private const val TAG = "KoonaPin"
 
@@ -58,31 +66,83 @@ class HapticArgs {
 
 /**
  * Koona Pin on Android (NP-151): system Back, renderer loss, the insets, and a screen asking to
- * update a WebView too old for the interface; for the page's look battery saver, a low-RAM device
- * and the text scale, and haptics that follow the system's touch-feedback setting (NP-072b). The
- * page side is the bridge script of this plugin (`window.__KOONA_MOBILE__`); see the crate's lib.rs.
+ * update a WebView too old for the interface; for the page's look battery saver, a low-RAM device,
+ * reduced blur and the text scale, and haptics that follow the system's touch-feedback setting (NP-072b).
+ * The page side is the bridge script of this plugin (`window.__KOONA_MOBILE__`); see the crate's lib.rs.
  */
 @TauriPlugin
-class KoonaMobilePlugin(private val activity: Activity) : Plugin(activity) {
-  /** The last insets, in CSS pixels: top, right, bottom, left. Sent again after each page load. */
+class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
+  @Volatile
+  private var currentActivity: Activity = activity
+
+  /** Last deduplicated insets payload: "top,right,barsBottom,left,keyboard". */
+  @Volatile
   private var insets: String? = null
 
-  /** The WebView's Chromium, read once: from its user agent, else the provider's version. */
+  /** Cached initial/bridge array JSON: "[top,right,barsBottom,left,keyboard]". */
+  @Volatile
+  private var insetsJson: String? = null
+
+  /** Current effective top-surface dark tone for system bar icon appearance. */
+  @Volatile
+  private var darkBar: Boolean? = null
+
+  /** The WebView's Chromium, skipping getDefaultUserAgent when Google's package version already names it. */
   private val found: WebViewVersion.Found by lazy {
     val provider = WebView.getCurrentWebViewPackage()
-    val agent = try {
-      WebSettings.getDefaultUserAgent(activity)
-    } catch (error: Exception) {
+    val pkg = provider?.packageName
+    val fromGoogle = if (WebViewVersion.usesPackageVersion(pkg)) {
+      WebViewVersion.chromiumMajor(null, provider?.versionName)
+    } else {
       null
     }
-    WebViewVersion.Found(provider?.packageName, provider?.versionName, WebViewVersion.chromiumMajor(agent, provider?.versionName))
+    val major = fromGoogle ?: run {
+      val agent = try {
+        WebSettings.getDefaultUserAgent(currentActivity)
+      } catch (_: Exception) {
+        null
+      }
+      WebViewVersion.chromiumMajor(agent, provider?.versionName)
+    }
+    WebViewVersion.Found(pkg, provider?.versionName, major)
   }
 
   /** The system Backs still waiting for the page, claimed by it, or given up on. */
   private val backs = BackLedger()
 
+  /** Active give-up timers so teardown can cancel them cleanly. */
+  private val pendingGiveUps: MutableSet<Runnable> = Collections.newSetFromMap(ConcurrentHashMap())
+
   /** The WebView the plugin was loaded into: haptics play on it, the signals go to its page. */
+  @Volatile
   private var webView: WebView? = null
+
+  private var registered = false
+  private var backCallback: OnBackPressedCallback? = null
+  private var backCallbackActivity: AppCompatActivity? = null
+
+  // Predictive Back gesture state (Android 14+).
+  private var backDragGeneration = 0L
+  private var predictiveActive = false
+  private var predictivePending = false
+  private var backMoveInFlight = false
+  private var pendingBackX: Double? = null
+  private val activeImeAnimations = HashSet<WindowInsetsAnimationCompat>()
+  private var lastKbCss = 0f
+  private var insetsInFlight = false
+  private var pendingInsets = false
+
+  /**
+   * The insets call in flight, so a late answer from a document replaced meanwhile is ignored. Its
+   * answer can be lost with that document; the watchdog then frees the latch, or the next keyboard
+   * height would never reach the page.
+   */
+  private var insetsSendId = 0L
+  private val insetsWatchdog = Runnable {
+    insetsSendId++
+    val view = webView
+    if (view != null) releaseInsets(view) else insetsInFlight = false
+  }
 
   /**
    * What the page's look follows, read on the main thread whenever it can have changed. The page
@@ -90,10 +150,10 @@ class KoonaMobilePlugin(private val activity: Activity) : Plugin(activity) {
    * so its first render already draws flat glass on battery saver.
    */
   @Volatile
-  private var signals = Signals(powerSave = false, lowRam = false, textScale = 1f)
+  private var signals = Signals(powerSave = false, lowRam = false, textScale = 1f, reduceTransparency = false)
 
   private val lowRam: Boolean by lazy {
-    (activity.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
+    (currentActivity.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
   }
 
   /** Battery saver went on or off. */
@@ -104,16 +164,18 @@ class KoonaMobilePlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   /**
-   * The system's font size may have changed. The activity keeps its WebView over that change (the
-   * manifest's `configChanges` names `fontScale`: a recreated activity would get a WebView without
-   * this plugin), so the plugin gives the WebView the new size itself.
+   * The system's font size or UI mode may have changed. The activity keeps its WebView over that
+   * change (`configChanges`), so the plugin keeps font scale, signals, and system bars in sync.
    */
   private val configurationChanged = object : ComponentCallbacks {
     override fun onConfigurationChanged(newConfig: Configuration) {
       webView?.let { view ->
         followFontScale(view, newConfig)
+        insets = null
+        ViewCompat.requestApplyInsets(view)
         readSignals(view)
       }
+      darkBar?.let { applyBarTheme(it) }
     }
 
     @Deprecated("Deprecated in Java")
@@ -142,57 +204,264 @@ class KoonaMobilePlugin(private val activity: Activity) : Plugin(activity) {
     invoke.resolve()
   }
 
+  override fun onResume(activity: AppCompatActivity) {
+    currentActivity = activity
+    if (!WebViewVersion.supported(found.major)) return
+    registerSystemReceivers(activity)
+    webView?.let { view ->
+      if (backCallbackActivity !== activity) attachBackCallback(activity, view)
+      readSignals(view)
+      ViewCompat.requestApplyInsets(view)
+    }
+    darkBar?.let { applyBarTheme(it) }
+  }
+
+  private fun isSystemNight(activity: Activity): Boolean =
+    (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+  private fun registerSystemReceivers(activity: Activity) {
+    if (registered) return
+    registered = true
+    val appCtx = activity.applicationContext
+    ContextCompat.registerReceiver(
+      appCtx,
+      powerSaveChanged,
+      IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+      ContextCompat.RECEIVER_NOT_EXPORTED,
+    )
+    appCtx.registerComponentCallbacks(configurationChanged)
+  }
+
+  private fun attachBackCallback(activity: AppCompatActivity, webView: WebView) {
+    backCallback?.remove()
+    backCallbackActivity = activity
+    val callback = object : OnBackPressedCallback(true) {
+      override fun handleOnBackStarted(backEvent: BackEventCompat) {
+        val gen = ++backDragGeneration
+        predictiveActive = false
+        predictivePending = true
+        backMoveInFlight = false
+        pendingBackX = null
+        webView.evaluateJavascript(
+          "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.backDrag ? window.__KOONA_MOBILE__.backDrag('begin', 0, 0) : false",
+        ) { answer ->
+          if (gen != backDragGeneration || !predictivePending || this@KoonaMobilePlugin.webView !== webView) return@evaluateJavascript
+          predictivePending = false
+          predictiveActive = answer == "true"
+          if (predictiveActive && pendingBackX != null && !backMoveInFlight) {
+            flushBackMove(webView)
+          }
+        }
+      }
+
+      override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+        if (!predictiveActive && !predictivePending) return
+        val density = webView.resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+        val cssWidth = (webView.width / density).toDouble().coerceAtLeast(1.0)
+        val x = (((backEvent.progress * cssWidth * 0.55) * 2.0).roundToInt() / 2.0)
+        pendingBackX = x
+        if (predictiveActive && !backMoveInFlight) {
+          flushBackMove(webView)
+        }
+      }
+
+      override fun handleOnBackCancelled() {
+        backDragGeneration++
+        val was = predictiveActive || predictivePending
+        predictiveActive = false
+        predictivePending = false
+        backMoveInFlight = false
+        pendingBackX = null
+        if (was) {
+          webView.evaluateJavascript(
+            "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.backDrag && window.__KOONA_MOBILE__.backDrag('cancel', 0, 0)",
+            null,
+          )
+        }
+      }
+
+      override fun handleOnBackPressed() {
+        backDragGeneration++
+        predictiveActive = false
+        predictivePending = false
+        backMoveInFlight = false
+        pendingBackX = null
+        back(webView)
+      }
+    }
+    backCallback = callback
+    activity.onBackPressedDispatcher.addCallback(activity, callback)
+  }
+
   override fun load(webView: WebView) {
-    val owner = activity as AppCompatActivity
-    this.webView = webView
-    // The interface needs Chrome 111 (Tailwind 4); Android 10 may still carry a WebView far older
-    // until Play updates it. Then a native screen asks for the update instead of a blank page. wry
-    // sets the WebView as the content after the plugins load: replace it once that has happened.
+    val owner = currentActivity as AppCompatActivity
+    insets = null
+    activeImeAnimations.clear()
+    lastKbCss = 0f
+    insetsSendId++
+    insetsInFlight = false
+    pendingInsets = false
     val found = this.found
     if (!WebViewVersion.supported(found.major)) {
+      this.webView = null
       Log.w(TAG, "The WebView (${found.packageName} ${found.versionName}, Chromium ${found.major}) is older than ${WebViewVersion.MIN}")
       webView.post { showWebViewTooOld(found) }
+      return
     }
-    // A page sees the interface only from its next load on. Tauri loads the plugins from wry's
-    // webview-created hook, before the first page (wry posts its loadUrl); should a page be on its
-    // way already, it is loaded again, or its Backs would all be refused (bridge.js `claim`).
-    followFontScale(webView, activity.resources.configuration)
+    this.webView = webView
+    webView.setBackgroundColor(if (darkBar ?: isSystemNight(owner)) COLOR_CANVAS_DARK else COLOR_CANVAS_LIGHT)
+    webView.overScrollMode = View.OVER_SCROLL_NEVER
+    webView.isVerticalScrollBarEnabled = false
+    webView.isHorizontalScrollBarEnabled = false
+
+    followFontScale(webView, owner.resources.configuration)
     readSignals(webView)
     webView.addJavascriptInterface(PageCalls(), "KoonaMobileAndroid")
     val early = webView.url
     Log.d(TAG, "Plugin loaded; page: ${early ?: "not started"}")
     if (early != null) webView.reload()
-    // Added after Tauri's and wry's own callbacks, so it runs first: theirs would go back in the
-    // WebView's history or finish the activity.
-    owner.onBackPressedDispatcher.addCallback(owner, object : OnBackPressedCallback(true) {
-      override fun handleOnBackPressed() = back(webView)
-    })
+
+    attachBackCallback(owner, webView)
+
     ViewCompat.setOnApplyWindowInsetsListener(webView) { view, windowInsets ->
-      val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-      val keyboard = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
-      val density = view.resources.displayMetrics.density
-      fun css(px: Int) = px / density
-      insets = "${css(bars.top)},${css(bars.right)},${css(maxOf(bars.bottom, keyboard.bottom))},${css(bars.left)}"
-      sendInsets(webView)
-      // The WebView still gets them: from version 140 it turns them into env(safe-area-inset-*).
+      updateInsets(webView, view, windowInsets, includeIme = activeImeAnimations.isEmpty())
       ViewCompat.onApplyWindowInsets(view, windowInsets)
     }
+    ViewCompat.setWindowInsetsAnimationCallback(
+      webView,
+      object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+        override fun onPrepare(animation: WindowInsetsAnimationCompat) {
+          if ((animation.typeMask and WindowInsetsCompat.Type.ime()) != 0) {
+            activeImeAnimations.add(animation)
+          }
+        }
+
+        override fun onProgress(
+          windowInsets: WindowInsetsCompat,
+          runningAnimations: MutableList<WindowInsetsAnimationCompat>,
+        ): WindowInsetsCompat {
+          val hasIme = runningAnimations.any { (it.typeMask and WindowInsetsCompat.Type.ime()) != 0 }
+          updateInsets(webView, webView, windowInsets, includeIme = hasIme || activeImeAnimations.isEmpty())
+          return windowInsets
+        }
+
+        override fun onEnd(animation: WindowInsetsAnimationCompat) {
+          if ((animation.typeMask and WindowInsetsCompat.Type.ime()) != 0) {
+            activeImeAnimations.remove(animation)
+          }
+          ViewCompat.getRootWindowInsets(webView)?.let {
+            updateInsets(webView, webView, it, includeIme = activeImeAnimations.isEmpty())
+          }
+        }
+      },
+    )
+    ViewCompat.requestApplyInsets(webView)
+
     // wry sets its WebViewClient after the plugins load: wrap it once that has happened.
     webView.post { watchRenderer(webView) }
-    // A system broadcast reaches a receiver that is not exported.
-    ContextCompat.registerReceiver(
-      activity.applicationContext,
-      powerSaveChanged,
-      IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
-      ContextCompat.RECEIVER_NOT_EXPORTED,
-    )
-    activity.applicationContext.registerComponentCallbacks(configurationChanged)
+
+    registerSystemReceivers(owner)
   }
 
-  override fun onDestroy() {
-    activity.applicationContext.unregisterReceiver(powerSaveChanged)
-    activity.applicationContext.unregisterComponentCallbacks(configurationChanged)
+  override fun onStop(activity: AppCompatActivity) {
+    if (activity !== currentActivity) return
+    activeImeAnimations.clear()
+  }
+
+  override fun onDestroy(activity: AppCompatActivity) {
+    if (activity !== currentActivity) return
+    backDragGeneration++
+    predictiveActive = false
+    predictivePending = false
+    backMoveInFlight = false
+    pendingBackX = null
+    activeImeAnimations.clear()
+    if (backCallbackActivity === activity) {
+      backCallback?.remove()
+      backCallback = null
+      backCallbackActivity = null
+    }
+    val view = webView
+    if (view != null) {
+      for (runnable in pendingGiveUps.toList()) {
+        view.removeCallbacks(runnable)
+      }
+    }
+    pendingGiveUps.clear()
+    view?.removeCallbacks(insetsWatchdog)
+    insetsSendId++
+    insetsInFlight = false
+    pendingInsets = false
     webView = null
+    if (!activity.isChangingConfigurations) {
+      val appCtx = activity.applicationContext
+      if (registered) {
+        registered = false
+        try {
+          appCtx.unregisterReceiver(powerSaveChanged)
+        } catch (_: IllegalArgumentException) {
+        }
+        try {
+          appCtx.unregisterComponentCallbacks(configurationChanged)
+        } catch (_: IllegalArgumentException) {
+        }
+      }
+    }
+  }
+
+  private fun flushBackMove(webView: WebView) {
+    if (!predictiveActive) {
+      backMoveInFlight = false
+      return
+    }
+    val x = pendingBackX ?: run {
+      backMoveInFlight = false
+      return
+    }
+    val gen = backDragGeneration
+    pendingBackX = null
+    backMoveInFlight = true
+    webView.evaluateJavascript(
+      "window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.backDrag && window.__KOONA_MOBILE__.backDrag('move', $x, 0)",
+    ) {
+      if (gen != backDragGeneration) return@evaluateJavascript
+      backMoveInFlight = false
+      if (predictiveActive && this.webView === webView && pendingBackX != null) {
+        flushBackMove(webView)
+      }
+    }
+  }
+
+  private fun updateInsets(webView: WebView, view: View, windowInsets: WindowInsetsCompat, includeIme: Boolean = activeImeAnimations.isEmpty()) {
+    val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+    val density = view.resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+    fun css(px: Int): Float = ((px * 10f) / density).roundToInt() / 10f
+    val top = css(bars.top)
+    val right = css(bars.right)
+    val barsBottom = css(bars.bottom)
+    val left = css(bars.left)
+    val kb = if (includeIme) {
+      css(windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom).also { lastKbCss = it }
+    } else {
+      lastKbCss
+    }
+    val nextArgs = "$top,$right,$barsBottom,$left,$kb"
+    if (nextArgs == insets) return
+    insets = nextArgs
+    insetsJson = "[$nextArgs]"
+    sendInsets(webView)
+  }
+
+  private fun applyBarTheme(dark: Boolean) {
+    val act = currentActivity
+    act.runOnUiThread {
+      if (act.isFinishing || act.isDestroyed) return@runOnUiThread
+      val win = act.window ?: return@runOnUiThread
+      val controller = WindowInsetsControllerCompat(win, win.decorView)
+      controller.isAppearanceLightStatusBars = !dark
+      controller.isAppearanceLightNavigationBars = !dark
+      webView?.setBackgroundColor(if (dark) COLOR_CANVAS_DARK else COLOR_CANVAS_LIGHT)
+    }
   }
 
   /**
@@ -207,7 +476,8 @@ class KoonaMobilePlugin(private val activity: Activity) : Plugin(activity) {
 
   /** Reads the signals again; when they changed, the page hears it (bridge.js `systemChanged`). */
   private fun readSignals(webView: WebView) {
-    val power = activity.getSystemService(Context.POWER_SERVICE) as? PowerManager
+    val appCtx = currentActivity.applicationContext
+    val power = appCtx.getSystemService(Context.POWER_SERVICE) as? PowerManager
     val now = Signals(power?.isPowerSaveMode == true, lowRam, Signals.textScale(webView.settings.textZoom))
     if (now == signals) return
     signals = now
@@ -227,14 +497,24 @@ class KoonaMobilePlugin(private val activity: Activity) : Plugin(activity) {
    */
   private fun back(webView: WebView) {
     val back = backs.open()
-    val giveUp = Runnable {
-      if (back.giveUp()) activity.moveTaskToBack(true)
+    lateinit var giveUp: Runnable
+    giveUp = Runnable {
+      pendingGiveUps.remove(giveUp)
+      if (this.webView === webView && !currentActivity.isFinishing && !currentActivity.isDestroyed && back.giveUp()) {
+        currentActivity.moveTaskToBack(true)
+      }
     }
+    pendingGiveUps.add(giveUp)
     webView.postDelayed(giveUp, BACK_WAIT_MS)
     webView.evaluateJavascript("(function(){var m=window.__KOONA_MOBILE__;return !!(m&&m.back(${back.id}));})()") { answer ->
       webView.removeCallbacks(giveUp)
+      pendingGiveUps.remove(giveUp)
+      if (this.webView !== webView || currentActivity.isFinishing || currentActivity.isDestroyed) {
+        back.answered(true)
+        return@evaluateJavascript
+      }
       // Nothing closed: unless the timer already went, the app goes to the background now.
-      if (back.answered(answer == "true")) activity.moveTaskToBack(true)
+      if (back.answered(answer == "true")) currentActivity.moveTaskToBack(true)
     }
   }
 
@@ -247,6 +527,17 @@ class KoonaMobilePlugin(private val activity: Activity) : Plugin(activity) {
     /** The signals as the bridge starts, before the page's first render. */
     @JavascriptInterface
     fun system(): String = signals.json()
+
+    /** Cached window/IME insets array JSON as the bridge starts, before first paint. */
+    @JavascriptInterface
+    fun insets(): String? = insetsJson
+
+    /** Effective top-surface tone ("dark" or "light") so system bars keep legible icon contrast. */
+    @JavascriptInterface
+    fun setBarTheme(dark: Boolean) {
+      darkBar = dark
+      applyBarTheme(dark)
+    }
   }
 
   /**
@@ -255,30 +546,31 @@ class KoonaMobilePlugin(private val activity: Activity) : Plugin(activity) {
    * opens the WebView's page in Google Play, or on the web without Play.
    */
   private fun showWebViewTooOld(found: WebViewVersion.Found) {
-    val density = activity.resources.displayMetrics.density
+    val host = currentActivity
+    val density = host.resources.displayMetrics.density
     fun dp(value: Int) = (value * density).toInt()
     val packageName = found.packageName ?: "com.google.android.webview"
-    val title = TextView(activity).apply {
-      text = activity.getString(R.string.koona_webview_title)
+    val title = TextView(host).apply {
+      text = host.getString(R.string.koona_webview_title)
       textSize = 22f
     }
-    val body = TextView(activity).apply {
-      text = activity.getString(R.string.koona_webview_body, WebViewVersion.MIN, found.versionName ?: "?")
+    val body = TextView(host).apply {
+      text = host.getString(R.string.koona_webview_body, WebViewVersion.MIN, found.versionName ?: "?")
       textSize = 16f
       setPadding(0, dp(12), 0, dp(24))
     }
-    val update = Button(activity).apply {
-      text = activity.getString(R.string.koona_webview_button)
+    val update = Button(host).apply {
+      text = host.getString(R.string.koona_webview_button)
       setOnClickListener {
         val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
         try {
-          activity.startActivity(market)
+          host.startActivity(market)
         } catch (_: ActivityNotFoundException) {
-          activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$packageName")))
+          host.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$packageName")))
         }
       }
     }
-    val content = LinearLayout(activity).apply {
+    val content = LinearLayout(host).apply {
       orientation = LinearLayout.VERTICAL
       setPadding(dp(32), dp(32), dp(32), dp(32))
       addView(title)
@@ -286,27 +578,50 @@ class KoonaMobilePlugin(private val activity: Activity) : Plugin(activity) {
       addView(update)
     }
     // Clear of the system bars: the outer layout takes them as padding, the inner keeps its own.
-    val screen = LinearLayout(activity).apply {
+    val screen = LinearLayout(host).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER_VERTICAL
       fitsSystemWindows = true
       addView(content)
     }
-    activity.setContentView(screen)
+    host.setContentView(screen)
   }
 
   private fun sendInsets(webView: WebView) {
     val sides = insets ?: return
-    webView.evaluateJavascript("window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.insets($sides)", null)
+    if (insetsInFlight) {
+      pendingInsets = true
+      return
+    }
+    pendingInsets = false
+    insetsInFlight = true
+    val id = ++insetsSendId
+    webView.removeCallbacks(insetsWatchdog)
+    webView.postDelayed(insetsWatchdog, INSETS_WAIT_MS)
+    webView.evaluateJavascript("window.__KOONA_MOBILE__ && window.__KOONA_MOBILE__.insets($sides)") {
+      if (id == insetsSendId) releaseInsets(webView)
+    }
+  }
+
+  /** The call in flight answered (or never will): the latest insets waiting go next. */
+  private fun releaseInsets(webView: WebView) {
+    webView.removeCallbacks(insetsWatchdog)
+    insetsInFlight = false
+    if (pendingInsets && this.webView === webView) sendInsets(webView)
   }
 
   private fun watchRenderer(webView: WebView) {
     val client = webView.webViewClient
     if (client is RendererWatch) return
     webView.webViewClient = RendererWatch(client, onLoaded = {
-        sendInsets(webView)
-        sendSignals(webView)
-      }, onGone = { restart(webView) })
+      // A new document: a call still in flight went with the old one, so its answer may never come.
+      webView.removeCallbacks(insetsWatchdog)
+      insetsSendId++
+      insetsInFlight = false
+      sendInsets(webView)
+      sendSignals(webView)
+      darkBar?.let { applyBarTheme(it) }
+    }, onGone = { restart(webView) })
   }
 
   /**
@@ -318,11 +633,20 @@ class KoonaMobilePlugin(private val activity: Activity) : Plugin(activity) {
   private fun restart(webView: WebView) {
     (webView.parent as? ViewGroup)?.removeView(webView)
     webView.destroy()
-    val onScreen = (activity as AppCompatActivity).lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+    val host = currentActivity
+    val onScreen = (host as? AppCompatActivity)?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true
     if (onScreen) {
-      activity.packageManager.getLaunchIntentForPackage(activity.packageName)?.let { launch ->
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        activity.startActivity(launch)
+      val prefs = host.applicationContext.getSharedPreferences("koona_mobile", Context.MODE_PRIVATE)
+      val now = SystemClock.elapsedRealtime()
+      val last = prefs.getLong("last_renderer_restart", -1L)
+      if (last < 0L || now < last || now - last > 5000L) {
+        prefs.edit().putLong("last_renderer_restart", now).commit()
+        host.packageManager.getLaunchIntentForPackage(host.packageName)?.let { launch ->
+          launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+          host.startActivity(launch)
+        }
+      } else {
+        Log.e(TAG, "Skipping auto-relaunch after repeated renderer crash within 5s")
       }
     }
     Process.killProcess(Process.myPid())
@@ -331,6 +655,10 @@ class KoonaMobilePlugin(private val activity: Activity) : Plugin(activity) {
   private companion object {
     /** How long Back waits for a busy page before it moves the app to the background anyway. */
     const val BACK_WAIT_MS = 1000L
+    /** How long an insets call may go unanswered before the next one is sent anyway. */
+    const val INSETS_WAIT_MS = 500L
+    const val COLOR_CANVAS_LIGHT = 0xFFFAF9F6.toInt()
+    const val COLOR_CANVAS_DARK = 0xFF141413.toInt()
   }
 }
 
@@ -376,7 +704,10 @@ private class RendererWatch(
 
   override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = inner.onPageStarted(view, url, favicon)
   override fun onLoadResource(view: WebView, url: String?) = inner.onLoadResource(view, url)
-  override fun onPageCommitVisible(view: WebView, url: String?) = inner.onPageCommitVisible(view, url)
+  override fun onPageCommitVisible(view: WebView, url: String?) {
+    inner.onPageCommitVisible(view, url)
+    onLoaded()
+  }
 
   override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) =
     inner.onReceivedError(view, request, error)

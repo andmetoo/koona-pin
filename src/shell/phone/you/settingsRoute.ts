@@ -14,6 +14,28 @@ export const settingsPage = (page: string | undefined): SettingsPage | null =>
  * iOS and Android, and every setting stays reachable from "You & sync".
  */
 export function openSettings(stack: PhoneStack, page?: SettingsPage) {
+  const top = stack.top;
+  if (top?.name === "settings") {
+    if (!top.page) {
+      if (page) stack.push({ name: "settings", page });
+      return;
+    }
+    if (top.page === page) return;
+    if (!page) {
+      const below = stack.routes.at(-2);
+      if (below?.name === "settings" && !below.page) stack.back();
+      else stack.replaceTop({ name: "settings" });
+    } else stack.replaceTop({ name: "settings", page });
+    return;
+  }
+  if (stack.detail?.name === "settings") {
+    if ((stack.detail.page ?? undefined) === page) return;
+    // Normalize detail settings routes so an older settings page behind Search cannot duplicate or invert Back.
+    stack.prune("settings");
+    stack.push({ name: "settings" });
+    if (page) stack.push({ name: "settings", page });
+    return;
+  }
   stack.push({ name: "settings" });
   if (page) stack.push({ name: "settings", page });
 }

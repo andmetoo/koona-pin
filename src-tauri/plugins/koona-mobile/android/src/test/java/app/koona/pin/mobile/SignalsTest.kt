@@ -9,8 +9,12 @@ class SignalsTest {
   @Test
   fun theBridgeGetsOneJsonObject() {
     assertEquals(
-      "{\"powerSave\":true,\"lowRam\":false,\"textScale\":1.3}",
+      "{\"powerSave\":true,\"lowRam\":false,\"textScale\":1.3,\"reduceTransparency\":false}",
       Signals(powerSave = true, lowRam = false, textScale = Signals.textScale(130)).json(),
+    )
+    assertEquals(
+      "{\"powerSave\":false,\"lowRam\":false,\"textScale\":1.0,\"reduceTransparency\":true}",
+      Signals(powerSave = false, lowRam = false, textScale = 1f, reduceTransparency = true).json(),
     )
   }
 
@@ -27,6 +31,8 @@ class SignalsTest {
     assertEquals(130, Signals.textZoom(1.3f))
     assertEquals(200, Signals.textZoom(2f))
     assertEquals(85, Signals.textZoom(0.85f))
+    assertEquals(1, Signals.textZoom(0f))
+    assertEquals(1, Signals.textZoom(-1f))
   }
 
   @Test

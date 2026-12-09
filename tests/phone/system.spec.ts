@@ -1,5 +1,5 @@
 import { test, expect, type Locator } from "@playwright/test";
-import { navPill, openPhone, systemChanged } from "./fixtures";
+import { navPill, openPhone, systemChanged, waitForAnimations } from "./fixtures";
 
 // The system's signals (NP-072b, src/platform/system.ts): Android's battery saver and a low-RAM
 // device draw the glass as opaque paper ("Glass levels", the fallback), from the first render on
@@ -137,4 +137,66 @@ test("the kit gallery renders every component of the Components board", async ({
       .filter((t) => t.w < 48 || t.h < 48),
   );
   expect(small).toEqual([]);
+});
+
+test("hidden pushed-under screens keep display: flex (overriding Tailwind [hidden]) with visibility: hidden", async ({ page }) => {
+  await openPhone(page);
+  const rootList = page.locator("[data-screen]").first();
+  await rootList.locator("[data-bookmark-id]").first().click();
+  await expect(page.locator("[data-screen][data-route]")).toBeVisible();
+  const hiddenStyles = await rootList.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { display: s.display, visibility: s.visibility, hiddenAttr: el.hasAttribute("hidden") };
+  });
+  expect(hiddenStyles).toEqual({ display: "flex", visibility: "hidden", hiddenAttr: true });
+});
+
+test("stacked sheets use one shared scrim and mark background & under-sheet inert", async ({ page }) => {
+  await openPhone(page);
+  await page.locator("[data-screen]:not([hidden])").last().locator("[data-bookmark-id]").first().click();
+  const reader = page.locator("[data-screen]:not([hidden])").last();
+  await reader.getByRole("button", { name: "More" }).click();
+  const menu = page.locator('[data-sheet-kind="bookmarkMenu"]');
+  await expect(menu.getByRole("dialog")).toBeVisible();
+  await menu.getByRole("button", { name: "Edit" }).click();
+  const edit = page.locator('[data-sheet-kind="edit"]');
+  await expect(edit.getByRole("dialog", { name: "Edit link" })).toBeVisible();
+  await waitForAnimations(page, edit);
+  await edit.locator(".ed-collection").click();
+  const picker = page.locator('[data-sheet-kind="collectionPicker"]');
+  await expect(picker.getByRole("dialog")).toBeVisible();
+  await waitForAnimations(page, picker);
+
+  await expect(page.locator(".ph-scrim")).toHaveCount(1);
+  await expect(page.locator(".ph-main")).toHaveAttribute("inert");
+  await expect(edit).toHaveAttribute("data-under");
+  await expect(edit).toHaveAttribute("inert");
+
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(edit).not.toHaveAttribute("inert");
+  await expect(edit).not.toHaveAttribute("data-under");
+
+  await edit.locator(".ed-collection").click();
+  await expect(picker.getByRole("dialog")).toBeVisible();
+  await waitForAnimations(page, picker);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(edit).toHaveCount(0);
+  await expect(page.locator(".ph-main")).not.toHaveAttribute("inert");
+});
+
+test("Android detached sheets stay 8px above --kp-keyboard", async ({ page }) => {
+  await openPhone(page, { platform: "android" });
+  await navPill(page).getByRole("button", { name: "New link" }).click();
+  const sheet = page.locator('[data-sheet-kind="newLink"] .ph-sheet[data-variant="detached"]');
+  await expect(sheet).toBeVisible();
+  await waitForAnimations(page, sheet);
+  await page.evaluate(() => {
+    (window as { __KOONA_MOBILE__?: { insets: (t: number, r: number, b: number, l: number, k: number) => void } }).__KOONA_MOBILE__!.insets(24, 0, 24, 0, 260);
+  });
+  const box = (await sheet.boundingBox())!;
+  const gapAboveKeyboard = 852 - 260 - (box.y + box.height);
+  expect(Math.abs(gapAboveKeyboard - 8)).toBeLessThanOrEqual(1);
 });

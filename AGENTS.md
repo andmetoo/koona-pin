@@ -7,7 +7,7 @@ Koona Pin is an open-core, local-first bookmark library and feed reader built wi
 Read only the documents relevant to your task instead of scanning the whole repository:
 
 - **Architecture, IPC, SQLite & security boundaries:** [`docs/architecture.md`](docs/architecture.md) and [`docs/decisions.md`](docs/decisions.md)
-- **Builds, platforms & phone/desktop split:** [`docs/building.md`](docs/building.md) and [`docs/macos-test.md`](docs/macos-test.md)
+- **Builds, platforms & phone/desktop split:** [`docs/building.md`](docs/building.md), [`docs/macos-test.md`](docs/macos-test.md) and [`docs/xcode-cloud.md`](docs/xcode-cloud.md)
 - **Checks, Playwright projects & CI matrix:** [`docs/testing.md`](docs/testing.md) and [`docs/release-checklist.md`](docs/release-checklist.md)
 - **Desktop design system (`--np-*`):** [`docs/design.md`](docs/design.md) and [`src/styles/app.css`](src/styles/app.css)
 - **Phone & foldable design system (`--ph-*`, "Paper & Glass"):** [`docs/mobile-design.md`](docs/mobile-design.md), [`src/shell/phone/README.md`](src/shell/phone/README.md) and [`src/styles/phone.css`](src/styles/phone.css)

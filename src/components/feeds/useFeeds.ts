@@ -15,8 +15,8 @@ export function useFeeds() {
   useEffect(() => {
     let alive = true;
     listFeeds().then(
-      (list) => alive && setFeeds(list),
-      () => alive && setFeeds([]),
+      (list) => alive && setFeeds((now) => now ?? list),
+      () => alive && setFeeds((now) => now ?? []),
     );
     const stopChanged = onFeedsChanged(({ feeds }) => setFeeds(feeds));
     const stopRefresh = onFeedsRefresh((progress) => setRefreshing(progress.running));
@@ -79,18 +79,28 @@ export function useFeedItems(feedUid: string | null, typed: string, changed: unk
     search: search.trim() || undefined,
     since,
   });
-  const loadingMore = useRef<Promise<boolean> | null>(null);
-  // A saved post's bookmark trashed or deleted (Undo, the library) changes its «· saved»;
-  // with no saved post in the list, a change elsewhere in the library changes nothing here.
+  const loadingMore = useRef<{ key: string; after: unknown; promise: Promise<boolean> } | null>(null);
+  // Reload when a bookmark linked to a displayed post (including Undo after trashing) or sharing its URL changes.
   const [bookmarks, setBookmarks] = useState(0);
-  const anySaved = useRef(false);
+  const knownBookmarkIds = useRef(new Set<number>());
+  const shownUrls = useRef(new Set<string>());
   useEffect(() => {
-    const bump = () => anySaved.current && setBookmarks((n) => n + 1);
-    const offs = [api.onBookmarkChanged(bump), api.onBookmarksChanged(bump)];
+    const bump = () => setBookmarks((n) => n + 1);
+    const matchesChange = (c: { id: number; bookmark?: { url?: string } | null }) =>
+      knownBookmarkIds.current.has(c.id) || (!!c.bookmark?.url && shownUrls.current.has(c.bookmark.url));
+    const offs = [
+      api.onBookmarkChanged((change) => matchesChange(change) && bump()),
+      api.onBookmarksChanged((changes) => changes.some(matchesChange) && bump()),
+    ];
     return () => offs.forEach((off) => off());
   }, []);
+  const visitSeq = useRef(0);
+
   useEffect(() => {
+    visitSeq.current += 1;
     loaded.current = PAGE;
+    loadingMore.current = null;
+    knownBookmarkIds.current.clear();
   }, [key]);
   useEffect(() => {
     let alive = true;
@@ -123,28 +133,37 @@ export function useFeedItems(feedUid: string | null, typed: string, changed: unk
   }, [key, changed, bookmarks]);
   const current = state.key === key ? state : { key, items: [], next: null, loaded: false };
   useEffect(() => {
-    anySaved.current = state.items.some((item) => item.bookmark_id !== null);
+    const urls = new Set<string>();
+    for (const item of state.items) {
+      if (item.bookmark_id !== null) knownBookmarkIds.current.add(item.bookmark_id);
+      if (item.url) urls.add(item.url);
+    }
+    shownUrls.current = urls;
   }, [state.items]);
   /** The next page; true once it brought posts, false when there were none or it failed. */
   const loadMore = useCallback((): Promise<boolean> => {
-    if (loadingMore.current) return loadingMore.current;
     if (!current.next) return Promise.resolve(false);
     const after = current.next;
-    loadingMore.current = listFeedItems({ ...query(), limit: PAGE, after })
+    const visit = visitSeq.current;
+    if (loadingMore.current?.key === key && loadingMore.current.after === after) return loadingMore.current.promise;
+    let entry!: { key: string; after: unknown; promise: Promise<boolean> };
+    const promise = listFeedItems({ ...query(), limit: PAGE, after })
       .then((page) => {
         // A reload that answered meanwhile moved the end of the list: this page is not its next.
         // A page not shown brought nothing: the caller waiting on it (moving on) stops waiting.
         const prev = shown.current;
-        if (key !== keyNow.current || prev.key !== key || prev.next !== after) return false;
+        if (visit !== visitSeq.current || key !== keyNow.current || prev.key !== key || prev.next !== after) return false;
         loaded.current = Math.max(loaded.current, prev.items.length + page.items.length);
         show({ key, items: [...prev.items, ...page.items], next: page.next, loaded: true });
         return page.items.length > 0;
       })
       .catch(() => false)
       .finally(() => {
-        loadingMore.current = null;
+        if (loadingMore.current === entry) loadingMore.current = null;
       });
-    return loadingMore.current;
+    entry = { key, after, promise };
+    loadingMore.current = entry;
+    return promise;
   }, [current.next, key]);
   return { items: current.items, hasMore: !!current.next, loaded: current.loaded, loadMore };
 }

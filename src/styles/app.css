@@ -2732,9 +2732,9 @@
   .card-halo {
     transition: none;
   }
-  *,
-  ::before,
-  ::after {
+  :not(.phone):not(.phone *),
+  :not(.phone):not(.phone *)::before,
+  :not(.phone):not(.phone *)::after {
     animation-duration: 0s !important;
     transition-duration: 0s !important;
   }

@@ -149,4 +149,26 @@ describe("phone triage", () => {
     expect(minutesSpent(state!)).toBe(3);
     expect(minutesSpent(loaded(1)!)).toBe(1);
   });
+
+  it("applies changedMany updates, creations, and deletions in one reducer pass", () => {
+    const state = loaded(3);
+    const next = run(
+      [
+        {
+          type: "changedMany",
+          changes: [
+            { kind: "updated", id: 1, revision: 2, bookmark: bookmark(1, { is_favorite: true, revision: 2 }) },
+            { kind: "deleted", id: 2, revision: 2, bookmark: null },
+            { kind: "created", id: 9, revision: 1, bookmark: bookmark(9) },
+          ],
+        },
+      ],
+      state,
+    );
+    expect(next?.items[1].is_favorite).toBe(true);
+    expect(2 in next!.items).toBe(false);
+    expect(next?.ids).toEqual([1, 2, 3, 9]);
+    expect(next?.fresh).toBe(1);
+    expect(upcoming(next, 2).map((b) => b.id)).toEqual([3, 9]);
+  });
 });

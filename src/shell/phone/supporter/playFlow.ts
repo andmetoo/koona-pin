@@ -196,6 +196,14 @@ export function usePlayPurchase(supporter: SupporterStatus | null, channel: Stor
     return failure ? failureLine(failure, t, channel) : null;
   });
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
   const [email, setEmail] = useState(play?.email ?? "");
   const [code, setCode] = useState("");
   const { wait, countdown } = useResendWait();
@@ -206,13 +214,15 @@ export function usePlayPurchase(supporter: SupporterStatus | null, channel: Stor
   const [offer, setOffer] = useState<PlayOffer | null>(null);
   const [offerFailed, setOfferFailed] = useState(false);
   const [asked, setAsked] = useState(0);
+  const offerSeq = useRef(0);
   useEffect(() => {
     let alive = true;
+    const seq = ++offerSeq.current;
     setOfferFailed(false);
     store
       .offer()
-      .then((answer) => alive && setOffer(answer))
-      .catch(() => alive && setOfferFailed(true));
+      .then((answer) => alive && seq === offerSeq.current && setOffer(answer))
+      .catch(() => alive && seq === offerSeq.current && setOfferFailed(true));
     return () => {
       alive = false;
     };
@@ -247,28 +257,35 @@ export function usePlayPurchase(supporter: SupporterStatus | null, channel: Stor
     setError(t("phone.supporter.play.unreachable"));
     setKept(true);
   };
-  const run = async (action: () => Promise<void>, purchase = false) => {
+  const run = async (action: () => Promise<void>, purchase = false, preserveKept = false) => {
+    if (busyRef.current || busy) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
-    setKept(false);
+    if (!preserveKept) setKept(false);
     try {
       await action();
     } catch (err) {
+      if (!aliveRef.current) return;
       if (purchase && toCommandError(err).code === "network") unreachable();
       else setError(failureText(err, t));
     } finally {
-      setBusy(false);
+      busyRef.current = false;
+      if (aliveRef.current) setBusy(false);
     }
   };
   /** «Subscribe» or «Buy» on a plan: Google Play's sheet, then the verdict. */
-  const buy = (interval: PlanInterval) => {
-    setLast(interval);
-    return run(async () => show(await store.buy(interval)), true);
-  };
+  const buy = (interval: PlanInterval) =>
+    run(async () => {
+      setLast(interval);
+      const state = await store.buy(interval);
+      if (aliveRef.current) show(state);
+    }, true);
   /** The email step: the code goes there. */
   const claim = () =>
     run(async () => {
       const state = await store.claim(email);
+      if (!aliveRef.current) return;
       if (state === "sign_in") {
         setCode("");
         countdown();
@@ -283,6 +300,7 @@ export function usePlayPurchase(supporter: SupporterStatus | null, channel: Stor
   const verify = () =>
     run(async () => {
       const status = await api.verifySignInCode(email, code);
+      if (!aliveRef.current) return;
       const state = store.progress(status)?.state ?? (status.plan ? "paid" : "error");
       if (state === "sign_in" && status.email) unreachable();
       else show(state);
@@ -292,14 +310,15 @@ export function usePlayPurchase(supporter: SupporterStatus | null, channel: Stor
     if (!kept) return last ? buy(last) : Promise.resolve();
     return run(async () => {
       const state = await store.retry();
+      if (!aliveRef.current) return;
       if (state === "sign_in" && supporter?.email) unreachable();
       else show(state);
-    }, true);
+    }, true, true);
   };
   const resend = () =>
     run(async () => {
       await api.sendSignInCode(email);
-      countdown();
+      if (aliveRef.current) countdown();
     });
   /** «Use another email» and Back: the email step again, without the last failure. */
   const anotherEmail = () => {
@@ -319,7 +338,11 @@ export function usePlayPurchase(supporter: SupporterStatus | null, channel: Stor
    * «Restore purchases» (the App Store build): what this Apple Account owns, verified again; a
    * purchase made here resumes its step, one bought for an account asks to sign in to it.
    */
-  const restore = () => run(async () => show(await api.restoreAppStorePurchases()), true);
+  const restore = () =>
+    run(async () => {
+      const state = await api.restoreAppStorePurchases();
+      if (aliveRef.current) show(state);
+    }, true, true);
 
   return { step, setStep, error, busy, offer, offerFailed, askOffer, last, kept, retry, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore };
 }

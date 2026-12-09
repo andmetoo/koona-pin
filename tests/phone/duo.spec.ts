@@ -147,9 +147,35 @@ test("inner display (DU3): two full-height panels; the card and the pill under t
   await expect(detailPane(page)).toBeHidden();
   // The Undo row lands in the left panel.
   await page.locator(".inb-decide").getByRole("button", { name: "Keep" }).click();
+  await expect(page.locator(".ph-snackbar-slot")).toHaveCSS("transform", "none");
   const undo = await box(page.locator("[data-snackbar]"));
   expect(undo.x + undo.width).toBeLessThanOrEqual(455.5);
   expect(undo.y).toBeGreaterThan(next.y + next.height - 1);
+});
+
+test("inner display (DU3): tapping the card or opening Settings shows the detail pane and Back returns to spread", async ({ page }) => {
+  await openInner(page);
+  await rail(page).getByRole("button", { name: /^Inbox/ }).click();
+  await expect(detailPane(page)).toBeHidden();
+
+  await page.locator('.inb-stack .inb-card[data-slot="0"] .inb-title').click();
+  await expect(detailPane(page)).toBeVisible();
+  expect((await box(detailPane(page))).x).toBe(16);
+  expect((await box(listPane(page))).x).toBeGreaterThanOrEqual(495.5);
+
+  expect(await systemBack(page)).toBe(true);
+  await expect(detailPane(page)).toBeHidden();
+  await expect(page.locator(".inb-next")).toBeVisible();
+
+  await listPane(page).locator("[data-account]").click();
+  await expect(page.locator('[data-sheet-kind="you"]')).toBeVisible();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(detailPane(page)).toBeVisible();
+  await expect(detailPane(page).getByRole("heading", { level: 1 })).toHaveText("Settings");
+
+  expect(await systemBack(page)).toBe(true);
+  await expect(detailPane(page)).toBeHidden();
+  await expect(page.locator(".inb-next")).toBeVisible();
 });
 
 test("the controls cannot change sides beside the vertical bar: no Layout row, no popover", async ({ page }) => {

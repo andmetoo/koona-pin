@@ -5,16 +5,19 @@ import { useCallback, useRef, useState } from "react";
  * (`fallback` until it is measured). A bar laid over a scroller (2026-10-16) gives the scroller
  * room by it.
  */
-export function useHeight<T extends HTMLElement>(fallback: number) {
+export function useHeight<T extends HTMLElement>(fallback: number, enabled = true) {
   const [height, setHeight] = useState(fallback);
   const observer = useRef<ResizeObserver | null>(null);
-  const ref = useCallback((element: T | null) => {
-    observer.current?.disconnect();
-    observer.current = null;
-    if (!element) return;
-    setHeight(element.offsetHeight);
-    observer.current = new ResizeObserver(() => setHeight(element.offsetHeight));
-    observer.current.observe(element);
-  }, []);
+  const ref = useCallback(
+    (element: T | null) => {
+      observer.current?.disconnect();
+      observer.current = null;
+      if (!enabled || !element) return;
+      setHeight(element.offsetHeight);
+      observer.current = new ResizeObserver(() => setHeight(element.offsetHeight));
+      observer.current.observe(element);
+    },
+    [enabled],
+  );
   return [ref, height] as const;
 }

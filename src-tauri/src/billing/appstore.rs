@@ -613,11 +613,14 @@ async fn resume<A: Account, S: Store>(account: &A, store: &S, reported: Option<V
     let Some(unfinished) = reported else {
         return resume_with(account, store, None, now, true).await;
     };
-    // `Transaction.updates` brings the transactions, not the entitlements: one of Supporter's (a
-    // purchase approved, a renewal, a refund) has them listed again afterwards.
+    // `Transaction.updates` brings the transactions, not the entitlements: hold `playing` across both
+    // the verification pass and the subsequent entitlement refresh so a concurrent restore/resume
+    // cannot interleave or clobber `store_entitled`.
+    let billing = account.billing();
+    let _one = billing.playing.lock().await;
     let ours = unfinished.iter().any(|t| PRODUCTS.contains(&t.product.as_str()));
     account.update(|s| unfinished.iter().for_each(|t| s.entitled_by(t)))?;
-    let resumed = resume_with(account, store, Some(native::Transactions { unfinished, entitlements: Vec::new() }), now, false).await;
+    let resumed = resume_with_locked(account, store, Some(native::Transactions { unfinished, entitlements: Vec::new() }), now, false).await;
     if ours {
         match store.transactions(false).await {
             Ok(listed) => account.update(|s| s.take_entitlements(&listed.entitlements))?,
@@ -627,14 +630,18 @@ async fn resume<A: Account, S: Store>(account: &A, store: &S, reported: Option<V
     resumed
 }
 
-/// [`resume`] with StoreKit's transactions read already (`listed`), or read now when none. What
-/// StoreKit lists gives `store_entitled`: a listing read here, or one whose `entitlements` are all
-/// of them (`complete`, «Restore»'s); `Transaction.updates`' transactions come without them.
+/// [`resume`] with StoreKit's transactions read already (`listed`), or read now when none.
 #[cfg(any(test, appstore))]
 async fn resume_with<A: Account, S: Store>(account: &A, store: &S, listed: Option<native::Transactions>, now: bool, complete: bool) -> Result<(), CommandError> {
     let billing = account.billing();
-    account.update(|s| s.forget_old_appstore(Utc::now()))?;
     let _one = billing.playing.lock().await;
+    resume_with_locked(account, store, listed, now, complete).await
+}
+
+#[cfg(any(test, appstore))]
+async fn resume_with_locked<A: Account, S: Store>(account: &A, store: &S, listed: Option<native::Transactions>, now: bool, complete: bool) -> Result<(), CommandError> {
+    let billing = account.billing();
+    account.update(|s| s.forget_old_appstore(Utc::now()))?;
     let mut failure: Option<CommandError> = None;
     let listed = match listed {
         Some(listed) => Some(listed),
@@ -702,6 +709,8 @@ async fn retry<A: Account, S: Store>(account: &A, store: &S) -> Result<PlayState
 /// `nothing_to_restore`. The person closing the Apple Account's sign-in: `canceled`.
 #[cfg(any(test, appstore))]
 async fn restore<A: Account, S: Store>(account: &A, store: &S) -> Result<PlayState, CommandError> {
+    let billing = account.billing();
+    let _one = billing.playing.lock().await;
     account.update(|s| {
         s.appstore_followed = None;
         s.appstore_outcome = None;
@@ -712,7 +721,7 @@ async fn restore<A: Account, S: Store>(account: &A, store: &S) -> Result<PlaySta
         Err(error) => return Err(store_failed(error)),
     };
     let entitlements = listed.entitlements.clone();
-    resume_with(account, store, Some(listed), true, true).await?;
+    resume_with_locked(account, store, Some(listed), true, true).await?;
     let stored = account.billing().get();
     let ours: Vec<&native::Transaction> = entitlements.iter().filter(|t| !t.revoked).collect();
     // A purchase of this phone's among them: its own step (paid, email, sign in…).
@@ -840,11 +849,10 @@ mod commands {
         tauri::async_runtime::spawn(async move {
             let store = AppStore(store);
             loop {
-                foreground.wait().await;
+                foreground.next_resume().await;
                 if let Err(error) = resume(&Live(&app), &store, None, false).await {
                     eprintln!("Koona Pin: App Store purchases could not be verified: {}", error.message);
                 }
-                foreground.suspended().await;
             }
         });
     }

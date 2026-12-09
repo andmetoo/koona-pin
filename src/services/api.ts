@@ -103,14 +103,54 @@ import { desktopCommands } from "../platform/capabilities";
 
 export const isTauri = () =>
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+type ListenerEntry<T> = { fn: (payload: T) => void };
+type Channel<T = unknown> = {
+  listeners: Set<ListenerEntry<T>>;
+  promise: Promise<() => void> | null;
+  active: boolean;
+};
+const channels = new Map<string, Channel>();
 function subscription<T>(event: string, callback: (payload: T) => void) {
-  let disposed = false;
-  const promise = listen<T>(event, (e) => {
-    if (!disposed) callback(e.payload);
-  });
+  let channel = channels.get(event) as Channel<T> | undefined;
+  if (!channel) {
+    channel = { listeners: new Set(), promise: null, active: false };
+    channels.set(event, channel as Channel);
+  }
+  const entry: ListenerEntry<T> = { fn: callback };
+  channel.listeners.add(entry);
+  if (!channel.active) {
+    channel.active = true;
+    const target = channel;
+    target.promise = listen<T>(event, (e) => {
+      for (const listener of [...target.listeners]) {
+        if (!target.listeners.has(listener)) continue;
+        try {
+          listener.fn(e.payload);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    }).catch((error) => {
+      console.error(error);
+      target.active = false;
+      target.promise = null;
+      if (target.listeners.size === 0 && channels.get(event) === target) {
+        channels.delete(event);
+      }
+      return () => {};
+    });
+  }
   return () => {
-    disposed = true;
-    void promise.then((unlisten) => unlisten()).catch(console.error);
+    channel.listeners.delete(entry);
+    if (channel.listeners.size === 0) {
+      if (channels.get(event) === channel) channels.delete(event);
+      if (channel.active) {
+        channel.active = false;
+        const pending = channel.promise;
+        channel.promise = null;
+        void pending?.then((unlisten) => unlisten()).catch(console.error);
+      }
+    }
   };
 }
 /** Which page to read (the first by default) in which order, or one bookmark by `id`. */

@@ -14,10 +14,18 @@
 (function () {
   if (window.__KOONA_MOBILE__) return;
   var insets = null;
+  var appliedInsets = { top: null, right: null, bottom: null, left: null, keyboard: null };
   var system = { powerSave: false, lowRam: false, textScale: 1, reduceTransparency: false };
   function take(next) {
-    if (!next || typeof next !== 'object') return;
-    for (var key in system) if (typeof next[key] === typeof system[key]) system[key] = next[key];
+    if (!next || typeof next !== 'object') return false;
+    var changed = false;
+    for (var key in system) {
+      if (typeof next[key] === typeof system[key] && system[key] !== next[key]) {
+        system[key] = next[key];
+        changed = true;
+      }
+    }
+    return changed;
   }
   var bar = null;
   var android = window.KoonaMobileAndroid;
@@ -28,11 +36,75 @@
       // An older plugin, or none: the calm defaults.
     }
   }
+  if (android && android.insets) {
+    try {
+      var initial = JSON.parse(android.insets());
+      if (Array.isArray(initial) && initial.length >= 4) {
+        insets = [initial[0], initial[1], initial[2], initial[3], initial[4] || 0];
+      }
+    } catch (e) {
+      // Initial insets not ready yet; listener will deliver them.
+    }
+  }
+  function setVar(root, name, value) {
+    root.style.setProperty(name, value + 'px');
+  }
   function apply() {
     var root = document.documentElement;
     if (!insets || !root) return;
-    var sides = ['top', 'right', 'bottom', 'left'];
-    for (var i = 0; i < sides.length; i++) root.style.setProperty('--kp-inset-' + sides[i], insets[i] + 'px');
+    var top = insets[0];
+    var right = insets[1];
+    var barsBottom = insets[2];
+    var left = insets[3];
+    var keyboard = insets[4] || 0;
+    var effectiveBottom = Math.max(barsBottom, keyboard);
+    var changed = false;
+    if (appliedInsets.top !== top) { appliedInsets.top = top; setVar(root, '--kp-inset-top', top); changed = true; }
+    if (appliedInsets.right !== right) { appliedInsets.right = right; setVar(root, '--kp-inset-right', right); changed = true; }
+    if (appliedInsets.bottom !== effectiveBottom) { appliedInsets.bottom = effectiveBottom; setVar(root, '--kp-inset-bottom', effectiveBottom); changed = true; }
+    if (appliedInsets.left !== left) { appliedInsets.left = left; setVar(root, '--kp-inset-left', left); changed = true; }
+    if (appliedInsets.keyboard !== keyboard) { appliedInsets.keyboard = keyboard; setVar(root, '--kp-keyboard', keyboard); changed = true; }
+    return changed;
+  }
+  var barThemeWatched = false;
+  function watchAndroidBarTheme() {
+    if (barThemeWatched || !android || !android.setBarTheme) return;
+    var root = document.documentElement;
+    if (!root) return;
+    barThemeWatched = true;
+    var sent = null;
+    var sync = function () {
+      var tone = root.getAttribute('data-bar-theme') || root.getAttribute('data-theme') || '';
+      if (!tone) return;
+      var dark = tone === 'dark';
+      if (dark === sent) return;
+      sent = dark;
+      try {
+        android.setBarTheme(dark);
+      } catch (e) {
+        // Ignore bridge call errors during teardown.
+      }
+    };
+    sync();
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-bar-theme'] });
+    }
+  }
+  function syncEarly() {
+    if (apply()) window.dispatchEvent(new Event('koona-insets'));
+    watchAndroidBarTheme();
+  }
+  apply();
+  watchAndroidBarTheme();
+  var bootObserver = null;
+  if (!document.documentElement && typeof MutationObserver !== 'undefined') {
+    bootObserver = new MutationObserver(function () {
+      if (!document.documentElement) return;
+      bootObserver.disconnect();
+      bootObserver = null;
+      syncEarly();
+    });
+    bootObserver.observe(document, { childList: true });
   }
   window.__KOONA_MOBILE__ = {
     // Until the page sets its own: nothing to close, so Android goes to the background.
@@ -48,9 +120,19 @@
       if (!android) return '__PLATFORM__' !== 'android';
       return android.claimBack(id) === true;
     },
-    insets: function (top, right, bottom, left) {
-      insets = [top, right, bottom, left];
-      apply();
+    insets: function (top, right, bottom, left, keyboard) {
+      insets = [top, right, bottom, left, keyboard || 0];
+      if (apply()) window.dispatchEvent(new Event('koona-insets'));
+    },
+    currentInsets: function () {
+      if (!insets) return null;
+      return {
+        top: insets[0],
+        right: insets[1],
+        bottom: Math.max(insets[2], insets[4] || 0),
+        left: insets[3],
+        keyboard: insets[4] || 0,
+      };
     },
     // A copy: battery saver (iOS: Low Power Mode), a low-RAM device, the text scale, and iOS's
     // Reduce Transparency, which WebKit's CSS does not see.
@@ -63,8 +145,7 @@
       };
     },
     systemChanged: function (next) {
-      take(next);
-      window.dispatchEvent(new Event('koona-system'));
+      if (take(next)) window.dispatchEvent(new Event('koona-system'));
     },
     // The vertical bar now, or null: a device without one, or a layout that does not use it.
     bar: function () {
@@ -75,5 +156,11 @@
       window.dispatchEvent(new Event('koona-bar'));
     },
   };
-  document.addEventListener('DOMContentLoaded', apply);
+  document.addEventListener('DOMContentLoaded', function () {
+    if (bootObserver) {
+      bootObserver.disconnect();
+      bootObserver = null;
+    }
+    syncEarly();
+  });
 })();

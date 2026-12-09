@@ -32,6 +32,8 @@ export function pictureSource(kind: PictureKind, sourceUrl: string | null | unde
  */
 export const webFallback = (kind: PictureKind): boolean => kind !== "bookmark-icon" || capabilities.icon_service;
 
+const utf8 = new TextEncoder();
+
 /**
  * FNV-1a, 32 bits, over the UTF-8 bytes of `text`, as 8 lowercase hex digits.
  * The `?v=` of a cached picture: a new source address is a new address for the
@@ -39,7 +41,7 @@ export const webFallback = (kind: PictureKind): boolean => kind !== "bookmark-ic
  */
 export function hash8(text: string): string {
   let hash = 0x811c9dc5;
-  for (const byte of new TextEncoder().encode(text)) {
+  for (const byte of utf8.encode(text)) {
     hash ^= byte;
     hash = Math.imul(hash, 0x01000193);
   }

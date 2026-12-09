@@ -1,5 +1,5 @@
 import "../../styles/phone.css";
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Trash2 } from "lucide-react";
 import { useAppState } from "../../app/appState";
 import { useMedia } from "../../app/layout";
@@ -10,7 +10,7 @@ import { useVerticalBar, type VerticalBar } from "../../platform/verticalBar";
 import { api } from "../../services/api";
 import { preference, savePreference } from "../../services/preferences";
 import { usePhoneStack } from "./navigation/usePhoneStack";
-import { type Phone, PhoneContext, type PrimaryAction, usePhone } from "./PhoneContext";
+import { type Phone, PhoneContext, type PrimaryAction, PrimaryActionContext, usePhone } from "./PhoneContext";
 import { PhoneDialogs } from "./PhoneDialogs";
 import { Rail } from "./Rail";
 import { ScreenStack } from "./ScreenStack";
@@ -45,7 +45,18 @@ export function PhoneShell() {
   // system's font size scales the text already (the WebView's text zoom); the root names it for
   // what keeps its size and for the accessibility sizes' layout.
   const system = useSystemSignals();
-  const [bottomLift, setBottomLift] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const liftsRef = useRef(new Map<symbol, number>());
+  const currentLift = () => {
+    let max = 0;
+    for (const px of liftsRef.current.values()) if (px > max) max = px;
+    return max;
+  };
+  const setBottomLift = useCallback((token: symbol, px: number | null) => {
+    if (px === null) liftsRef.current.delete(token);
+    else liftsRef.current.set(token, px);
+    rootRef.current?.style.setProperty("--ph-lift", `${currentLift()}px`);
+  }, []);
   // The Fold's controls on the right by default; per device, not synced (docs/mobile-design.md).
   const [chosenHand, setHandState] = useState(() => preference<"right" | "left">("foldHand", ["right", "left"], "right"));
   const setHand = useCallback((side: "right" | "left") => {
@@ -64,6 +75,7 @@ export function PhoneShell() {
   if (bar?.status) lastStatus.current[display] = bar.status[1] + bar.status[3];
   const [thumb, setThumb] = useState<HTMLElement | null>(null);
   const pillShown = !fold && stack.atRoot && !keyboardUp;
+  const hasActiveSheet = entries.some((e) => !e.leaving);
   const [primary, setPrimary] = useState<PrimaryAction | null>(null);
   // The row of what the Fold's detail pane shows is marked; a phone marks none.
   const { detail } = stack;
@@ -73,8 +85,8 @@ export function PhoneShell() {
   const shareIntake = useShareIntake();
 
   const phone = useMemo<Phone>(
-    () => ({ app, stack, sheets, fold, hand, setHand, bar, column, thumb, keyboardUp, pillShown, setBottomLift, selected, primary, setPrimary, shareIntake }),
-    [app, stack, sheets, fold, hand, setHand, bar, column, thumb, keyboardUp, pillShown, selected, primary, shareIntake],
+    () => ({ app, stack, sheets, fold, hand, setHand, bar, column, thumb, keyboardUp, pillShown, setBottomLift, selected, setPrimary, shareIntake }),
+    [app, stack, sheets, fold, hand, setHand, bar, column, thumb, keyboardUp, pillShown, setBottomLift, selected, shareIntake],
   );
   const account = useMemo(
     () => (
@@ -95,6 +107,7 @@ export function PhoneShell() {
             On iPhone Duo it stays in the headers: the rail's column is the system's. */}
         <AccountSlot.Provider value={fold && !bar ? null : account}>
           <div
+            ref={rootRef}
             className="phone"
             data-phone
             data-fold={fold || undefined}
@@ -104,37 +117,38 @@ export function PhoneShell() {
             data-keyboard={keyboardUp || undefined}
             data-glass={flatGlass(system) ? "flat" : undefined}
             data-text-large={largeText(system) || undefined}
-            style={{ "--ph-lift": `${bottomLift}px`, "--ph-text-scale": system.textScale, ...barStyle(bar, lastStatus.current[display]) } as CSSProperties}
+            style={{ "--ph-lift": `${currentLift()}px`, "--ph-text-scale": system.textScale, ...barStyle(bar, lastStatus.current[display]) } as CSSProperties}
           >
-            <div className="ph-main">
+            <div className="ph-main" inert={hasActiveSheet || undefined}>
               <ScreenStack />
               {/* The bottom fade under the nav pill (iPhone Duo's outer display: under the list; triage's
                   own pill stands at the bottom there and stays clear, DO1). */}
               {pillShown && !(bar && stack.tab === "inbox") && <div className="ph-fade-bottom" aria-hidden="true" />}
             </div>
-            {bar ? (
-              <>
-                {/* On the outer display the reader keeps the navigation beside its drop (DO2). */}
-                <Rail account={null} hidden={!fold && !pillShown && !(stack.top?.name === "reader" && !keyboardUp)} thumb={setThumb} />
-                <div ref={setColumn} className="ph-vbar-actions" data-vbar-actions />
-              </>
-            ) : fold ? (
-              <Rail account={account} />
-            ) : (
-              <NavPill
-                tab={stack.tab}
-                inbox={app.counts.inbox}
-                hidden={!pillShown}
-                onTab={stack.selectTab}
-                onNew={() => sheets.open({ kind: "newLink", props: {} })}
-              />
-            )}
+            <PrimaryActionContext.Provider value={primary}>
+              {bar ? (
+                <>
+                  {/* On the outer display the reader keeps the navigation beside its drop (DO2). */}
+                  <Rail account={null} hidden={!fold && !pillShown && !(stack.top?.name === "reader" && !keyboardUp)} inert={hasActiveSheet} thumb={setThumb} />
+                  <div ref={setColumn} className="ph-vbar-actions" data-vbar-actions inert={hasActiveSheet || undefined} />
+                </>
+              ) : fold ? (
+                <Rail account={account} inert={hasActiveSheet} />
+              ) : (
+                <NavPill
+                  tab={stack.tab}
+                  inbox={app.counts.inbox}
+                  hidden={!pillShown}
+                  inert={hasActiveSheet}
+                  onTab={stack.selectTab}
+                  onNew={() => sheets.open({ kind: "newLink", props: {} })}
+                />
+              )}
+            </PrimaryActionContext.Provider>
             <PhoneSnackbar />
             <SheetLayer entries={entries} close={sheets.close} exited={exited} />
             {/* What a screen reader hears of the selection and the bundle (app/notices.ts). */}
-            <p aria-live="polite" className="sr-only">
-              {app.announcement}
-            </p>
+            <PhoneAnnouncement />
           </div>
           {/* Outside the phone's root: the shared dialogs keep the desktop's type and colours. */}
           <PhoneDialogs />
@@ -193,12 +207,27 @@ function dressAsPhone(box: HTMLElement, inDialog: boolean) {
 }
 
 /**
+ * What a screen reader hears (`app.announcement`) in a polite live region, read from the notices'
+ * store so an announcement re-renders this line and not the shell.
+ */
+function PhoneAnnouncement() {
+  const { app } = usePhone();
+  const announcement = useSyncExternalStore(app.subscribeAnnouncement, app.getAnnouncement, app.getAnnouncement);
+  return (
+    <p aria-live="polite" className="sr-only">
+      {announcement}
+    </p>
+  );
+}
+
+/**
  * The app's notice as the snackbar: Undo, Show or Try again as its action; an alert stays until
  * closed. A new notice is a new snackbar with its own 5 s.
  */
 function PhoneSnackbar() {
   const { app } = usePhone();
-  const { notice, setNotice, t } = app;
+  const { setNotice, t, subscribeNotice, getNotice } = app;
+  const notice = useSyncExternalStore(subscribeNotice, getNotice, getNotice);
   const keys = useRef(new WeakMap<object, number>());
   const next = useRef(1);
   const slot = useRef<HTMLDivElement>(null);
@@ -215,12 +244,12 @@ function PhoneSnackbar() {
         ? {
             label: t("common.retry"),
             run: () => {
-              setNotice(null);
+              close();
               notice.retry?.();
             },
           }
         : notice.alert
-          ? { label: t("common.close"), run: () => setNotice(null) }
+          ? { label: t("common.close"), run: close }
           : undefined;
   return place(
     <div ref={slot} className="ph-snackbar-slot">

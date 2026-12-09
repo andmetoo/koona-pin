@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import {
   ALargeSmall,
@@ -218,12 +218,25 @@ export function ReadingPage() {
   const { t, readerLook, settings, setSettings, setSurface, say } = app;
   const { choice, setChoice, unlocked } = readerLook;
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const editedRef = useRef(false);
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
   // The desktop reads the settings when its Settings page opens (app/status.ts); the phone's here.
   useEffect(() => {
+    let alive = true;
     void api
       .getAppSettings()
-      .then(setSettings)
+      .then((next) => alive && !editedRef.current && setSettings(next))
       .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, [setSettings]);
   const index = Math.max(0, SIZES.indexOf(choice.size as (typeof SIZES)[number]));
   const size = (step: number) => setChoice({ ...choice, size: SIZES[Math.min(SIZES.length - 1, Math.max(0, index + step))] });
@@ -285,12 +298,18 @@ export function ReadingPage() {
               checked={settings?.reading_mark_at_end ?? true}
               disabled={!settings || busy}
               onChange={(enabled) => {
+                if (busyRef.current || busy) return;
+                busyRef.current = true;
+                editedRef.current = true;
                 setBusy(true);
                 api
                   .setReadingMarkAtEnd(enabled)
-                  .then(() => settings && setSettings({ ...settings, reading_mark_at_end: enabled }))
-                  .catch((err) => say(describeError(err), true))
-                  .finally(() => setBusy(false));
+                  .then(() => aliveRef.current && setSettings((prev) => (prev ? { ...prev, reading_mark_at_end: enabled } : prev)))
+                  .catch((err) => aliveRef.current && say(describeError(err), true))
+                  .finally(() => {
+                    busyRef.current = false;
+                    if (aliveRef.current) setBusy(false);
+                  });
               }}
             />
           }
@@ -336,6 +355,20 @@ export function SyncPage() {
   );
 }
 
+const megabyteFormatters = new Map<string, Intl.NumberFormat>();
+const backupTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+const backupDateFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function getCachedFormatter<T>(cache: Map<string, T>, key: string, create: () => T): T {
+  let formatter = cache.get(key);
+  if (!formatter) {
+    if (cache.size >= 16) cache.clear();
+    formatter = create();
+    cache.set(key, formatter);
+  }
+  return formatter;
+}
+
 /**
  * Backups: the daily copies on this device, the last one, "Back up now" and restoring one. Saving
  * a copy elsewhere and a Supporter's backup folder need the desktop's file and folder pickers.
@@ -345,14 +378,30 @@ export function BackupsPage() {
   const { t, i18n, say, setSurface, dataVersion } = app;
   const [data, setData] = useDataSummary(dataVersion);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
   const megabytes = (bytes: number) =>
-    new Intl.NumberFormat(i18n.language, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }).format(bytes / 1_000_000);
+    getCachedFormatter(megabyteFormatters, i18n.language, () =>
+      new Intl.NumberFormat(i18n.language, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }),
+    ).format(bytes / 1_000_000);
   const last = (() => {
     if (!data?.last_copy) return t("settings.noCopies");
     const at = new Date(data.last_copy);
+    if (Number.isNaN(at.getTime())) return t("settings.noCopies");
+    const tz = at.getTimezoneOffset();
     const values = {
-      time: at.toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" }),
-      date: at.toLocaleDateString(i18n.language, { day: "numeric", month: "long" }),
+      time: getCachedFormatter(backupTimeFormatters, `${i18n.language}|${tz}`, () =>
+        new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit" }),
+      ).format(at),
+      date: getCachedFormatter(backupDateFormatters, `${i18n.language}|${tz}`, () =>
+        new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "long" }),
+      ).format(at),
     };
     return at.toDateString() === new Date().toDateString() ? t("settings.lastCopyToday", values) : t("settings.lastCopyOn", values);
   })();
@@ -373,15 +422,21 @@ export function BackupsPage() {
           block
           disabled={busy}
           onClick={() => {
+            if (busyRef.current || busy) return;
+            busyRef.current = true;
             setBusy(true);
             api
               .backUpNow()
               .then((next) => {
+                if (!aliveRef.current) return;
                 setData(next);
                 say(t("settings.copyDone"));
               })
-              .catch((err) => say(describeError(err), true))
-              .finally(() => setBusy(false));
+              .catch((err) => aliveRef.current && say(describeError(err), true))
+              .finally(() => {
+                busyRef.current = false;
+                if (aliveRef.current) setBusy(false);
+              });
           }}
         >
           {busy ? t("settings.copying") : t("settings.backUpNow")}

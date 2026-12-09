@@ -1,4 +1,4 @@
-import { RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type MutableRefObject, RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Bookmark } from "../types";
 import { api } from "../services/api";
 
@@ -27,14 +27,42 @@ function positionOf(element: HTMLElement): number | null {
   return at && positionAt(at);
 }
 
+export type ReadingProgressSnapshot = { id: number; saved: number; reached: number; floor: number };
+export type ReadingProgressControl = {
+  markFinished: () => ReadingProgressSnapshot;
+  restore: (snapshot: ReadingProgressSnapshot) => void;
+};
+
 /**
  * How far the article is read, 0–1, written through `set_reading_progress` at
- * most every two seconds and once more when the bookmark changes or the reader
- * closes. Only forward: scrolling back to look at something does not unread it.
+ * most every two seconds and once more when the bookmark changes, becomes inactive
+ * or the reader closes. Only forward: scrolling back to look at something does not unread it.
  * The reading sheet (NP-123) and the reading mode (NP-122) share it.
  */
-export function useReadingProgress(bookmark: Bookmark, scroller: RefObject<HTMLElement | null>, ready: boolean) {
+export function useReadingProgress(
+  bookmark: Bookmark,
+  scroller: RefObject<HTMLElement | null>,
+  ready: boolean,
+  options?: {
+    active?: boolean;
+    onSample?: (progress: number) => void;
+    controlRef?: MutableRefObject<ReadingProgressControl | null>;
+  },
+) {
+  const active = options?.active ?? true;
   const [progress, setProgress] = useState(bookmark.reading_progress);
+  const shownRef = useRef(bookmark.reading_progress);
+  const onSampleRef = useRef(options?.onSample);
+  onSampleRef.current = options?.onSample;
+
+  const publish = useCallback((value: number, force = false) => {
+    onSampleRef.current?.(value);
+    if (force || value === 0 || value === 1 || Math.round(value * 100) !== Math.round(shownRef.current * 100)) {
+      shownRef.current = value;
+      setProgress(value);
+    }
+  }, []);
+
   // `sent`: the values written lately and when, so their echo is told apart from a change from
   // outside; one the server never sends back (an ignored write) stops counting after ECHO_MS.
   // `floor`: after a reset from outside, scrolling counts only past where the article was then.
@@ -64,16 +92,57 @@ export function useReadingProgress(bookmark: Bookmark, scroller: RefObject<HTMLE
     void api.setReadingProgress(s.id, s.reached).catch(() => {});
   }, []);
 
+  const controlRef = options?.controlRef;
+  useLayoutEffect(() => {
+    if (!controlRef) return;
+    controlRef.current = {
+      markFinished: () => {
+        const s = state.current;
+        const snapshot = { id: s.id, saved: s.saved, reached: s.reached, floor: s.floor };
+        window.clearTimeout(s.timer);
+        s.timer = 0;
+        s.saved = 1;
+        s.reached = 1;
+        s.floor = 0;
+        publish(1, true);
+        return snapshot;
+      },
+      restore: (snapshot) => {
+        const s = state.current;
+        if (s.id !== snapshot.id) return;
+        s.saved = snapshot.saved;
+        s.reached = snapshot.reached;
+        s.floor = snapshot.floor;
+        publish(snapshot.reached, true);
+        if (!s.timer && (snapshot.reached - snapshot.saved >= SAVE_STEP || (snapshot.reached >= 1 && snapshot.saved < 1))) {
+          s.timer = window.setTimeout(save, SAVE_EVERY);
+        }
+      },
+    };
+    return () => {
+      controlRef.current = null;
+    };
+  }, [controlRef, publish]);
+
   // Another bookmark: the last one keeps what was read of it.
   useLayoutEffect(() => {
     state.current = fresh();
-    setProgress(bookmark.reading_progress);
+    publish(bookmark.reading_progress, true);
     return save;
     // The bookmark's own progress changes with every write; only another id starts anew.
-  }, [bookmark.id, save]);
+  }, [bookmark.id, publish, save]);
+
+  // Flush progress immediately when hidden on the navigation stack rather than waiting for unmount.
+  const wasActiveRef = useRef(active);
+  useEffect(() => {
+    if (wasActiveRef.current && !active) save();
+    wasActiveRef.current = active;
+  }, [active, save]);
 
   // Changed from outside, not by a write of ours: an Undo, a finish elsewhere, a reset. A higher
-  // or lower value is what was read, and what was read since still counts. A reset to 0 starts
+  // value is what was read, and what was read here beyond it still counts. A lower one wins over
+  // what was read here and not yet saved (an Undo is meant to undo it; a later write elsewhere is
+  // the newer one), and reading counts again only past where the article is now. A reset to 0 starts
   // over: sent to Reading again once read, the article goes back to its top; reset otherwise
   // (marked unread, an Undo to nothing read), it stays where it is and counts again only past
   // there, so the end it was left at does not read it to the end again on the next scroll.
@@ -83,31 +152,49 @@ export function useReadingProgress(bookmark: Bookmark, scroller: RefObject<HTMLE
     const value = bookmark.reading_progress;
     const wasIn = s.inReading;
     s.inReading = !!bookmark.reading_at;
-    if (value === s.saved) return;
+    const resetToReading = value === 0 && !wasIn && s.inReading;
+    if (value === s.saved && !resetToReading) return;
     const sentAt = s.sent.get(value);
     if (sentAt !== undefined) {
       s.sent.delete(value);
       if (Date.now() - sentAt < ECHO_MS) return;
     }
+    const prevSaved = s.saved;
+    const prevReached = s.reached;
     s.saved = value;
+    const element = scroller.current;
     if (value > 0) {
-      s.reached = Math.max(s.reached, value);
+      if (value < prevSaved) {
+        window.clearTimeout(s.timer);
+        s.timer = 0;
+        s.reached = value;
+        s.floor = Math.max(value, (element && positionOf(element)) ?? 0);
+        publish(value, true);
+      } else {
+        s.reached = Math.max(prevReached, value);
+        if (value >= prevReached) {
+          window.clearTimeout(s.timer);
+          s.timer = 0;
+        }
+      }
       return;
     }
     window.clearTimeout(s.timer);
     s.timer = 0;
     s.reached = 0;
-    const element = scroller.current;
     if (!wasIn && s.inReading) {
       s.floor = 0;
-      setProgress(0);
+      publish(0, true);
       element?.scrollTo({ top: 0 });
-    } else s.floor = (element && positionOf(element)) ?? 0;
-  }, [bookmark.id, bookmark.reading_progress, bookmark.reading_at, scroller]);
+    } else {
+      s.floor = (element && positionOf(element)) ?? 0;
+      publish(0, true);
+    }
+  }, [bookmark.id, bookmark.reading_progress, bookmark.reading_at, scroller, publish]);
 
   useEffect(() => {
     const element = scroller.current;
-    if (!element || !ready) return;
+    if (!element || !ready || !active) return;
     /** Counts where the article is; `forwardOnly`, only when it is further than read so far. */
     const count = (forwardOnly: boolean) => {
       const at = scrollOf(element);
@@ -119,7 +206,7 @@ export function useReadingProgress(bookmark: Bookmark, scroller: RefObject<HTMLE
       // the restore's scroll to a whole (device) pixel, either way.
       if (forwardOnly && at.top <= Math.max(s.reached, s.floor) * at.room + 1) return;
       const now = positionAt(at);
-      setProgress(now);
+      publish(now);
       if (now <= s.reached || now <= s.floor) return;
       s.reached = now;
       const wait = s.at + SAVE_EVERY - Date.now();
@@ -175,7 +262,7 @@ export function useReadingProgress(bookmark: Bookmark, scroller: RefObject<HTMLE
       resized?.disconnect();
       replaced?.disconnect();
     };
-  }, [scroller, ready, save]);
+  }, [scroller, ready, active, publish, save]);
 
   return progress;
 }

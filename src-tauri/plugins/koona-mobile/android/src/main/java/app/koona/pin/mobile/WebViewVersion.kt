@@ -18,6 +18,10 @@ object WebViewVersion {
     userAgent?.let { CHROME.find(it)?.groupValues?.get(1)?.toIntOrNull() }
       ?: packageVersion?.substringBefore('.')?.toIntOrNull()
 
+  /** Only Google-signed WebView packages are guaranteed to report Chromium's major in versionName. */
+  fun usesPackageVersion(packageName: String?): Boolean =
+    packageName == "com.google.android.webview" || packageName == "com.android.chrome"
+
   /** An unknown version runs: better a page that may break than a phone locked out. */
   fun supported(major: Int?): Boolean = major == null || major >= MIN
 }

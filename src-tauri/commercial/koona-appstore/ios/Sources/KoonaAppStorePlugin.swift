@@ -101,11 +101,15 @@ func period(_ period: Product.SubscriptionPeriod) -> String {
 
 class KoonaAppStorePlugin: Plugin {
   private var updates: Task<Void, Never>?
+  private let productsLock = NSLock()
+  private var cachedProducts: [String: Product] = [:]
+  private var cachedStorefrontId: String?
 
   @objc public override func load(webview: WKWebView) {
     // From the start, as Apple asks: a purchase approved later (Ask to Buy), a renewal, a refund.
     // The app also reads `Transaction.unfinished` on start, so one that arrives before its Rust
     // side listens is not lost.
+    guard updates == nil else { return }
     updates = Task.detached { [weak self] in
       for await result in Transaction.updates {
         let reported = Reported(transactions: [facts(result)])
@@ -121,11 +125,48 @@ class KoonaAppStorePlugin: Plugin {
     updates?.cancel()
   }
 
+  private func syncStorefront() async -> String? {
+    let currentId = await Storefront.current?.id
+    syncStorefrontCache(currentId)
+    return currentId
+  }
+
+  private func syncStorefrontCache(_ currentId: String?) {
+    productsLock.lock()
+    defer { productsLock.unlock() }
+    if cachedStorefrontId != currentId {
+      cachedStorefrontId = currentId
+      cachedProducts.removeAll()
+    }
+  }
+
+  private func cachedProduct(for id: String) -> Product? {
+    productsLock.lock()
+    defer { productsLock.unlock() }
+    return cachedProducts[id]
+  }
+
+  private func cacheProducts(
+    _ products: [Product],
+    replacing requestedIds: [String]? = nil,
+    forStorefront expectedStorefrontId: String?
+  ) {
+    productsLock.lock()
+    defer { productsLock.unlock() }
+    guard cachedStorefrontId == expectedStorefrontId else { return }
+    if let requestedIds = requestedIds {
+      for id in requestedIds { cachedProducts.removeValue(forKey: id) }
+    }
+    for product in products { cachedProducts[product.id] = product }
+  }
+
   @objc public func products(_ invoke: Invoke) throws {
     let args = try invoke.parseArgs(ProductsArgs.self)
     Task {
       do {
+        let storefrontId = await self.syncStorefront()
         let products = try await Product.products(for: args.ids)
+        self.cacheProducts(products, replacing: args.ids, forStorefront: storefrontId)
         let shown = products.map { product in
           ProductFacts(
             id: product.id,
@@ -135,12 +176,17 @@ class KoonaAppStorePlugin: Plugin {
             period: product.subscription.map { period($0.subscriptionPeriod) }
           )
         }
-        // In billing retry the subscription gives no access; the payment is fixed in the App Store.
+        // In billing retry the subscription gives no access; check each subscription group once.
         var suspended = false
+        var seenGroups = Set<String>()
         for product in products {
           guard let subscription = product.subscription else { continue }
+          guard seenGroups.insert(subscription.subscriptionGroupID).inserted else { continue }
           let statuses = (try? await subscription.status) ?? []
-          if statuses.contains(where: { $0.state == .inBillingRetryPeriod }) { suspended = true }
+          if statuses.contains(where: { $0.state == .inBillingRetryPeriod }) {
+            suspended = true
+            break
+          }
         }
         invoke.resolve(ProductsAnswer(products: shown, suspended: suspended))
       } catch {
@@ -156,14 +202,22 @@ class KoonaAppStorePlugin: Plugin {
       return
     }
     Task { @MainActor in
+      let storefrontId = await self.syncStorefront()
       if !AppStore.canMakePayments {
         invoke.reject("Purchases are not allowed on this iPhone", code: "unavailable")
         return
       }
       do {
-        guard let product = try await Product.products(for: [args.product]).first else {
-          invoke.reject("The App Store does not sell \(args.product) here", code: "unavailable")
-          return
+        let product: Product
+        if let cached = self.cachedProduct(for: args.product) {
+          product = cached
+        } else {
+          guard let fetched = try await Product.products(for: [args.product]).first else {
+            invoke.reject("The App Store does not sell \(args.product) here", code: "unavailable")
+            return
+          }
+          self.cacheProducts([fetched], replacing: [args.product], forStorefront: storefrontId)
+          product = fetched
         }
         let result: Product.PurchaseResult
         if #available(iOS 17.0, *), let scene = self.scene() {
@@ -232,9 +286,10 @@ class KoonaAppStorePlugin: Plugin {
   @objc public func finish(_ invoke: Invoke) throws {
     let args = try invoke.parseArgs(FinishArgs.self)
     Task {
-      // One pass over what is unfinished, however many are asked for; done once all were found.
+      // One pass over what is unfinished, however many are asked for; break as soon as all were found.
       var left = Set(args.ids)
-      for await result in Transaction.unfinished where !left.isEmpty {
+      for await result in Transaction.unfinished {
+        if left.isEmpty { break }
         let transaction: Transaction
         switch result {
         case .verified(let t): transaction = t

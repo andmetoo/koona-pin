@@ -208,7 +208,7 @@ export function inTreeOrder<T extends TreeItem>(items: readonly T[]): T[] {
  */
 export function scopeIds(items: readonly TreeItem[], id: number, only = false): Set<number> {
   if (only) return new Set([id]);
-  const node = findNode(buildTree(items), id);
+  const node = findNode(treeOf(items), id);
   return new Set(node ? subtreeIds(node) : [id]);
 }
 
@@ -281,5 +281,5 @@ export function landsAfter<T extends TreeItem>(roots: readonly TreeNode<T>[], dr
 
 /** Each collection's level, 0 for the top: a native `<option>` is indented by it. */
 export function depths(items: readonly TreeItem[]): Map<number, number> {
-  return new Map(flatten(buildTree(items)).map((n) => [n.item.id, n.depth]));
+  return new Map(flatten(treeOf(items)).map((n) => [n.item.id, n.depth]));
 }

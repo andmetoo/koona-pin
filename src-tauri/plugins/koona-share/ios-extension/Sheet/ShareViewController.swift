@@ -35,31 +35,27 @@ final class ShareViewController: UIViewController {
     sheet.didMove(toParent: self)
 
     Shared.read(extensionContext?.inputItems as? [NSExtensionItem] ?? []) { [weak self] shared in
-      DispatchQueue.main.async { self?.take(shared) }
+      let state = Self.queue(shared)
+      DispatchQueue.main.async { self?.show(state) }
     }
   }
 
-  /// Queues the link shared and shows the sheet for it; a short word instead when there is none.
-  private func take(_ shared: Shared?) {
-    guard let shared = shared else {
-      show(.message(text("noLink")))
-      return
-    }
+  /// Queues the shared link on a background queue before hopping to the main thread for UI.
+  private static func queue(_ shared: Shared?) -> SheetModel.State {
+    guard let shared = shared else { return .message(text("noLink")) }
     guard let folder = ShareQueue.folder() else {
       NSLog("Koona Pin: no App Group container for the shared link")
-      show(.message(text("failed")))
-      return
+      return .message(text("failed"))
     }
     do {
       try ShareQueue.write(ShareItem(url: shared.url, title: shared.title), to: folder)
     } catch {
       NSLog("Koona Pin: cannot queue the shared link: \(error)")
-      show(.message(text("failed")))
-      return
+      return .message(text("failed"))
     }
     CFNotificationCenterPostNotification(
       CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(queuedNotification as CFString), nil, nil, true)
-    show(.saved(url: shared.url, title: shared.title))
+    return .saved(url: shared.url, title: shared.title)
   }
 
   private func show(_ state: SheetModel.State) {
@@ -113,20 +109,23 @@ struct Shared {
     let lock = NSLock()
     // Candidates in the order they count: page, URLs, texts, then the item's own text.
     var page: (url: String?, title: String?) = (nil, nil)
-    var urls: [String] = []
-    var texts: [String] = []
+    var indexedUrls: [(Int, String)] = []
+    var indexedTexts: [(Int, String)] = []
     var itemTexts: [String] = []
+    var slot = 0
     for item in items {
       if let content = item.attributedContentText?.string, !content.isEmpty { itemTexts.append(content) }
       if let title = item.attributedTitle?.string, !title.isEmpty { itemTexts.append(title) }
       for provider in item.attachments ?? [] {
+        let idx = slot
+        slot += 1
         if provider.hasItemConformingToTypeIdentifier(UTType.propertyList.identifier) {
           group.enter()
           provider.loadItem(forTypeIdentifier: UTType.propertyList.identifier, options: nil) { value, _ in
             let results = (value as? NSDictionary)?[NSExtensionJavaScriptPreprocessingResultsKey] as? NSDictionary
             lock.lock()
-            if let url = results?["url"] as? String { page.url = url }
-            if let title = results?["title"] as? String { page.title = title }
+            if page.url == nil, let url = results?["url"] as? String { page.url = url }
+            if page.title == nil, let title = results?["title"] as? String { page.title = title }
             lock.unlock()
             group.leave()
           }
@@ -138,7 +137,7 @@ struct Shared {
             else if let data = value as? Data { found = URL(dataRepresentation: data, relativeTo: nil)?.absoluteString }
             else if let string = value as? String { found = string }
             lock.lock()
-            if let found = found { urls.append(found) }
+            if let found = found { indexedUrls.append((idx, found)) }
             lock.unlock()
             group.leave()
           }
@@ -149,7 +148,7 @@ struct Shared {
             if let string = value as? String { found = string }
             else if let data = value as? Data { found = String(data: data, encoding: .utf8) }
             lock.lock()
-            if let found = found { texts.append(found) }
+            if let found = found { indexedTexts.append((idx, found)) }
             lock.unlock()
             group.leave()
           }
@@ -157,6 +156,8 @@ struct Shared {
       }
     }
     group.notify(queue: .global(qos: .userInitiated)) {
+      let urls = indexedUrls.sorted { $0.0 < $1.0 }.map(\.1)
+      let texts = indexedTexts.sorted { $0.0 < $1.0 }.map(\.1)
       let candidates = [page.url].compactMap { $0 } + urls + texts + itemTexts
       guard let url = candidates.lazy.compactMap(ShareQueue.firstLink).first else {
         done(nil)
@@ -211,7 +212,9 @@ private struct SheetView: View {
   @ObservedObject var model: SheetModel
   let done: () -> Void
   let touched: () -> Void
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var shown = false
+  @State private var sheetHeight: CGFloat = 0
 
   @ScaledMetric(relativeTo: .headline) private var headline: CGFloat = 18
   @ScaledMetric(relativeTo: .footnote) private var meta: CGFloat = 13
@@ -231,13 +234,21 @@ private struct SheetView: View {
         EmptyView()
       } else {
         sheet
+          .background(
+            GeometryReader { proxy in
+              Color.clear
+                .onAppear { sheetHeight = proxy.size.height }
+                .onChange(of: proxy.size.height) { _, newHeight in sheetHeight = newHeight }
+            }
+          )
           .frame(maxWidth: 480)
           .padding(.horizontal, 8)
           .padding(.bottom, 8)
-          .offset(y: visible ? 0 : 400)
+          .opacity(reduceMotion ? (visible ? 1 : 0) : 1)
+          .offset(y: visible || reduceMotion ? 0 : max(400, sheetHeight + 48))
       }
     }
-    .animation(.spring(response: 0.35, dampingFraction: 0.86), value: visible)
+    .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.35, dampingFraction: 0.86), value: visible)
     .onReceive(model.$state) { state in
       if case .reading = state { return }
       DispatchQueue.main.async { shown = true }

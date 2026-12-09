@@ -171,6 +171,20 @@ export function ArticleView({
   const { t, i18n } = useTranslation();
   const state = useArticle(url, attempt, bookmarkId, offlineAt, live, given, fetches);
   const [full, setFull] = useState<{ busy: boolean; failure: string | null }>({ busy: false, failure: null });
+  const aliveRef = useRef(true);
+  const fullBusyRef = useRef(false);
+  const fullSeqRef = useRef(0);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    fullSeqRef.current++;
+    fullBusyRef.current = false;
+    setFull({ busy: false, failure: null });
+  }, [url]);
   const article = state.kind === "article" ? state.article : null;
   const body = useRef<HTMLDivElement>(null);
   // Broken pictures hide, small ones stay in the line, the rest are buttons named in the
@@ -289,10 +303,22 @@ export function ArticleView({
           <Button
             disabled={full.busy}
             onClick={() => {
+              if (fullBusyRef.current) return;
+              fullBusyRef.current = true;
+              const callSeq = ++fullSeqRef.current;
               setFull({ busy: true, failure: null });
-              onLoadFull().then(
-                () => setFull({ busy: false, failure: null }),
-                (err: unknown) => setFull({ busy: false, failure: err instanceof Error ? err.message : String(err) }),
+              Promise.resolve()
+                .then(() => onLoadFull())
+                .then(
+                () => {
+                  if (callSeq === fullSeqRef.current) fullBusyRef.current = false;
+                  if (aliveRef.current && callSeq === fullSeqRef.current) setFull({ busy: false, failure: null });
+                },
+                (err: unknown) => {
+                  if (callSeq === fullSeqRef.current) fullBusyRef.current = false;
+                  if (aliveRef.current && callSeq === fullSeqRef.current)
+                    setFull({ busy: false, failure: err instanceof Error ? err.message : String(err) });
+                },
               );
             }}
           >

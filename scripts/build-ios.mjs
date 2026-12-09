@@ -40,7 +40,8 @@ import os from "node:os";
 import path from "node:path";
 import { args, buildNumber, cleanMain, option, writeChecksums } from "./lib/store-build.mjs";
 import { loadEnv } from "./lib/env.mjs";
-import { app, appEntitlements, appGroup, appleProject, bundleId, extensions, requireLlvmTools, version } from "./lib/ios.mjs";
+import { app, appEntitlements, appleProject, extensions, requireLlvmTools, version } from "./lib/ios.mjs";
+import { checkIpa, plist } from "./lib/ios-checks.mjs";
 import { publish, root, test } from "./lib/paths.mjs";
 
 if (process.platform !== "darwin") throw new Error("Build this on a Mac with Xcode");
@@ -51,10 +52,6 @@ const given = option("--ipa");
 if (given && (upload || !validate)) throw new Error("--ipa is for --validate only; --upload builds the IPA it uploads");
 
 const git = (...parts) => execFileSync("git", parts, { cwd: root, encoding: "utf8" }).trim();
-const plist = (file, key) => {
-  const result = spawnSync("/usr/libexec/PlistBuddy", ["-c", `Print :${key}`, file], { encoding: "utf8" });
-  return result.status === 0 ? result.stdout.trim() : undefined;
-};
 
 // The files Tauri's archive edits. While its edits are on disk, Git skips them (below); a build that
 // was killed (SIGKILL, a closed terminal) could not put them back, and Git still skips them, hiding them
@@ -211,69 +208,10 @@ if (exportRun.status !== 0) {
 const ipaName = readdirSync(exported).find((name) => name.endsWith(".ipa"));
 if (!ipaName) throw new Error("The export left no IPA");
 
-// 3. The checks, on the app inside the IPA.
-const unpacked = path.join(work, "ipa");
-execFileSync("ditto", ["-x", "-k", path.join(exported, ipaName), unpacked]);
-const bundle = path.join(unpacked, "Payload", app);
-const info = path.join(bundle, "Info.plist");
-const failures = [];
-const expect = (what, actual, wanted) => {
-  if (actual !== wanted) failures.push(`${what} is ${actual ?? "missing"}, not ${wanted}`);
-};
-expect("CFBundleIdentifier", plist(info, "CFBundleIdentifier"), bundleId);
-expect("CFBundleShortVersionString", plist(info, "CFBundleShortVersionString"), version);
-expect("CFBundleVersion", plist(info, "CFBundleVersion"), build);
-expect("MinimumOSVersion", plist(info, "MinimumOSVersion"), "18.0");
-expect("ITSAppUsesNonExemptEncryption", plist(info, "ITSAppUsesNonExemptEncryption"), undefined);
-const privacy = path.join(bundle, "PrivacyInfo.xcprivacy");
-if (!existsSync(privacy)) failures.push("PrivacyInfo.xcprivacy is missing");
-else if (spawnSync("plutil", ["-lint", "-s", privacy]).status !== 0) failures.push("PrivacyInfo.xcprivacy is not a valid plist");
-
-if (spawnSync("codesign", ["--verify", "--deep", "--strict", bundle]).status !== 0) failures.push("the signature does not verify");
-// codesign -dv writes to stderr; only facts are printed below, never the identity or the team.
-const signature = spawnSync("codesign", ["-dv", "--verbose=4", bundle], { encoding: "utf8" }).stderr;
-if (!/^Authority=Apple Distribution: /m.test(signature)) failures.push("it is not signed with an Apple Distribution certificate");
-if (!signature.includes(`TeamIdentifier=${team}\n`)) failures.push("it is signed by another team");
-const entitlementsFile = path.join(work, "entitlements.plist");
-writeFileSync(entitlementsFile, execFileSync("codesign", ["-d", "--entitlements", ":-", bundle]));
-expect("application-identifier", plist(entitlementsFile, "application-identifier"), `${team}.${bundleId}`);
-if (plist(entitlementsFile, "get-task-allow") === "true") failures.push("get-task-allow is on (a development signature)");
-expect("beta-reports-active", plist(entitlementsFile, "beta-reports-active"), "true");
-const profileFile = path.join(work, "profile.plist");
-writeFileSync(profileFile, execFileSync("security", ["cms", "-D", "-i", path.join(bundle, "embedded.mobileprovision")]));
-if (plist(profileFile, "ProvisionedDevices") !== undefined) failures.push("the profile lists devices: it is not an App Store profile");
-expect("the profile's team", plist(profileFile, "TeamIdentifier:0"), team);
-// The App Group on the app and the extension (koona-share's queue), and the extension signed and versioned as the app.
-// PlistBuddy prints the array as «Array {», one group per line, «}»: the groups, matched whole.
-const groups = (file) =>
-  (plist(file, "com.apple.security.application-groups") ?? "")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line && line !== "Array {" && line !== "}");
-if (!groups(entitlementsFile).includes(appGroup)) failures.push(`the app's entitlements have no App Group ${appGroup}`);
-for (const { appex, id } of extensions) {
-  const extension = path.join(bundle, "PlugIns", appex);
-  if (!existsSync(extension)) {
-    failures.push(`PlugIns/${appex} is missing`);
-    continue;
-  }
-  const extensionInfo = path.join(extension, "Info.plist");
-  expect(`${appex}'s CFBundleIdentifier`, plist(extensionInfo, "CFBundleIdentifier"), id);
-  expect(`${appex}'s CFBundleShortVersionString`, plist(extensionInfo, "CFBundleShortVersionString"), version);
-  expect(`${appex}'s CFBundleVersion`, plist(extensionInfo, "CFBundleVersion"), build);
-  if (!existsSync(path.join(extension, "PrivacyInfo.xcprivacy"))) failures.push(`${appex} has no PrivacyInfo.xcprivacy`);
-  const extensionSignature = spawnSync("codesign", ["-dv", "--verbose=4", extension], { encoding: "utf8" }).stderr;
-  if (!/^Authority=Apple Distribution: /m.test(extensionSignature)) failures.push(`${appex} is not signed with an Apple Distribution certificate`);
-  const extensionEntitlements = path.join(work, `${appex}.entitlements.plist`);
-  writeFileSync(extensionEntitlements, execFileSync("codesign", ["-d", "--entitlements", ":-", extension]));
-  expect(`${appex}'s application-identifier`, plist(extensionEntitlements, "application-identifier"), `${team}.${id}`);
-  if (!groups(extensionEntitlements).includes(appGroup)) failures.push(`${appex}'s entitlements have no App Group ${appGroup} (tauri#15663)`);
-  if (plist(extensionEntitlements, "get-task-allow") === "true") failures.push(`${appex}'s get-task-allow is on`);
-  if (!existsSync(path.join(extension, "embedded.mobileprovision"))) failures.push(`${appex} has no provisioning profile`);
-}
+// 3. The checks, on the app inside the IPA (scripts/lib/ios-checks.mjs, the same in Xcode Cloud).
+const { failures, summary } = checkIpa(path.join(exported, ipaName), { team, version, build, work, dist: path.join(root, "dist") });
 if (failures.length > 0) throw new Error(`The IPA fails its checks:\n- ${failures.join("\n- ")}`);
-console.log(`Checked: ${bundleId} ${version} (${build}), Apple Distribution, the team of APPLE_TEAM_ID, an App Store profile, `
-  + `no export compliance key, the privacy manifest present; the share extension signed alike, with the App Group ${appGroup}`);
+console.log(`Checked: ${summary}`);
 
 // 4. The IPA, its dSYMs and the checksums of the folder.
 const target = publishable ? publish.ios(version) : test.ios(version);

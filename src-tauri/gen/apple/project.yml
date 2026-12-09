@@ -104,13 +104,21 @@ targets:
       # Xcode's own window gets Xcode's PATH, not the person's: then their own shell says where bun
       # and cargo are, wherever they were installed.
       - script: |
+          # Xcode Cloud (docs/xcode-cloud.md): no `tauri ios build` runs around its archive, so its
+          # ci_post_clone.sh installs bun and Rust in the home folder and leaves the options that command
+          # would serve; scripts/xcode-cloud.mjs serves them to xcode-script instead. Never on a Mac of ours.
+          serve=""
+          if [ -f "${SRCROOT:?}/build/xcode-cloud-options.json" ]; then
+            PATH="$HOME/.bun/bin:$HOME/.cargo/bin:$PATH"; export PATH
+            serve="bun scripts/xcode-cloud.mjs serve --"
+          fi
           if ! command -v bun >/dev/null 2>&1; then
             # Only the marked line counts: whatever the shell's own files print is left out, and
             # nothing waits on input.
             found="$("${SHELL:-/bin/zsh}" -ilc 'printf "\n__KOONA_PATH__=%s\n" "$PATH"' </dev/null 2>/dev/null | sed -n 's/^__KOONA_PATH__=//p' | tail -n 1)"
             if [ -n "$found" ]; then PATH="$found:$PATH"; export PATH; fi
           fi
-          cd "${SRCROOT:?}/../../.." && bun run tauri ios xcode-script -v --platform "${PLATFORM_DISPLAY_NAME:?}" --sdk-root "${SDKROOT:?}" --framework-search-paths "${FRAMEWORK_SEARCH_PATHS:?}" --header-search-paths "${HEADER_SEARCH_PATHS:?}" --gcc-preprocessor-definitions "${GCC_PREPROCESSOR_DEFINITIONS:-}" --configuration "${CONFIGURATION:?}" ${FORCE_COLOR} ${ARCHS:?}
+          cd "${SRCROOT:?}/../../.." && $serve bun run tauri ios xcode-script -v --platform "${PLATFORM_DISPLAY_NAME:?}" --sdk-root "${SDKROOT:?}" --framework-search-paths "${FRAMEWORK_SEARCH_PATHS:?}" --header-search-paths "${HEADER_SEARCH_PATHS:?}" --gcc-preprocessor-definitions "${GCC_PREPROCESSOR_DEFINITIONS:-}" --configuration "${CONFIGURATION:?}" ${FORCE_COLOR} ${ARCHS:?}
         name: Build Rust Code
         basedOnDependencyAnalysis: false
         outputFiles:

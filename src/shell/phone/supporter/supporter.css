@@ -615,3 +615,8 @@
 .phone .sp-delete-more {
   margin-top: 8px;
 }
+@media (prefers-reduced-motion: reduce) {
+  .phone .sp-spinner {
+    animation: none;
+  }
+}

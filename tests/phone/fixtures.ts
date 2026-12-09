@@ -185,6 +185,15 @@ export async function openPhone(
         claim: () => true,
         system: () => ({ ...signals }),
         bar: () => bar,
+        insets: (top: number, right: number, barsBottom: number, left: number, keyboard = 0) => {
+          const root = document.documentElement;
+          root.style.setProperty("--kp-inset-top", `${top}px`);
+          root.style.setProperty("--kp-inset-right", `${right}px`);
+          root.style.setProperty("--kp-inset-bottom", `${Math.max(barsBottom, keyboard)}px`);
+          root.style.setProperty("--kp-inset-left", `${left}px`);
+          root.style.setProperty("--kp-keyboard", `${keyboard}px`);
+          window.dispatchEvent(new Event("koona-insets"));
+        },
         systemChanged: (next: typeof system) => {
           signals = next;
           (w.__textZoom as (scale: number) => void)(next.textScale);

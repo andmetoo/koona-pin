@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BookCheck, Copy, ExternalLink, FolderInput, Heart, Pencil, Trash2 } from "lucide-react";
 import { api } from "../../../services/api";
 import type { Bookmark } from "../../../types";
@@ -35,9 +35,12 @@ export function BookmarkMenu({ props }: { props: BookmarkMenuProps }) {
   const { t, actions } = app;
   const close = useCloseSheet();
   const bookmark = useBookmark(props.bookmarkId, props.bookmark);
+  const ranRef = useRef(false);
   const run = (action: (b: Bookmark) => void) => () => {
+    if (ranRef.current || !bookmark) return;
+    ranRef.current = true;
     close();
-    if (bookmark) action(bookmark);
+    action(bookmark);
   };
   const name = bookmark ? bookmark.title || bookmark.url : "";
   return (
@@ -85,7 +88,10 @@ function useBookmark(id: number, given: Bookmark | undefined): Bookmark | null {
   const [read, setRead] = useState<Bookmark | null>(null);
   const known = loaded ?? given;
   useEffect(() => {
-    if (known) return;
+    if (known) {
+      setRead(null);
+      return;
+    }
     let alive = true;
     void api
       .getBookmarks({}, { id, limit: 1 })

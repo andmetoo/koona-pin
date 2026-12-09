@@ -9,6 +9,8 @@ const CURVE = "cubic-bezier(0.22, 0.8, 0.24, 1)";
 export type ScreenDrag = BackDrag & {
   /** Ends a motion still under way at once (a second Back meanwhile). */
   finish: () => void;
+  /** Cancels an in-flight drag before it commits without reverting an already committed pop. */
+  abort: () => void;
 };
 
 /**
@@ -22,15 +24,43 @@ export type ScreenDrag = BackDrag & {
  * animation, which would outrank an inline transform. Reduced motion: the finger is still followed;
  * letting go is immediate.
  */
-export function screenDrag(top: HTMLElement, under: HTMLElement | null, pop: () => void, reduce: boolean): ScreenDrag {
+export function screenDrag(
+  top: HTMLElement,
+  under: HTMLElement | null,
+  pop: () => void,
+  reduce: boolean,
+  onSettled?: () => void,
+): ScreenDrag {
   const width = top.offsetWidth || window.innerWidth;
   let finishing: (() => void) | null = null;
   let timer = 0;
+  let frame = 0;
+  let pendingX: number | null = null;
+  let popped = false;
+  let ended = false;
+  let settled = false;
+  const popOnce = () => {
+    if (popped) return;
+    popped = true;
+    pop();
+  };
 
+  // Stop any mid-flight entrance transform animation so CSS `transform` never compounds with `translate`.
+  const running =
+    top.getAnimations?.().filter((a) => (a.effect as KeyframeEffect | null)?.getKeyframes?.().some((k) => "transform" in k)) ?? [];
+  const startX =
+    running.length && typeof DOMMatrixReadOnly === "function"
+      ? Math.max(0, new DOMMatrixReadOnly(getComputedStyle(top).transform).m41)
+      : 0;
+  for (const a of running) a.cancel();
+
+  let currentX = startX;
   top.dataset.dragged = "";
   const underHidden = !!under?.hidden;
+  const underInert = !!under?.inert;
   if (under) under.hidden = false;
   const place = (x: number, moving: boolean) => {
+    currentX = x;
     // Marked again each time: a stack letting go of a leaving screen meanwhile clears the mark.
     top.dataset.dragged = "";
     const transition = moving ? `translate ${TIME}ms ${CURVE}` : "none";
@@ -47,41 +77,102 @@ export function screenDrag(top: HTMLElement, under: HTMLElement | null, pop: () 
     el.style.transition = "";
     el.style.translate = "";
   };
+  const cancelFrame = () => {
+    if (frame) {
+      window.cancelAnimationFrame(frame);
+      frame = 0;
+    }
+    pendingX = null;
+  };
+  const flush = () => {
+    const nextX = pendingX;
+    cancelFrame();
+    if (nextX !== null && !finishing) place(nextX, false);
+  };
   const onEnd = (e: TransitionEvent) => {
     if (e.target === top && e.propertyName === "translate") finishing?.();
   };
   const settle = (x: number, then: () => void) => {
+    cancelFrame();
+    window.clearTimeout(timer);
+    timer = 0;
+    top.removeEventListener("transitionend", onEnd);
     finishing = () => {
+      if (settled) return;
+      settled = true;
       window.clearTimeout(timer);
+      timer = 0;
       top.removeEventListener("transitionend", onEnd);
       finishing = null;
       then();
+      onSettled?.();
     };
-    if (reduce) return finishing();
+    if (reduce || Math.abs(x - currentX) < 0.5) {
+      if (Math.abs(x - currentX) >= 0.1) place(x, false);
+      return finishing();
+    }
     void top.offsetWidth;
     place(x, true);
     top.addEventListener("transitionend", onEnd);
     timer = window.setTimeout(() => finishing?.(), TIME + 80);
   };
-  place(0, false);
+  place(startX, false);
+
+  const end = (back: boolean) => {
+    if (ended) return;
+    ended = true;
+    flush();
+    if (back) {
+      // The leaving screen keeps where it went (off the screen) until the stack lets it go.
+      settle(width, () => clear(under));
+      popOnce();
+      return;
+    }
+    settle(0, () => {
+      clear(top);
+      if (under && (!underInert || under.inert)) under.hidden = underHidden;
+      clear(under);
+    });
+  };
+  const finish = () => {
+    cancelFrame();
+    finishing?.();
+  };
 
   return {
     move: (x) => {
-      if (!finishing) place(Math.min(width, Math.max(0, x)), false);
+      if (ended || finishing) return;
+      pendingX = Math.min(width, Math.max(0, x));
+      if (!frame) {
+        frame = window.requestAnimationFrame(() => {
+          frame = 0;
+          if (pendingX !== null && !ended && !finishing) {
+            place(pendingX, false);
+            pendingX = null;
+          }
+        });
+      }
     },
-    end: (back) => {
-      if (back) {
-        // The leaving screen keeps where it went (off the screen) until the stack lets it go.
-        settle(width, () => clear(under));
-        pop();
+    end,
+    finish,
+    abort: () => {
+      cancelFrame();
+      window.clearTimeout(timer);
+      timer = 0;
+      top.removeEventListener("transitionend", onEnd);
+      if (!ended) {
+        ended = true;
+        finishing = null;
+        if (!settled) {
+          settled = true;
+          clear(top);
+          if (under && (!underInert || under.inert)) under.hidden = underHidden;
+          clear(under);
+          onSettled?.();
+        }
         return;
       }
-      settle(0, () => {
-        clear(top);
-        if (under) under.hidden = underHidden;
-        clear(under);
-      });
+      finishing?.();
     },
-    finish: () => finishing?.(),
   };
 }

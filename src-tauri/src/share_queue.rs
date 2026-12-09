@@ -39,16 +39,23 @@ const ABANDONED: Duration = Duration::from_secs(60 * 60);
 /// A share that has failed by itself for this long will not be saved: it is put aside.
 const GIVE_UP: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
+#[derive(Default)]
+struct IngestControl {
+    running: bool,
+    again: bool,
+}
+
 /// The queue of a phone that has a share sheet; managed before the library opens.
 pub struct Queue {
     folder: PathBuf,
     /// One ingest at a time: a start and a resume close together take the queue one after the other.
     ingest: Mutex<()>,
+    control: Mutex<IngestControl>,
 }
 
 impl Queue {
     pub fn new(folder: PathBuf) -> Self {
-        Queue { folder, ingest: Mutex::new(()) }
+        Queue { folder, ingest: Mutex::new(()), control: Mutex::new(IngestControl::default()) }
     }
 
     /// Takes in every share waiting, oldest first, through `conn`; `saved` hears of each save
@@ -239,21 +246,61 @@ pub fn share_intake_ready(app: AppHandle) -> bool {
     app.try_state::<Queue>().is_some()
 }
 
-/// Takes the queue in on a thread of its own, with the change events a capture sends, so the
-/// interface reads what came. Nothing without a queue or before the library is open: its opening
-/// calls this again.
+struct IngestReset<'a>(&'a Mutex<IngestControl>, bool);
+
+impl Drop for IngestReset<'_> {
+    fn drop(&mut self) {
+        if !self.1 {
+            let mut guard = self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            guard.running = false;
+        }
+    }
+}
+
+fn run_ingest_loop<F: FnMut()>(control: &Mutex<IngestControl>, mut run_pass: F) {
+    let mut reset = IngestReset(control, false);
+    loop {
+        {
+            let mut guard = control.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            guard.again = false;
+        }
+        run_pass();
+        let mut guard = control.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if !guard.again {
+            guard.running = false;
+            reset.1 = true;
+            break;
+        }
+    }
+}
+
+/// Takes the queue in on a blocking worker, coalescing back-to-back resume/focus/queued triggers
+/// into at most one active pass plus one trailing pass. Nothing runs before the library opens.
 pub fn ingest(app: &AppHandle) {
-    if app.try_state::<Queue>().is_none() || app.try_state::<Arc<DbState>>().is_none() {
+    let Some(queue) = app.try_state::<Queue>() else {
+        return;
+    };
+    if app.try_state::<Arc<DbState>>().is_none() {
         return;
     }
-    let app = app.clone();
-    std::thread::spawn(move || {
-        let queue = app.state::<Queue>();
-        let db = app.state::<Arc<DbState>>().inner().clone();
-        let drained = queue.drain(&db.conn, |saved| capture::after_save(&app, db.clone(), saved));
-        if drained != Drained::default() {
-            eprintln!("Koona Pin: shared links: {drained:?}");
+    {
+        let mut guard = queue.control.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        guard.again = true;
+        if guard.running {
+            return;
         }
+        guard.running = true;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let queue = app.state::<Queue>();
+        run_ingest_loop(&queue.control, || {
+            let db = app.state::<Arc<DbState>>().inner().clone();
+            let drained = queue.drain(&db.conn, |saved| capture::after_save(&app, db.clone(), saved));
+            if drained != Drained::default() {
+                eprintln!("Koona Pin: shared links: {drained:?}");
+            }
+        });
     });
 }
 
@@ -554,5 +601,41 @@ mod tests {
         // No title: the address until the metadata names it, as a capture without one.
         assert_eq!(title("https://example.com/a?b=1&c=%D0%BF#top"), "https://example.com/a?b=1&c=%D0%BF#top");
         assert_eq!(title("https://example.net/null-title"), "https://example.net/null-title");
+    }
+
+    #[test]
+    fn ingest_control_coalesces_triggers_and_resets_running_on_panic() {
+        let dir = folder("control");
+        let queue = Queue::new(dir.to_path_buf());
+        {
+            let mut guard = queue.control.lock().unwrap();
+            guard.again = true;
+            guard.running = true;
+        }
+        let mut passes = 0;
+        run_ingest_loop(&queue.control, || {
+            passes += 1;
+            if passes == 1 {
+                // Multiple triggers arriving mid-pass coalesce into a single trailing iteration.
+                for _ in 0..3 {
+                    let mut guard = queue.control.lock().unwrap();
+                    guard.again = true;
+                    assert!(guard.running);
+                }
+            }
+        });
+        assert_eq!(passes, 2);
+        assert!(!queue.control.lock().unwrap().running);
+
+        // Unwinding from a panic inside run_ingest_loop clears `running` via IngestReset's Drop guard.
+        {
+            let mut guard = queue.control.lock().unwrap();
+            guard.running = true;
+        }
+        let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            run_ingest_loop(&queue.control, || panic!("simulated ingest panic"));
+        }));
+        assert!(panicked.is_err());
+        assert!(!queue.control.lock().unwrap().running);
     }
 }

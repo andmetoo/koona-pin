@@ -39,6 +39,7 @@ export type TriageAction =
   | { type: "loaded"; bookmarks: Bookmark[]; at: number }
   /** A change from anywhere: a card updated, a link saved, a bookmark gone. */
   | { type: "changed"; change: BookmarkChange }
+  | { type: "changedMany"; changes: BookmarkChange[] }
   /** A decision about the card on screen: it leaves at once. */
   | { type: "decide"; id: number; kind: Decision; collectionId?: number | null; at: number }
   /** The decision was saved: the bookmark as it is now and what undoes it. */
@@ -48,9 +49,9 @@ export type TriageAction =
   /** A card changed without a decision (the heart). */
   | { type: "patched"; bookmark: Bookmark }
   /** The last decision was taken back: its card returns to the screen. */
-  | { type: "undone"; bookmark: Bookmark | null }
+  | { type: "undone"; id?: number; bookmark: Bookmark | null }
   /** The last decision cannot come back (changed since, gone): it is forgotten. */
-  | { type: "forgotten" };
+  | { type: "forgotten"; id?: number };
 
 export function triageReducer(state: TriageState | null, action: TriageAction): TriageState | null {
   if (action.type === "loaded")
@@ -67,6 +68,11 @@ export function triageReducer(state: TriageState | null, action: TriageAction): 
   switch (action.type) {
     case "changed":
       return changed(state, action.change);
+    case "changedMany": {
+      let next: TriageState = state;
+      for (const change of action.changes) next = changed(next, change);
+      return next;
+    }
     case "decide": {
       if (current(state)?.id !== action.id) return state;
       const b = state.items[action.id];
@@ -97,7 +103,7 @@ export function triageReducer(state: TriageState | null, action: TriageAction): 
       return action.bookmark.id in state.items ? { ...state, items: { ...state.items, [action.bookmark.id]: action.bookmark } } : state;
     case "undone": {
       const step = state.steps.at(-1);
-      if (!step) return state;
+      if (!step || (action.id !== undefined && step.id !== action.id)) return state;
       const at = state.ids.indexOf(step.id);
       const back = action.bookmark;
       return {
@@ -107,8 +113,11 @@ export function triageReducer(state: TriageState | null, action: TriageAction): 
         position: at >= 0 ? at : state.position,
       };
     }
-    case "forgotten":
+    case "forgotten": {
+      const step = state.steps.at(-1);
+      if (!step || (action.id !== undefined && step.id !== action.id)) return state;
       return { ...state, steps: state.steps.slice(0, -1) };
+    }
   }
 }
 

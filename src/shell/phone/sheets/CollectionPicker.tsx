@@ -9,7 +9,7 @@ import { Button } from "../ui/buttons";
 import { SearchField } from "../ui/controls";
 import { CollectionGlyph } from "../ui/CollectionGlyph";
 import { PhIcon } from "../ui/icons";
-import { Sheet, useCloseSheet } from "../ui/Sheet";
+import { Sheet, useCloseSheet, useSheetLeaving } from "../ui/Sheet";
 import { type Choice, firstChoice, isNew, matching, newName, pickerRows, toggle } from "./editingLogic";
 import "./editing.css";
 
@@ -41,6 +41,9 @@ export function CollectionPicker({ props }: { props: CollectionPickerProps }) {
   const { t, library } = app;
   const { collections } = library;
   const close = useCloseSheet();
+  const leaving = useSheetLeaving();
+  const leavingRef = useRef(leaving);
+  leavingRef.current = leaving;
   const field = useRef<HTMLDivElement>(null);
   const ids = props.bookmarkIds;
   const one = ids.length === 1 ? ids[0] : null;
@@ -53,6 +56,14 @@ export function CollectionPicker({ props }: { props: CollectionPickerProps }) {
   const touchedRef = useRef(false);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   /** "New collection" was tapped with the field empty: the field asks for the name. */
   const [naming, setNaming] = useState(false);
   /** The parents the person closed: the list starts with everything open (2.19.0). */
@@ -64,6 +75,8 @@ export function CollectionPicker({ props }: { props: CollectionPickerProps }) {
       return next;
     });
 
+  const latestSuggest = useRef({ collections, selected: props.selected, current });
+  latestSuggest.current = { collections, selected: props.selected, current };
   useEffect(() => {
     if (one === null) return;
     let live = true;
@@ -71,16 +84,15 @@ export function CollectionPicker({ props }: { props: CollectionPickerProps }) {
       (value) => {
         if (!live) return;
         setSuggestion(value);
+        const { collections: cols, selected, current: cur } = latestSuggest.current;
         // A link without a collection starts on the suggestion, until the person picks.
-        if (!touchedRef.current && value) setChoice((was) => (was === null ? firstChoice(collections, { selected: props.selected, current, suggested: value.collection_id }) : was));
+        if (!touchedRef.current && value) setChoice((was) => (was === null ? firstChoice(cols, { selected, current: cur, suggested: value.collection_id }) : was));
       },
       () => {},
     );
     return () => {
       live = false;
     };
-    // Asked once, when the sheet opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [one]);
 
   const pick = (option: Choice) => {
@@ -102,7 +114,8 @@ export function CollectionPicker({ props }: { props: CollectionPickerProps }) {
   const typedName = newName(collections, query);
 
   const done = async () => {
-    if (busy) return;
+    if (busyRef.current || busy || leavingRef.current) return;
+    busyRef.current = true;
     if (props.onPick) {
       let id: number | null;
       if (isNew(choice)) {
@@ -111,11 +124,15 @@ export function CollectionPicker({ props }: { props: CollectionPickerProps }) {
           id = (await api.createCollection(choice.create)).id;
           await library.refreshCatalog();
         } catch (err) {
-          setBusy(false);
-          app.say(describeError(err), true);
+          busyRef.current = false;
+          if (alive.current) {
+            setBusy(false);
+            app.say(describeError(err), true);
+          }
           return;
         }
       } else id = choice;
+      if (!alive.current || leavingRef.current) return;
       props.onPick(id);
       close();
       return;
@@ -190,7 +207,7 @@ export function CollectionPicker({ props }: { props: CollectionPickerProps }) {
               {r.hasChildren && (
                 <button
                   type="button"
-                  className="cp-fold"
+                  className="cp-fold ph-hit"
                   aria-expanded={r.open}
                   aria-disabled={r.locked || undefined}
                   aria-label={t("phone.collectionPicker.fold", { name: r.collection.name })}

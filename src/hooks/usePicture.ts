@@ -51,15 +51,22 @@ export function usePicture(kind: PictureKind, id: number | string, sourceUrl: st
   const cached = pictureSrc(kind, id, sourceUrl);
   const online = typeof navigator === "undefined" || navigator.onLine;
   const chain = !source || !cached ? [] : cached === source ? [source] : !webFallback(kind) ? [cached] : webFirst && online ? [source, cached] : [cached, source];
-  const key = `${round} ${chain.join(" ")}`;
-  const [state, setState] = useState<{ key: string; index: number }>({ key, index: 0 });
-  const index = state.key === key ? state.index : 0;
+  const baseKey = chain.join(" ");
+  const [state, setState] = useState<{ key: string; round: number; index: number }>({ key: baseKey, round, index: 0 });
+  const failedPreviously = state.key === baseKey && state.index >= chain.length;
+  // Retry on `online` only for pictures that failed; loaded images stay undisturbed.
+  const reset = state.key !== baseKey || (failedPreviously && state.round !== round);
+  const index = reset ? 0 : state.index;
   const src = chain[index] ?? null;
-  const onError = () => setState({ key, index: index + 1 });
+  const onError = () => setState({ key: baseKey, round, index: index + 1 });
   const onLoad = (e: SyntheticEvent<HTMLImageElement>) => {
     // 1×1 exactly, not ≤ 1: an SVG icon without a size of its own can report 0.
     const { naturalWidth, naturalHeight } = e.currentTarget;
-    if (src === cached && cached !== source && naturalWidth === 1 && naturalHeight === 1) setState({ key, index: chain.length });
+    if (src === cached && cached !== source && naturalWidth === 1 && naturalHeight === 1) {
+      setState({ key: baseKey, round, index: chain.length });
+    } else if (reset) {
+      setState({ key: baseKey, round, index: 0 });
+    }
   };
   return { src, onError, onLoad, failed: chain.length > 0 && index >= chain.length };
 }

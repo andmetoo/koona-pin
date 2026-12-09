@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { capabilities } from "../platform/capabilities";
 import i18n from "../i18n";
 import { api } from "../services/api";
@@ -12,6 +12,7 @@ import {
   matchesFilters,
   mergeBookmark,
   orderOf,
+  sameFilters,
   sortByName,
 } from "../services/library";
 import { dayStarts, groupSizes, untilMidnight } from "../services/dateGroups";
@@ -42,15 +43,26 @@ const DOUBTFUL_ONE_BY_ONE = 8;
  * the database writes its sort keys anew when the language is another than
  * theirs. Every call goes through here, the last one wins.
  */
+let sortLanguageWork: Promise<boolean> | null = null;
 function tellSortLanguage() {
-  return api.setSortLanguage(i18n.language).catch(() => false);
+  const work = api
+    .setSortLanguage(i18n.language)
+    .catch(() => false)
+    .finally(() => {
+      if (sortLanguageWork === work) sortLanguageWork = null;
+    });
+  sortLanguageWork = work;
+  return work;
 }
+
+const FEED_LIMIT_FOLLOW_UPS = 5;
 
 /** The list is read in pages of 100 (NP-011) in `sort`; the next one loads on scroll. */
 export function useLibrary(
   filters: FilterState,
   sort: BookmarkSort,
   scrollRef: React.RefObject<HTMLDivElement | null>,
+  { catalog = true, enabled = true, debounce = true }: { catalog?: boolean; enabled?: boolean; debounce?: boolean } = {},
 ) {
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   /**
@@ -99,6 +111,7 @@ export function useLibrary(
   /** This open made the starter set: the library is new (NP-117). */
   const [firstRun, setFirstRun] = useState(false);
   const [error, setError] = useState("");
+  const [errorFor, setErrorFor] = useState<FilterState | null>(null);
   const [pending, setPending] = useState<Record<number, Bookmark>>({});
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
@@ -122,17 +135,24 @@ export function useLibrary(
   nextRef.current = next;
   const bookmarksRef = useRef(bookmarks);
   bookmarksRef.current = bookmarks;
+  const enabledRef = useRef(enabled);
+  enabledRef.current = enabled;
   /**
    * The newest version of changed bookmarks whose page has not been read
    * yet. A page requested before the change carries the old row; this one
    * replaces it.
    */
   const unread = useRef(new Map<number, Bookmark>());
-  const loadingMoreRef = useRef(false);
+  const loadMoreId = useRef(0);
+  const activeLoadId = useRef(0);
   const moreFailedRef = useRef(false);
   const catalogSeq = useRef(0);
   const totalSeq = useRef(0);
   const totalTimer = useRef(0);
+  const followUpTimer = useRef(0);
+  const followUpTries = useRef(0);
+  const invalidatingRef = useRef(false);
+  const invalidatePendingRef = useRef(false);
   /** What the last list was read for: the search apart from the rest. */
   const lastList = useRef<{ search: string; others: string } | null>(null);
   const remember = (rows: Bookmark[]) =>
@@ -161,7 +181,10 @@ export function useLibrary(
         setCounts(n);
       }
     } catch (err) {
-      if (alive.current) setError(describeError(err));
+      if (alive.current) {
+        setError(describeError(err));
+        setErrorFor(null);
+      }
     }
   }, []);
   const catalogTimer = useRef(0);
@@ -171,18 +194,36 @@ export function useLibrary(
    * one read per `CATALOG_MS`, the last change included.
    */
   const catalogSoon = useCallback(() => {
-    if (catalogTimer.current) return;
+    if (!catalog || catalogTimer.current) return;
     catalogTimer.current = window.setTimeout(() => {
       catalogTimer.current = 0;
       void refreshCatalog();
     }, CATALOG_MS);
-  }, [refreshCatalog]);
+  }, [catalog, refreshCatalog]);
+  const refreshingRef = useRef(0);
   const refresh = useCallback(async () => {
+    window.clearTimeout(followUpTimer.current);
+    followUpTimer.current = 0;
+    activeLoadId.current = 0;
+    setLoadingMore(false);
+    if (!enabledRef.current) {
+      seq.current++;
+      refreshingRef.current = 0;
+      setError("");
+      setErrorFor(null);
+      setLoading(false);
+      return;
+    }
     const id = ++seq.current;
+    refreshingRef.current = id;
     const version = eventVersion.current;
     const asked = filtersRef.current;
+    setError("");
+    setErrorFor(null);
     setLoading(true);
     try {
+      if (!byTime(order().sort) && sortLanguageWork) await sortLanguageWork;
+      if (!alive.current || id !== seq.current) return;
       const since = dayStarts();
       const page = await api.getBookmarks(filtersRef.current, {
         since: grouped() ? since : undefined,
@@ -190,10 +231,47 @@ export function useLibrary(
       });
       if (alive.current && id === seq.current) {
         if (version !== eventVersion.current) {
-          void refresh();
+          const exhausted = followUpTries.current >= FEED_LIMIT_FOLLOW_UPS;
+          const mustPaint = shownForRef.current === null || !sameFilters(shownForRef.current, asked) || exhausted;
+          if (mustPaint) {
+            remember(page.items);
+            unread.current.clear();
+            setBookmarks(page.items.filter((b) => !pendingRef.current[b.id]));
+            setShownFor(asked);
+            setTotal(page.total ?? 0);
+            startsRef.current = since;
+            setStarts(since);
+            setSinceCounts(page.since_counts ?? null);
+            nextRef.current = page.next;
+            setNext(page.next);
+            moreFailedRef.current = false;
+            setMoreFailed(false);
+            setError("");
+            setErrorFor(null);
+            setLoading(false);
+          } else if (shownForRef.current !== null && sameFilters(shownForRef.current, asked)) {
+            setLoading(false);
+          }
+          if (!exhausted && !followUpTimer.current) {
+            followUpTries.current++;
+            followUpTimer.current = window.setTimeout(() => {
+              followUpTimer.current = 0;
+              void refresh();
+            }, 80);
+          } else if (exhausted && !followUpTimer.current) {
+            followUpTries.current = 0;
+            followUpTimer.current = window.setTimeout(() => {
+              followUpTimer.current = 0;
+              void refresh();
+            }, 300);
+          } else {
+            followUpTries.current = 0;
+            setLoading(false);
+          }
           return;
         }
         remember(page.items);
+        followUpTries.current = 0;
         unread.current.clear();
         setBookmarks(page.items.filter((b) => !pendingRef.current[b.id]));
         setShownFor(asked);
@@ -201,28 +279,38 @@ export function useLibrary(
         startsRef.current = since;
         setStarts(since);
         setSinceCounts(page.since_counts ?? null);
+        nextRef.current = page.next;
         setNext(page.next);
         moreFailedRef.current = false;
         setMoreFailed(false);
         setError("");
+        setErrorFor(null);
         setLoading(false);
       }
     } catch (err) {
       if (alive.current && id === seq.current) {
+        followUpTries.current = 0;
         setError(describeError(err));
+        setErrorFor(asked);
         setLoading(false);
       }
+    } finally {
+      if (refreshingRef.current === id) refreshingRef.current = 0;
     }
   }, []);
+  const shownForRef = useRef(shownFor);
+  shownForRef.current = shownFor;
   const loadMore = useCallback(async () => {
     const after = nextRef.current;
-    if (!after || loadingMoreRef.current || moreFailedRef.current) return;
+    if (!enabledRef.current || !after || activeLoadId.current !== 0 || moreFailedRef.current || refreshingRef.current === seq.current) return;
     const id = seq.current;
-    loadingMoreRef.current = true;
+    const asked = filtersRef.current;
+    const myLoad = ++loadMoreId.current;
+    activeLoadId.current = myLoad;
     setLoadingMore(true);
     try {
       const page = await api.getBookmarks(filtersRef.current, { after, sort: sortRef.current });
-      if (alive.current && id === seq.current) {
+      if (alive.current && id === seq.current && refreshingRef.current !== seq.current && nextRef.current === after) {
         remember(page.items);
         // A row older than a change applied meanwhile: the newer version if
         // it still belongs here, nothing if it was deleted or left the list.
@@ -238,6 +326,7 @@ export function useLibrary(
             ...rows.filter((b) => !known.has(b.id) && !pendingRef.current[b.id]),
           ];
         });
+        nextRef.current = page.next;
         setNext(page.next);
       }
     } catch (err) {
@@ -247,22 +336,29 @@ export function useLibrary(
         moreFailedRef.current = true;
         setMoreFailed(true);
         setError(describeError(err));
+        setErrorFor(asked);
       }
     } finally {
-      loadingMoreRef.current = false;
-      if (alive.current) setLoadingMore(false);
+      if (activeLoadId.current === myLoad) {
+        activeLoadId.current = 0;
+        if (alive.current) setLoadingMore(false);
+      }
     }
   }, []);
   /** After a change only the total is asked again: the rows are merged locally. */
   const refreshTotal = useCallback(() => {
     window.clearTimeout(totalTimer.current);
+    totalTimer.current = 0;
+    if (!enabledRef.current) return;
     totalTimer.current = window.setTimeout(async () => {
+      totalTimer.current = 0;
+      if (!enabledRef.current) return;
       const id = ++totalSeq.current;
       const list = seq.current;
       try {
         const since = grouped() ? startsRef.current : undefined;
         const page = await api.getBookmarks(filtersRef.current, { limit: 1, since, sort: sortRef.current });
-        if (alive.current && id === totalSeq.current && list === seq.current) {
+        if (alive.current && enabledRef.current && id === totalSeq.current && list === seq.current) {
           setTotal(page.total ?? 0);
           setSinceCounts(page.since_counts ?? null);
         }
@@ -273,55 +369,83 @@ export function useLibrary(
   }, []);
   useEffect(() => {
     alive.current = true;
-    // A new library gets its first collections and the starter links in the
-    // interface's language; the app makes them once, any later call gets
-    // nothing (NP-085, NP-117). The first open also offers an import.
-    const starters = ["starter.development", "starter.design", "starter.reading"] as const;
-    void api
-      .createStarterLibrary(
-        starters.map((key) => i18n.t(key)),
-        starterLinks(i18n.t, capabilities.purchase === "appstore"),
-      )
-      .then((made) => {
-        if (made.links.length > 0 && alive.current) {
-          savePreference("importBanner", "show");
-          setFirstRun(true);
-        }
-      })
-      .catch(() => {})
-      .then(tellSortLanguage)
-      .then(() => refreshCatalog());
+    if (catalog) {
+      // A new library gets its first collections and the starter links in the
+      // interface's language; the app makes them once, any later call gets
+      // nothing (NP-085, NP-117). The first open also offers an import.
+      const starters = ["starter.development", "starter.design", "starter.reading"] as const;
+      void api
+        .createStarterLibrary(
+          starters.map((key) => i18n.t(key)),
+          starterLinks(i18n.t, capabilities.purchase === "appstore"),
+        )
+        .then((made) => {
+          if (made.links.length > 0 && alive.current) {
+            savePreference("importBanner", "show");
+            setFirstRun(true);
+          }
+        })
+        .catch(() => {})
+        .then(tellSortLanguage)
+        .then(() => refreshCatalog());
+    }
     return () => {
       alive.current = false;
       seq.current++;
       catalogSeq.current++;
+      invalidatingRef.current = false;
+      invalidatePendingRef.current = false;
       window.clearTimeout(totalTimer.current);
       window.clearTimeout(catalogTimer.current);
+      window.clearTimeout(followUpTimer.current);
       catalogTimer.current = 0;
+      followUpTimer.current = 0;
     };
-  }, [refreshCatalog]);
+  }, [catalog, refreshCatalog]);
   // Another language sorts names its own way (NP-089), and titles and sites
   // too: the database writes its keys anew, then the list is read again (NP-114).
   useEffect(() => {
     const resort = () => {
-      setTags((t) => sortByName(t, i18n.language, true));
-      void tellSortLanguage().then(() => {
+      if (catalog) setTags((t) => sortByName(t, i18n.language, true));
+      const work = catalog ? tellSortLanguage() : (sortLanguageWork ?? Promise.resolve(false));
+      void work.then(() => {
         if (!alive.current) return;
         // Collections come in the tree's order with siblings by the new keys (2.19.0).
-        void refreshCatalog();
-        if (!byTime(order().sort)) void refresh();
+        if (catalog) void refreshCatalog();
+        if (enabledRef.current && !byTime(order().sort)) void refresh();
       });
     };
     i18n.on("languageChanged", resort);
     return () => i18n.off("languageChanged", resort);
-  }, [refresh, refreshCatalog]);
+  }, [catalog, refresh, refreshCatalog]);
   useEffect(() => {
+    window.clearTimeout(followUpTimer.current);
+    followUpTimer.current = 0;
+    followUpTries.current = 0;
     setPending({});
     pendingRef.current = {};
     // The cursor belongs to the old list: no next page until the new one arrives.
     setNext(null);
     nextRef.current = null;
+    activeLoadId.current = 0;
+    refreshingRef.current = 0;
+    setLoadingMore(false);
     seq.current++;
+    if (!enabled) {
+      window.clearTimeout(totalTimer.current);
+      totalTimer.current = 0;
+      totalSeq.current++;
+      setBookmarks([]);
+      setShownFor(null);
+      setTotal(0);
+      setSinceCounts(null);
+      setMoreFailed(false);
+      setError("");
+      setErrorFor(null);
+      setLoading(false);
+      lastList.current = null;
+      return;
+    }
     // Only typing waits, so a word reads once; a section, a filter, the order
     // and the first open read at once.
     const { search } = filters;
@@ -341,16 +465,20 @@ export function useLibrary(
     ]);
     const before = lastList.current;
     lastList.current = { search, others };
-    const typed = !!before && before.search !== search && before.others === others;
+    const typed = debounce && !!before && before.search !== search && before.others === others;
     if (!typed) {
       void refresh();
       return;
     }
+    setError("");
+    setErrorFor(null);
     const timeout = window.setTimeout(() => {
       void refresh();
     }, SEARCH_MS);
     return () => window.clearTimeout(timeout);
   }, [
+    enabled,
+    debounce,
     filters.search,
     filters.collectionId,
     filters.onlyCollection,
@@ -386,19 +514,22 @@ export function useLibrary(
         bookmarksRef.current.find((row) => row.id === change.id) ??
         pendingRef.current[change.id];
       const shown = !!known;
-      const unreadBefore = unread.current.has(change.id);
-      // Where the list places it: the time the date groups count by.
-      const placedAt = b ?? known ?? unread.current.get(change.id);
+      const unreadRow = unread.current.get(change.id);
+      const unreadBefore = unreadRow !== undefined;
+      // Where the list places it: when leaving the view (e.g. restored from Trash), use the row's prior position.
+      const placedAt = !b || !matches ? (known ?? unreadRow ?? b) : (b ?? known ?? unreadRow);
       const createdAt = placedAt && listTime(placedAt);
       const listOrder = order();
       const beyond = !!b && isAfter(b, nextRef.current, listOrder);
       if (!b || !matches) {
         unread.current.delete(change.id);
         setBookmarks((prev) => prev.filter((row) => row.id !== change.id));
-        const next = { ...pendingRef.current };
-        delete next[change.id];
-        pendingRef.current = next;
-        setPending(next);
+        if (change.id in pendingRef.current) {
+          const next = { ...pendingRef.current };
+          delete next[change.id];
+          pendingRef.current = next;
+          setPending(next);
+        }
         // Counted before if it was shown or known on an unread page. Within
         // the read pages, a row that matched would have been shown.
         const counted = shown || unreadBefore;
@@ -408,8 +539,15 @@ export function useLibrary(
         // Its place is on a page not read yet; scrolling brings it there.
         unread.current.set(b.id, b);
         setBookmarks((prev) => prev.filter((row) => row.id !== b.id));
-        adjustTotal(unreadBefore ? 0 : change.kind === "created" ? 1 : null, createdAt);
+        if (b.id in pendingRef.current) {
+          const next = { ...pendingRef.current };
+          delete next[b.id];
+          pendingRef.current = next;
+          setPending(next);
+        }
+        adjustTotal(shown || unreadBefore ? 0 : change.kind === "created" ? 1 : null, createdAt);
       } else {
+        unread.current.delete(b.id);
         // Newest first a new bookmark lands on top, out of sight while the list
         // is scrolled: it waits behind «N new». In the other orders it takes
         // its place among the rows.
@@ -423,12 +561,16 @@ export function useLibrary(
         } else {
           setBookmarks((prev) => mergeBookmark(prev, b, listOrder));
         }
-        // Within the read pages: not shown means it did not match before.
-        adjustTotal(shown ? 0 : 1, createdAt);
+        // Within the read pages: not shown (nor previously tracked as unread) means it did not match before.
+        adjustTotal(shown || unreadBefore ? 0 : 1, createdAt);
       }
       if (catalog) catalogSoon();
     };
     const off = api.onBookmarkChanged((change) => {
+      if (!enabledRef.current) {
+        if (catalog) catalogSoon();
+        return;
+      }
       const shown = bookmarksRef.current.find((row) => row.id === change.id) ?? pendingRef.current[change.id];
       if (!isNews(change, revisions.current.get(change.id), shown)) return;
       revisions.current.set(change.id, change.revision);
@@ -443,11 +585,11 @@ export function useLibrary(
       api.getBookmarks(filters, { id: b.id, limit: 1 }).then(
         (page) => {
           const latest = revisions.current.get(b.id) === change.revision;
-          if (alive.current && list === seq.current && latest)
+          if (alive.current && enabledRef.current && list === seq.current && latest)
             apply(change, page.items.length > 0);
         },
         () => {
-          if (alive.current && list === seq.current) void refresh();
+          if (alive.current && enabledRef.current && list === seq.current) void refresh();
         },
       );
     });
@@ -458,6 +600,10 @@ export function useLibrary(
      * match, and the catalog is read once for all.
      */
     const offBatch = api.onBookmarksChanged(async (changes) => {
+      if (!enabledRef.current) {
+        if (catalog) catalogSoon();
+        return;
+      }
       const fresh = changes.filter((c) => (revisions.current.get(c.id) ?? 0) < c.revision);
       if (!fresh.length) return;
       for (const c of fresh) revisions.current.set(c.id, c.revision);
@@ -476,23 +622,45 @@ export function useLibrary(
               ? new Set(await api.getBookmarkIds(filters))
               : new Set((await Promise.all(doubtful.map((id) => api.getBookmarks(filters, { id, limit: 1 })))).flatMap((page) => page.items.map((b) => b.id)));
         } catch {
-          if (alive.current && list === seq.current) void refresh();
+          if (alive.current && enabledRef.current && list === seq.current) void refresh();
           return;
         }
-        if (!alive.current || list !== seq.current) return;
+        if (!alive.current || !enabledRef.current || list !== seq.current) return;
       }
       if (filters.search.trim()) {
         try {
           found = new Set(await api.getBookmarkIds(filters));
         } catch {
-          if (alive.current && list === seq.current) void refresh();
+          if (alive.current && enabledRef.current && list === seq.current) void refresh();
           return;
         }
-        if (!alive.current || list !== seq.current) return;
+        if (!alive.current || !enabledRef.current || list !== seq.current) return;
       }
       // While the database answered, a newer event may have come for some of them
       // (a deletion, another edit) and been applied: this older change must not undo it.
       const latest = fresh.filter((c) => revisions.current.get(c.id) === c.revision);
+      const listOrder = order();
+      const shownMap = new Map(bookmarksRef.current.map((row) => [row.id, row]));
+      const nextPending = { ...pendingRef.current };
+      let pendingDirty = false;
+      const removeIds = new Set<number>();
+      const mergeRows: Bookmark[] = [];
+      let totalDelta = 0;
+      const bucketDeltas = startsRef.current.map(() => 0);
+      let unknownTotal = false;
+      const scrollTop = scrollRef.current?.scrollTop ?? 0;
+      const addDelta = (delta: number, createdAt?: string) => {
+        if (delta === 0) return;
+        if (createdAt === undefined) {
+          unknownTotal = true;
+          return;
+        }
+        totalDelta += delta;
+        for (let i = 0; i < startsRef.current.length; i++) {
+          if (createdAt >= startsRef.current[i]) bucketDeltas[i] += delta;
+        }
+      };
+
       for (const c of latest) {
         const b = c.bookmark;
         const shown = !b
@@ -500,30 +668,115 @@ export function useLibrary(
           : unsure(b, filters)
             ? !!found?.has(b.id)
             : matchesFilters(b, filters, scopeOf(filters)) && (!filters.search.trim() || !!found?.has(b.id));
-        apply(c, shown, false);
+        const known = shownMap.get(c.id) ?? pendingRef.current[c.id];
+        const wasShown = !!known;
+        const unreadRow = unread.current.get(c.id);
+        const unreadBefore = unreadRow !== undefined;
+        const placedAt = !b || !shown ? (known ?? unreadRow ?? b) : (b ?? known ?? unreadRow);
+        const createdAt = placedAt && listTime(placedAt);
+        const beyond = !!b && isAfter(b, nextRef.current, listOrder);
+
+        if (!b || !shown) {
+          unread.current.delete(c.id);
+          removeIds.add(c.id);
+          if (c.id in nextPending) {
+            delete nextPending[c.id];
+            pendingDirty = true;
+          }
+          const certain = wasShown || unreadBefore || nextRef.current === null || (!!b && !beyond);
+          addDelta(wasShown || unreadBefore ? -1 : 0, createdAt);
+          if (!wasShown && !unreadBefore && !certain) unknownTotal = true;
+        } else if (beyond) {
+          unread.current.set(b.id, b);
+          removeIds.add(b.id);
+          if (b.id in nextPending) {
+            delete nextPending[b.id];
+            pendingDirty = true;
+          }
+          if (!unreadBefore && !wasShown) {
+            if (c.kind === "created") addDelta(1, createdAt);
+            else unknownTotal = true;
+          }
+        } else {
+          unread.current.delete(b.id);
+          if (
+            nextPending[b.id] ||
+            (listOrder.sort === "newest" && c.kind === "created" && scrollTop > 20)
+          ) {
+            nextPending[b.id] = b;
+            pendingDirty = true;
+          } else {
+            mergeRows.push(b);
+          }
+          addDelta(wasShown || unreadBefore ? 0 : 1, createdAt);
+        }
+      }
+      if (removeIds.size || mergeRows.length) {
+        setBookmarks((prev) => {
+          const hasRemoved = removeIds.size > 0 && prev.some((row) => removeIds.has(row.id));
+          let listNext = hasRemoved ? prev.filter((row) => !removeIds.has(row.id)) : prev;
+          for (const b of mergeRows) listNext = mergeBookmark(listNext, b, listOrder);
+          return listNext;
+        });
+      }
+      if (pendingDirty) {
+        pendingRef.current = nextPending;
+        setPending(nextPending);
+      }
+      if (unknownTotal) refreshTotal();
+      else if (totalDelta !== 0 || bucketDeltas.some((d) => d !== 0)) {
+        setTotal((value) => Math.max(0, value + totalDelta));
+        setSinceCounts((counts) => counts?.map((count, i) => Math.max(0, count + bucketDeltas[i])) ?? null);
       }
       catalogSoon();
     });
-    const offInvalidate = api.onLibraryInvalidated(() => {
+    const runInvalidate = () => {
+      if (invalidatingRef.current) {
+        invalidatePendingRef.current = true;
+        return;
+      }
+      invalidatingRef.current = true;
       // The library may have been replaced (a restore from a copy, NP-034):
       // its bookmarks keep their ids with older revisions, and new ones take
       // ids this list has already seen. What it remembers about them is void;
       // the list is read anew. New bookmarks held back stay so: `replaced`.
       // The copy's sort keys may be in another language (NP-114).
+      window.clearTimeout(followUpTimer.current);
+      followUpTimer.current = 0;
+      followUpTries.current = 0;
+      seq.current++;
+      refreshingRef.current = 0;
+      activeLoadId.current = 0;
+      nextRef.current = null;
+      setNext(null);
+      moreFailedRef.current = false;
+      setMoreFailed(false);
+      setLoadingMore(false);
       revisions.current.clear();
       unread.current.clear();
       eventVersion.current++;
-      void tellSortLanguage().then(() => {
-        void refreshCatalog();
-        void refresh();
-      });
-    });
+      const work = catalog ? tellSortLanguage() : (sortLanguageWork ?? Promise.resolve(false));
+      void work
+        .then(() => {
+          if (!alive.current) return;
+          if (catalog) void refreshCatalog();
+          if (enabledRef.current) void refresh();
+        })
+        .finally(() => {
+          invalidatingRef.current = false;
+          if (alive.current && invalidatePendingRef.current) {
+            invalidatePendingRef.current = false;
+            runInvalidate();
+          }
+        });
+    };
+    const offInvalidate = api.onLibraryInvalidated(runInvalidate);
     // «Не дубликаты»: only the count of groups changes.
-    const offDuplicates = api.onDuplicatesChanged(catalogSoon);
+    const offDuplicates = catalog ? api.onDuplicatesChanged(catalogSoon) : () => {};
     // Back on a phone's screen (NP-151): shares, sync and feeds may have changed it meanwhile.
     const offResumed = api.onResumed(() => {
-      void refreshCatalog();
-      void refresh();
+      if (catalog) void refreshCatalog();
+      if (enabledRef.current) void refresh();
     });
     return () => {
       off();
@@ -532,12 +785,13 @@ export function useLibrary(
       offDuplicates();
       offResumed();
     };
-  }, [refresh, refreshCatalog, catalogSoon, refreshTotal, scrollRef]);
+  }, [catalog, refresh, refreshCatalog, catalogSoon, refreshTotal, scrollRef]);
   // At midnight «today» becomes «yesterday»: read the list again.
   useEffect(() => {
-    const timer = window.setTimeout(() => void refresh(), untilMidnight() + 1000);
+    if (!enabled) return;
+    const timer = window.setTimeout(() => enabledRef.current && void refresh(), untilMidnight() + 1000);
     return () => window.clearTimeout(timer);
-  }, [starts, refresh]);
+  }, [enabled, starts, refresh]);
   /**
    * A change to the collections (2.19.0: a move, a new name, an icon), shown
    * at once and written behind; then the catalog is read again for the
@@ -545,12 +799,16 @@ export function useLibrary(
    * to the caller.
    */
   const changeCollections = useCallback(async (shown: (list: Collection[]) => Collection[], write: () => Promise<unknown>) => {
+    const id = ++catalogSeq.current;
     const before = collectionsRef.current;
     setCollections(inTreeOrder(shown(before)));
     try {
       await write();
     } catch (err) {
-      if (alive.current) setCollections(before);
+      if (alive.current && id === catalogSeq.current) {
+        setCollections(before);
+        void refreshCatalog();
+      }
       throw err;
     }
     await refreshCatalog();
@@ -572,42 +830,72 @@ export function useLibrary(
     [changeCollections],
   );
   /** The library was replaced by a copy: new bookmarks held back belong to the old one. */
-  const replaced = () => {
+  const replaced = useCallback(() => {
     pendingRef.current = {};
     setPending({});
-  };
-  const reveal = () => {
+  }, []);
+  const reveal = useCallback(() => {
     const incoming = Object.values(pendingRef.current);
     scrollRef.current?.scrollTo({ top: 0 });
     const listOrder = order();
     setBookmarks((prev) => incoming.reduce((list, b) => mergeBookmark(list, b, listOrder), prev));
     pendingRef.current = {};
     setPending({});
-  };
-  return {
-    bookmarks,
-    shownFor,
-    /** Every bookmark that matches, loaded or not. */
-    total,
-    /** Date groups of the list: boundaries and sizes over all pages, when known. */
-    dateGroups: { starts, sizes: sinceCounts ? groupSizes(total, sinceCounts) : null },
-    hasMore: next !== null && !moreFailed,
-    loadingMore,
-    loadMore,
-    collections,
-    moveCollection,
-    renameCollection,
-    styleCollection,
-    tags,
-    domains,
-    counts,
-    loading,
-    firstRun,
-    error,
-    pendingCount: Object.keys(pending).length,
-    refresh,
-    refreshCatalog,
-    reveal,
-    replaced,
-  };
+  }, [scrollRef]);
+  const dateGroups = useMemo(() => ({ starts, sizes: sinceCounts ? groupSizes(total, sinceCounts) : null }), [starts, sinceCounts, total]);
+  const pendingCount = useMemo(() => Object.keys(pending).length, [pending]);
+  const hasMore = next !== null && !moreFailed;
+  const visibleError = error && (!errorFor || sameFilters(errorFor, filters)) ? error : "";
+  return useMemo(
+    () => ({
+      bookmarks,
+      shownFor,
+      /** Every bookmark that matches, loaded or not. */
+      total,
+      /** Date groups of the list: boundaries and sizes over all pages, when known. */
+      dateGroups,
+      hasMore,
+      loadingMore,
+      loadMore,
+      collections,
+      moveCollection,
+      renameCollection,
+      styleCollection,
+      tags,
+      domains,
+      counts,
+      loading,
+      firstRun,
+      error: visibleError,
+      pendingCount,
+      refresh,
+      refreshCatalog,
+      reveal,
+      replaced,
+    }),
+    [
+      bookmarks,
+      shownFor,
+      total,
+      dateGroups,
+      hasMore,
+      loadingMore,
+      loadMore,
+      collections,
+      moveCollection,
+      renameCollection,
+      styleCollection,
+      tags,
+      domains,
+      counts,
+      loading,
+      firstRun,
+      visibleError,
+      pendingCount,
+      refresh,
+      refreshCatalog,
+      reveal,
+      replaced,
+    ],
+  );
 }

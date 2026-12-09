@@ -6,6 +6,7 @@
 - [Testing](testing.md) — fast targeted checks and full suites, the Linux matrix and visual baselines.
 - [Release checklist](release-checklist.md) — end-to-end verification checklist across desktop, mobile and browser extensions before publishing a release.
 - [macOS builds and testing](macos-test.md) — the test and release builds on a Mac, signing and notarization, the Safari extension inside the app and what was checked by hand.
+- [iPhone builds in Xcode Cloud](xcode-cloud.md) — App Store and TestFlight builds in Xcode Cloud (`iphone-v*` tags and manual runs).
 - [Browser extension](extension.md) — how capture works, supported browsers, where people install it, loading the extension unpacked, native host registration, store builds.
 - [Translating](translating.md) — how locales work, adding a string or a language, and the glossary of interface terms.
 - [Translation review](translation-review.md) — how the current copy should be corrected so it reads as a person wrote it, and so it follows Apple’s writing guidelines.

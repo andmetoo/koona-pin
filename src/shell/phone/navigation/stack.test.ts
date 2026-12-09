@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { goBack, onBack } from "../../../platform/back";
-import { atRoot, back, detailOf, forPhone, initialStack, leave, paneOf, push, replaceTop, select, selectTab, topRoute } from "./stack";
+import { atRoot, back, detailOf, forPhone, initialStack, leave, paneOf, prune, push, replaceTop, select, selectTab, topRoute } from "./stack";
 import { enterTab } from "./usePhoneStack";
+import { openSettings } from "../you/settingsRoute";
 
 describe("the phone's stack", () => {
   it("starts on All bookmarks at its root", () => {
@@ -118,5 +119,56 @@ describe("the Fold's two panes", () => {
     expect(forPhone(select(initialStack(), bookmark(1))).routes).toEqual([reader(1)]);
     expect(forPhone(push(select(initialStack(), bookmark(1)), reader(1))).routes).toEqual([reader(1)]);
     expect(forPhone({ tab: "all", routes: [bookmark(1), { name: "search" }, bookmark(2)] }).routes).toEqual([reader(1), { name: "search" }, reader(2)]);
+  });
+
+  it("prunes duplicate settings routes when openSettings runs while search sits above an older settings page", () => {
+    let model = initialStack("all");
+    model = push(model, { name: "settings" });
+    model = push(model, { name: "settings", page: "appearance" });
+    model = push(model, { name: "search" });
+    expect(prune(initialStack(), "settings")).toEqual(initialStack());
+
+    const phoneStack = {
+      ...model,
+      get top() {
+        return topRoute(model);
+      },
+      get atRoot() {
+        return atRoot(model);
+      },
+      get detail() {
+        return detailOf(model);
+      },
+      selectTab: vi.fn(),
+      push: (route: Parameters<typeof push>[1]) => {
+        model = push(model, route);
+      },
+      replaceTop: (route: Parameters<typeof replaceTop>[1]) => {
+        model = replaceTop(model, route);
+      },
+      openBookmark: vi.fn(),
+      openPost: vi.fn(),
+      leave: (name: Parameters<typeof leave>[1]) => {
+        model = leave(model, name);
+      },
+      prune: (name: Parameters<typeof prune>[1]) => {
+        model = prune(model, name);
+      },
+      back: () => {
+        const next = back(model);
+        if (!next) return false;
+        model = next;
+        return true;
+      },
+      motion: false,
+    };
+
+    openSettings(phoneStack, "backups");
+    expect(model.routes).toEqual([{ name: "search" }, { name: "settings" }, { name: "settings", page: "backups" }]);
+    // Back walks cleanly from Backups -> Settings list -> Search, never revisiting Appearance or duplicating Settings.
+    expect(phoneStack.back()).toBe(true);
+    expect(model.routes).toEqual([{ name: "search" }, { name: "settings" }]);
+    expect(phoneStack.back()).toBe(true);
+    expect(model.routes).toEqual([{ name: "search" }]);
   });
 });

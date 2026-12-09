@@ -52,7 +52,7 @@ export function useBookmarkActions({
   narrow,
   notices: { say, setNotice, setAnnouncement },
   undoing,
-  editing: { editing, editingRef, setEditing, editorFocus, editHooks, editorSession, closeEditor },
+  editing: { editingRef, setEditing, editorFocus, editHooks, editorSession, closeEditor },
   nav: { changeFilters },
   surfaces: { setSurface },
   view: { library, loadedRef },
@@ -84,7 +84,6 @@ export function useBookmarkActions({
   /** A bulk action is running: the bar waits (NP-029). */
   const [bulkBusy, setBulkBusy] = useState(false);
   const bulkBusyRef = useRef(bulkBusy);
-  bulkBusyRef.current = bulkBusy;
   /** «Новая коллекция из выбранного»: the name offered in the sidebar field and the colour the collection will get, while it is open. */
   const [naming, setNaming] = useState<{ suggested: string; color: string } | null>(null);
   /** The arrows of the grid and the list (#319), filled by `BookmarkList` while it is shown. */
@@ -102,11 +101,14 @@ export function useBookmarkActions({
    * on the same bookmarks.
    */
   const runBulk = (change: BulkChange, ids = [...selection.ids]) => {
+    if (bulkBusyRef.current || !ids.length) return;
     const target = change.action === "move" ? library.collections.find((c) => c.id === change.collection_id)?.name : undefined;
+    bulkBusyRef.current = true;
     setBulkBusy(true);
     setNotice(null);
     api.bulkUpdate(ids, change).then(
       (result) => {
+        bulkBusyRef.current = false;
         setBulkBusy(false);
         if (change.action === "trash" || change.action === "restore") {
           selectionRef.current.clear();
@@ -116,6 +118,7 @@ export function useBookmarkActions({
         say(bulkNotice(t, change, result.count, target), false, undoing(result.command));
       },
       (err) => {
+        bulkBusyRef.current = false;
         setBulkBusy(false);
         setNotice({ text: bulkFailure(t, change, ids.length, err, target), alert: true, retry: () => runBulk(change, ids) });
       },
@@ -222,20 +225,37 @@ export function useBookmarkActions({
     settleAsked(asked.current, (key) => {
       const [field, id] = key.split(":");
       const b = byId.get(Number(id));
-      return b && (field === "reading" ? !!b.reading_at : !!b.read_at);
+      return b && (field === "reading" ? !!b.reading_at : field === "read" ? !!b.read_at : !!b.is_favorite);
     });
   }, [library.bookmarks]);
   const toggle = (b: Bookmark, field: "reading" | "read"): Promise<boolean> => {
     const key = `${field}:${b.id}`;
     const shown = field === "reading" ? !!b.reading_at : !!b.read_at;
     const on = !toggleState(shown, asked.current.get(key));
-    asked.current.set(key, { on, at: Date.now() });
+    const entry: Asked = { on, at: Date.now() };
+    asked.current.set(key, entry);
     const change: BulkChange = field === "reading" ? { action: "reading", reading: on } : { action: "read", read: on };
     return readingChange(b, change).then((done) => {
-      if (!done && asked.current.get(key)?.on === on) asked.current.delete(key);
+      if (asked.current.get(key) === entry && (!done || !loadedRef.current.some((row) => row.id === b.id))) {
+        asked.current.delete(key);
+      }
       return done;
     });
   };
+  const trashBookmark = (b: Bookmark): Promise<boolean> =>
+    api
+      .trashBookmark(b.id)
+      .then(({ command }) => {
+        if (editingRef.current?.id === b.id) closeEditor();
+        say(t("notice.trashed"), false, undoing(command));
+        return true;
+      })
+      .catch((err) => {
+        say(describeError(err), true);
+        return false;
+      });
+  const trashBookmarkRef = useRef(trashBookmark);
+  trashBookmarkRef.current = trashBookmark;
   const actions: BookmarkActions = useMemo(
     () => ({
       open,
@@ -244,7 +264,23 @@ export function useBookmarkActions({
         editorFocus.current = document.activeElement as HTMLElement;
         setEditing(b, field);
       },
-      favorite: (b) => void api.updateBookmark(b.id, { is_favorite: !b.is_favorite }).catch((err) => say(describeError(err), true)),
+      favorite: (b) => {
+        const key = `favorite:${b.id}`;
+        const on = !toggleState(!!b.is_favorite, asked.current.get(key));
+        const entry: Asked = { on, at: Date.now() };
+        asked.current.set(key, entry);
+        void api.updateBookmark(b.id, { is_favorite: on }).then(
+          () => {
+            if (asked.current.get(key) === entry && !loadedRef.current.some((row) => row.id === b.id)) {
+              asked.current.delete(key);
+            }
+          },
+          (err) => {
+            if (asked.current.get(key) === entry) asked.current.delete(key);
+            say(describeError(err), true);
+          },
+        );
+      },
       // Reading (NP-121): one bookmark through the bulk command, undone the same way.
       reading: (b) => toggle(b, "reading"),
       read: (b) => toggle(b, "read"),
@@ -262,14 +298,7 @@ export function useBookmarkActions({
             ),
           )
           .catch((err) => say(describeError(err), true)),
-      trash: (b) =>
-        void api
-          .trashBookmark(b.id)
-          .then(({ command }) => {
-            if (editingRef.current?.id === b.id) closeEditor();
-            say(t("notice.trashed"), false, undoing(command));
-          })
-          .catch((err) => say(describeError(err), true)),
+      trash: (b) => void trashBookmarkRef.current(b),
       restore: (b) =>
         void api
           .restoreBookmark(b.id)
@@ -312,26 +341,35 @@ export function useBookmarkActions({
   const actionsRef = useRef(actions);
   actionsRef.current = actions;
 
+  const savingSessionRef = useRef<number | null>(null);
   /** The editor's save: through triage when it opened from there, else one command to undo. */
   const saveEdit = async (data: BookmarkChanges) => {
-    const hooks = editHooks.current;
+    const target = editingRef.current;
     const session = editorSession.current;
+    if (!target || savingSessionRef.current === session) return;
+    savingSessionRef.current = session;
+    const hooks = editHooks.current;
     // Another editor opened while this save was on its way keeps its draft open.
     const closeSaved = () => session === editorSession.current && closeEditor();
-    if (hooks) {
-      await hooks.save(data);
-      return void closeSaved();
+    try {
+      if (hooks) {
+        await hooks.save(data);
+        return void closeSaved();
+      }
+      const { command } = await api.updateBookmark(target.id, data);
+      closeSaved();
+      say(t("notice.saved"), false, undoing(command));
+    } finally {
+      if (savingSessionRef.current === session) savingSessionRef.current = null;
     }
-    const { command } = await api.updateBookmark(editing!.id, data);
-    closeSaved();
-    say(t("notice.saved"), false, undoing(command));
   };
   /** The editor's «В корзину»: a triage decision when it opened from triage. */
-  const deleteEdit = (b: Bookmark) => {
+  const deleteEdit = (b: Bookmark): Promise<boolean> => {
     const hooks = editHooks.current;
-    if (!hooks) return actions.trash(b);
+    if (!hooks) return trashBookmark(b);
     closeEditor();
     hooks.trash();
+    return Promise.resolve(true);
   };
 
   return {

@@ -1,4 +1,5 @@
-import { type PointerEvent, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { reducedMotion } from "../../../platform/motion";
 import { backEdges } from "../../../platform/system";
 import { impactLight } from "../../../platform/haptics";
 import { atEdge } from "../ui/filterSwipe";
@@ -31,23 +32,44 @@ const MOVES = ["translate", "rotate", "scale"] as const;
  * card grabbed as it came would ignore the finger; the separate properties add to it instead. Only
  * the first finger that went down swipes; a second one neither moves the card nor lets it go.
  */
-export function useSwipe(onDecide: (kind: Swiped, from: number) => void) {
+export function useSwipe(onDecide: (kind: Swiped, from: number) => void, enabled = true, resetKey?: string | number | null) {
   const [toward, setToward] = useState<Toward>(null);
   const [armed, setArmed] = useState(false);
-  const gesture = useRef<{ x: number; y: number; id: number; drag: boolean; dx: number; dy: number; up: boolean; armed: boolean; toward: Toward } | null>(null);
+  const gesture = useRef<{ x: number; y: number; id: number; drag: boolean; dx: number; dy: number; up: boolean; armed: boolean; toward: Toward; w: number; h: number } | null>(null);
   /** Where the last touch went down, and whether it became a drag: only a touch that stayed put is a tap. */
   const down = useRef({ x: 0, y: 0, dragged: false });
   const card = useRef<HTMLElement | null>(null);
+  const frame = useRef(0);
+  const pendingStyle = useRef<{ translate: string; rotate: string; scale: string; progress: string } | null>(null);
+
+  const cancelFrame = () => {
+    if (frame.current) {
+      window.cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    }
+    pendingStyle.current = null;
+  };
+  useEffect(() => cancelFrame, []);
 
   const settle = (el: HTMLElement, spring: boolean) => {
-    el.style.transition = spring ? MOVES.map((p) => `${p} var(--ph-spring-time) var(--ph-spring)`).join(", ") : "none";
+    cancelFrame();
+    el.style.transition =
+      spring && !reducedMotion() ? MOVES.map((p) => `${p} var(--ph-spring-time) var(--ph-spring)`).join(", ") : "none";
     for (const p of MOVES) el.style.removeProperty(p);
     el.style.removeProperty("--swipe");
   };
+  useEffect(() => {
+    gesture.current = null;
+    cancelFrame();
+    setToward(null);
+    setArmed(false);
+    if (card.current) settle(card.current, false);
+  }, [enabled, resetKey]);
   const end = (decide: boolean, pointerId: number) => {
     const g = gesture.current;
     if (!g || g.id !== pointerId) return;
     gesture.current = null;
+    cancelFrame();
     if (!g.drag) return;
     down.current.dragged = true;
     const el = card.current;
@@ -61,13 +83,13 @@ export function useSwipe(onDecide: (kind: Swiped, from: number) => void) {
 
   const bind = {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
-      if (!e.isPrimary) return;
+      if (!enabled || !e.isPrimary) return;
       down.current = { x: e.clientX, y: e.clientY, dragged: false };
       if (e.pointerType === "mouse" && e.button !== 0) return;
       // The system's back gesture starts at the edges: not a swipe of ours.
       if (atEdge(e.clientX, window.innerWidth, backEdges)) return;
       card.current = e.currentTarget;
-      gesture.current = { x: e.clientX, y: e.clientY, id: e.pointerId, drag: false, dx: 0, dy: 0, up: false, armed: false, toward: null };
+      gesture.current = { x: e.clientX, y: e.clientY, id: e.pointerId, drag: false, dx: 0, dy: 0, up: false, armed: false, toward: null, w: 0, h: 0 };
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
       const g = gesture.current;
@@ -84,7 +106,13 @@ export function useSwipe(onDecide: (kind: Swiped, from: number) => void) {
         }
         g.up = Math.abs(dy) >= Math.abs(dx);
         g.drag = true;
-        el.setPointerCapture?.(e.pointerId);
+        g.w = el.offsetWidth || 360;
+        g.h = el.offsetHeight || 480;
+        try {
+          el.setPointerCapture?.(e.pointerId);
+        } catch {
+          // Already lifted or detached; pointerup/pointercancel handles cleanup.
+        }
         el.style.transition = "none";
       }
       if (Math.hypot(dx, dy) < AXIS) g.up = -dy >= Math.abs(dx);
@@ -92,23 +120,37 @@ export function useSwipe(onDecide: (kind: Swiped, from: number) => void) {
       g.dy = dy;
       let progress: number;
       let way: Toward;
+      let translate: string;
+      let rotate = "";
+      let scale = "";
       if (g.up) {
         const rise = Math.max(0, -dy);
-        const limit = Math.min(THRESHOLD_UP, el.offsetHeight * 0.25);
-        el.style.translate = `${dx * 0.12}px ${-rise}px 0`;
-        el.style.rotate = "";
-        el.style.scale = (1 - Math.min(rise, limit * 1.5) / 1200).toFixed(4);
+        const limit = Math.min(THRESHOLD_UP, g.h * 0.25);
+        translate = `${dx * 0.12}px ${-rise}px 0`;
+        scale = (1 - Math.min(rise, limit * 1.5) / 1200).toFixed(4);
         progress = rise / limit;
         way = rise < 12 ? null : "reading";
       } else {
-        const limit = Math.min(THRESHOLD, el.offsetWidth * 0.3);
-        el.style.translate = `${dx}px ${dy * 0.12}px 0`;
-        el.style.rotate = `${dx / 22}deg`;
-        el.style.scale = "";
+        const limit = Math.min(THRESHOLD, g.w * 0.3);
+        translate = `${dx}px ${dy * 0.12}px 0`;
+        rotate = `${dx / 22}deg`;
         progress = Math.abs(dx) / limit;
         way = Math.abs(dx) < 12 ? null : dx < 0 ? "trash" : "keep";
       }
-      el.style.setProperty("--swipe", Math.min(1, progress).toFixed(3));
+      pendingStyle.current = { translate, rotate, scale, progress: Math.min(1, progress).toFixed(3) };
+      if (!frame.current) {
+        frame.current = window.requestAnimationFrame(() => {
+          frame.current = 0;
+          const node = card.current;
+          const next = pendingStyle.current;
+          if (!node || !next || !gesture.current?.drag) return;
+          node.style.translate = next.translate;
+          node.style.rotate = next.rotate;
+          node.style.scale = next.scale;
+          node.style.setProperty("--swipe", next.progress);
+          pendingStyle.current = null;
+        });
+      }
       if (way !== g.toward) {
         g.toward = way;
         setToward(way);
@@ -126,7 +168,7 @@ export function useSwipe(onDecide: (kind: Swiped, from: number) => void) {
     // the finger (the picture, the title) and fires `lostpointercapture` there when the card takes
     // the capture over, which bubbles up here as the drag begins.
     onLostPointerCapture: (e: PointerEvent<HTMLElement>) => {
-      if (e.target === e.currentTarget && gesture.current?.drag) end(true, e.pointerId);
+      if (e.target === e.currentTarget && gesture.current?.drag) end(false, e.pointerId);
     },
   };
 

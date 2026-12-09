@@ -10,11 +10,11 @@ const META_LINE = 18;
  * 13 or its height over 18, whichever grew more. The list's fixed sizes grow with it, so 200 %
  * still fits two lines of title.
  */
-export function useTextScale(probe: RefObject<HTMLElement | null>): number {
+export function useTextScale(probe: RefObject<HTMLElement | null>, active = true): number {
   const [scale, setScale] = useState(1);
   useLayoutEffect(() => {
     const el = probe.current;
-    if (!el) return;
+    if (!el || !active) return;
     const measure = () => {
       const height = el.getBoundingClientRect().height;
       if (height <= 0) return;
@@ -25,6 +25,6 @@ export function useTextScale(probe: RefObject<HTMLElement | null>): number {
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [probe]);
+  }, [probe, active]);
   return scale;
 }

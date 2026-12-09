@@ -1,5 +1,6 @@
 import { type PointerEvent as ReactPointerEvent, useCallback, useEffect, useId, useRef } from "react";
 import { impactMedium } from "../../../platform/haptics";
+import { reducedMotion } from "../../../platform/motion";
 import { levelPath, liquidPath, sectorPath, settled, SPRINGS, springStep, type SpringState, wobble } from "./liquid";
 
 /** How far the finger moves before a press is a pull, not a tap. */
@@ -26,17 +27,6 @@ export type LiquidProgressProps = {
   /** Above the drop: "6 min left", "Finished". */
   caption?: string;
 };
-
-/** Reduce Motion, read once and kept up to date: not a media query per frame. */
-let still = false;
-if (typeof window !== "undefined" && window.matchMedia) {
-  const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-  still = query.matches;
-  query.addEventListener?.("change", (e) => {
-    still = e.matches;
-  });
-}
-const reducedMotion = () => still;
 
 /**
  * The reading progress as liquid (the progress board and DO2's motion note): at rest a pie's sector
@@ -158,7 +148,11 @@ export function LiquidProgress({ variant, progress, label, value, finishLabel, f
     if (e.pointerType === "mouse" && e.button !== 0) return;
     m.current.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, pulling: false };
     m.current.snapped = false;
-    host.current?.setPointerCapture?.(e.pointerId);
+    try {
+      host.current?.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Already lifted or detached; pointerup/pointercancel handles cleanup.
+    }
   };
   const move = (e: ReactPointerEvent<HTMLDivElement>) => {
     const s = m.current;
@@ -196,7 +190,11 @@ export function LiquidProgress({ variant, progress, label, value, finishLabel, f
     run();
   };
 
-  const handlers = { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: cancel };
+  const lostCapture = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.target === e.currentTarget && m.current.pointer?.id === e.pointerId) cancel();
+  };
+
+  const handlers = { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: cancel, onLostPointerCapture: lostCapture };
   const percent = Math.round(progress * 100);
 
   if (pie)

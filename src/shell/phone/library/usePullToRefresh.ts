@@ -28,18 +28,26 @@ export function usePullToRefresh(scroller: HTMLElement | null, indicator: RefObj
   const run = useRef(onRefresh);
   run.current = onRefresh;
   const busy = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!scroller || !enabled) return;
-    let start: { x: number; y: number } | null = null;
+    let start: { id: number; x: number; y: number } | null = null;
     /** Down, sideways or undecided: a pull decides once the finger has moved a little. */
     let direction: "down" | "other" | null = null;
     let pull = 0;
     let armed = false;
+    let moveBound = false;
     const show = (px: number, state: "pulling" | "armed" | "refreshing" | null) => {
       const el = indicator.current;
       if (!el) return;
-      el.style.transform = `translateY(${px}px)`;
+      el.style.transform = `translate3d(0, ${px}px, 0)`;
       el.style.setProperty("--pull", String(Math.min(1, px / ARM_PX)));
       if (state) el.dataset.pull = state;
       else delete el.dataset.pull;
@@ -48,17 +56,18 @@ export function usePullToRefresh(scroller: HTMLElement | null, indicator: RefObj
       const el = indicator.current;
       if (el) el.style.transition = "";
     };
-    const onStart = (e: TouchEvent) => {
-      if (busy.current || e.touches.length !== 1 || scroller.scrollTop > 0) return;
-      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      direction = null;
-      pull = 0;
-      armed = false;
-    };
     const onMove = (e: TouchEvent) => {
       if (!start) return;
-      const dx = e.touches[0].clientX - start.x;
-      const dy = e.touches[0].clientY - start.y;
+      let touch: Touch | undefined;
+      for (let i = 0; i < e.touches.length; i++) {
+        if (e.touches[i].identifier === start.id) {
+          touch = e.touches[i];
+          break;
+        }
+      }
+      if (!touch) return;
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
       if (direction === null) {
         if (Math.hypot(dx, dy) < 8) {
           // iOS decides whether the screen scrolls on the first moves of a touch, and once it does,
@@ -70,10 +79,13 @@ export function usePullToRefresh(scroller: HTMLElement | null, indicator: RefObj
           return;
         }
         direction = dy > 0 && dy > Math.abs(dx) && scroller.scrollTop <= 0 ? "down" : "other";
-        if (direction === "down") {
-          const el = indicator.current;
-          if (el) el.style.transition = "none";
+        if (direction === "other") {
+          start = null;
+          detachTracking();
+          return;
         }
+        const el = indicator.current;
+        if (el) el.style.transition = "none";
       }
       if (direction !== "down") return;
       // The screen does not scroll or bounce under the pull.
@@ -84,9 +96,46 @@ export function usePullToRefresh(scroller: HTMLElement | null, indicator: RefObj
       armed = now;
       show(pull, pull > 0 ? (armed ? "armed" : "pulling") : null);
     };
-    const onEnd = () => {
+    const syncMoveListener = () => {
+      const wantMove = scroller.scrollTop <= 1 || (start !== null && direction !== "other");
+      if (wantMove && !moveBound) {
+        scroller.addEventListener("touchmove", onMove, { passive: false });
+        moveBound = true;
+      } else if (!wantMove && moveBound) {
+        scroller.removeEventListener("touchmove", onMove);
+        moveBound = false;
+      }
+    };
+    const detachTracking = () => {
+      scroller.removeEventListener("touchend", onEnd);
+      scroller.removeEventListener("touchcancel", onEnd);
+      syncMoveListener();
+    };
+    const onStart = (e: TouchEvent) => {
+      if (busy.current || e.touches.length !== 1 || scroller.scrollTop > 0) return;
+      const touch = e.touches[0];
+      start = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
+      direction = null;
+      pull = 0;
+      armed = false;
+      syncMoveListener();
+      scroller.addEventListener("touchend", onEnd);
+      scroller.addEventListener("touchcancel", onEnd);
+    };
+    const onEnd = (e?: TouchEvent) => {
       if (!start) return;
+      if (e) {
+        let stillDown = false;
+        for (let i = 0; i < e.touches.length; i++) {
+          if (e.touches[i].identifier === start.id) {
+            stillDown = true;
+            break;
+          }
+        }
+        if (stillDown) return;
+      }
       start = null;
+      detachTracking();
       if (direction !== "down") return;
       settle();
       if (!armed) return show(0, null);
@@ -100,25 +149,31 @@ export function usePullToRefresh(scroller: HTMLElement | null, indicator: RefObj
         .then(() => new Promise((done) => window.setTimeout(done, Math.max(0, MIN_SPIN_MS - (Date.now() - began)))))
         .then(() => {
           busy.current = false;
+          if (!mounted.current) return;
           setRefreshing(false);
+          settle();
           show(0, null);
         });
     };
+    syncMoveListener();
+    scroller.addEventListener("scroll", syncMoveListener, { passive: true });
     scroller.addEventListener("touchstart", onStart, { passive: true });
-    scroller.addEventListener("touchmove", onMove, { passive: false });
-    scroller.addEventListener("touchend", onEnd);
-    scroller.addEventListener("touchcancel", onEnd);
     return () => {
+      const wasPulling = start !== null && direction === "down";
+      start = null;
+      detachTracking();
+      if (moveBound) {
+        scroller.removeEventListener("touchmove", onMove);
+        moveBound = false;
+      }
       // Turned off mid-pull (the screen hid): the indicator goes back up. A refresh under way puts it
       // back itself when done.
-      if (start && direction === "down" && !busy.current) {
+      if (wasPulling && !busy.current) {
         settle();
         show(0, null);
       }
+      scroller.removeEventListener("scroll", syncMoveListener);
       scroller.removeEventListener("touchstart", onStart);
-      scroller.removeEventListener("touchmove", onMove);
-      scroller.removeEventListener("touchend", onEnd);
-      scroller.removeEventListener("touchcancel", onEnd);
     };
   }, [scroller, indicator, enabled]);
 

@@ -31,6 +31,7 @@ export function Snackbar({
   const timeout = useRef(onTimeout);
   timeout.current = onTimeout;
   const timer = useRef<{ id: number | null; left: number; since: number }>({ id: null, left: duration, since: 0 });
+  const acted = useRef(false);
 
   const start = () => {
     const t = timer.current;
@@ -47,11 +48,13 @@ export function Snackbar({
   };
 
   // A new message starts its own time.
+  const actionLabel = action?.label;
   useEffect(() => {
+    acted.current = false;
     timer.current = { id: null, left: duration, since: 0 };
     start();
     return pause;
-  }, [text, alert, duration]);
+  }, [text, alert, duration, actionLabel]);
 
   return (
     <div
@@ -67,7 +70,15 @@ export function Snackbar({
       <PhIcon icon={icon ?? (alert ? CircleAlert : Check)} at="field" className="ph-snackbar-icon" />
       <span className="ph-snackbar-text">{text}</span>
       {action && (
-        <button type="button" className="ph-snackbar-action" onClick={action.run}>
+        <button
+          type="button"
+          className="ph-snackbar-action"
+          onClick={() => {
+            if (acted.current) return;
+            acted.current = true;
+            action.run();
+          }}
+        >
           {action.label}
         </button>
       )}

@@ -9,9 +9,15 @@ import kotlin.math.roundToInt
  * (docs/mobile-design.md, performance rule 6); the text scale is the WebView's text zoom, which
  * follows the system's font size.
  */
-internal data class Signals(val powerSave: Boolean, val lowRam: Boolean, val textScale: Float) {
+internal data class Signals(
+  val powerSave: Boolean,
+  val lowRam: Boolean,
+  val textScale: Float,
+  val reduceTransparency: Boolean = false,
+) {
   /** A JSON object, and a JavaScript literal as well: the bridge parses it or gets it as is. */
-  fun json(): String = "{\"powerSave\":$powerSave,\"lowRam\":$lowRam,\"textScale\":$textScale}"
+  fun json(): String =
+    "{\"powerSave\":$powerSave,\"lowRam\":$lowRam,\"textScale\":$textScale,\"reduceTransparency\":$reduceTransparency}"
 
   companion object {
     /** The text scale from the WebView's text zoom in percent, never below 1 % of a pixel. */

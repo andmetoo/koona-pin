@@ -1,7 +1,14 @@
-import { type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, useId } from "react";
+import { type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type RefObject, type TextareaHTMLAttributes, useId, useLayoutEffect, useRef } from "react";
 import { Check, CircleX, type LucideIcon, Search, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PhIcon } from "./icons";
+
+/** Focuses an input on mount without scrolling ancestors (keeping synchronous tap stack for iOS keyboard). */
+export function useSafeAutoFocus(ref: RefObject<HTMLElement | null>, enabled = true) {
+  useLayoutEffect(() => {
+    if (enabled) ref.current?.focus({ preventScroll: true });
+  }, [ref, enabled]);
+}
 
 /**
  * A chip (docs/mobile-design.md, Chips): a pill 36 tall, 40 `large` (triage). At rest paper with a
@@ -103,14 +110,17 @@ export function SearchField({
   value,
   onChange,
   placeholder,
+  autoFocus = false,
   className = "",
   ...rest
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & { value: string; onChange: (value: string) => void }) {
   const { t } = useTranslation();
+  const inputRef = useRef<HTMLInputElement>(null);
+  useSafeAutoFocus(inputRef, autoFocus);
   return (
     <label className={`ph-search ${className}`}>
       <PhIcon icon={Search} at="field" />
-      <input type="search" enterKeyHint="search" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} {...rest} />
+      <input ref={inputRef} type="search" enterKeyHint="search" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} {...rest} />
       {value && (
         <button type="button" className="ph-circle ph-hit" style={{ "--ph-circle": "32px" } as CSSProperties} aria-label={t("phone.kit.clear")} onClick={() => onChange("")}>
           <PhIcon icon={CircleX} at="field" />
@@ -129,6 +139,7 @@ export function Field({
   multiline = false,
   value,
   onChange,
+  autoFocus = false,
   className = "",
   ...rest
 }: {
@@ -139,15 +150,17 @@ export function Field({
   className?: string;
 } & Omit<InputHTMLAttributes<HTMLInputElement> & TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange">) {
   const id = useId();
+  const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  useSafeAutoFocus(inputRef, autoFocus);
   return (
     <div className={`ph-field ${className}`} data-multiline={multiline || undefined}>
       <label htmlFor={id} className="ph-field-label">
         {label}
       </label>
       {multiline ? (
-        <textarea id={id} value={value} rows={2} onChange={(e) => onChange(e.target.value)} {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} />
+        <textarea ref={inputRef} id={id} value={value} rows={2} onChange={(e) => onChange(e.target.value)} {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} />
       ) : (
-        <input id={id} value={value} onChange={(e) => onChange(e.target.value)} {...(rest as InputHTMLAttributes<HTMLInputElement>)} />
+        <input ref={inputRef} id={id} value={value} onChange={(e) => onChange(e.target.value)} {...(rest as InputHTMLAttributes<HTMLInputElement>)} />
       )}
     </div>
   );

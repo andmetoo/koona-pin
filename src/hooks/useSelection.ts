@@ -17,7 +17,7 @@ const sectionOf = (f: FilterState) => `${f.collectionId}|${f.onlyFavorites}|${f.
  *   the trash is open) leaves it silently; a changed one stays.
  * - `Ctrl A` adds every match, loaded pages or not.
  */
-export function useSelection(filters: FilterState, active: boolean) {
+export function useSelection(filters: FilterState, active: boolean, enabled = true) {
   const [ids, setIds] = useState<ReadonlySet<number>>(NONE);
   /** The selected that the current list shows, when known; `null` until asked. */
   const [matching, setMatching] = useState<ReadonlySet<number> | null>(null);
@@ -90,9 +90,10 @@ export function useSelection(filters: FilterState, active: boolean) {
   useEffect(() => {
     section.current++;
     clear();
-  }, [sectionKey, active, clear]);
+  }, [sectionKey, active, enabled, clear]);
 
   useEffect(() => {
+    if (!enabled) return;
     const drop = (gone: (id: number) => boolean) => {
       const kept = [...idsRef.current].filter((id) => !gone(id));
       if (kept.length !== idsRef.current.size) update(new Set(kept));
@@ -129,10 +130,10 @@ export function useSelection(filters: FilterState, active: boolean) {
       offBatch();
       offInvalidate();
     };
-  }, [update]);
+  }, [enabled, update]);
 
   // Which selected the list shows: asked when the filters or the library change.
-  const selecting = ids.size > 0;
+  const selecting = enabled && ids.size > 0;
   useEffect(() => {
     if (!selecting) return setMatching(null);
     let current = true;
@@ -152,7 +153,7 @@ export function useSelection(filters: FilterState, active: boolean) {
   // included: «В избранное» or «Из избранного». Asked of the selected only.
   const inTrash = filters.onlyTrash;
   useEffect(() => {
-    if (!ids.size || inTrash) return setAllStarred(false);
+    if (!enabled || !ids.size || inTrash) return setAllStarred(false);
     let current = true;
     const timer = window.setTimeout(() => {
       api.allFavorite([...ids]).then(
@@ -164,7 +165,7 @@ export function useSelection(filters: FilterState, active: boolean) {
       current = false;
       window.clearTimeout(timer);
     };
-  }, [ids, version, inTrash]);
+  }, [enabled, ids, version, inTrash]);
 
   const hidden = useMemo(() => {
     let count = 0;
