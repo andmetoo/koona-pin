@@ -100,9 +100,31 @@ export function WindowBar({ integrated = false }: { integrated?: boolean } = {})
   useEffect(() => {
     if (!desktop?.native_frame || !isTauri()) return;
     // The title bar is an overlay (2026-10-16): the traffic lights sit on the app, which keeps
-    // room for them where they fall (app.css, «data-mac-frame»).
-    document.documentElement.dataset.macFrame = "";
+    // room for them where they fall (app.css, «data-mac-frame»). In macOS fullscreen the system
+    // hides the traffic lights into the menu bar, so drop the gap until the window leaves fullscreen.
+    let alive = true;
+    let settleTimer = 0;
     const appWindow = getCurrentWindow();
+    const syncFrame = () => {
+      void appWindow
+        .isFullscreen()
+        .then((full) => {
+          if (!alive) return;
+          if (full) delete document.documentElement.dataset.macFrame;
+          else document.documentElement.dataset.macFrame = "";
+        })
+        .catch(() => {
+          if (alive) document.documentElement.dataset.macFrame = "";
+        });
+    };
+    const onResize = () => {
+      syncFrame();
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(syncFrame, 150);
+    };
+    document.documentElement.dataset.macFrame = "";
+    syncFrame();
+    const listening = appWindow.onResized(onResize);
     const syncTheme = () => {
       const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
       void appWindow.setTheme(theme).catch(console.error);
@@ -110,7 +132,12 @@ export function WindowBar({ integrated = false }: { integrated?: boolean } = {})
     syncTheme();
     const observer = new MutationObserver(syncTheme);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => observer.disconnect();
+    return () => {
+      alive = false;
+      window.clearTimeout(settleTimer);
+      observer.disconnect();
+      void listening.then((off) => off()).catch(() => {});
+    };
   }, [desktop?.native_frame]);
   const act = (button: WindowButton) => {
     if (!isTauri()) return;

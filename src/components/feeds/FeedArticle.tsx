@@ -95,17 +95,19 @@ export function FeedArticleSheet({
   const saved = !!item && item.bookmark_id !== null;
   const reading = !!bookmark?.reading_at;
   const favorite = !!bookmark?.is_favorite;
+  const macClearLights = expanded && sidebarCollapsed && !narrow;
   return (
     <section
       ref={sheetRef}
       aria-label={item ? item.title : t("feeds.article")}
       data-feed-article
+      data-mac-clear-lights={macClearLights || undefined}
       data-reader-look={look.theme}
       data-reader-font={look.font}
       style={readerStyle(look)}
-      className={`reading-look feed-sheet mx-2.5 mt-[var(--win-bar-gap,10px)] -mb-6 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] bg-sheet text-sheet-ink ${className}`}
+      className={`reading-look feed-sheet mx-2.5 mt-[var(--win-bar-gap,10px)] -mb-6 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] bg-sheet text-sheet-ink transition-[margin-top] duration-200 ease-[var(--ease-standard)] motion-reduce:transition-none ${className}`}
     >
-      <header data-drop-head data-tauri-drag-region className={`feed-toolbar flex h-[76px] shrink-0 items-center gap-[3px] px-3 ${expanded && sidebarCollapsed && !narrow ? "mac-lights-gap" : ""}`}>
+      <header data-drop-head data-tauri-drag-region className="feed-toolbar flex h-[76px] shrink-0 items-center gap-[3px] px-3">
         {leading}
         {/* ← where the sheet stands in for the list; beside it the card can spread over the list instead. */}
         {narrow ? (

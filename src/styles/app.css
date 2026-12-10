@@ -832,7 +832,8 @@
   /* The same for the sidebar's rows (review 2026-11-16): «All feeds» clicked, then J, ringed the
      row while J moved through the posts. Only there: the sidebar is left by letter keys, while in a
      dialog or a menu a ring after Esc or Enter is where the keyboard is. */
-  :root[data-input="pointer"] [data-sidebar] :focus-visible {
+  :root[data-input="pointer"] [data-sidebar] :focus-visible,
+  :root[data-input="pointer"] :is([data-sidebar-toggle], [data-reading-queue-toggle]):focus-visible {
     outline: none;
   }
   /* Focused and selected (#319): one ring. The card keeps the ink ring around all of
@@ -3745,6 +3746,12 @@
   }
 }
 
+/* Keyboard focus shows a Hint tooltip immediately; pointer-initiated programmatic focus
+   (e.g. WKWebView focusing the companion sidebar toggle after a click) leaves it hidden until hover. */
+:root:not([data-input="pointer"]) [data-hint]:has(:focus-visible) > [data-hint-tip] {
+  opacity: 1;
+}
+
 /* macOS (2026-10-16): no title bar of its own colour; the traffic lights sit on the app at
    (20, 21), centred on the toolbar's row, and what would fall under them makes room. */
 .mac-lights {
@@ -3761,12 +3768,22 @@
 :root[data-mac-frame] .mac-lights-gap {
   padding-left: 96px;
 }
+/* Multi-row headers keep their own 32 px side inset so secondary rows align with the list below,
+   while only the top title row adds 64 px (32 + 64 = 96 px) to clear the traffic lights. */
+:root[data-mac-frame] .mac-lights-offset {
+  padding-left: 64px;
+}
 :root[data-mac-frame] .mac-lights-gap-centered {
   padding-left: max(0px, calc(96px - max(32px, (100cqi - 640px) / 2)));
 }
 :root[data-mac-frame] .reading-sheet-panel {
   top: 44px;
   height: calc(100% - 44px);
+}
+/* When a feed article expands full-width with the sidebar collapsed on macOS, clear the traffic
+   lights vertically (matching .reading-sheet-panel) instead of letting lights overlap the rounded sheet. */
+:root[data-mac-frame] [data-feed-article][data-mac-clear-lights] {
+  margin-top: 44px;
 }
 
 /* The bundle (share-bundle.md, K6b, K7a): the capsule at rest is glass, 48 px, with the menu's

@@ -58,6 +58,8 @@ export interface ToolbarProps {
   bundleCount: number;
   /** Optional leading control before the title (e.g. collapsed-sidebar expand trigger). */
   leading?: ReactNode;
+  /** Shift only the top toolbar row clear of macOS traffic lights when sidebar is collapsed. */
+  macLightsOffset?: boolean;
 }
 
 /** The toolbar's outlined buttons: radius 9, a 1 px line and a faint lift (2026-10-16). */
@@ -96,7 +98,7 @@ export const Toolbar = forwardRef<HTMLInputElement, ToolbarProps>(function Toolb
     </Hint>
   );
   return (
-    <div className={`@container ${pageRow} ${props.narrow ? "gap-1.5" : "gap-2.5"}`} data-tauri-drag-region>
+    <div className={`@container ${pageRow} ${props.narrow ? "gap-1.5" : "gap-2.5"} ${props.macLightsOffset ? "mac-lights-offset" : ""}`} data-tauri-drag-region>
       {props.leading}
       {/* The title takes the free room; when the row runs short the search field gives way
           first, so much faster that the title loses not even a pixel, down to 92 px (NP-089: «Todos os marcadores» at

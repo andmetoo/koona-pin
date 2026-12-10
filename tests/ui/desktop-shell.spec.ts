@@ -378,3 +378,65 @@ test("docked editor, Triage, Feeds expanded article, ReadingMode resize Escape, 
   await expect(readingSheet.locator("[data-reader-expand]")).toHaveCount(0);
   await page.keyboard.press("Escape");
 });
+
+test("macOS native frame clears traffic lights cleanly on collapsed headers, expanded feed article, and pointer sidebar toggle", async ({ page }) => {
+  await openApp(page, {
+    viewport: { width: 1440, height: 900 },
+    settings: {
+      "demo.desktop": JSON.stringify({
+        native_frame: true,
+        linux: false,
+        left: [],
+        right: [],
+        tray: true,
+        appimage: false,
+      }),
+    },
+  });
+  await page.evaluate(() => {
+    document.documentElement.dataset.macFrame = "";
+  });
+
+  // Pointer-clicking collapse moves focus to expand toggle without popping a stuck tooltip.
+  await page.locator('[data-sidebar-toggle="collapse"]').click();
+  const expand = page.locator('[data-sidebar-toggle="expand"]');
+  await expect(expand).toBeFocused();
+  await expect(page.locator("html")).toHaveAttribute("data-input", "pointer");
+  const expandTip = page.locator('[data-hint]:has([data-sidebar-toggle="expand"]) [data-hint-tip]');
+  await expect(expandTip).toHaveCSS("opacity", "0");
+
+  // Top toolbar row clears traffic lights (96 px), while secondary Inbox banner stays aligned at 32 px.
+  await expect
+    .poll(async () => Math.round(((await expand.boundingBox())?.x ?? 0)))
+    .toBe(96);
+
+  await expand.click();
+  await page.locator("aside[data-sidebar]").getByRole("button", { name: /^Inbox/ }).click();
+  await page.locator('[data-sidebar-toggle="collapse"]').click();
+  await expect
+    .poll(async () => Math.round(((await page.locator(".inbox-pill").boundingBox())?.x ?? 999)))
+    .toBe(32);
+
+  // In Feeds with collapsed sidebar, All feeds title row clears traffic lights while status stays at 32 px.
+  await page.locator('[data-sidebar-toggle="expand"]').click();
+  await page.locator("aside[data-sidebar]").getByRole("tab", { name: /^Feeds/ }).click();
+  await page.locator('[data-sidebar-toggle="collapse"]').click();
+  await expect
+    .poll(async () => Math.round(((await page.locator('[data-feed-list] [data-sidebar-toggle="expand"]').boundingBox())?.x ?? 0)))
+    .toBe(96);
+  await expect
+    .poll(async () => Math.round(((await page.locator("[data-feed-status]").boundingBox())?.x ?? 999)))
+    .toBe(32);
+
+  // Expanded feed article clears traffic lights vertically (margin-top 44 px) and keeps toolbar icons unindented.
+  await page.locator("[data-feed-item]").first().click();
+  const feedArticle = page.locator("[data-feed-article]");
+  await feedArticle.getByRole("button", { name: "Expand" }).click();
+  await expect(feedArticle).toHaveAttribute("data-mac-clear-lights", "true");
+  await expect
+    .poll(async () => Math.round(((await feedArticle.boundingBox())?.y ?? 0)))
+    .toBe(44);
+  await expect
+    .poll(async () => Math.round(((await feedArticle.locator('[data-sidebar-toggle="expand"]').boundingBox())?.x ?? 999)))
+    .toBeLessThan(60);
+});

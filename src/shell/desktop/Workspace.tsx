@@ -813,7 +813,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
                   data-drop-head
                   data-tauri-drag-region
                   data-scrolled={scrolled || undefined}
-                  className={`toolbar-glass absolute inset-x-0 top-0 z-20 flex flex-col gap-4 ${padding} ${toolbarEndInset(narrow, !editorDocked)} ${sidebar.collapsed && !narrow ? "mac-lights-gap" : ""} ${pageTop} pb-[13px]`}
+                  className={`toolbar-glass absolute inset-x-0 top-0 z-20 flex flex-col gap-4 ${padding} ${toolbarEndInset(narrow, !editorDocked)} ${pageTop} pb-[13px]`}
                 >
                   <Toolbar
                     ref={searchRef}
@@ -822,6 +822,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
                     countLive={narrowed}
                     narrow={narrow}
                     leading={sidebarExpand}
+                    macLightsOffset={sidebar.collapsed && !narrow}
                     search={filters.search}
                     view={view}
                     sort={filters.onlyTrash || filters.onlyReading ? null : sort}

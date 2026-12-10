@@ -154,8 +154,8 @@ export function FeedList({
     <section aria-label={title} data-feed-list className={`flex min-h-0 flex-col ${narrow ? "flex-1" : "w-[380px] shrink-0"}`}>
       {/* The title stands where every page's does (PageTitle), so «Reading» and «All feeds» don't jump when the
           mode changes; the far side stays 20 px in, where the rows below end. */}
-      <header data-drop-head data-tauri-drag-region className={`mb-3 shrink-0 ${pageTop} ${pageInsetStart(narrow)} ${sidebarCollapsed && !narrow ? "mac-lights-gap" : ""} ${narrow ? toolbarEndInset(narrow, true) : "pr-5"}`}>
-        <div className={`${pageRow} gap-2`} data-tauri-drag-region>
+      <header data-drop-head data-tauri-drag-region className={`mb-3 shrink-0 ${pageTop} ${pageInsetStart(narrow)} ${narrow ? toolbarEndInset(narrow, true) : "pr-5"}`}>
+        <div className={`${pageRow} gap-2 ${sidebarCollapsed && !narrow ? "mac-lights-offset" : ""}`} data-tauri-drag-region>
           {leading}
           <PageTitle title={title} className="flex-1" />
           <div className="flex shrink-0 items-center gap-1">
