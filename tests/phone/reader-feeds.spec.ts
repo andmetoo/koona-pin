@@ -34,6 +34,26 @@ test.describe("the reader", () => {
     await expect(navPill(page)).toHaveAttribute("data-hidden");
   });
 
+  test("non-article link keeps the instant bookmark card and offers calm browser handoff without error banner", async ({ page }) => {
+    await openPhone(page);
+    await page.evaluate(async () => {
+      const { api } = await import("/src/services/api.ts");
+      const original = api.fetchReaderPage;
+      api.fetchReaderPage = async (url: string) => ({ kind: "status", url, status: 403 });
+      void original;
+    });
+    const reader = await openFirstBookmark(page);
+    await expect(reader.locator(".reader-title")).toBeVisible();
+    await expect(reader.locator(".rd-source")).toContainText("Saved");
+    const webpage = reader.locator("[data-bookmark-webpage]");
+    await expect(webpage).toBeVisible();
+    await expect(webpage).toContainText("Opens best in your browser");
+    await expect(reader.locator("[data-reader-failure]")).toHaveCount(0);
+    const popup = page.waitForEvent("popup");
+    await webpage.getByRole("button", { name: "Open in browser" }).click();
+    expect((await popup).url()).toMatch(/^https?:/);
+  });
+
   test("the heart favours the bookmark; open original goes to the page", async ({ page }) => {
     await openPhone(page);
     const reader = await openFirstBookmark(page);
@@ -63,7 +83,9 @@ test.describe("the reader", () => {
     // A chosen theme paints the page; Supporter's are locked without the plan.
     await sheet.getByRole("radio", { name: "Dark" }).click();
     await expect(reader).toHaveCSS("background-color", "rgb(30, 29, 26)");
+    await expect(reader.locator(".rd-bookmark-note")).toHaveCSS("background-color", "rgb(51, 50, 46)");
     await expect(sheet.getByRole("radio", { name: "Sepia, with Supporter" })).toBeVisible();
+    await expect(sheet.getByRole("radio", { name: "Sepia, with Supporter" })).toHaveAttribute("aria-checked", "false");
     expect(await systemBack(page)).toBe(true);
     await expect(sheet).toHaveCount(0);
     await expect(reader).toHaveAttribute("data-route");

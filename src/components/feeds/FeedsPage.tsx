@@ -57,6 +57,8 @@ export function FeedsPage({
   onFeed,
   onItem,
   narrow,
+  sidebarCollapsed = false,
+  leading,
   blocked,
   look,
   aa,
@@ -76,6 +78,8 @@ export function FeedsPage({
   onFeed: (uid: string | null) => void;
   onItem: (id: number | null) => void;
   narrow: boolean;
+  sidebarCollapsed?: boolean;
+  leading?: ReactNode;
   /** A dialog, the editor or another layer is over the page: its keys wait. */
   blocked: boolean;
   look: ReaderLook;
@@ -369,6 +373,7 @@ export function FeedsPage({
     aa,
     narrow,
     expanded: wide,
+    sidebarCollapsed,
     nextFeed: next ? feeds.find((f) => f.uid === next.feed_uid) : undefined,
     onBack: back,
     onExpand: expand,
@@ -398,6 +403,7 @@ export function FeedsPage({
       {showList && (
         <div
           data-feed-slot
+          inert={wide || undefined}
           className={`flex min-h-0 overflow-hidden transition-[width] duration-300 ease-[var(--ease-standard)] motion-reduce:transition-none ${narrow ? "flex-1" : wide ? "w-0" : "w-[380px] shrink-0"}`}
         >
         <FeedList
@@ -426,12 +432,14 @@ export function FeedsPage({
           listRef={list}
           empty={empty}
           narrow={narrow}
+          sidebarCollapsed={sidebarCollapsed}
+          leading={wide ? undefined : leading}
         />
         </div>
       )}
       {showSheet && (
         // One card per post, keyed by it: the card just left keeps its place in the text while it flies off.
-        <div data-feed-stage className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div data-feed-stage data-tauri-drag-region className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
           {leaving && leaving.item.id !== selected?.id && (
             <FeedArticleSheet
               key={leaving.item.id}
@@ -451,6 +459,7 @@ export function FeedsPage({
           <FeedArticleSheet
             key={selected?.id ?? "none"}
             {...sheetProps}
+            leading={wide ? leading : undefined}
             item={selected}
             feed={feed}
             bookmark={bookmark}

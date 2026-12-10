@@ -39,12 +39,64 @@ export function Toast({
       role={tone}
       data-toast
       data-docked={docked || undefined}
-      className={`flex min-h-11 animate-appear items-center gap-3 rounded-xl bg-toast px-4 py-2 text-sm text-white shadow-menu ${docked ? "max-w-full" : "fixed bottom-6 left-1/2 z-40 max-w-[calc(100vw-32px)] -translate-x-1/2"}`}
+      className={`flex min-h-11 toast-in items-center gap-3 rounded-xl bg-toast px-4 py-2 text-sm text-white shadow-menu ${docked ? "max-w-full" : "fixed bottom-6 left-1/2 z-40 max-w-[calc(100vw-32px)] -translate-x-1/2"}`}
     >
-      {tone === "alert" && <Icon icon={CircleAlert} className="shrink-0 text-[#e99797]" />}
+      {tone === "alert" && <Icon icon={CircleAlert} className="shrink-0 text-[var(--np-toast-danger)]" />}
       <span>{children}</span>
       {action}
     </div>,
+  );
+}
+
+/**
+ * Non-interactive fading exit pill rendered briefly after a notice clears so toasts glide out smoothly
+ * without holding `role="status"` / `[data-toast]` / `[data-glass-toast]` or entering modal `<dialog>` layers.
+ */
+export function ToastGhost({
+  children,
+  action,
+  tone = "status",
+  docked = false,
+  glass = false,
+  onDone,
+}: {
+  children: ReactNode;
+  action?: ReactNode;
+  tone?: "status" | "alert";
+  docked?: boolean;
+  glass?: boolean;
+  onDone: () => void;
+}) {
+  if (glass)
+    return (
+      <div
+        aria-hidden="true"
+        data-toast-leaving
+        data-docked={docked || undefined}
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget) onDone();
+        }}
+        className={`glass-toast glass-toast-out pointer-events-none select-none ${docked ? "max-w-full" : "fixed"}`}
+      >
+        <Icon icon={Check} size={15} strokeWidth={2.25} className="shrink-0 text-accent" />
+        <span className="min-w-0">{children}</span>
+        {action}
+      </div>
+    );
+  return (
+    <div
+      aria-hidden="true"
+      data-toast-leaving
+      data-docked={docked || undefined}
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget) onDone();
+      }}
+      className={`toast-out pointer-events-none select-none flex min-h-11 items-center gap-3 rounded-xl bg-toast px-4 py-2 text-sm text-white shadow-menu ${docked ? "max-w-full" : "fixed bottom-6 left-1/2 z-40 max-w-[calc(100vw-32px)] -translate-x-1/2"}`}
+    >
+      {tone === "alert" && <Icon icon={CircleAlert} className="shrink-0 text-[var(--np-toast-danger)]" />}
+      <span>{children}</span>
+      {action}
+    </div>
   );
 }
 

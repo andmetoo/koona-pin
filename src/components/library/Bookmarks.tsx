@@ -404,17 +404,6 @@ export function SiteMark({ b, size = 14 }: { b: Bookmark; size?: number }) {
   );
 }
 
-/** Where the pointer is over a live cover, −1…1 on each axis, for the tile to lean towards. */
-function followPointer(e: React.PointerEvent<HTMLElement>) {
-  const box = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty("--cx", (((e.clientX - box.left) / box.width) * 2 - 1).toFixed(3));
-  e.currentTarget.style.setProperty("--cy", (((e.clientY - box.top) / box.height) * 2 - 1).toFixed(3));
-}
-function releasePointer(e: React.PointerEvent<HTMLElement>) {
-  e.currentTarget.style.removeProperty("--cx");
-  e.currentTarget.style.removeProperty("--cy");
-}
-
 /**
  * The cover of a bookmark without a picture (NP-087, Р-43). Small ones — rows,
  * stacks, the editor — show the site's gradient, a pattern of the page and the
@@ -440,8 +429,6 @@ function Cover({ b, live, small }: { b: Bookmark; live: boolean; small: boolean 
       data-preview-fallback
       data-cover={cover.pattern}
       data-live={live || undefined}
-      onPointerMove={live ? followPointer : undefined}
-      onPointerLeave={live ? releasePointer : undefined}
       className="cover"
       style={{ "--from": cover.from, "--to": cover.to, "--angle": `${cover.angle}deg` } as CSSProperties}
     >

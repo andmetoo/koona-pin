@@ -152,7 +152,8 @@ test("Save writes the built list under the title's name; Copy gives Markdown; Cl
 
   await panel(page).getByRole("button", { name: "Copy as Markdown" }).click();
   await expect(panel(page).getByRole("status")).toHaveText(/^Copied 2 links as Markdown/);
-  if (browserName === "chromium") expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^# Design\n\nTwo good reads\.\n\n## Design\n\n- \[/);
+  if (browserName === "chromium")
+    expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toMatch(/^# Design\n\nTwo good reads\.\n\n## Design\n\n- \[/);
 
   await panel(page).getByRole("button", { name: "Clear", exact: true }).click();
   await expect(panel(page).locator("[data-bundle-empty]")).toBeVisible();

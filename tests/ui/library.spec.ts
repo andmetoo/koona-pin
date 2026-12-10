@@ -32,9 +32,13 @@ test.beforeEach(({ page }) => openApp(page, { cards: 6 }));
 test("the grid ends where the toolbar does; a list row's picture and a group's name start under the title (2.25.3)", async ({ page }) => {
   const title = (await page.locator("main h1").boundingBox())!.x;
   const toolbarEnd = await page.getByRole("button", { name: "Reading mode" }).evaluate((b) => b.getBoundingClientRect().right);
+  const integrated = await page.locator("[data-window-controls][data-window-integrated]").first().count();
+  const contentEnd = integrated
+    ? await page.locator("[data-scroll=main]").evaluate((el) => el.getBoundingClientRect().right - 32)
+    : toolbarEnd;
   const cards = await page.locator("article[data-bookmark-id]").evaluateAll((all) => all.map((c) => c.getBoundingClientRect()).map((r) => [r.left, r.right]));
   expect(Math.abs(Math.min(...cards.map((c) => c[0])) - title)).toBeLessThanOrEqual(1);
-  expect(Math.abs(Math.max(...cards.map((c) => c[1])) - toolbarEnd)).toBeLessThanOrEqual(1);
+  expect(Math.abs(Math.max(...cards.map((c) => c[1])) - contentEnd)).toBeLessThanOrEqual(1);
   await page.getByRole("button", { name: "List", exact: true }).click();
   const row = page.locator("article[data-bookmark-row]").first();
   await expect(row).toBeVisible();
@@ -62,6 +66,7 @@ const insets = (pane: Locator) =>
 /** As far in on both sides, the scrollbar's room measured as it is: 8 px here, none for a Mac's overlay bars. */
 async function even(pane: Locator, inset: number) {
   await expect(pane).toBeVisible();
+  await expect(pane).toHaveCSS("padding-left", `${inset}px`);
   const i = await insets(pane);
   expect(i.room).toBe(i.bar);
   expect(i.start).toBe(inset);
@@ -194,14 +199,16 @@ test("inbox: new links wait there until a decision, triage Esc goes back to it, 
     }, url);
   // Bookmarks include the inbox; no banner over the list, the bell tells about it.
   await expect(inbox(2)).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Bookmarks\s*6/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bookmarks");
+  await expect(page.getByRole("button", { name: "All 6", exact: true })).toBeVisible();
   await expect(banner).toHaveCount(0);
   await bell(page).click();
   await expect(waiting).toContainText("2 new in Inbox");
   await expect(waiting).toContainText("Keeping, filing or deleting them takes about a minute.");
   await page.keyboard.press("Escape");
   await inbox(2).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Inbox\s*2/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inbox");
+  await expect(inbox(2)).toBeVisible();
   await expect(cards).toHaveCount(2);
   // In the section the banner stays: it is the way into triage, and it cannot be hidden there.
   await expect(banner.getByRole("button", { name: "Sort" })).toBeVisible();
@@ -228,7 +235,8 @@ test("inbox: new links wait there until a decision, triage Esc goes back to it, 
   await page.keyboard.press("ArrowRight");
   await page.getByRole("button", { name: "Finish" }).focus();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Inbox\s*1/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inbox");
+  await expect(inbox(1)).toBeVisible();
   await expect(cards).toHaveCount(1);
 
   // Hidden until a bookmark newer than the ones waiting arrives (the restart: notifications.spec.ts).
@@ -538,7 +546,8 @@ test("triage: every key, a failed decision, undo, a new link, the end and back t
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
   // Ten bookmarks, one of them in the trash.
-  await expect(heading).toHaveText(/Bookmarks\s*9/);
+  await expect(heading).toHaveText("Bookmarks");
+  await expect(nav("All 9")).toBeVisible();
 });
 test("triage: a collection is suggested by the site, explained, and nothing changes until chosen", async ({ page }) => {
   // Two links from example.org already lie in «Inspiration»; a third waits.
@@ -979,7 +988,8 @@ test("restore: replace asks first with the numbers, then the library is the copy
   await expect(report).toContainText("Backup of the previous library:");
   await expect(report.getByRole("button", { name: "Show" })).toBeVisible();
   await report.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("2");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bookmarks");
+  await expect(page.getByRole("button", { name: "All 2", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Trash 1/ })).toBeVisible();
 });
 
@@ -2321,15 +2331,14 @@ test("covers: no empty plates; hover geometry holds; a fresh link shimmers; hove
   await expect(cover(9)).toBeVisible({ timeout: 8_000 });
   await expect(page.locator("[data-preview-pending]")).toHaveCount(0);
 
-  // A live grid cover answers the pointer; a list thumbnail does not.
+  // A live grid cover drifts calmly without 3D tile tilt; a list thumbnail does not drift.
   await expect(cover(4)).toHaveAttribute("data-live");
   await cover(4).scrollIntoViewIfNeeded();
   const box = (await cover(4).boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.5);
   await page.mouse.move(box.x + box.width * 0.95, box.y + box.height * 0.5);
-  await expect.poll(() => cover(4).evaluate((el) => Number(el.style.getPropertyValue("--cx")))).toBeGreaterThan(0.5);
+  expect(await cover(4).locator(".cover-tile").evaluate((el) => getComputedStyle(el).transform)).toBe("none");
   await page.mouse.move(0, 0);
-  await expect.poll(() => cover(4).evaluate((el) => el.style.getPropertyValue("--cx"))).toBe("");
   // Without motion: no drift.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

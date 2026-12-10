@@ -53,7 +53,10 @@
     "dropIntoAfter": "{{name}} の中の {{after}} の後ろへ",
     "dropIntoFirst": "{{name}} の中の先頭へ",
     "dropTopAfter": "最上位の {{after}} の後ろへ",
-    "dropTopFirst": "最上位の先頭へ"
+    "dropTopFirst": "最上位の先頭へ",
+    "collapse": "サイドバーを折りたたむ",
+    "expand": "サイドバーを展開",
+    "resize": "サイドバーの幅を変更"
   },
   "collectionStyle": {
     "label": "{{name}} のアイコンと色",
@@ -1087,7 +1090,10 @@
     },
     "offlineCopy": "オフラインコピー",
     "offlineBanner": "接続がありません — {{date}} に保存したオフラインコピーを表示中",
-    "tryLive": "最新のページを試す"
+    "tryLive": "最新のページを試す",
+    "webpageHint": "ブラウザで開くのが最適です",
+    "webpageQueueHint": "ブラウザで開くのが最適です — キューはこのまま残ります。",
+    "expandToReading": "リーディングモードで開く"
   },
   "viewer": {
     "label": "画像",

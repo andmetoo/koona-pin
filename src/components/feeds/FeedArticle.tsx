@@ -41,6 +41,8 @@ export function FeedArticleSheet({
   aa,
   narrow,
   expanded,
+  sidebarCollapsed = false,
+  leading,
   next,
   nextFeed,
   scrollerRef,
@@ -66,6 +68,9 @@ export function FeedArticleSheet({
   narrow: boolean;
   /** Laid over the list (wide window only). */
   expanded: boolean;
+  sidebarCollapsed?: boolean;
+  /** Shown at the start of the header when the sidebar is collapsed and the list pane is hidden. */
+  leading?: ReactNode;
   /** The post after this one in the list: its card peeks below the end. */
   next: FeedItem | null;
   nextFeed: Feed | undefined;
@@ -98,9 +103,10 @@ export function FeedArticleSheet({
       data-reader-look={look.theme}
       data-reader-font={look.font}
       style={readerStyle(look)}
-      className={`reading-look feed-sheet mx-2.5 mt-2.5 -mb-6 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] bg-sheet text-sheet-ink ${className}`}
+      className={`reading-look feed-sheet mx-2.5 mt-[var(--win-bar-gap,10px)] -mb-6 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] bg-sheet text-sheet-ink ${className}`}
     >
-      <header data-drop-head className="feed-toolbar flex h-[76px] shrink-0 items-center gap-[3px] px-3">
+      <header data-drop-head data-tauri-drag-region className={`feed-toolbar flex h-[76px] shrink-0 items-center gap-[3px] px-3 ${expanded && sidebarCollapsed && !narrow ? "mac-lights-gap" : ""}`}>
+        {leading}
         {/* ← where the sheet stands in for the list; beside it the card can spread over the list instead. */}
         {narrow ? (
           <ToolButton label={t("feeds.back")} keys="Esc" onClick={onBack}>
@@ -124,7 +130,7 @@ export function FeedArticleSheet({
             </ToolButton>
           </>
         )}
-        <span className="flex-1" />
+        <span className="flex-1 self-stretch" data-tauri-drag-region />
         {item && (
           <>
             <ToolButton label={saved ? t("feeds.savedLabel") : t("feeds.save")} keys="S" pressed={saved} onClick={onSave}>
@@ -140,7 +146,7 @@ export function FeedArticleSheet({
             <ToolButton label={t("feeds.open")} keys="O" disabled={!item.url} onClick={() => item.url && onOpen(item.url)} end>
               <Icon icon={Link} size={16} />
             </ToolButton>
-            <AaButton choice={aa.choice} look={look} unlocked={aa.unlocked} narrow onChoice={aa.onChoice} onLocked={aa.onLocked} onSupporter={aa.onSupporter} />
+            <AaButton choice={aa.choice} look={look} unlocked={aa.unlocked} narrow align="end" onChoice={aa.onChoice} onLocked={aa.onLocked} onSupporter={aa.onSupporter} />
           </>
         )}
       </header>
@@ -225,7 +231,7 @@ function Post({ item, feed, onOpen, onFeed }: { item: FeedItem; feed: Feed | und
   const lead = leadImage.src ? (
     <figure className="feed-lead">
       {/* It opens in the picture viewer (ArticleView), by Tab and Enter too, once it has loaded. */}
-      <img src={leadImage.src} alt="" referrerPolicy="no-referrer"
+      <img key={leadImage.src} src={leadImage.src} alt="" referrerPolicy="no-referrer"
         onError={(e) => {
           unmarkViewable(e.currentTarget);
           leadImage.onError();

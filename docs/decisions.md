@@ -106,7 +106,7 @@ AI assistants on the same computer (`Claude Desktop`, `Claude Code`, `Cursor`, `
 
 ## Reading mode in the WebView, offline copies on disk
 
-Pages opened in Reading mode are fetched by Rust through `net_guard` (no proxy, no `Referer`, public IPs only), decoded and extracted in the WebView with Defuddle + DOMPurify (`src/services/reader.ts`), falling back to an "Open in browser" card when extraction yields too little article text. Optional offline copies (`offline/<bookmark id>/` + `offline_copies`, schema 12) store sanitized HTML and images locally under GPL without syncing or exporting them.
+Pages opened in Reading mode are fetched by Rust through `net_guard` (no proxy, no `Referer`, public IPs only), decoded and extracted in the WebView with Defuddle + DOMPurify (`src/services/reader.ts`). Opening a bookmark shows an immediate Bookmark Card (metadata, preview, notes and browser action) while extraction runs quietly so extractable articles reveal in place without resizing the sheet and ordinary webpages remain on the card without jarring fallback banners. Optional offline copies (`offline/<bookmark id>/` + `offline_copies`, schema 12) store sanitized HTML and images locally under GPL without syncing or exporting them.
 
 ## Local cache of previews and icons (`kpimg`)
 
@@ -123,3 +123,9 @@ Android and iOS run on the same Tauri 2 Rust core, SQLite schema and `src/app/` 
 ## Two sidebar modes: Bookmarks and Feeds
 
 Placing Feeds inside the main library sidebar crowded long collection trees and conflated "New link" with "Follow a site". The desktop sidebar splits into two modes (`Bookmarks` and `Feeds`, switched at the top or via `⌘1`/`Ctrl 1` and `⌘2`/`Ctrl 2`), each with its own primary key (`New link` vs `Follow a site`) and sections, connected by `Saved from feeds`.
+
+## Integrated desktop chrome, calm motion and desktop cursors
+
+The desktop window integrates `WindowBar`, the sidebar header and the toolbar on one shared `52 px` row (`WindowBar integrated`), pairs a `228–340 px` resizable and collapsible sidebar (`240 px` default, `Ctrl+\`) with `ReadingMode`'s queue panel, uses calm non-bouncy directional enter/exit motion (`--ease-decel`/`--ease-accel`), sliding segmented thumbs (`useSlidingThumb`) and flat non-tilting covers, and sets `cursor: pointer` across enabled interactive controls while keeping `default` on disabled items, drag regions and marquee-selectable card/row backgrounds.
+
+*Revisit if* a future platform requires native OS vibrancy materials that constrain integrated top-right window controls or sidebar resize behavior.

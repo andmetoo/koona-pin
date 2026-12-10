@@ -176,7 +176,7 @@ export function TagField({
               // Keeps the field focused: a blur would close it first.
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onAdd(tag.name)}
-              className={`flex h-8 cursor-default items-center gap-2.5 rounded-lg px-2.5 text-sm hover:bg-hover ${i === active ? "bg-hover" : ""}`}
+              className={`flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm hover:bg-hover ${i === active ? "bg-hover" : ""}`}
             >
               <Icon icon={TagIcon} className="text-icon" />
               <span className="min-w-0 flex-1 truncate">{tag.name}</span>

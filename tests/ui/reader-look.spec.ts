@@ -150,8 +150,14 @@ test("Settings → Reading: “Open links” changes what the title, double-clic
       const { api } = await import("/src/services/api.ts");
       return (await api.getBookmarks()).items.find((b) => b.id === Number((el as HTMLElement).dataset.bookmarkId))!.url;
     });
-  const article = mode(page).locator(".reader-title");
-  const leave = async () => {
+  const sheetDialog = page.locator("dialog[data-reading-sheet]");
+  const sheetTitle = sheetDialog.locator(".reader-title");
+  const modeTitle = mode(page).locator(".reader-title");
+  const closeSheet = async () => {
+    await page.keyboard.press("Escape");
+    await expect(sheetDialog).toHaveCount(0);
+  };
+  const leaveMode = async () => {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(mode(page)).toHaveCount(0);
@@ -203,18 +209,22 @@ test("Settings → Reading: “Open links” changes what the title, double-clic
   await setting("In reading mode");
   const count = (await opened(page)).length;
   await spot(card(TITLES[3])).dblclick();
-  await expect(article).toHaveText(TITLES[3]);
-  await leave();
+  await expect(sheetTitle).toHaveText(TITLES[3]);
+  // Expand button in sheet header transitions into full-screen ReadingMode on the same bookmark.
+  await sheetDialog.locator("[data-reader-expand]").click();
+  await expect(sheetDialog).toHaveCount(0);
+  await expect(modeTitle).toHaveText(TITLES[3]);
+  await leaveMode();
   await card(TITLES[3]).focus();
   await page.keyboard.press("Enter");
-  await expect(article).toHaveText(TITLES[3]);
-  await leave();
+  await expect(sheetTitle).toHaveText(TITLES[3]);
+  await closeSheet();
   await page.getByRole("button", { name: "List", exact: true }).click();
-  // The row's title reads in the app: no ↗ by it.
+  // The row's title opens the bookmark card sheet: no ↗ by it.
   await expect(card(TITLES[1]).getByRole("link", { name: TITLES[1], exact: true }).locator("svg")).toHaveCount(0);
   await card(TITLES[1]).getByRole("link", { name: TITLES[1], exact: true }).click();
-  await expect(article).toHaveText(TITLES[1]);
-  await leave();
+  await expect(sheetTitle).toHaveText(TITLES[1]);
+  await closeSheet();
   expect(await opened(page)).toHaveLength(count);
   await page.getByRole("button", { name: "Grid", exact: true }).click();
   await unchanged();

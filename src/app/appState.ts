@@ -41,8 +41,8 @@ export function useAppState(desktop: DesktopStatus | null, { noticeTiming }: { n
   /** How many bookmarks wait in the inbox, for triage: known once the library below is read. */
   const inboxCount = useRef<() => number>(() => 0);
   const nav = useNavigation(editing, notices, () => inboxCount.current());
-  /** The toolbar lies over the list as glass (2026-10-16): the list starts below it and scrolls under it. */
-  const [headRef, headHeight] = useHeight<HTMLDivElement>(60, isDesktop);
+  /** The toolbar lies over the list as glass (2026-10-16): the list starts below it and scrolls under it (8 + 36 + 13 = 57 px). */
+  const [headRef, headHeight, measureHead] = useHeight<HTMLDivElement>(57, isDesktop);
   const searchRef = useRef<HTMLInputElement>(null);
   const supporter = useSupporter();
   const look = useLook(supporter.supporter);
@@ -141,6 +141,7 @@ export function useAppState(desktop: DesktopStatus | null, { noticeTiming }: { n
     ...nav,
     headRef,
     headHeight,
+    measureHead,
     searchRef,
     ...supporter,
     ...look,

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronLeft, ExternalLink, FileX, RotateCw } from "lucide-react";
+import { ChevronLeft, ExternalLink, FileX, RotateCw, WifiOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, CircleButton } from "../ui/buttons";
 import { PhIcon } from "../ui/icons";
@@ -45,6 +45,53 @@ export function ArticleFailure({ failure, onOpen, onRetry }: { failure: ReadFail
             {t("common.retry")}
           </Button>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Calm bookmark web-page CTA shown below the bookmark card when a page is not an extractable article. */
+export function ReaderWebPageCard({ hint, onOpen }: { hint: string; onOpen: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="rd-webpage" data-bookmark-webpage>
+      <p className="ph-subhead">{hint}</p>
+      <Button kind="primary" icon={ExternalLink} onClick={onOpen}>
+        {t("reader.openInBrowser")}
+      </Button>
+    </div>
+  );
+}
+
+/** Calm offline/retry card shown below the bookmark card on network or timeout errors. */
+export function ReaderOfflineCard({
+  domain: _domain,
+  title,
+  text,
+  onOpen,
+  onRetry,
+}: {
+  domain: string;
+  title?: string;
+  text?: string;
+  onOpen: () => void;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="rd-offline" role="alert" data-reader-failure="offline" data-reader-offline>
+      <span className="rd-offline-icon" aria-hidden>
+        <PhIcon icon={WifiOff} />
+      </span>
+      <h2 className="ph-title2">{title ?? t("readingMode.offlineTitle")}</h2>
+      <p className="ph-subhead">{text ?? t("reader.failure.network")}</p>
+      <div className="rd-offline-actions">
+        <Button kind="primary" icon={RotateCw} onClick={onRetry}>
+          {t("common.retry")}
+        </Button>
+        <Button kind="clear" icon={ExternalLink} onClick={onOpen}>
+          {t("reader.openInBrowser")}
+        </Button>
       </div>
     </div>
   );

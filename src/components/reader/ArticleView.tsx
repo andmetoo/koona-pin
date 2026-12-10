@@ -1,5 +1,5 @@
-import { Fragment, KeyboardEvent, MouseEvent, ReactNode, useEffect, useRef, useState } from "react";
-import { ArrowUpRight, FileText, FileX, WifiOff } from "lucide-react";
+import { Fragment, KeyboardEvent, MouseEvent, ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowUpRight, FileX, WifiOff } from "lucide-react";
 import { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { figureCaption, pictureFor, viewable, viewerSource, type ViewerSource, watchPictures } from "../../services/articlePictures";
@@ -69,6 +69,11 @@ export const savedOn = (iso: string, language: string) => {
   return date.toLocaleDateString(language, { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) });
 };
 
+/** Whether a read failure is caused by connectivity or timeout rather than page format/status. */
+export function isNetworkFailure(failure: ReadFailure | null): boolean {
+  return failure === null || failure.reason === "network" || failure.reason === "timeout";
+}
+
 /** Why the page is not shown, in the person's words; `null` — an error the app did not expect. */
 export function failureText(failure: ReadFailure | null, t: TFunction) {
   switch (failure?.reason) {
@@ -118,9 +123,12 @@ export function ArticleView({
   fetches = true,
   onLoadFull,
   header,
+  intro,
+  fallbackDescription,
+  loadingView,
+  renderFailureInArticle = false,
   byline,
   lead,
-  compact = false,
 }: {
   url: string;
   /** The bookmark's title: shown while the article loads and when there is none. */
@@ -158,15 +166,18 @@ export function ArticleView({
   onLoadFull?: () => Promise<void>;
   /** In place of the meta line above the title: the feed's chip. */
   header?: ReactNode;
+  /** Bookmark context (collection, tags, note) rendered under title and description. */
+  intro?: ReactNode;
+  /** Fallback description shown before extraction finishes or when extraction fails. */
+  fallbackDescription?: string | null;
+  /** Custom quiet loading state replacing the default skeleton lines. */
+  loadingView?: ReactNode;
+  /** Render `failure` inside `<article>` beneath the bookmark header and context instead of replacing them. */
+  renderFailureInArticle?: boolean;
   /** Under the title: «Today at 9:12 · author · 4 min read». */
   byline?: ReactNode;
   /** Between the title and the body: the post's picture and its caption. */
   lead?: ReactNode;
-  /**
-   * A card, not a page (the reading sheet after a page that could not be read): the failure with
-   * less room around it, and while the next one loads a line instead of the article's skeleton.
-   */
-  compact?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const state = useArticle(url, attempt, bookmarkId, offlineAt, live, given, fetches);
@@ -192,28 +203,18 @@ export function ArticleView({
   useEffect(() => (body.current ? watchPictures(body.current, t("viewer.label")) : undefined), [article?.html, i18n.language]);
   /** A picture of the article over the window (#400), with where it came from. */
   const [viewing, setViewing] = useState<{ img: HTMLImageElement; source: ViewerSource; caption: string | null } | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (article) onReady?.(article);
     // Once per article, not per render of the caller.
   }, [article]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     onStatus?.(state);
     // Once per state, not per render of the caller.
-  }, [state.kind, state.kind === "article" ? state.article : state.kind === "failed" ? state.failure : null]);
+  }, [state.kind, state.kind === "article" ? state.article : state.kind === "failed" ? state.failure : null, state.kind === "article" ? state.offlineAt : null]);
   // The copy on screen, while the bookmark still has one: «offline copy · saved Oct 3».
   const copySaved = state.kind === "article" && state.offlineAt && offlineAt ? offlineAt : null;
 
-  if (state.kind === "failed" && failure) return failure(state.failure);
-  if (compact && state.kind === "loading")
-    return (
-      <div data-reader-opening role="status" className="mx-auto flex max-w-[460px] flex-col items-center gap-3 px-6 py-8 text-center">
-        <span className="flex size-12 animate-pulse items-center justify-center rounded-full bg-secondary text-icon">
-          <Icon icon={FileText} size={20} />
-        </span>
-        <h2 className="max-w-full truncate text-lg font-semibold">{title}</h2>
-        <p className="text-sm text-muted">{t("reader.loading")}</p>
-      </div>
-    );
+  if (state.kind === "failed" && failure && !renderFailureInArticle) return failure(state.failure);
 
   // A picture opens in the viewer, even one inside a link (the viewer offers the link); a link in
   // the text opens in the browser.
@@ -247,9 +248,9 @@ export function ArticleView({
     if (/^(https?|mailto):/i.test(href)) onOpen(href);
   };
 
-  if (state.kind === "failed")
+  if (state.kind === "failed" && !renderFailureInArticle)
     return (
-      <div data-reader-failure className={`mx-auto flex max-w-[460px] flex-col items-center gap-3 px-6 text-center ${compact ? "py-8" : "py-20"}`}>
+      <div data-reader-failure className="mx-auto flex max-w-[460px] flex-col items-center gap-3 px-6 py-20 text-center">
         <span className="flex size-12 items-center justify-center rounded-full bg-secondary text-icon">
           <Icon icon={FileX} size={20} />
         </span>
@@ -265,9 +266,11 @@ export function ArticleView({
       </div>
     );
 
+  const dek = article?.description || fallbackDescription;
+
   return (
     <>
-    <article lang={article?.language ?? undefined} aria-busy={!article || undefined} onClick={click} onKeyDown={key} className="reader-article mx-auto w-full max-w-[var(--reader-column,600px)]">
+    <article lang={article?.language ?? undefined} aria-busy={!article && state.kind === "loading" ? true : undefined} onClick={click} onKeyDown={key} className="reader-article mx-auto w-full max-w-[var(--reader-column,600px)]">
       {header ?? (
       <p className="reader-meta">
         {[
@@ -286,17 +289,22 @@ export function ArticleView({
       </p>
       )}
       <h1 className="reader-title">{article?.title ?? title}</h1>
+      {dek && <p className="reader-dek">{dek}</p>}
+      {intro}
       {byline}
-      {article?.description && <p className="reader-dek">{article.description}</p>}
       {lead}
-      {article ? (
-        <div ref={body} className="reader-body" dangerouslySetInnerHTML={{ __html: article.html }} />
+      {state.kind === "failed" && renderFailureInArticle && failure ? (
+        failure(state.failure)
+      ) : article ? (
+        <div ref={body} className="reader-body reader-reveal" dangerouslySetInnerHTML={{ __html: article.html }} />
       ) : (
-        <div role="status" aria-label={t("reader.loading")} className="flex flex-col gap-3 pt-2">
-          {[100, 96, 88, 100, 72].map((width, i) => (
-            <span key={i} className="h-4 animate-pulse rounded-xs bg-hover" style={{ width: `${width}%` }} />
-          ))}
-        </div>
+        loadingView ?? (
+          <div role="status" aria-label={t("reader.loading")} className="flex flex-col gap-3 pt-2">
+            {[100, 96, 88, 100, 72].map((width, i) => (
+              <span key={i} className="h-4 animate-pulse rounded-xs bg-hover" style={{ width: `${width}%` }} />
+            ))}
+          </div>
+        )
       )}
       {article && onLoadFull && (
         <div data-load-full className="mt-2 flex flex-col items-start gap-2">

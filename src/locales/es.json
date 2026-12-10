@@ -55,7 +55,10 @@
     "dropIntoAfter": "Dentro de {{name}}, después de {{after}}",
     "dropIntoFirst": "Dentro de {{name}}, la primera",
     "dropTopAfter": "Nivel superior, después de {{after}}",
-    "dropTopFirst": "Nivel superior, la primera"
+    "dropTopFirst": "Nivel superior, la primera",
+    "collapse": "Ocultar barra lateral",
+    "expand": "Mostrar barra lateral",
+    "resize": "Cambiar el ancho de la barra lateral"
   },
   "collectionStyle": {
     "label": "Icono y color de {{name}}",
@@ -1249,7 +1252,10 @@
     },
     "offlineCopy": "copia sin conexión",
     "offlineBanner": "Sin conexión — lees la copia guardada el {{date}}",
-    "tryLive": "Probar la página en línea"
+    "tryLive": "Probar la página en línea",
+    "webpageHint": "Se abre mejor en el navegador",
+    "webpageQueueHint": "Se abre mejor en el navegador — tu cola sigue aquí.",
+    "expandToReading": "Abrir en modo lectura"
   },
   "viewer": {
     "label": "Imagen",

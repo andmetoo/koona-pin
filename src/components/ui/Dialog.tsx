@@ -57,6 +57,7 @@ export function Dialog({
       {title}
     </h2>
   );
+  const backdropDown = useRef(false);
   useLayoutEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const dialog = ref.current;
@@ -64,7 +65,7 @@ export function Dialog({
     setOpen(true);
     return () => {
       dialog?.close();
-      previous?.focus();
+      previous?.focus({ preventScroll: true });
     };
   }, []);
   return (
@@ -75,17 +76,32 @@ export function Dialog({
       style={drawer ? undefined : { width, height }}
       className={
         drawer
-          ? "fixed inset-y-0 right-0 left-auto m-0 h-full max-h-full w-[380px] max-w-full animate-appear border-l border-border bg-card p-0 text-ink shadow-menu"
+          ? "fixed inset-y-0 right-0 left-auto m-0 h-full max-h-full w-[380px] max-w-full overflow-y-auto pane-scroll border-l border-border bg-card p-0 text-ink shadow-menu"
           : "app-dialog m-auto max-w-[calc(100vw-32px)] flex-col p-0 text-ink open:flex"
       }
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || e.defaultPrevented) return;
+        if ((e.target as Element).closest("dialog") !== ref.current) return;
+        e.preventDefault();
+        if (!locked) closeRef.current();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         // Only its own: React carries a dialog's cancel up to a dialog it was opened over (the bucket form over Supporter).
-        if (e.target === ref.current) closeRef.current();
+        if (e.target === ref.current && !locked) closeRef.current();
+      }}
+      onClose={(e) => {
+        if (e.target !== ref.current || e.currentTarget.open) return;
+        if (locked) e.currentTarget.showModal();
+        else closeRef.current();
+      }}
+      onPointerDown={(e) => {
+        backdropDown.current = e.target === ref.current;
       }}
       onClick={(e) => {
-        // Only the backdrop: the padding belongs to the inner block.
-        if (e.target === ref.current) closeRef.current();
+        // Only the backdrop: the padding belongs to the inner block, and dragging out keeps it open.
+        if (backdropDown.current && e.target === ref.current) closeRef.current();
+        backdropDown.current = false;
       }}
     >
       {open && (

@@ -22,6 +22,7 @@ export function ReaderLookSheet(_: { props: ReaderLookSheetProps }) {
   const { t, readerLook } = app;
   const close = useCloseSheet();
   const { choice, unlocked } = readerLook;
+  const activeTheme = choice.theme === "auto" ? "auto" : readerLook.look.theme;
   const change = (next: Partial<ReaderChoice>) => readerLook.setChoice({ ...choice, ...next });
   const supporter = () => {
     close();
@@ -64,7 +65,7 @@ export function ReaderLookSheet(_: { props: ReaderLookSheetProps }) {
                 key={theme}
                 type="button"
                 role="radio"
-                aria-checked={choice.theme === theme}
+                aria-checked={activeTheme === theme}
                 aria-label={locked ? t("readerAa.locked", { name }) : name}
                 data-reader-theme={theme}
                 className="rd-look-theme ph-hit"
@@ -84,7 +85,7 @@ export function ReaderLookSheet(_: { props: ReaderLookSheetProps }) {
         {anyLocked && (
           <p className="rd-look-hint">
             {t("readerAa.supporterHint")}{" "}
-            <button type="button" onClick={supporter}>
+            <button type="button" className="ph-hit" onClick={supporter}>
               {t("readerAa.supporterLink")}
             </button>
           </p>

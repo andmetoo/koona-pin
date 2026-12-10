@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Copy, Minus, Square, X } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTranslation } from "react-i18next";
@@ -17,17 +17,53 @@ import { Icon } from "../../components/icons";
  * (the library, the reading mode, the gate while the library opens). A phone's app fills the screen
  * under the system's own bars (NP-151).
  */
-export function WindowBar() {
+let cachedDesktop: Desktop | null = null;
+const integratedVars = new Map<symbol, { end: string; gap: string }>();
+
+function syncIntegratedVars() {
+  const root = document.documentElement;
+  if (integratedVars.size === 0) {
+    root.style.removeProperty("--win-controls-end");
+    root.style.removeProperty("--win-bar-gap");
+    return;
+  }
+  let latest: { end: string; gap: string } | undefined;
+  for (const value of integratedVars.values()) latest = value;
+  if (latest) {
+    root.style.setProperty("--win-controls-end", latest.end);
+    root.style.setProperty("--win-bar-gap", latest.gap);
+  }
+}
+
+export function WindowBar({ integrated = false }: { integrated?: boolean } = {}) {
   const { t } = useTranslation();
   const [maximized, setMaximized] = useState(false);
-  const [desktop, setDesktop] = useState<Desktop | null>(null);
-  const linux = useRef(false);
+  const [desktop, setDesktop] = useState<Desktop | null>(() => cachedDesktop);
+  const linux = useRef(!!cachedDesktop?.linux);
+  const mountId = useRef<symbol | null>(null);
+  if (!mountId.current) mountId.current = Symbol("window-bar");
+  const noLinuxControls = !!desktop?.linux && desktop.left.length === 0 && desktop.right.length === 0;
+  const isIntegrated =
+    integrated && !!desktop && !desktop.native_frame && !noLinuxControls && !(desktop.linux && desktop.left.length > 0);
+  useLayoutEffect(() => {
+    if (!integrated || !desktop) return;
+    const id = mountId.current!;
+    const end = !isIntegrated ? "0px" : desktop.linux ? `${desktop.right.length * 32 + 24}px` : "128px";
+    const gap = isIntegrated ? "52px" : "10px";
+    integratedVars.set(id, { end, gap });
+    syncIntegratedVars();
+    return () => {
+      integratedVars.delete(id);
+      syncIntegratedVars();
+    };
+  }, [integrated, isIntegrated, desktop]);
   useEffect(() => {
     let alive = true;
     const load = () =>
       void desktopOnly()
         .getDesktop()
         .then((next) => {
+          cachedDesktop = next;
           linux.current = next.linux;
           if (alive) setDesktop(next);
         })
@@ -41,9 +77,14 @@ export function WindowBar() {
     const appWindow = getCurrentWindow();
     let reload = 0;
     const update = () => {
-      void appWindow.isMaximized().then(setMaximized);
+      void appWindow
+        .isMaximized()
+        .then((value) => {
+          if (alive) setMaximized(value);
+        })
+        .catch(() => {});
       // Hyprland tiles or floats the window: the buttons follow once the size settles.
-      if (linux.current) {
+      if (alive && linux.current) {
         window.clearTimeout(reload);
         reload = window.setTimeout(load, 300);
       }
@@ -53,7 +94,7 @@ export function WindowBar() {
     return () => {
       alive = false;
       window.clearTimeout(reload);
-      void listening.then((off) => off());
+      void listening.then((off) => off()).catch(() => {});
     };
   }, []);
   useEffect(() => {
@@ -87,7 +128,52 @@ export function WindowBar() {
           ? t("window.restore")
           : t("window.maximize");
 
-  if (desktop?.native_frame) return null;
+  if (!desktop || desktop.native_frame || noLinuxControls) return null;
+  if (isIntegrated) {
+    if (desktop.linux) {
+      return (
+        <header
+          className="pointer-events-none absolute top-0 right-0 z-30 flex h-[52px] items-center gap-1 pr-2"
+          data-tauri-drag-region
+          data-buttons="linux"
+          data-window-controls
+          data-window-integrated
+        >
+          {desktop.right.length > 0 && <span aria-hidden className="mr-1 h-4 w-px bg-border opacity-80" />}
+          <div className="pointer-events-auto flex items-center">
+            {desktop.right.map((btn) => (
+              <LinuxButton key={btn} button={btn} label={label(btn)} maximized={maximized} onClick={() => act(btn)} />
+            ))}
+          </div>
+        </header>
+      );
+    }
+    const button =
+      "pointer-events-auto flex h-[52px] w-10 items-center justify-center text-icon transition-colors duration-150 hover:bg-hover hover:text-ink";
+    return (
+      <header
+        className="pointer-events-none absolute top-0 right-0 z-30 flex h-[52px] items-center"
+        data-tauri-drag-region
+        data-window-controls
+        data-window-integrated
+      >
+        <button type="button" className={button} aria-label={label("minimize")} onClick={() => act("minimize")}>
+          <Icon icon={Minus} size={14} />
+        </button>
+        <button type="button" className={button} aria-label={label("maximize")} onClick={() => act("maximize")}>
+          <Icon icon={maximized ? Copy : Square} size={12} />
+        </button>
+        <button
+          type="button"
+          className={`${button} hover:!bg-[var(--np-win-close)] hover:!text-white`}
+          aria-label={label("close")}
+          onClick={() => act("close")}
+        >
+          <Icon icon={X} size={14} />
+        </button>
+      </header>
+    );
+  }
   if (desktop?.linux) {
     const group = (buttons: WindowButton[]) =>
       buttons.map((button) => (
@@ -111,14 +197,15 @@ export function WindowBar() {
           {t("window.demo")}
         </span>
       )}
-      <button className={button} aria-label={label("minimize")} onClick={() => act("minimize")}>
+      <button type="button" className={button} aria-label={label("minimize")} onClick={() => act("minimize")}>
         <Icon icon={Minus} size={14} />
       </button>
-      <button className={button} aria-label={label("maximize")} onClick={() => act("maximize")}>
+      <button type="button" className={button} aria-label={label("maximize")} onClick={() => act("maximize")}>
         <Icon icon={maximized ? Copy : Square} size={12} />
       </button>
       <button
-        className={`${button} hover:!bg-[#c42b1c] hover:!text-white`}
+        type="button"
+        className={`${button} hover:!bg-[var(--np-win-close)] hover:!text-white`}
         aria-label={label("close")}
         onClick={() => act("close")}
       >
@@ -154,6 +241,7 @@ function LinuxButton({
     );
   return (
     <button
+      type="button"
       className="group flex size-8 items-center justify-center rounded-full focus-visible:outline-offset-[-2px]"
       aria-label={label}
       data-window-button={button}

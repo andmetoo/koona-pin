@@ -11,7 +11,7 @@ import { checkedWhen, etaText, finishedLine, FIRST_ROWS, replacedNotice, resultL
 import { Icon } from "../icons";
 import { Button } from "../ui/Button";
 import { Dot } from "../ui/Controls";
-import { PageTitle, pageInset, pageRow, pageScrollInset, pageTop } from "../shell/PageTitle";
+import { PageTitle, pageInsetStart, pageRow, pageScrollInset, pageTop, toolbarEndInset } from "../shell/PageTitle";
 import { Preview } from "./Bookmarks";
 
 type Group = "gone" | "moved" | "failed";
@@ -29,6 +29,9 @@ const GROUPS: Group[] = ["gone", "moved", "failed"];
 export function LinkCheckPage({
   collections,
   narrow,
+  sidebarCollapsed = false,
+  leading,
+  showCount = true,
   onOpen,
   onDone,
   onFailed,
@@ -36,6 +39,10 @@ export function LinkCheckPage({
   collections: Collection[];
   /** A narrow window: the page's inset of 24 px, not 32. */
   narrow: boolean;
+  sidebarCollapsed?: boolean;
+  leading?: ReactNode;
+  /** Whether to show the count badge in the header (omitted when expanded sidebar already shows it). */
+  showCount?: boolean;
   onOpen: (url: string) => void;
   /** A finished action: the notice, alert or not, and the command to undo. */
   onDone: (text: string, alert: boolean, command: number | null) => void;
@@ -43,6 +50,7 @@ export function LinkCheckPage({
 }) {
   const { t, i18n } = useTranslation();
   const [report, setReport] = useState<LinkCheckReport | null>(null);
+  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState<Set<Group>>(new Set());
   const [busy, setBusy] = useState(false);
   const timer = useRef(0);
@@ -185,12 +193,21 @@ export function LinkCheckPage({
 
   return (
     <>
-      <div className={`${pageInset(narrow)} ${pageTop} pb-4`}>
-        <div className={pageRow}>
-          <PageTitle title={t("links.title")} count={report && count > 0 ? count : undefined} />
+      <div
+        data-drop-head
+        data-scrolled={scrolled || undefined}
+        className={`toolbar-glass relative ${pageInsetStart(narrow)} ${toolbarEndInset(narrow)} ${sidebarCollapsed && !narrow ? "mac-lights-gap" : ""} ${pageTop} pb-4`}
+        data-tauri-drag-region
+      >
+        <div className={`${pageRow} gap-2`} data-tauri-drag-region>
+          {leading}
+          <PageTitle title={t("links.title")} count={showCount && report && count > 0 ? count : undefined} />
         </div>
       </div>
-      <div className={`min-h-0 flex-1 overflow-y-auto pane-scroll pb-8 ${pageScrollInset(narrow)}`}>
+      <div
+        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
+        className={`min-h-0 flex-1 overflow-y-auto pane-scroll pb-8 ${pageScrollInset(narrow)}`}
+      >
         {report === null ? (
           <p role="status" className="text-sm text-muted">
             {t("links.loading")}
@@ -358,7 +375,7 @@ function Row({
           )}
         </span>
       </span>
-      <span className="w-[170px] shrink-0">
+      <span className="min-w-0 max-w-[170px] shrink min-[920px]:w-[170px] min-[920px]:shrink-0">
         <span className="inline-block max-w-full truncate rounded-[5px] bg-line px-1.5 py-px text-2xs text-icon group-hover/row:bg-border" data-result>
           {label}
         </span>
@@ -373,7 +390,7 @@ function Row({
           <span className="text-subtle">{t("duplicates.noCollection")}</span>
         )}
       </span>
-      <span className="relative flex w-[210px] shrink-0 items-center justify-end">
+      <span className="relative flex w-[148px] shrink-0 items-center justify-end min-[920px]:w-[210px]">
         {group === "moved" ? (
           link.conflict ? (
             <span className="text-right text-xs text-subtle">{t("links.alreadySaved")}</span>

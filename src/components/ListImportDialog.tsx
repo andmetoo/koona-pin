@@ -795,7 +795,7 @@ function RowIcon({ item }: { item: ListPreviewItem }) {
   const [failed, setFailed] = useState(false);
   // The backend's 1×1 answer for an address it refuses: no icon.
   const loaded = (e: SyntheticEvent<HTMLImageElement>) => e.currentTarget.naturalWidth === 1 && e.currentTarget.naturalHeight === 1 && setFailed(true);
-  if (src && !failed) return <img src={src} alt="" className="size-4 shrink-0 rounded-xs object-contain" onError={() => setFailed(true)} onLoad={loaded} />;
+  if (src && !failed) return <img key={src} src={src} alt="" className="size-4 shrink-0 rounded-xs object-contain" onError={() => setFailed(true)} onLoad={loaded} />;
   if (item.kind === "feed")
     return (
       <span aria-hidden className="flex size-4 shrink-0 items-center justify-center rounded-xs bg-accent-soft text-accent">

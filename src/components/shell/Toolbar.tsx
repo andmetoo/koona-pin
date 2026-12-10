@@ -1,4 +1,4 @@
-import { forwardRef, useRef, useState } from "react";
+import { forwardRef, ReactNode, useRef, useState } from "react";
 import {
   BookOpen,
   ArrowDownToLine,
@@ -18,6 +18,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { BookmarkSort, ExportFormat, ViewMode } from "../../types";
 import { SORTS } from "../../services/library";
+import { useSlidingThumb } from "../../hooks/useSlidingThumb";
 import { Icon } from "../icons";
 import { Button } from "../ui/Button";
 import { Hint } from "../ui/Hint";
@@ -55,6 +56,8 @@ export interface ToolbarProps {
   /** Menu «⋯» → «Share as list…» with the bundle's count (K5): opens the bundle panel; `from` gets the focus back. */
   onShareList: (from: HTMLElement | null) => void;
   bundleCount: number;
+  /** Optional leading control before the title (e.g. collapsed-sidebar expand trigger). */
+  leading?: ReactNode;
 }
 
 /** The toolbar's outlined buttons: radius 9, a 1 px line and a faint lift (2026-10-16). */
@@ -69,6 +72,11 @@ export const Toolbar = forwardRef<HTMLInputElement, ToolbarProps>(function Toolb
   const [sortMenu, setSortMenu] = useState<DOMRect | null>(null);
   const { sort } = props;
   const sortName = sort && t(`sort.${sort}`);
+  const { containerRef: viewContainerRef, thumbRef: viewThumbRef, measured: viewMeasured } = useSlidingThumb<HTMLDivElement>(
+    'button[aria-pressed="true"]',
+    [props.view],
+    [props.narrow],
+  );
   // The order button names the order from a toolbar of 60rem (sheet 41, the
   // `@min-[60rem]` classes below): the longest name and the longest title of a
   // section fit there in every language. Narrower, and in a narrow window, it
@@ -81,7 +89,7 @@ export const Toolbar = forwardRef<HTMLInputElement, ToolbarProps>(function Toolb
         aria-label={label}
         aria-pressed={props.view === mode}
         onClick={() => props.onView(mode)}
-        className={`flex h-7 ${props.narrow ? "w-[26px]" : "w-[30px]"} items-center justify-center rounded-[7px] transition-[background-color,color,box-shadow] duration-150 ${props.view === mode ? "bg-raised text-ink shadow-segment" : "text-subtle hover:text-ink"}`}
+        className={`relative z-[1] flex h-7 ${props.narrow ? "w-[26px]" : "w-[30px]"} items-center justify-center rounded-[7px] transition-colors duration-150 ${props.view === mode ? `${viewMeasured ? "" : "bg-raised shadow-segment "}text-ink` : "text-subtle hover:text-ink"}`}
       >
         <Icon icon={glyph} />
       </button>
@@ -89,8 +97,9 @@ export const Toolbar = forwardRef<HTMLInputElement, ToolbarProps>(function Toolb
   );
   return (
     <div className={`@container ${pageRow} ${props.narrow ? "gap-1.5" : "gap-2.5"}`} data-tauri-drag-region>
+      {props.leading}
       {/* The title takes the free room; when the row runs short the search field gives way
-          first, so much faster that the title loses not even a pixel, down to 104 px (NP-089: «Todos os marcadores» at
+          first, so much faster that the title loses not even a pixel, down to 92 px (NP-089: «Todos os marcadores» at
           800 px, with room for WebKitGTK drawing it a few pixels wider), and only then is the title cut. The buttons never shrink. */}
       <PageTitle title={props.title} count={props.count} countLive={props.countLive} className="flex-auto" />
       {/* One search in every window (2026-10-16): the sidebar keeps its room for «New link», feeds and collections. */}
@@ -100,7 +109,7 @@ export const Toolbar = forwardRef<HTMLInputElement, ToolbarProps>(function Toolb
         search={props.search}
         onSearch={props.onSearch}
         placeholder={t("toolbar.searchShort")}
-        className={`ml-auto min-w-[104px] shrink-[100000] ${props.narrow ? "w-[200px]" : "w-[320px]"}`}
+        className={`ml-auto min-w-[92px] shrink-[100000] ${props.narrow ? "w-[200px]" : "w-[320px]"}`}
       />
       {sort && (
         <Hint label={t("toolbar.sortHint", { order: sortName })} show={!sortMenu}>
@@ -142,12 +151,18 @@ export const Toolbar = forwardRef<HTMLInputElement, ToolbarProps>(function Toolb
           ]}
         />
       )}
-      <div role="group" aria-label={t("toolbar.view")} className="flex shrink-0 gap-0.5 rounded-[10px] bg-well p-[3px]">
+      <div ref={viewContainerRef} role="group" aria-label={t("toolbar.view")} className="relative flex shrink-0 gap-0.5 rounded-[10px] bg-well p-[3px]">
+        <div
+          ref={viewThumbRef}
+          aria-hidden="true"
+          data-seg-thumb
+          className="seg-thumb pointer-events-none absolute top-[3px] bottom-[3px] left-0 rounded-[7px] bg-raised shadow-segment"
+        />
         {viewButton("grid", t("toolbar.grid"), LayoutGrid)}
         {viewButton("dense", t("toolbar.denseGrid"), Grid3x3)}
         {viewButton("list", t("toolbar.list"), List)}
       </div>
-      <Hint label={t("toolbar.more")}>
+      <Hint label={t("toolbar.more")} show={!menu}>
         <button
           ref={more}
           type="button"
@@ -165,6 +180,7 @@ export const Toolbar = forwardRef<HTMLInputElement, ToolbarProps>(function Toolb
           label={t("toolbar.more")}
           anchor={menu}
           width={264}
+          trigger={more.current}
           onClose={() => setMenu(null)}
           entries={[
             {
@@ -197,7 +213,11 @@ export const Toolbar = forwardRef<HTMLInputElement, ToolbarProps>(function Toolb
       )}
       {/* In a narrow window the word gives way to the book; the hint names it. So it does in a row
           under 36 rem beside the editor (2.17.1), where the word cost the title all but a letter. */}
-      <Hint label={t("readingMode.read")} show={props.narrow}>
+      <Hint
+        label={t("readingMode.read")}
+        align="end"
+        tooltipClassName={props.narrow ? undefined : "@min-[36rem]:!hidden"}
+      >
         <Button
           ref={props.readRef}
           variant="outline"

@@ -469,7 +469,7 @@ function PostRow({
 function PostPicture({ item, feed, name }: { item: FeedItem; feed: Feed | undefined; name: string }) {
   const picture = usePicture("post-thumb", item.id, item.thumbnail_url);
   if (picture.src)
-    return <img className="fd-picture" src={picture.src} alt="" decoding="async" referrerPolicy="no-referrer" onError={picture.onError} onLoad={picture.onLoad} />;
+    return <img key={picture.src} className="fd-picture" src={picture.src} alt="" decoding="async" referrerPolicy="no-referrer" onError={picture.onError} onLoad={picture.onLoad} />;
   return (
     <span className="fd-picture fd-letter" aria-hidden="true" style={{ "--tint": feed ? feedTint(feedSite(feed)) : "var(--ph-faint)" } as CSSProperties}>
       {feedInitial(name || item.title)}

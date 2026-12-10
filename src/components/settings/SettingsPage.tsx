@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { AppSettings, CaptureStatus, CleanedTag, DataSummary, Desktop, McpAccess, McpStatus, OfflineStats, PreviewCounts, PreviewRefresh, PreviewScope, SupporterStatus, SyncStatus, UpdateStatus } from "../../types";
 import { useSyncSettingsLine } from "../commercial/SyncRows";
 import { api, desktopApi, desktopOnly } from "../../services/api";
@@ -993,18 +993,14 @@ function Group({
             <span id={`${id}-summary`} className="ml-auto min-w-0 truncate text-sm text-muted">
               {!open && summary}
             </span>
-            {open ? (
-              <ChevronDown aria-hidden className="size-4 shrink-0 text-muted" strokeWidth={1.5} />
-            ) : (
-              <ChevronRight aria-hidden className="size-4 shrink-0 text-muted" strokeWidth={1.5} />
-            )}
+            <ChevronRight aria-hidden className={`size-4 shrink-0 text-muted transition-transform duration-180 ${open ? "rotate-90" : ""}`} strokeWidth={1.5} />
           </button>
         ) : (
           <span className="flex h-[52px] items-center px-3">{head}</span>
         )}
       </h2>
       {open && (
-        <div id={id} className="divide-y divide-divider border-t border-divider">
+        <div id={id} className="disclosure-in divide-y divide-divider border-t border-divider">
           {children}
         </div>
       )}

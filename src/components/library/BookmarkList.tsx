@@ -320,8 +320,8 @@ export function BookmarkList({
     },
     overscan: grid ? 2 : 8,
   });
-  // Sizes are computed, not measured: recompute when they change.
-  useEffect(() => virtualizer.measure(), [virtualizer, grid, cardHeight, entries]);
+  // Sizes are computed, not measured: measure synchronously before paint when geometry changes.
+  useLayoutEffect(() => virtualizer.measure(), [virtualizer, grid, cardHeight, entries]);
 
   const geometry = useRef<Geometry>(null!);
   geometry.current = { grid, bookmarks, entries, columns, cardWidth, cardHeight, gapX, gapY, width };

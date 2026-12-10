@@ -460,9 +460,13 @@ mod security {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "macos")]
     use crate::browsers::{Connections, PROTOCOL};
+    #[cfg(target_os = "macos")]
     use crate::capture_channel::tests::{capture, database, now};
+    #[cfg(target_os = "macos")]
     use serde_json::json;
+    #[cfg(target_os = "macos")]
     use std::sync::Mutex;
 
     /// A DACL in SDDL as Windows itself writes it back.

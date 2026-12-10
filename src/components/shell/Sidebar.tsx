@@ -1,5 +1,5 @@
 import { KeyboardEvent, PointerEvent, ReactNode, TransitionEvent, useEffect, useId, useMemo, useRef, useState } from "react";
-import { BookmarkCheck, BookOpen, ChevronDown, CircleArrowDown, CircleArrowUp, Copy, Heart, Link, MoreHorizontal, Plus, Rss, Settings, Sun, Trash2, TriangleAlert, Unlink } from "lucide-react";
+import { BookmarkCheck, BookOpen, ChevronDown, CircleArrowDown, CircleArrowUp, Copy, Heart, Link, MoreHorizontal, PanelLeft, Plus, Rss, Settings, Sun, Trash2, TriangleAlert, Unlink } from "lucide-react";
 import type { Mode } from "../../app/navigation";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -18,6 +18,7 @@ import { statusColor, statusLabel } from "../../services/capture";
 import { capabilities } from "../../platform/capabilities";
 import { shortcut } from "../../services/keys";
 import { savePreference, storedValue } from "../../services/preferences";
+import { useSlidingThumb } from "../../hooks/useSlidingThumb";
 import { ClipIcon, Icon, InboxTray, Mascot } from "../icons";
 import { Dot, rovingKey } from "../ui/Controls";
 import { Hint } from "../ui/Hint";
@@ -120,6 +121,14 @@ export interface SidebarProps {
    * piece C), with where the pointer let go.
    */
   onAddToBundle: (item: RowDragItem, at: { x: number; y: number }) => void;
+  /** Resizable/collapsible sidebar props on desktop (Stage 2). */
+  width?: number;
+  collapsed?: boolean;
+  resizing?: boolean;
+  onCollapse?: () => void;
+  onResizeStart?: (e: PointerEvent) => void;
+  onResizeReset?: () => void;
+  onResizeStep?: (delta: number) => void;
 }
 
 export interface NewCollectionField {
@@ -377,10 +386,10 @@ export function Sidebar(props: SidebarProps) {
 
   if (narrow)
     return (
-      <aside data-sidebar className="sidebar-strip flex w-14 shrink-0 flex-col items-center gap-0.5 bg-panel py-3.5" aria-label={t("sidebar.label")}>
+      <aside data-sidebar className="sidebar-strip flex w-14 shrink-0 flex-col items-center gap-0.5 border-r border-line bg-panel py-3" aria-label={t("sidebar.label")}>
         <div className="mac-lights self-stretch" data-tauri-drag-region />
         <div className="mb-2 text-accent" data-tauri-drag-region>
-          <button type="button" tabIndex={-1} aria-label="koona pin" onClick={props.onAll} className="block">
+          <button type="button" tabIndex={-1} aria-label="koona pin" data-window-drag-click onClick={props.onAll} className="block select-none">
             <Mascot size={30} className="pointer-events-none" />
           </button>
         </div>
@@ -418,8 +427,8 @@ export function Sidebar(props: SidebarProps) {
             <StripButton label={t("feeds.savedFromFeeds")} active={savedOpen} onClick={props.onFeedsSaved}>
               <Icon icon={BookmarkCheck} />
             </StripButton>
-            <div className="my-2.5 h-px w-6 bg-line" />
-            <div className="sidebar-scroll -mx-2 flex min-h-0 flex-1 flex-col items-center gap-0.5 overflow-y-auto px-2" data-strip-feed-list>
+            <div className="my-1.5 h-px w-6 bg-line" />
+            <div className="sidebar-scroll -mx-2 flex min-h-0 flex-1 flex-col items-center gap-0.5 overflow-y-auto px-2 pb-3" data-strip-feed-list>
               {feeds.map((feed) => (
                 <StripButton key={feed.uid} label={feed.unread > 0 ? `${feedName(feed)}: ${feed.unread}` : feedName(feed)} active={feedsOpen && props.feedUid === feed.uid} onClick={() => props.onFeed(feed.uid)}>
                   <FeedIcon feed={feed} size={16} />
@@ -472,9 +481,9 @@ export function Sidebar(props: SidebarProps) {
             </span>
           </StripButton>
         )}
-        <div className="my-2.5 h-px w-6 bg-line" />
+        <div className="my-1.5 h-px w-6 bg-line" />
         {/* The collections scroll in a short window, not the sections above them (800 × 550, 2.24.0). */}
-        <div ref={list} className="sidebar-scroll -mx-2 flex min-h-0 flex-1 flex-col items-center gap-0.5 overflow-y-auto px-2">
+        <div ref={list} className="sidebar-scroll -mx-2 flex min-h-0 flex-1 flex-col items-center gap-0.5 overflow-y-auto px-2 pb-3">
           {tops.map(({ item: c }) => (
             <div key={c.id} data-collection-row={c.id} className={`relative ${moving?.from === c.id ? "opacity-45" : ""}`}>
               {moving?.over?.row === c.id && <LandingLine at={moving.over.edge === "before" ? "top" : "bottom"} />}
@@ -536,17 +545,43 @@ export function Sidebar(props: SidebarProps) {
   // The logo, «New link» and the sections stay put; Feeds, Collections and Tags scroll under the
   // footer's glass (2026-10-16). No scrollbar: one that came and went cut long labels in WebKitGTK
   // (NP-132), and WKWebView flashed it over the reading mode as the mode opened.
+  const sidebarWidth = props.width ?? 240;
   return (
-    <aside data-sidebar className="flex w-[232px] shrink-0 flex-col gap-0.5 bg-panel pt-3.5 pr-3 pl-3" aria-label={t("sidebar.label")}>
+    <aside
+      data-sidebar
+      data-collapsed={props.collapsed || undefined}
+      data-resizing={props.resizing || undefined}
+      aria-label={t("sidebar.label")}
+      aria-hidden={props.collapsed || undefined}
+      inert={props.collapsed || undefined}
+      style={{ width: props.collapsed ? 0 : sidebarWidth }}
+      className={`sidebar-shell relative flex shrink-0 overflow-hidden bg-panel ${props.collapsed ? "" : "border-r border-line"}`}
+    >
+      <div style={{ width: sidebarWidth }} className="flex h-full shrink-0 flex-col gap-0.5 pr-3 pl-3">
       <div className="mac-lights" data-tauri-drag-region />
-      <div className="flex items-center gap-2.5 pt-1.5 pr-0 pb-2.5 pl-2 text-accent" data-tauri-drag-region>
+      <div className="flex h-[52px] shrink-0 items-center pr-0 pl-1 text-accent" data-tauri-drag-region>
         {/* The logo goes home, to Bookmarks (2026-10-16); the keyboard has the row below. */}
-        <button type="button" tabIndex={-1} aria-label="koona pin" onClick={props.onAll} className="flex min-w-0 items-center gap-2.5">
+        <button type="button" tabIndex={-1} aria-label="koona pin" data-window-drag-click onClick={props.onAll} className="flex shrink-0 select-none items-center gap-2">
           <Mascot className="pointer-events-none" />
-          <span className="truncate text-lg font-semibold">koona pin</span>
+          <span className="whitespace-nowrap text-lg font-semibold">koona pin</span>
         </button>
-        <span className="flex-1 self-stretch" data-tauri-drag-region />
-        <NotificationCenter items={props.notifications} place="below" onClearAll={props.onClearNotifications} onOpen={props.onOpenUrl} />
+        <span className="min-w-2 flex-1 self-stretch" data-tauri-drag-region />
+        <div className="flex shrink-0 items-center gap-1">
+          <NotificationCenter items={props.notifications} place="below" onClearAll={props.onClearNotifications} onOpen={props.onOpenUrl} />
+          {props.onCollapse && (
+            <Hint label={t("sidebar.collapse")} keys={shortcut("\\")} align="end">
+              <button
+                type="button"
+                data-sidebar-toggle="collapse"
+                aria-label={t("sidebar.collapse")}
+                onClick={props.onCollapse}
+                className="flex size-[30px] shrink-0 items-center justify-center rounded-[9px] text-icon transition-colors duration-150 hover:bg-hover hover:text-ink"
+              >
+                <Icon icon={PanelLeft} size={16} />
+              </button>
+            </Hint>
+          )}
+        </div>
       </div>
       <ModeSwitch mode={props.mode} unread={unread} onMode={props.onMode} panel={sectionsPanel} />
       <button
@@ -832,6 +867,41 @@ export function Sidebar(props: SidebarProps) {
       </div>
       </div>
       </div>
+      </div>
+      {!props.collapsed && props.onResizeStart && (
+        <div
+          role="separator"
+          tabIndex={0}
+          aria-orientation="vertical"
+          aria-label={t("sidebar.resize")}
+          aria-valuenow={sidebarWidth}
+          aria-valuemin={228}
+          aria-valuemax={340}
+          data-sidebar-resizer
+          data-resizing={props.resizing || undefined}
+          onPointerDown={props.onResizeStart}
+          onDoubleClick={props.onResizeReset}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              props.onResizeStep?.(-16);
+            } else if (e.key === "ArrowRight") {
+              e.preventDefault();
+              props.onResizeStep?.(16);
+            } else if (e.key === "Home") {
+              e.preventDefault();
+              props.onResizeStep?.(-1000);
+            } else if (e.key === "End") {
+              e.preventDefault();
+              props.onResizeStep?.(1000);
+            } else if (e.key === "Enter") {
+              e.preventDefault();
+              props.onResizeReset?.();
+            }
+          }}
+          className="sidebar-resizer"
+        />
+      )}
     </aside>
   );
 }
@@ -1074,7 +1144,12 @@ function ModeSwitch({
   /** The id of the mode's sections, the panel the tabs control (`${panel}-${mode}` names each tab). */
   panel?: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { containerRef, thumbRef, measured } = useSlidingThumb<HTMLDivElement>(
+    '[role="tab"][aria-selected="true"]',
+    [mode],
+    [i18n.language, strip],
+  );
   const tabs = [
     { id: "bookmarks" as const, icon: ClipIcon, label: t("nav.all"), key: "1" },
     { id: "feeds" as const, icon: Rss, label: t("feeds.title"), key: "2" },
@@ -1104,18 +1179,31 @@ function ModeSwitch({
   }
   return (
     <div
+      ref={containerRef}
       role="tablist"
       aria-label={t("mode.label")}
       data-mode-switch={mode}
       // The tabs share the well by their labels' length («Bookmarks» is the longer); each sits in its
       // Hint's wrapper, so the wrappers grow and the buttons fill them.
-      className="mb-2.5 flex shrink-0 gap-0.5 rounded-[10px] bg-well p-[3px] [&>span]:min-w-0 [&>span]:flex-auto"
+      className="relative mb-2.5 flex shrink-0 gap-0.5 rounded-[10px] bg-well p-[3px] [&>span]:min-w-0 [&>span]:flex-auto"
     >
+      <div
+        ref={thumbRef}
+        aria-hidden="true"
+        data-seg-thumb
+        className="seg-thumb pointer-events-none absolute top-[3px] bottom-[3px] left-0 rounded-[7px] bg-raised shadow-segment"
+      />
       {tabs.map((tab, index) => {
         const on = mode === tab.id;
         const waiting = tab.id === "feeds" && !on && unread > 0;
         return (
-          <Hint key={tab.id} label={waiting ? `${tab.label}: ${t("feeds.newCount", { count: unread })}` : tab.label} keys={shortcut(tab.key)} side="bottom">
+          <Hint
+            key={tab.id}
+            label={waiting ? `${tab.label}: ${t("feeds.newCount", { count: unread })}` : tab.label}
+            keys={shortcut(tab.key)}
+            side="bottom"
+            align={tab.id === "feeds" ? "end" : "center"}
+          >
             <button
               type="button"
               role="tab"
@@ -1133,8 +1221,8 @@ function ModeSwitch({
                 onMode(tabs[to].id);
                 e.currentTarget.closest('[role="tablist"]')?.querySelectorAll<HTMLElement>('[role="tab"]')[to]?.focus();
               }}
-              className={`relative flex h-7 w-full min-w-0 items-center justify-center rounded-[7px] px-2 text-[13px] transition-[background-color,color,box-shadow] duration-150 ${
-                on ? "bg-raised font-semibold text-ink shadow-segment" : "font-medium text-muted hover:text-ink"
+              className={`relative z-[1] flex h-7 w-full min-w-0 items-center justify-center rounded-[7px] px-2 text-[13px] transition-colors duration-150 ${
+                on ? `${measured ? "" : "bg-raised shadow-segment "}font-semibold text-ink` : "font-medium text-muted hover:text-ink"
               }`}
             >
               {/* Text alone: an icon beside «Обележивачи» left no room. The label never moves when the

@@ -6,10 +6,11 @@ import type { Feed, FeedItem } from "../../types";
 import { feedName } from "../../services/feeds";
 import { dayGroups, dayLabel, postAge } from "../../services/feedsView";
 import { usePicture } from "../../hooks/usePicture";
+import { useSlidingThumb } from "../../hooks/useSlidingThumb";
 import { shiftShortcut, shortcut } from "../../services/keys";
 import { Icon } from "../icons";
 import { Hint } from "../ui/Hint";
-import { PageTitle, listInsetEnd, listInsetStart, pageInsetStart, pageRow, pageTop } from "../shell/PageTitle";
+import { PageTitle, listInsetEnd, listInsetStart, pageInsetStart, pageRow, pageTop, toolbarEndInset } from "../shell/PageTitle";
 import { FeedIcon } from "./FeedIcon";
 import type { FeedShow } from "./FeedsPage";
 
@@ -55,6 +56,8 @@ export function FeedList({
   listRef,
   empty,
   narrow,
+  sidebarCollapsed = false,
+  leading,
 }: {
   feeds: Feed[];
   items: FeedItem[];
@@ -82,8 +85,15 @@ export function FeedList({
   /** What the list says with no posts. */
   empty: ReactNode;
   narrow: boolean;
+  sidebarCollapsed?: boolean;
+  leading?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
+  const { containerRef: showContainerRef, thumbRef: showThumbRef, measured: showMeasured } = useSlidingThumb<HTMLDivElement>(
+    'button[aria-pressed="true"]',
+    [show],
+    [i18n.language, narrow],
+  );
   const scroller = useRef<HTMLDivElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
   const entries = useMemo(() => dayGroups(items), [items]);
@@ -144,8 +154,9 @@ export function FeedList({
     <section aria-label={title} data-feed-list className={`flex min-h-0 flex-col ${narrow ? "flex-1" : "w-[380px] shrink-0"}`}>
       {/* The title stands where every page's does (PageTitle), so «Reading» and «All feeds» don't jump when the
           mode changes; the far side stays 20 px in, where the rows below end. */}
-      <header data-drop-head className={`mb-3 shrink-0 ${pageTop} pr-5 ${pageInsetStart(narrow)}`}>
-        <div className={`${pageRow} gap-2`}>
+      <header data-drop-head data-tauri-drag-region className={`mb-3 shrink-0 ${pageTop} ${pageInsetStart(narrow)} ${sidebarCollapsed && !narrow ? "mac-lights-gap" : ""} ${narrow ? toolbarEndInset(narrow, true) : "pr-5"}`}>
+        <div className={`${pageRow} gap-2`} data-tauri-drag-region>
+          {leading}
           <PageTitle title={title} className="flex-1" />
           <div className="flex shrink-0 items-center gap-1">
             <Hint label={t("feeds.menu.markRead")} keys={shiftShortcut("A")}>
@@ -192,14 +203,20 @@ export function FeedList({
             {status}
           </p>
           {/* The library's view switch in small (2.17.0). */}
-          <div role="group" aria-label={t("feeds.show")} className="flex shrink-0 gap-0.5 rounded-[9px] bg-well p-0.5">
+          <div ref={showContainerRef} role="group" aria-label={t("feeds.show")} className="relative flex shrink-0 gap-0.5 rounded-[9px] bg-well p-0.5">
+            <div
+              ref={showThumbRef}
+              aria-hidden="true"
+              data-seg-thumb
+              className="seg-thumb pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-[7px] bg-raised shadow-segment"
+            />
             {(["unread", "all"] as const).map((value) => (
               <button
                 key={value}
                 type="button"
                 aria-pressed={show === value}
                 onClick={() => onShow(value)}
-                className={`h-5 rounded-[7px] px-2 text-xs font-medium transition-[background-color,color,box-shadow] duration-150 ${show === value ? "bg-raised text-ink shadow-segment" : "text-subtle hover:text-ink"}`}
+                className={`relative z-[1] h-5 rounded-[7px] px-2 text-xs font-medium transition-colors duration-150 ${show === value ? `${showMeasured ? "" : "bg-raised shadow-segment "}text-ink` : "text-subtle hover:text-ink"}`}
               >
                 {value === "unread" ? t("feeds.unread") : t("feeds.allPosts")}
               </button>
@@ -333,6 +350,7 @@ function FeedItemRow({
       </div>
       {thumbnail.src && (
         <img
+          key={thumbnail.src}
           src={thumbnail.src}
           alt=""
           loading="lazy"

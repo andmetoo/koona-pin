@@ -37,7 +37,7 @@ export function phoneReaderLook(look: ReaderLook, choice: ReaderChoice): PhoneRe
     "--ph-meta": p.muted,
     "--ph-icon": p.text,
     "--ph-line": p.edge,
-    "--ph-well": p.well,
+    "--ph-well": dark ? p.track : p.well,
     "--ph-hairline": dark ? "rgb(255 255 255 / 0.08)" : "rgb(46 48 43 / 0.07)",
     "--ph-clear-rim": dark ? "rgb(255 255 255 / 0.22)" : "rgb(46 48 43 / 0.2)",
     "--ph-e1": dark ? "inset 0 1px 0 rgb(255 255 255 / 0.05)" : "0 1px 2px rgb(46 48 43 / 0.04), 0 10px 24px -12px rgb(46 48 43 / 0.18)",

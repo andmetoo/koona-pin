@@ -9,6 +9,8 @@ import { desktopOnly } from "../../services/api";
 import { describeError } from "../../services/errors";
 import { offer } from "../../services/update";
 import { WindowBar } from "./WindowBar";
+import { useWindowActive } from "./useWindowActive";
+import { useWindowDragClick } from "./useWindowDragClick";
 import { opener } from "../../services/opener";
 
 /**
@@ -18,6 +20,8 @@ import { opener } from "../../services/opener";
  * assistants' dialog (NP-091) and the window's keys, `Ctrl Q` among them.
  */
 export function DesktopShell() {
+  useWindowActive();
+  useWindowDragClick();
   const desktop = useDesktopStatus();
   const app = useAppState(desktop);
   useCloseToBackground(app);
@@ -28,7 +32,7 @@ export function DesktopShell() {
   return (
     <Workspace
       app={app}
-      windowBar={<WindowBar />}
+      windowBar={<WindowBar integrated />}
       overlays={
         <>
           {surface === "background" && <BackgroundDialog onClose={() => setSurface(null)} />}

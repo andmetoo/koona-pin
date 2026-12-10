@@ -59,7 +59,7 @@ export function useBookmarkActions({
   selection,
   selectionRef,
   previews,
-  reading: { readSelection, readHereRef, openReadingRef, linkTarget, linkTargetRef, offlineRef },
+  reading: { readSelection, readHereRef, linkTarget, linkTargetRef, offlineRef },
   io: { exportLibrary },
   links: { copy, open },
 }: {
@@ -74,7 +74,7 @@ export function useBookmarkActions({
   selection: Selection;
   selectionRef: MutableRefObject<Selection>;
   previews: Previews;
-  reading: Pick<Reading, "readSelection" | "readHereRef" | "openReadingRef" | "linkTarget" | "linkTargetRef" | "offlineRef">;
+  reading: Pick<Reading, "readSelection" | "readHereRef" | "linkTarget" | "linkTargetRef" | "offlineRef">;
   io: Pick<ImportExport, "exportLibrary">;
   links: ReturnType<typeof linkActions>;
 }) {
@@ -332,7 +332,7 @@ export function useBookmarkActions({
         setAnnouncement(t(now ? "selection.announce" : "selection.unannounce", { title }));
       },
       readHere: (b) => readHereRef.current(b),
-      follow: (b) => (linkTargetRef.current === "reader" ? openReadingRef.current(b.id) : open(b.url)),
+      follow: (b) => (linkTargetRef.current === "reader" ? readHereRef.current(b) : open(b.url)),
       linksToBrowser: linkTarget === "browser",
     }),
     [library.collections, t, linkTarget],

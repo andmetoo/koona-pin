@@ -576,7 +576,7 @@ export function AddSheet({
                 {t("add.more")}
               </button>
               {more && (
-                <div id={moreId} className="grid grid-cols-2 gap-2 px-1 pt-1">
+                <div id={moreId} className="disclosure-in grid grid-cols-2 gap-2 px-1 pt-1">
                   <input aria-label={t("add.name")} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`${t("add.name")} · ${t("add.optional")}`} className="field" />
                   <span>
                     <label htmlFor={`${moreId}-tags`} className="sr-only">

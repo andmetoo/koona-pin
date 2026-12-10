@@ -1,4 +1,4 @@
-import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, Fragment, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { AlertCircle, ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Bookmark, Collection } from "../../types";
@@ -10,23 +10,13 @@ import { Field } from "../ui/Controls";
 import { Kbd } from "../ui/Hint";
 import { Preview, SiteMark } from "./Bookmarks";
 import { CollectionSelect, TagInput } from "./Fields";
+import { shortUrl } from "../reader/BookmarkCardHeader";
 
 export interface BookmarkChanges {
   title: string;
   notes: string;
   collection_id: number | null;
   tags: string[];
-}
-
-/** «trezor.io/trezor-safe-5»: the address without the scheme and «www.». */
-function shortUrl(url: string) {
-  try {
-    const parsed = new URL(url);
-    const path = `${parsed.pathname}${parsed.search}`.replace(/\/$/, "");
-    return `${parsed.host.replace(/^www\./, "")}${path}`;
-  } catch {
-    return url;
-  }
 }
 
 /** The last `fieldRequest` an editor served (`useEditing` numbers them and never reuses one). */
@@ -112,13 +102,13 @@ export function BookmarkEditor({
 
   return (
     <form ref={form} noValidate className="flex flex-col gap-4" onSubmit={submit} onKeyDown={onKeyDown}>
-      <div className="flex flex-col gap-2.5">
+      <div className="flex items-center gap-3">
         <button
           type="button"
           data-preview
           onClick={() => onOpen(bookmark.url)}
           aria-label={t("card.open", { title: bookmark.title })}
-          className="block h-24 w-full overflow-hidden rounded-xl bg-hover"
+          className="aspect-[16/10] w-[144px] shrink-0 overflow-hidden rounded-xl bg-hover"
         >
           <Preview b={bookmark} />
         </button>
@@ -126,11 +116,26 @@ export function BookmarkEditor({
           type="button"
           onClick={() => onOpen(bookmark.url)}
           title={bookmark.url}
-          className="flex min-w-0 items-center gap-2 self-start text-sm text-accent hover:underline"
+          className="flex min-w-0 flex-1 items-start gap-2 text-left text-sm text-accent hover:underline"
         >
-          <SiteMark b={bookmark} />
-          <span className="truncate">{shortUrl(bookmark.url)}</span>
-          <Icon icon={ExternalLink} size={14} className="shrink-0" />
+          <span className="mt-0.5 shrink-0">
+            <SiteMark b={bookmark} />
+          </span>
+          <span className="line-clamp-2 min-w-0 break-words">
+            {shortUrl(bookmark.url)
+              .split("/")
+              .map((part, i) => (
+                <Fragment key={i}>
+                  {i > 0 && (
+                    <>
+                      /<wbr />
+                    </>
+                  )}
+                  {part}
+                </Fragment>
+              ))}
+          </span>
+          <Icon icon={ExternalLink} size={14} className="mt-0.5 shrink-0" />
         </button>
       </div>
       <Field label={t("editor.title")} error={titleError}>
@@ -150,7 +155,7 @@ export function BookmarkEditor({
           />
         )}
       </Field>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
         <Field label={t("editor.collection")}>
           {(id) => <CollectionSelect id={id} value={collection} collections={collections} onChange={setCollection} />}
         </Field>
@@ -177,7 +182,7 @@ export function BookmarkEditor({
           </p>
         </div>
       )}
-      <footer data-editor-actions className="flex items-center gap-2">
+      <footer data-editor-actions className="flex flex-wrap items-center gap-2 gap-y-2">
         <button type="button" onClick={() => onDelete(bookmark)} className="mr-auto text-sm text-muted hover:text-ink">
           {t("card.delete")}
         </button>
@@ -186,9 +191,9 @@ export function BookmarkEditor({
         </Button>
         <Button variant="primary" size="lg" type="submit" disabled={saving} aria-keyshortcuts="Control+Enter">
           {saving ? t("editor.saving") : error ? t("editor.saveAgain") : t("editor.save")}
-          {!saving && (
+          {!saving && !error && (
             <span aria-hidden>
-              <Kbd className="bg-white/15 text-on-accent">{shortcut("↵")}</Kbd>
+              <Kbd tone="accent">{shortcut("↵")}</Kbd>
             </span>
           )}
         </Button>

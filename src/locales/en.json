@@ -54,7 +54,10 @@
     "dropIntoAfter": "Into {{name}}, after {{after}}",
     "dropIntoFirst": "Into {{name}}, first",
     "dropTopAfter": "Top level, after {{after}}",
-    "dropTopFirst": "Top level, first"
+    "dropTopFirst": "Top level, first",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "resize": "Resize sidebar"
   },
   "collectionStyle": {
     "label": "Icon and color of {{name}}",
@@ -1168,7 +1171,10 @@
     },
     "offlineCopy": "offline copy",
     "offlineBanner": "No connection — reading the offline copy saved {{date}}",
-    "tryLive": "Try live page"
+    "tryLive": "Try live page",
+    "webpageHint": "Opens best in your browser",
+    "webpageQueueHint": "Opens best in your browser — your queue stays here.",
+    "expandToReading": "Open in reading mode"
   },
   "viewer": {
     "label": "Picture",

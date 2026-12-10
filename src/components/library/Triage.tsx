@@ -1,4 +1,4 @@
-import { CSSProperties, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { CSSProperties, ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, CircleAlert, Heart, Sparkle, Tag, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../services/api";
@@ -124,6 +124,9 @@ export function Triage({
   onLibrary,
   noticeUp = false,
   narrow = false,
+  sidebarCollapsed = false,
+  dockedEditor = false,
+  leading,
 }: {
   collections: Collection[];
   /** The editor, a dialog or a menu is open: the keys wait. */
@@ -139,6 +142,9 @@ export function Triage({
   noticeUp?: boolean;
   /** A narrow window: the page's inset of 24 px, not 32. */
   narrow?: boolean;
+  sidebarCollapsed?: boolean;
+  dockedEditor?: boolean;
+  leading?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const [queue, setQueue] = useState<Queue | null>(null);
@@ -533,24 +539,33 @@ export function Triage({
               : t("triage.toastTagged");
 
   return (
-    <section aria-label={t("triage.title")} className="relative flex min-h-0 flex-1 flex-col">
+    <section aria-label={t("triage.title")} className="@container/triage relative flex min-h-0 flex-1 flex-col">
       <div className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto pane-scroll ${pageScrollInset(narrow)} ${pageTop} pb-24`}>
         <div className="sort-col flex flex-col gap-[18px]">
           {/* The column stays centred, but its title stands on the line and in the type of every page's (PageTitle).
               The steps and Finish go together: when the row runs short the steps narrow first; when even narrowed
               they don't fit beside «Clasificar la Bandeja de entrada», both move under the title, whole, and the
               title keeps its words and its line. */}
-          <header className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-            <div className={`${pageRow} min-w-0`}>
+          <header
+            data-drop-head
+            className={`flex flex-wrap items-center gap-x-3.5 gap-y-1 ${sidebarCollapsed && !narrow ? "mac-lights-gap-centered" : ""} ${dockedEditor ? "" : narrow ? "pr-[max(0px,calc(var(--win-controls-end,0px)-max(24px,(100cqi-640px)/2)))]" : "pr-[max(0px,calc(var(--win-controls-end,0px)-max(32px,(100cqi-640px)/2)))]"}`}
+            data-tauri-drag-region
+          >
+            <div className={`${pageRow} min-w-0 gap-2`} data-tauri-drag-region>
+              {leading}
               <PageTitle title={t("triage.title")}>
-                <span className="shrink-0 text-sm font-medium text-subtle tabular-nums" aria-live="polite">
+                <span className="shrink-0 select-none text-sm font-medium text-subtle tabular-nums" aria-live="polite" data-tauri-drag-region>
                   {t("triage.progress", { current: number, total })}
                 </span>
-                {queue.fresh > 0 && <span className="shrink-0 text-xs font-medium text-accent">{t("triage.fresh", { count: queue.fresh })}</span>}
+                {queue.fresh > 0 && (
+                  <span className="shrink-0 select-none text-xs font-medium text-accent" data-tauri-drag-region>
+                    {t("triage.fresh", { count: queue.fresh })}
+                  </span>
+                )}
               </PageTitle>
             </div>
             {/* 14 rem: twelve dots at their narrowest and the widest Finish (Spanish «Terminar»). */}
-            <div className="flex min-w-0 grow basis-56 items-center gap-x-3.5">
+            <div className="flex min-w-0 grow basis-56 items-center gap-x-3.5" data-tauri-drag-region>
               <div
                 role="progressbar"
                 aria-valuemin={0}
