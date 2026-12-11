@@ -68,6 +68,7 @@ const SINGLETONS = new Set<SheetKind>([
   "bookmarkMenu",
   "feedMenu",
   "finishReading",
+  "thanks",
 ]);
 
 /** Resolves the underlying trigger before a leaving sheet's control or blurred body hijacks focus restoration. */

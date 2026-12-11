@@ -26,4 +26,10 @@ export function useAppSheets(app: AppState, sheets: Sheets, entries: SheetEntry[
     setSurface(null);
     sheets.open({ kind: "newLink", props: {} });
   }, [surface, setSurface, sheets]);
+
+  useEffect(() => {
+    if (surface !== "thanks") return;
+    setSurface(null);
+    sheets.open({ kind: "thanks", props: {} });
+  }, [surface, setSurface, sheets]);
 }

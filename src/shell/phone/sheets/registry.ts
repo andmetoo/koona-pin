@@ -6,6 +6,7 @@ import { FeedMenuSheet } from "./FeedMenuSheet";
 import { FinishSheet } from "./FinishSheet";
 import { NewLinkSheet } from "./NewLinkSheet";
 import { ReaderLookSheet } from "./ReaderLookSheet";
+import { ThanksSheet } from "./ThanksSheet";
 import { YouSheet } from "./YouSheet";
 import { DeleteAccountSheet } from "../supporter/DeleteAccountSheet";
 import { PlanSheet } from "../supporter/PlanSheet";
@@ -42,6 +43,8 @@ export const SHEETS = {
   plan: PlanSheet,
   /** «Delete account…» of the plan and of the signed-in step (`app.surface` "deleteAccount"). */
   deleteAccount: DeleteAccountSheet,
+  /** One-time thank-you prompt after a week of use (`app.surface` "thanks"). */
+  thanks: ThanksSheet,
 };
 
 export type SheetKind = keyof typeof SHEETS;

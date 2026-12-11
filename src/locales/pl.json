@@ -2842,5 +2842,19 @@
       "emptyFeeds": "Wybierz wpis, aby przeczytać go tutaj.",
       "emptyInbox": "Stuknij kartę, aby zobaczyć tu cały link."
     }
+  },
+  "thanks": {
+    "heading": "Dziękujemy za korzystanie z Koona Pin",
+    "body1": "Tworzę Koona Pin samodzielnie, aby Twoje zakładki i lista do czytania były szybkie, prywatne i bez zbędnego szumu. Dziękuję, że trzymasz tu swoją bibliotekę.",
+    "body2": "Gwiazdka na GitHubie, krótka opinia lub polecenie znajomym pomagają bardziej, niż myślisz. Miłego dnia!",
+    "star": "Gwiazdka na GitHubie",
+    "feedback": "Opinia",
+    "shareHeading": "Udostępnij link",
+    "copyLink": "Kopiuj link",
+    "copied": "Skopiowano",
+    "once": "Wyświetlane tylko raz",
+    "supporter": "Wesprzyj",
+    "shareText": "Koona Pin — szybka, prywatna biblioteka zakładek i lista do czytania",
+    "body2AppStore": "Krótka opinia lub polecenie znajomym pomagają bardziej, niż myślisz. Miłego dnia!"
   }
 }

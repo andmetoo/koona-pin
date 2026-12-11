@@ -2570,5 +2570,19 @@
       "emptyFeeds": "Burada okumak için bir yazı seçin.",
       "emptyInbox": "Bağlantının tamamını burada görmek için karta dokunun."
     }
+  },
+  "thanks": {
+    "heading": "Koona Pin'i kullandığınız için teşekkürler",
+    "body1": "Yer imlerinizin ve okuma listenizin hızlı, gizli ve sade kalması için Koona Pin'i tek başıma geliştiriyorum. Kitaplığınızı burada tuttuğunuz için teşekkür ederim.",
+    "body2": "GitHub'da bir yıldız, kısa bir geri bildirim ya da arkadaşlarla paylaşmak düşündüğünüzden çok destek oluyor. Harika bir gün dilerim!",
+    "star": "GitHub'da yıldızla",
+    "feedback": "Geri bildirim",
+    "shareHeading": "Bağlantıyı paylaş",
+    "copyLink": "Kopyala",
+    "copied": "Kopyalandı",
+    "once": "Yalnızca bir kez gösterilir",
+    "supporter": "Destekle",
+    "shareText": "Koona Pin — hızlı ve gizli yer imi kitaplığı ve okuma listesi",
+    "body2AppStore": "Kısa bir geri bildirim ya da arkadaşlarla paylaşmak düşündüğünüzden çok destek oluyor. Harika bir gün dilerim!"
   }
 }

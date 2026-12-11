@@ -5,7 +5,7 @@
 
 #[cfg(desktop)]
 use crate::desktop;
-use crate::{billing, commands, commercial, feeds, lists, open_requests, reader};
+use crate::{billing, commands, commercial, feeds, lists, open_requests, reader, thanks};
 
 /// The handler `run()` registers.
 pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
@@ -81,6 +81,8 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         commands::rebuild_search_index,
         commands::feedback_report,
         commands::send_feedback,
+        thanks::record_thanks_open,
+        thanks::claim_thanks_prompt,
         billing::get_supporter_status,
         billing::refresh_supporter,
         billing::send_sign_in_code,

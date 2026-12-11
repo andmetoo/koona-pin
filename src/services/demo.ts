@@ -195,6 +195,8 @@ const demoMarkAtEnd = () => {
 };
 /** «Save articles I open in Reading» (NP-126): "true" turns it on; off by default, as app_settings has it. */
 const DEMO_SAVE_OFFLINE_KEY = "koonapin.demo.readingSaveOffline";
+const DEMO_THANKS_KEY = "koonapin.demo.thanks";
+let demoThanksClaimed = false;
 /** A demo switch from localStorage; none where storage cannot be read. */
 function demoSwitch(key: string): string | null {
   try {
@@ -3607,4 +3609,17 @@ export const demo = {
     };
   },
   // end feeds
+  async recordThanksOpen(): Promise<boolean> {
+    return demoSwitch(DEMO_THANKS_KEY) === "on" && !demoThanksClaimed;
+  },
+  async claimThanksPrompt(): Promise<boolean> {
+    if (demoSwitch(DEMO_THANKS_KEY) !== "on" || demoThanksClaimed) return false;
+    demoThanksClaimed = true;
+    try {
+      localStorage.setItem(DEMO_THANKS_KEY, "shown");
+    } catch {
+      /* Session only. */
+    }
+    return true;
+  },
 };

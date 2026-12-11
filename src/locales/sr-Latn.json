@@ -2706,5 +2706,19 @@
       "emptyFeeds": "Izaberite objavu da je pročitate ovde.",
       "emptyInbox": "Dodirnite karticu da ovde vidite ceo link."
     }
+  },
+  "thanks": {
+    "heading": "Hvala što koristite Koona Pin",
+    "body1": "Razvijam Koona Pin samostalno kako bi vaši obeleživači i lista za čitanje ostali brzi, privatni i bez suvišnog šuma. Hvala vam što ovde čuvate svoju biblioteku.",
+    "body2": "Zvezdica na GitHub-u, kratak utisak ili preporuka prijateljima mnogo znače. Želim vam lep dan!",
+    "star": "Zvezdica na GitHub-u",
+    "feedback": "Utisak",
+    "shareHeading": "Podeli link",
+    "copyLink": "Kopiraj",
+    "copied": "Kopirano",
+    "once": "Prikazuje se samo jednom",
+    "supporter": "Podrži",
+    "shareText": "Koona Pin — brza i privatna biblioteka obeleživača i lista za čitanje",
+    "body2AppStore": "Kratak utisak ili preporuka prijateljima mnogo znače. Želim vam lep dan!"
   }
 }

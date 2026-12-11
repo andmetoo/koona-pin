@@ -1,0 +1,190 @@
+/* One-time Thank-You sheet (Paper & Glass, docs/mobile-design.md). */
+
+.phone .th-sheet .ph-sheet-head h2 {
+  text-wrap: balance;
+}
+
+.phone .th-title-lockup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.phone[data-text-large] .th-title-lockup {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.phone .th-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--ph-accent-soft);
+}
+.phone .th-badge .th-mascot {
+  background: var(--ph-on-accent-soft);
+}
+
+.phone .th-sheet .ph-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.phone .th-sheet .ph-sheet-body > * {
+  flex: none;
+}
+
+.phone .th-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 450;
+  color: var(--ph-body);
+}
+.phone .th-copy p {
+  margin: 0;
+}
+
+.phone .th-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.phone .th-share {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-paper);
+  box-shadow: inset 0 0 0 1px var(--ph-hairline), var(--ph-e1);
+}
+[data-theme="dark"] .phone .th-share {
+  background: var(--ph-raised);
+}
+[data-theme="dark"] .phone[data-glass="flat"] .th-share {
+  background: var(--ph-paper);
+}
+
+.phone .th-share-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.phone .th-share-label,
+.phone .th-share-url {
+  color: var(--ph-meta);
+}
+.phone .th-share-url {
+  overflow-wrap: anywhere;
+}
+
+.phone .th-share-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.phone[data-text-large] .th-share-row {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.phone .th-share-btn {
+  position: relative;
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ph-well);
+  color: var(--ph-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+}
+.phone .th-share-btn[data-icon-only] {
+  flex: 0 0 auto;
+  min-width: 48px;
+  padding: 8px 14px;
+}
+.phone[data-text-large] .th-share-btn[data-icon-only] {
+  flex: 1 0 auto;
+}
+.phone .th-share-btn:active {
+  transform: scale(0.97);
+}
+.phone .th-share-btn:focus-visible {
+  outline: 2px solid var(--ph-accent);
+  outline-offset: 2px;
+}
+.phone .th-share-btn[data-copied] {
+  background: var(--ph-accent-soft);
+  color: var(--ph-on-accent-soft);
+  font-weight: 600;
+}
+.phone .th-share-icon {
+  flex: none;
+  color: var(--ph-icon);
+}
+.phone .th-share-btn[data-copied] .th-share-icon {
+  color: var(--ph-on-accent-soft);
+}
+
+.phone .th-copy-stack {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+}
+.phone .th-copy-stack > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.phone .th-copy-hidden {
+  visibility: hidden;
+}
+
+.phone .th-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-top: 2px;
+}
+.phone .th-supporter {
+  color: var(--ph-ink);
+}
+.phone .th-heart {
+  flex: none;
+  color: var(--ph-season);
+}
+.phone .th-once {
+  margin: 0;
+  text-align: center;
+  color: var(--ph-meta);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone .th-share-btn {
+    transition: none;
+  }
+  .phone .th-share-btn:active {
+    transform: none;
+  }
+}

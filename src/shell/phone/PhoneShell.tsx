@@ -9,6 +9,7 @@ import { flatGlass, largeText, useSystemSignals } from "../../platform/system";
 import { useVerticalBar, type VerticalBar } from "../../platform/verticalBar";
 import { api } from "../../services/api";
 import { preference, savePreference } from "../../services/preferences";
+import { useThanksPrompt } from "../../services/thanks";
 import { usePhoneStack } from "./navigation/usePhoneStack";
 import { type Phone, PhoneContext, type PrimaryAction, PrimaryActionContext, usePhone } from "./PhoneContext";
 import { PhoneDialogs } from "./PhoneDialogs";
@@ -49,6 +50,19 @@ export function PhoneShell() {
   const { entries, sheets, exited } = useSheetState();
   useAppSheets(app, sheets, entries);
   const keyboardUp = useKeyboardUp();
+  useThanksPrompt({
+    enabled: !app.damaged && !app.movedAside && app.supporter !== null,
+    idle:
+      stack.atRoot &&
+      !keyboardUp &&
+      entries.length === 0 &&
+      app.surface === null &&
+      !app.listOpen &&
+      !app.editing &&
+      !app.deletingCollection &&
+      !app.purging,
+    onOpen: () => app.setSurface((cur) => (cur === null ? "thanks" : cur)),
+  });
   // Battery saver or a low-RAM device: the glass as opaque paper (phone.css, the fallback). The
   // system's font size scales the text already (the WebView's text zoom); the root names it for
   // what keeps its size and for the accessibility sizes' layout.

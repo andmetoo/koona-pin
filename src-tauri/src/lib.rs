@@ -47,6 +47,7 @@ pub mod sorting;
 pub mod sync_library;
 #[doc(hidden)]
 pub mod test_libraries;
+pub mod thanks;
 pub mod thumbs;
 pub mod trash;
 
@@ -105,6 +106,9 @@ pub fn run() {
             platform::prepare(app);
             // Before anything that reads or writes beside the library.
             app.manage(Arc::new(library_state::Library::new(platform::library_paths(app)?)));
+            app.manage(Arc::new(thanks::ThanksRuntime::new(
+                app.state::<Arc<library_state::Library>>().paths.folder(),
+            )));
             // The iPhone's Keychain takes over the account and sync files before they are read (NP-153).
             secrets::prepare(&app.state::<Arc<library_state::Library>>().paths.folder());
             // Before the library: its first daily copy goes to a Supporter's folder too, which
