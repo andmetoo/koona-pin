@@ -22,8 +22,9 @@ export const toolbarEndInset = (narrow: boolean, reserveControls = true) =>
       : "pr-8";
 /*
  * On a pane that scrolls (`.pane-scroll`) the far side gives up what the scrollbar keeps there,
- * `--scrollbar-room` (2.25.3, measured by services/scrollbarRoom.ts: 8 px on Windows and Linux, none for a
- * Mac's overlay bars, about 15 for its classic ones), so the content ends where the toolbar above it does and
+ * `--scrollbar-room` (2.25.3, measured by services/scrollbarRoom.ts: 0 px for overlay bars on macOS
+ * and Windows WebView2 `fluentOverlay`, about 15 px for classic/always-shown OS bars, 8 px for the
+ * slim CSS fallback on Linux/browser), so the content ends where the toolbar above it does and
  * a centred column stays centred. Whole class names, for Tailwind to find.
  */
 const END_20 = "pr-[max(0px,calc(1.25rem_-_var(--scrollbar-room)))]";
