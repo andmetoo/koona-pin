@@ -103,7 +103,11 @@ export function useReading(
    * section at that bookmark. The library stays underneath as it was.
    */
   const openReading = (start: number | null = null) => {
-    readingFocus.current = document.activeElement as HTMLElement | null;
+    const active = document.activeElement as HTMLElement | null;
+    readingFocus.current =
+      start !== null && active?.closest?.("[data-reading-sheet]")
+        ? (document.querySelector<HTMLElement>(`[data-bookmark-id="${start}"]`) ?? readButton.current)
+        : active;
     setSheet(null);
     setReading({ source: start === null ? "reading" : "section", start });
   };

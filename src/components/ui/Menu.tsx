@@ -74,7 +74,16 @@ export function Menu({
   const ref = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
-  const [position, setPosition] = useState({ left: -9999, top: -9999 });
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const triggerRef = useRef(trigger);
+  triggerRef.current = trigger;
+  const [position, setPosition] = useState<{ left: number; top: number; maxHeight: number; place: "below" | "above" | "nested" | null }>({
+    left: -9999,
+    top: -9999,
+    maxHeight: 0,
+    place: null,
+  });
   const [open, setOpen] = useState<{ id: string; rect: DOMRect } | null>(null);
   const [query, setQuery] = useState("");
   const searchAt = entries.findIndex(isSearch);
@@ -88,15 +97,23 @@ export function Menu({
     const menu = ref.current!.getBoundingClientRect();
     const rect = "width" in anchor ? anchor : new DOMRect(anchor.x, anchor.y, 0, 0);
     const { left: minLeft, right: maxRight, top: minTop, bottom: maxBottom } = windowBox();
+    const maxHeight = Math.max(120, maxBottom - minTop);
+    const height = Math.min(menu.height, maxHeight);
     let left = nested ? rect.right + 4 : align === "end" ? rect.right - width : rect.left;
     let top = nested ? rect.top - 6 : rect.bottom + 6;
     if (left + width > maxRight) left = nested ? rect.left - width - 4 : maxRight - width;
-    if (top + menu.height > maxBottom) top = Math.max(minTop, (nested ? rect.bottom + 6 : rect.top - 6) - menu.height);
+    const flipped = !nested && top + height > maxBottom;
+    if (top + height > maxBottom) top = Math.max(minTop, (nested ? rect.bottom + 6 : rect.top - 6) - height);
     // In a dialog whose transform, filter or backdrop makes it the box of fixed elements, the menu's
     // left and top count from the dialog, not the window: the place it has now (-9999) says by how much.
     const dx = menu.left + 9999;
     const dy = menu.top + 9999;
-    setPosition({ left: Math.max(minLeft, left) - dx, top: top - dy });
+    setPosition({
+      left: Math.max(minLeft, left) - dx,
+      top: Math.max(minTop, top) - dy,
+      maxHeight,
+      place: nested ? "nested" : flipped ? "above" : "below",
+    });
     // A list with a search field starts in the field: typing narrows it at once.
     if (field.current) field.current.focus();
     else focusItem(0);
@@ -105,17 +122,17 @@ export function Menu({
   useEffect(() => {
     if (nested) return;
     const outside = (e: PointerEvent) => {
-      if (trigger?.contains(e.target as Node)) return;
-      if (!(e.target as Element).closest?.("[data-menu]")) onClose("outside");
+      if (triggerRef.current?.contains(e.target as Node)) return;
+      if (!(e.target as Element).closest?.("[data-menu]")) onCloseRef.current("outside");
     };
-    const blur = () => onClose("outside");
+    const blur = () => onCloseRef.current("outside");
     document.addEventListener("pointerdown", outside);
     window.addEventListener("blur", blur);
     return () => {
       document.removeEventListener("pointerdown", outside);
       window.removeEventListener("blur", blur);
     };
-  }, []);
+  }, [nested]);
 
   const buttons = () =>
     Array.from(ref.current?.querySelectorAll<HTMLButtonElement>(":scope > [role=menuitem], :scope > [role=menuitemradio]") ?? []);
@@ -125,7 +142,7 @@ export function Menu({
     all[(index + all.length) % all.length].focus();
   }
   const close = (reason: CloseReason) => {
-    onClose(reason);
+    onCloseRef.current(reason);
     if (reason !== "outside") returnTo.current?.focus();
   };
   const select = (item: MenuItem, element: HTMLElement) => {
@@ -142,10 +159,11 @@ export function Menu({
     <div
       ref={ref}
       data-menu
+      data-menu-place={position.place ?? undefined}
       role="menu"
       aria-label={label}
-      style={{ left: position.left, top: position.top, width }}
-      className={`menu-glass fixed z-50 rounded-[13px] ${nested ? "" : "animate-appear"} p-1.5 text-sm text-ink`}
+      style={{ left: position.left, top: position.top, width, ...(position.maxHeight ? { maxHeight: position.maxHeight } : {}) }}
+      className={`menu-glass ${position.place ? "menu-appear " : ""}fixed z-50 overflow-y-auto rounded-[13px] p-1.5 text-sm text-ink`}
       onKeyDown={(e) => {
         const all = buttons();
         const index = all.indexOf(document.activeElement as HTMLButtonElement);
@@ -182,7 +200,7 @@ export function Menu({
           const mod = isMac() ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
           const pressed = mod ? shortcut(key) : e.ctrlKey || e.metaKey ? null : key;
           const own = (e.target as Element).closest("[role=menu]") === ref.current;
-          const match = own && pressed !== null && pressed !== "Enter" && items.findIndex((item) => item.keys === pressed && !item.disabled);
+          const match = own && !e.altKey && pressed !== null && pressed !== "Enter" && items.findIndex((item) => item.keys === pressed && !item.disabled);
           if (match === false || match < 0) {
             // Letters typed in a list with a field go to the field (2.19.0).
             if (own && field.current && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) field.current.focus();
@@ -237,8 +255,10 @@ export function Menu({
             // press of the click must not take the focus back to this item.
             onMouseDown={entry.submenu ? (e) => e.preventDefault() : undefined}
             onPointerEnter={(e) => {
-              if (entry.submenu && !entry.disabled) setOpen({ id: entry.id, rect: e.currentTarget.getBoundingClientRect() });
-              else if (open) setOpen(null);
+              if (entry.submenu && !entry.disabled) {
+                e.currentTarget.focus();
+                setOpen({ id: entry.id, rect: e.currentTarget.getBoundingClientRect() });
+              } else if (open) setOpen(null);
             }}
             style={entry.indent ? { paddingLeft: 9 + 16 * entry.indent } : undefined}
             className={`flex min-h-[30px] w-full items-center gap-2.5 rounded-lg px-[9px] py-1.5 text-left outline-none transition-colors duration-100 focus-visible:bg-hover hover:bg-hover ${entry.disabled ? "text-subtle" : ""}`}
@@ -290,5 +310,8 @@ export function Menu({
   // backdrop (a backdrop-filter starts a backdrop root) and placed from it, not from the window.
   // Opened from a modal dialog (the reading sheet's «Saved offline», NP-126), it lives in that
   // dialog: the top layer would cover anything in the body. A submenu follows its parent there.
-  return createPortal(menu, nested ? (document.querySelector<HTMLElement>("dialog[open]") ?? document.body) : layerFor(trigger));
+  return createPortal(
+    menu,
+    nested ? ([...document.querySelectorAll<HTMLElement>("dialog[open]")].at(-1) ?? document.body) : layerFor(trigger),
+  );
 }

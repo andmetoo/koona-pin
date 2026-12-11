@@ -1,14 +1,17 @@
 import { CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { panelScrollInset } from "../shell/PageTitle";
-import { ArrowUpRight, Heart } from "lucide-react";
+import { ArrowUpRight, Heart, Maximize2, Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Bookmark, OfflineCopy } from "../../types";
+import { Bookmark, Collection, OfflineCopy } from "../../types";
 import { Article } from "../../services/reader";
 import { useReadingProgress } from "../../hooks/useReadingProgress";
 import { Icon } from "../icons";
-import { Kbd } from "../ui/Hint";
-import { ReaderLook, readerStyle } from "../../services/readerLook";
-import { ArticleStatus, ArticleView, OfflineBanner } from "./ArticleView";
+import { Button } from "../ui/Button";
+import { Hint, Kbd } from "../ui/Hint";
+import { ReaderChoice, ReaderLook, readerStyle } from "../../services/readerLook";
+import { AaButton } from "./AaPanel";
+import { ArticleStatus, ArticleView, isNetworkFailure, OfflineBanner } from "./ArticleView";
+import { BookmarkContext, OfflineCard, QuietChecking, WebPageCard } from "./BookmarkCardHeader";
 import { OfflineButton, useOfflineCopies } from "./OfflineButton";
 import { useBack } from "../../platform/useBack";
 import { reducedMotion } from "../../platform/motion";
@@ -25,10 +28,15 @@ const SHEET_OUT_MS = 160;
  */
 export function ReadingSheet({
   bookmarks,
+  collections,
   index,
   section,
+  narrow,
+  aa,
   onIndex,
   onOpen,
+  onEdit,
+  onExpand,
   onFavorite,
   onClose,
   onSaveOffline,
@@ -39,11 +47,23 @@ export function ReadingSheet({
   look: ReaderLook;
   /** What `↑`/`↓` go through: the selected in list order, or the one bookmark. */
   bookmarks: Bookmark[];
+  /** Library collections for resolving the bookmark's collection badge. */
+  collections: Collection[];
   index: number;
   /** The name of the section under the sheet: «Back to …». */
   section: string;
+  narrow: boolean;
+  aa: {
+    choice: ReaderChoice;
+    unlocked: boolean;
+    onChoice: (choice: ReaderChoice) => void;
+    onLocked: (wish: Pick<ReaderChoice, "theme">) => void;
+    onSupporter: () => void;
+  };
   onIndex: (index: number) => void;
   onOpen: (url: string) => void;
+  onEdit: (bookmark: Bookmark, field?: "notes" | "tags") => void;
+  onExpand?: (bookmark: Bookmark) => void;
   onFavorite: (bookmark: Bookmark) => void;
   onClose: () => void;
   /** As the reading mode's (NP-126). */
@@ -55,46 +75,9 @@ export function ReadingSheet({
   const scroller = useRef<HTMLDivElement>(null);
   const b = bookmarks[index];
   const [ready, setReady] = useState<number | null>(null);
-  const progress = useReadingProgress(b, scroller, ready === b.id);
   const [status, setStatus] = useState<{ id: number; status: ArticleStatus } | null>(null);
   const shownStatus = status?.id === b.id ? status.status : null;
-  /**
-   * The page could not be read: the sheet becomes a card around the reason and «Open in browser».
-   * It stays a card while ↑/↓ load the next one, and becomes the sheet again only for an article,
-   * so going through pages that cannot be read does not grow and shrink it at each step.
-   */
-  const [compact, setCompact] = useState(false);
-  if (shownStatus?.kind === "failed" && !compact) setCompact(true);
-  else if (shownStatus?.kind === "article" && compact) setCompact(false);
-  const panel = useRef<HTMLDivElement>(null);
-  /** The card's height kept while the next one loads, so its shorter «Loading» does not shrink it. */
-  const [hold, setHold] = useState<number | null>(null);
-  if (hold !== null && shownStatus && shownStatus.kind !== "loading") setHold(null);
-  // Card ⇄ sheet: from the size it had to the one it has, in pixels, so every engine eases it
-  // (WebKit cannot ease `height` to `auto`). The size of each render is kept for the next. Only a
-  // real change of shape moves it: not the opening, nor StrictMode running the effect twice.
-  const lastBox = useRef<{ top: number; width: number; height: number } | null>(null);
-  const shape = useRef(compact);
-  useLayoutEffect(() => {
-    const element = panel.current;
-    const before = lastBox.current;
-    if (shape.current === compact) return;
-    shape.current = compact;
-    if (!element || !before || leaving || reducedMotion()) return;
-    const now = { top: element.offsetTop, width: element.offsetWidth, height: element.offsetHeight };
-    if (now.top === before.top && now.width === before.width && now.height === before.height) return;
-    element.animate(
-      [
-        { top: `${before.top}px`, width: `${before.width}px`, height: `${before.height}px` },
-        { top: `${now.top}px`, width: `${now.width}px`, height: `${now.height}px` },
-      ],
-      { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" },
-    );
-  }, [compact]);
-  useLayoutEffect(() => {
-    const element = panel.current;
-    if (element) lastBox.current = { top: element.offsetTop, width: element.offsetWidth, height: element.offsetHeight };
-  });
+  const progress = useReadingProgress(b, scroller, ready === b.id && shownStatus?.kind === "article");
   const [attempt, setAttempt] = useState(0);
   /** «Try live page»: the page itself, not the offline copy, until another bookmark shows. */
   const [livePage, setLivePage] = useState(false);
@@ -108,6 +91,13 @@ export function ReadingSheet({
       window.removeEventListener("offline", update);
     };
   }, []);
+  // Back online: the page that could not load is asked for again by itself.
+  useEffect(() => {
+    if (online && shownStatus?.kind === "failed" && (shownStatus.failure === null || isNetworkFailure(shownStatus.failure))) {
+      setAttempt((n) => n + 1);
+    }
+    // Only the change of the connection, not every failure.
+  }, [online]);
   const offline = useOfflineCopies({
     onSave: onSaveOffline,
     onRemove: onRemoveOffline,
@@ -164,10 +154,12 @@ export function ReadingSheet({
 
   // Each bookmark starts at its top; the article, once loaded, where reading stopped.
   useLayoutEffect(() => {
-    setReady(null);
     setLivePage(false);
     scroller.current?.scrollTo({ top: 0 });
   }, [b.id]);
+  useLayoutEffect(() => {
+    setReady(null);
+  }, [b.id, attempt, livePage]);
 
   const restore = () => {
     const element = scroller.current;
@@ -193,9 +185,9 @@ export function ReadingSheet({
     e.preventDefault();
     const next = index + (e.key === "ArrowDown" ? 1 : -1);
     if (next < 0 || next >= count) return;
-    if (compact && panel.current) setHold(panel.current.offsetHeight);
     onIndex(next);
   };
+  const backdropDown = useRef(false);
 
   return (
     <dialog
@@ -220,15 +212,15 @@ export function ReadingSheet({
         if (!e.currentTarget.open) latest.current.onClose();
       }}
       onKeyDown={onKeyDown}
+      onPointerDown={(e) => {
+        backdropDown.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) latest.current.close();
+        if (e.target === e.currentTarget && backdropDown.current) latest.current.close();
+        backdropDown.current = false;
       }}
     >
       <div
-        // A page that cannot be read leaves a card, not a whole sheet of empty paper.
-        ref={panel}
-        data-compact={compact || undefined}
-        style={hold !== null ? { minHeight: hold } : undefined}
         className={`reading-sheet-panel absolute inset-x-0 mx-auto flex max-w-[calc(100%-32px)] ${leaving ? "reading-sheet-out pointer-events-none" : "animate-sheet"} flex-col overflow-hidden bg-sheet text-sheet-ink shadow-[0_12px_40px_rgb(0_0_0/0.19)]`}
         // Falling, its heart, buttons and links take no late click (`pointer-events-none`); not
         // `inert`, which would push the focus out of the dialog and Esc to the browser.
@@ -254,9 +246,6 @@ export function ReadingSheet({
             </span>
           )}
           <span className="flex-1" />
-          {/* The card has its own «Open in browser», and there is nothing to keep offline. */}
-          {!compact && (
-          <>
           <OfflineButton
             saved={!!offline.offlineAt(b)}
             busy={offline.saving === b.id}
@@ -265,24 +254,56 @@ export function ReadingSheet({
             onSave={() => shownStatus?.kind === "article" && void offline.save(b, shownStatus.article)}
             onUpdate={() => void offline.save(b)}
             onRemove={() => void offline.remove(b)}
-            className="!size-8 border-border"
+            className="!size-8 border-read-border"
           />
+          <AaButton
+            choice={aa.choice}
+            look={look}
+            unlocked={aa.unlocked}
+            narrow={narrow}
+            align="end"
+            buttonClassName="!size-8 border-read-border"
+            onChoice={aa.onChoice}
+            onLocked={aa.onLocked}
+            onSupporter={aa.onSupporter}
+          />
+          <Hint label={t("card.edit")}>
+            <button
+              type="button"
+              aria-label={t("card.edit")}
+              onClick={() => onEdit(b)}
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-read-border text-read-text transition-colors duration-150 hover:bg-read-track"
+            >
+              <Icon icon={Pencil} size={15} />
+            </button>
+          </Hint>
+          {onExpand && (
+            <Hint label={t("reader.expandToReading")}>
+              <button
+                type="button"
+                data-reader-expand
+                aria-label={t("reader.expandToReading")}
+                onClick={() => onExpand(b)}
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-read-border text-read-text transition-colors duration-150 hover:bg-read-track"
+              >
+                <Icon icon={Maximize2} size={15} />
+              </button>
+            </Hint>
+          )}
           <button
             type="button"
             onClick={() => onOpen(b.url)}
-            className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium transition-colors duration-150 hover:bg-hover"
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-read-border px-3 text-sm font-medium text-read-text transition-colors duration-150 hover:bg-read-track"
           >
             {t("reader.openInBrowser")}
             <Icon icon={ArrowUpRight} size={14} />
           </button>
-          </>
-          )}
           <button
             type="button"
             aria-label={b.is_favorite ? t("card.unfavorite") : t("card.favorite")}
             aria-pressed={b.is_favorite}
             onClick={() => onFavorite(b)}
-            className={`flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-hover ${b.is_favorite ? "text-accent" : "text-icon"}`}
+            className={`flex size-8 shrink-0 items-center justify-center rounded-lg border border-read-border transition-colors duration-150 hover:bg-read-track ${b.is_favorite ? "text-accent" : "text-read-text"}`}
           >
             <Icon icon={Heart} size={16} className={b.is_favorite ? "fill-accent" : ""} />
           </button>
@@ -296,10 +317,9 @@ export function ReadingSheet({
             }}
           />
         )}
-        <div ref={scroller} tabIndex={-1} data-reader-scroll className={`min-h-0 flex-1 overflow-y-auto outline-none ${compact ? "px-6 py-2" : `pane-scroll ${panelScrollInset} pt-10 pb-24`}`}>
+        <div ref={scroller} tabIndex={-1} data-reader-scroll className={`min-h-0 flex-1 overflow-y-auto outline-none pane-scroll ${panelScrollInset} pt-10 pb-24`}>
           <ArticleView
             key={b.id}
-            compact={compact}
             url={b.url}
             title={b.title || b.url}
             domain={b.domain}
@@ -308,6 +328,49 @@ export function ReadingSheet({
             offlineAt={offline.offlineAt(b)}
             live={livePage}
             attempt={attempt}
+            fallbackDescription={b.description}
+            intro={<BookmarkContext bookmark={b} collections={collections} onEditNote={() => onEdit(b, "notes")} />}
+            loadingView={<QuietChecking />}
+            renderFailureInArticle
+            failure={(failure) =>
+              !online && (failure === null || isNetworkFailure(failure)) ? (
+                <OfflineCard
+                  domain={b.domain}
+                  title={t("readingMode.offlineTitle")}
+                  text={t("readingMode.offlineText", { site: b.domain })}
+                  onRetry={() => setAttempt((n) => n + 1)}
+                />
+              ) : online && isNetworkFailure(failure) ? (
+                <OfflineCard
+                  domain={b.domain}
+                  title={t("reader.failure.title")}
+                  text={failure?.reason === "timeout" ? t("reader.failure.timeout") : t("reader.failure.network")}
+                  actions={
+                    <div data-reader-actions className="flex flex-wrap items-center gap-2.5">
+                      <Button variant="primary" size="lg" onClick={() => setAttempt((n) => n + 1)}>
+                        {t("common.retry")}
+                      </Button>
+                      <Button variant="outline" size="lg" onClick={() => onOpen(b.url)} className="bg-read-card text-read-text">
+                        {t("reader.openInBrowser")}
+                        <Icon icon={ArrowUpRight} size={13} />
+                      </Button>
+                    </div>
+                  }
+                />
+              ) : (
+                <WebPageCard
+                  bookmark={b}
+                  layout="inline"
+                  hint={t("reader.webpageHint")}
+                  actions={
+                    <Button variant="primary" size="lg" onClick={() => onOpen(b.url)}>
+                      {t("reader.openInBrowser")}
+                      <Icon icon={ArrowUpRight} size={14} />
+                    </Button>
+                  }
+                />
+              )
+            }
             onOpen={onOpen}
             onReady={restore}
             onStatus={(next) => setStatus({ id: b.id, status: next })}

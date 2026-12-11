@@ -14,7 +14,10 @@ Koona Pin has two isolated UI shells sharing `src/app/` state (`src/shell/bounda
 ## 1. Pre-check invariant rules
 
 - **Desktop:**
-  - Cards and thumbnails never move or scale on hover (`120–160 ms` colour/border transitions only; no `transition: all`).
+  - Chrome & sidebar: keep the integrated `52 px` top row, the `228–340 px` (`240 px` default) collapsible/resizable sidebar synchronised with `ReadingMode`'s queue width and `52 px` header, scroll hairlines, `[data-window-inactive]` dimming, and deduplicated section counts in `PageTitle` when the expanded sidebar shows the same count. Never place `data-tauri-drag-region` on clickable buttons (use `data-window-drag-click` on the logo).
+  - Motion & covers: covers stay flat on hover (no 3D tilt or card scaling; keep `cover-drift`, `card-halo` and `ReadingMode` reveal), overlays/menus/disclosures use calm `--ease-decel`/`--ease-accel` motion (`AppDialog` without scale, right drawer, `.editor-dock-in`, directional `.menu-appear`, `.disclosure-in`, non-interactive `ToastGhost`), and segmented controls slide via `useSlidingThumb` (`120–160 ms` transitions; never `transition: all`).
+  - Reading UX & layout stability: keep `ReadingSheet` steady at `760 px` with the instant Bookmark Card and quiet in-place reveal (and Bookmark Card first on `ReaderScreen` on phone). Keep `useLayoutEffect` for first-paint layout measurements (`useHeight`, scroll hairlines, virtualizer `measure()`, `ArticleView`), `key={src}` on reused `<img>` in virtualised lists, `16:10` preview boxes in `BookmarkEditor`, namespaced string keys (`toast-*`, `toast-out-*`) in `Workspace`, and `<Kbd tone="accent">` inside accent buttons.
+  - Cursors: enabled buttons, links, summaries, selects, interactive ARIA controls (`tab`, `menuitem`, `option`, `treeitem`, `switch`, `radio`, `checkbox`) and checkbox/radio/file `<label>`s inherit `cursor: pointer` from `@layer base` — never add `cursor-default` overrides to interactive controls; keep `default` on `:disabled`, `[data-tauri-drag-region]` and selectable card/row backgrounds, and preserve `.sidebar-resizer` (`col-resize`) and viewer zoom/pan cursors.
   - Dialogs keep one fixed height across tabs and states via `TabPanels` / `StatePanels`.
   - Page headings align through `PageTitle` and `pageScrollInset` / `panelScrollInset` / `articleScrollInset`.
   - Works down to `800 × 550` (narrow 56 px sidebar strip) and from the keyboard (`:focus-visible`, `Escape` restores focus).
@@ -34,7 +37,8 @@ Koona Pin has two isolated UI shells sharing `src/app/` state (`src/shell/bounda
 # Desktop UI specs (excluding machine-dependent @visual snapshots)
 bun run test:ui -- --project desktop --grep-invert @visual
 
-# Single desktop spec
+# Single desktop specs
+bun run test:ui -- --project desktop tests/ui/desktop-shell.spec.ts
 bun run test:ui -- --project desktop tests/ui/dialogs.spec.ts
 
 # Phone, Fold and iPhone Duo specs

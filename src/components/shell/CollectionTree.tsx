@@ -333,7 +333,7 @@ export function CollectionTree(props: CollectionTreeProps) {
                   onPointerDown={press(c.id)}
                   onKeyDown={keys(node, index)}
                   style={{ paddingLeft: CHEVRON + indentOf(depth) }}
-                  className={`relative flex h-8 w-full shrink-0 cursor-default items-center gap-[7px] rounded-[9px] pr-2.5 text-left text-sm transition-[background-color,color,box-shadow] duration-150 ${look}`}
+                  className={`relative flex h-8 w-full shrink-0 items-center gap-[7px] rounded-[9px] pr-2.5 text-left text-sm transition-[background-color,color,box-shadow] duration-150 ${look}`}
                 >
                   {parent && (
                     <span

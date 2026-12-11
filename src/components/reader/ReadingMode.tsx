@@ -1,11 +1,11 @@
 import { createContext, KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { pageScrollInset } from "../shell/PageTitle";
-import { ArrowUpRight, BookOpen, BookX, Check, ChevronDown, LucideIcon, Menu as MenuIcon } from "lucide-react";
+import { pageScrollInset, toolbarEndInset } from "../shell/PageTitle";
+import { ArrowUpRight, BookOpen, BookX, Check, ChevronDown, LucideIcon, Menu as MenuIcon, PanelLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Bookmark, OfflineCopy } from "../../types";
+import { Bookmark, Collection, OfflineCopy } from "../../types";
 import { api } from "../../services/api";
 import { composing } from "../../services/ime";
-import { deleteKey, keyIs } from "../../services/keys";
+import { deleteKey, keyIs, shortcut } from "../../services/keys";
 import { Article, cachedArticle, knownMinutes } from "../../services/reader";
 import { useReadingList } from "../../hooks/useReadingList";
 import { useReadingProgress } from "../../hooks/useReadingProgress";
@@ -15,9 +15,9 @@ import { Hint, Kbd } from "../ui/Hint";
 import { Menu } from "../ui/Menu";
 import { ReaderChoice, ReaderLook, readerStyle } from "../../services/readerLook";
 import { AaButton } from "./AaPanel";
-import { ArticleStatus, ArticleView, failureText, OfflineBanner } from "./ArticleView";
+import { ArticleStatus, ArticleView, isNetworkFailure, OfflineBanner } from "./ArticleView";
+import { BookmarkContext, OfflineCard, QuietChecking, WebPageCard } from "./BookmarkCardHeader";
 import { OfflineButton, useOfflineCopies } from "./OfflineButton";
-import { HelpLink } from "../ui/HelpLink";
 
 /** What the queue reads: Reading (the default) or the section the library shows. */
 export type ReadingSource = "reading" | "section";
@@ -60,6 +60,7 @@ const MORE_AHEAD = 3;
  */
 export function ReadingMode({
   narrow,
+  collections,
   origin,
   source: initialSource,
   start,
@@ -74,11 +75,16 @@ export function ReadingMode({
   look,
   aa,
   windowBar,
+  sidebarCollapsed = false,
+  onToggleSidebar,
 }: {
   /** How reading looks (NP-124): the theme, font, size and column of the Aa panel. */
   look: ReaderLook;
   /** The desktop's window bar above the article, as above the library; none on a phone (NP-072a). */
   windowBar?: ReactNode;
+  /** Mirrors desktop sidebar collapse state so entering ReadingMode from collapsed sidebar feels seamless. */
+  sidebarCollapsed?: boolean;
+  onToggleSidebar?: () => void;
   aa: {
     choice: ReaderChoice;
     unlocked: boolean;
@@ -87,6 +93,8 @@ export function ReadingMode({
     onSupporter: () => void;
   };
   narrow: boolean;
+  /** Library collections for resolving the bookmark's collection badge. */
+  collections: Collection[];
   /** Where the drop starts and folds back: the centre of the toolbar's «Read». */
   origin: () => { x: number; y: number } | null;
   source: ReadingSource;
@@ -115,7 +123,8 @@ export function ReadingMode({
   const articleFocus = useRef(0);
   const queueRef = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const [source, setSource] = useState<ReadingSource>(section.reading ? "section" : initialSource);
+  const [scrolled, setScrolled] = useState(false);
+  const [source, setSource] = useState<ReadingSource>(section.reading ? "section" : section.available ? initialSource : "reading");
   const reading = useReadingList(source === "reading");
   const live = source === "reading" ? reading.items : section.items;
   /** The order the queue had when it was opened: an article read meanwhile does not jump to the bottom. */
@@ -159,6 +168,9 @@ export function ReadingMode({
   const index = items && currentId !== null ? items.findIndex((b) => b.id === currentId) : -1;
   if (index >= 0) lastIndex.current = index;
   const current = index >= 0 ? items![index] : null;
+  useEffect(() => {
+    setScrolled(false);
+  }, [current?.id]);
   const next = items && index >= 0 ? (items[index + 1] ?? null) : null;
   const previous = items && index > 0 ? items[index - 1] : null;
 
@@ -178,10 +190,11 @@ export function ReadingMode({
   }, []);
   const currentStatus = current && status?.id === current.id ? status.status : null;
   const failed = currentStatus?.kind === "failed" ? currentStatus.failure : undefined;
-  const offline = failed !== undefined && !online && (failed?.reason === "network" || failed?.reason === "timeout");
+  const offline = failed !== undefined && !online && (failed === null || isNetworkFailure(failed));
+  const offlineBannerShown = !online && currentStatus?.kind === "article" && !!currentStatus.offlineAt;
   // Back online: the page that could not load is asked for again by itself.
   useEffect(() => {
-    if (online && failed && (failed.reason === "network" || failed.reason === "timeout")) setAttempt((n) => n + 1);
+    if (online && currentStatus?.kind === "failed" && (currentStatus.failure === null || isNetworkFailure(currentStatus.failure))) setAttempt((n) => n + 1);
     // Only the change of the connection, not every failure.
   }, [online]);
 
@@ -251,12 +264,20 @@ export function ReadingMode({
         fill: direction === "out" ? "forwards" : "none",
       });
       if (done) animation.onfinish = () => done();
+      return animation;
     },
     [origin],
   );
   useLayoutEffect(() => {
-    drop("in", () => onCovers?.(true));
+    let alive = true;
+    const animation = drop("in", () => {
+      if (alive) onCovers?.(true);
+    });
     quietFocus(scroller.current);
+    return () => {
+      alive = false;
+      animation?.cancel();
+    };
   }, []);
   const leave = useCallback(() => {
     if (leaving) return;
@@ -294,8 +315,18 @@ export function ReadingMode({
     if (to) show(to.id, focus);
   };
 
-  const latest = useRef({ current, next, previous, leave, focusQueue, show, queueOpen, onOpen, leaving, remove });
-  latest.current = { current, next, previous, leave, focusQueue, show, queueOpen, onOpen, leaving, remove };
+  const queuePinned = !narrow && !sidebarCollapsed;
+  const latest = useRef({ current, next, previous, leave, focusQueue, show, queueOpen, narrow, sidebarCollapsed: !!sidebarCollapsed, onOpen, leaving, remove });
+  latest.current = { current, next, previous, leave, focusQueue, show, queueOpen, narrow, sidebarCollapsed: !!sidebarCollapsed, onOpen, leaving, remove };
+  useLayoutEffect(() => {
+    if (!narrow) setQueueOpen(false);
+    if (!narrow && sidebarCollapsed) {
+      const active = document.activeElement;
+      if (!active || active === document.body || queueRef.current?.contains(active)) {
+        quietFocus(scroller.current);
+      }
+    }
+  }, [narrow, sidebarCollapsed]);
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const s = latest.current;
@@ -308,7 +339,7 @@ export function ReadingMode({
       const inQueue = !!queueRef.current?.contains(target);
       if (e.key === "Escape") {
         e.preventDefault();
-        if (inQueue || s.queueOpen) s.leave();
+        if (inQueue || s.queueOpen || (!s.narrow && s.sidebarCollapsed)) s.leave();
         else s.focusQueue();
         return;
       }
@@ -354,6 +385,7 @@ export function ReadingMode({
       }}
       onPick={(id) => show(id)}
       onMove={(id) => show(id, "queue")}
+      onCollapse={!narrow ? onToggleSidebar : undefined}
       onArticle={() => {
         // Tab from the queue: the article, also from the narrow window's queue, which closes.
         setQueueOpen(false);
@@ -373,12 +405,24 @@ export function ReadingMode({
       data-reader-look={look.theme}
       data-reader-font={look.font}
       style={readerStyle(look)}
-      className="reading-mode fixed inset-0 z-40 flex bg-read text-read-text"
+      className="reading-mode fixed inset-0 z-40 flex flex-col bg-read text-read-text"
     >
-      {!narrow && queue}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* A frameless window keeps its strip and buttons above the article, as above the library. */}
-        {windowBar}
+      {/* A frameless window keeps its controls integrated on the top-right 52 px strip, or full-width above on left-button Linux. */}
+      {windowBar}
+      <div className="relative flex min-h-0 flex-1">
+      {!narrow && (
+        <div
+          data-reading-queue-shell
+          data-collapsed={sidebarCollapsed || undefined}
+          aria-hidden={sidebarCollapsed || undefined}
+          inert={sidebarCollapsed || undefined}
+          style={{ width: sidebarCollapsed ? 0 : "clamp(228px, var(--sidebar-w, 240px), 340px)" }}
+          className="reading-queue-shell flex h-full shrink-0 overflow-hidden"
+        >
+          {queue}
+        </div>
+      )}
+      <div className="relative flex min-w-0 flex-1 flex-col">
         <div className="relative flex min-h-0 flex-1 flex-col">
         {current && (
           <ProgressLine key={current.id} bookmark={current} status={currentStatus} scroller={scroller} />
@@ -390,13 +434,14 @@ export function ReadingMode({
           role={current ? "region" : undefined}
           aria-label={current ? current.title || current.url : undefined}
           data-reader-scroll
+          onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
           onKeyDown={(e) => {
             // Shift+Tab from the article: the queue when it is on screen, past the window's own buttons.
-            if (e.key !== "Tab" || !e.shiftKey || e.target !== e.currentTarget || !queueRef.current) return;
+            if (e.key !== "Tab" || !e.shiftKey || e.target !== e.currentTarget || !queuePinned || !queueRef.current) return;
             e.preventDefault();
             focusQueue();
           }}
-          className={`min-h-0 flex-1 overflow-y-auto pane-scroll outline-offset-[-2px] ${pageScrollInset(narrow)} ${narrow ? "scroll-pt-[72px] pt-20" : "scroll-pt-[74px] pt-24"} pb-24`}
+          className={`min-h-0 flex-1 overflow-y-auto pane-scroll outline-offset-[-2px] ${pageScrollInset(narrow)} ${offlineBannerShown ? "scroll-pt-4 pt-5" : narrow ? "scroll-pt-[64px] pt-[68px]" : "scroll-pt-[68px] pt-[76px]"} pb-24`}
         >
           {current ? (
             <ArticleView
@@ -409,61 +454,87 @@ export function ReadingMode({
               offlineAt={offlineAt(current)}
               live={livePage}
               attempt={attempt}
+              fallbackDescription={current.description}
+              intro={<BookmarkContext bookmark={current} collections={collections} />}
+              loadingView={<QuietChecking />}
+              renderFailureInArticle
               onOpen={onOpen}
               onStatus={(next) => setStatus({ id: current.id, status: next })}
               onReady={() => restore(scroller, current)}
-              failure={(failure) => (
-                <Card
-                  title={offline ? t("readingMode.offlineTitle") : t("readingMode.failedTitle")}
-                  text={
-                    offline
-                      ? t("readingMode.offlineText", { site: current.domain })
-                      : `${failureText(failure, t)} ${t("readingMode.failedTail")}`
-                  }
-                  help={offline ? undefined : <HelpLink topic="readingMode" look="inherit" onOpen={onOpen} />}
-                  offline={offline}
-                >
-                  {offline ? (
-                    <Button variant="primary" size="lg" onClick={() => setAttempt((n) => n + 1)}>
-                      {t("common.retry")}
-                    </Button>
-                  ) : (
-                    <>
-                      <Button variant="primary" size="lg" onClick={() => onOpen(current.url)}>
-                        {t("reader.openInBrowser")}
-                        <Icon icon={ArrowUpRight} size={13} />
-                      </Button>
-                      {next && (
-                        <Button variant="outline" size="lg" onClick={() => show(next.id)} className="bg-read text-read-text">
-                          {t("readingMode.next")}
-                          <Kbd className="bg-transparent text-read-muted">J</Kbd>
+              failure={(failure) =>
+                !online && (failure === null || isNetworkFailure(failure)) ? (
+                  <OfflineCard
+                    domain={current.domain}
+                    title={t("readingMode.offlineTitle")}
+                    text={t("readingMode.offlineText", { site: current.domain })}
+                    actions={
+                      <div data-reader-actions className="flex items-center gap-2.5">
+                        <Button variant="primary" size="lg" onClick={() => setAttempt((n) => n + 1)}>
+                          {t("common.retry")}
                         </Button>
-                      )}
-                      {!current.read_at && (
-                        <Quiet
-                          icon={Check}
-                          label={t("readingMode.markRead")}
-                          onClick={() => {
-                            onMarkRead(current);
-                            if (next) show(next.id);
-                          }}
-                        />
-                      )}
-                      {/* Quiet, not red: Ctrl Z takes it back, and the bookmark stays in the library. */}
-                      {current.reading_at && (
-                        <Quiet
-                          icon={BookX}
-                          label={t("readingMode.remove")}
-                          name={t("card.fromReading")}
-                          keys={deleteKey()}
-                          keyshortcuts="Backspace Delete"
-                          onClick={() => remove(current)}
-                        />
-                      )}
-                    </>
-                  )}
-                </Card>
-              )}
+                      </div>
+                    }
+                  />
+                ) : online && isNetworkFailure(failure) ? (
+                  <OfflineCard
+                    domain={current.domain}
+                    title={t("reader.failure.title")}
+                    text={failure?.reason === "timeout" ? t("reader.failure.timeout") : t("reader.failure.network")}
+                    actions={
+                      <div data-reader-actions className="flex flex-wrap items-center gap-2.5">
+                        <Button variant="primary" size="lg" onClick={() => setAttempt((n) => n + 1)}>
+                          {t("common.retry")}
+                        </Button>
+                        <Button variant="outline" size="lg" onClick={() => onOpen(current.url)} className="bg-read-card text-read-text">
+                          {t("reader.openInBrowser")}
+                          <Icon icon={ArrowUpRight} size={13} />
+                        </Button>
+                      </div>
+                    }
+                  />
+                ) : (
+                  <WebPageCard
+                    bookmark={current}
+                    hint={t("reader.webpageQueueHint")}
+                    dataFailureAttr="failed"
+                    actions={
+                      <ActionRow resetKey={current.id}>
+                        <Button variant="primary" size="lg" onClick={() => onOpen(current.url)}>
+                          {t("reader.openInBrowser")}
+                          <Icon icon={ArrowUpRight} size={13} />
+                        </Button>
+                        {next && (
+                          <Button variant="outline" size="lg" onClick={() => show(next.id)} className="bg-read text-read-text">
+                            {t("readingMode.next")}
+                            <Kbd className="bg-transparent text-read-muted">J</Kbd>
+                          </Button>
+                        )}
+                        {!current.read_at && (
+                          <Quiet
+                            icon={Check}
+                            label={t("readingMode.markRead")}
+                            onClick={() => {
+                              onMarkRead(current);
+                              if (next) show(next.id);
+                            }}
+                          />
+                        )}
+                        {/* Quiet, not red: Ctrl Z takes it back, and the bookmark stays in the library. */}
+                        {current.reading_at && (
+                          <Quiet
+                            icon={BookX}
+                            label={t("readingMode.remove")}
+                            name={t("card.fromReading")}
+                            keys={deleteKey()}
+                            keyshortcuts="Backspace Delete"
+                            onClick={() => remove(current)}
+                          />
+                        )}
+                      </ActionRow>
+                    }
+                  />
+                )
+              }
             />
           ) : (
             empty && (
@@ -484,7 +555,8 @@ export function ReadingMode({
             to the article (issue #319), then on through its links to these buttons. The bar is glass
             laid over the article, which starts below it and scrolls under it (2026-10-16). */}
         <div
-          className={`toolbar-glass absolute inset-x-0 top-0 z-[5] flex items-start gap-2 ${narrow ? "mac-lights-gap h-[66px] pt-[9px] pr-6 pl-4" : "h-[68px] pt-[9px] pr-8 pl-[30px]"}`}
+          data-scrolled={scrolled || undefined}
+          className={`toolbar-glass absolute inset-x-0 top-0 z-[5] flex h-[52px] items-start gap-2 pt-[9px] ${narrow ? "mac-lights-gap pl-4" : `${sidebarCollapsed ? "mac-lights-gap " : ""}pl-8`} ${toolbarEndInset(narrow, true)}`}
           data-tauri-drag-region
         >
           {narrow && !empty && (
@@ -499,7 +571,23 @@ export function ReadingMode({
               {t("readingMode.queueButton", { count: unread.length })}
             </Button>
           )}
-          <span className="flex-1" />
+          {!narrow && sidebarCollapsed && onToggleSidebar && (
+            <Hint label={t("sidebar.expand")} keys={shortcut("\\")} align="start">
+              <button
+                type="button"
+                data-reading-queue-toggle="expand"
+                aria-label={t("sidebar.expand")}
+                onClick={() => {
+                  onToggleSidebar();
+                  quietFocus(scroller.current);
+                }}
+                className="mt-px flex size-8 shrink-0 items-center justify-center rounded-[9px] text-read-muted transition-colors duration-150 hover:bg-read-track hover:text-read-ink"
+              >
+                <Icon icon={PanelLeft} size={16} />
+              </button>
+            </Hint>
+          )}
+          <span className="flex-1 self-stretch" data-tauri-drag-region />
           {/* «Save offline» left of Aa (NP-126, frames O3 and O4). */}
           {current && (
             <OfflineButton
@@ -549,10 +637,10 @@ export function ReadingMode({
           </Hint>
         </div>
         {/* Under the bar (frame O4): no connection, and the offline copy is what shows. */}
-        {!online && shownArticle?.offlineAt && (
+        {offlineBannerShown && (
           <OfflineBanner
-            savedAt={offlineAt(current!) ?? shownArticle.offlineAt}
-            className="order-first"
+            savedAt={offlineAt(current!) ?? currentStatus.offlineAt!}
+            className="order-first mt-[52px]"
             onLive={() => {
               setLivePage(true);
               setAttempt((n) => n + 1);
@@ -560,6 +648,7 @@ export function ReadingMode({
           />
         )}
         </div>
+      </div>
       </div>
       {narrow && queueOpen && (
         <div className="absolute inset-0 z-10 flex">
@@ -584,13 +673,14 @@ function restore(scroller: RefObject<HTMLDivElement | null>, b: Bookmark) {
  */
 function ProgressLine({ bookmark, status, scroller }: { bookmark: Bookmark; status: ArticleStatus | null; scroller: RefObject<HTMLDivElement | null> }) {
   const loading = status === null || status.kind === "loading";
+  const isArticle = status?.kind === "article";
   const [ready, setReady] = useState(false);
   // The article is on the page and scrolled where reading stopped: from here on scrolling counts.
   useEffect(() => {
-    if (loading) return setReady(false);
+    if (!isArticle) return setReady(false);
     const frame = requestAnimationFrame(() => setReady(true));
     return () => cancelAnimationFrame(frame);
-  }, [loading]);
+  }, [isArticle]);
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
   }, [bookmark.id]);
@@ -610,14 +700,13 @@ function ProgressLine({ bookmark, status, scroller }: { bookmark: Bookmark; stat
 const IconsOnly = createContext(false);
 
 /**
- * The card of frames B5 and B6, where the article would be. Its actions stay
- * in one row (#319): where the words do not fit, the quiet ones become icons
- * named by their hints, measured again when the card changes width.
+ * Single-row action container for web-page cards in ReadingMode: when words do not fit on
+ * one row, quiet buttons collapse to icons with hints, re-measured on width changes.
  */
-function Card({ title, text, help, offline, children }: { title: string; text: string; help?: ReactNode; offline: boolean; children: ReactNode }) {
+function ActionRow({ resetKey, children }: { resetKey: number; children: ReactNode }) {
   const row = useRef<HTMLDivElement>(null);
   const [icons, setIcons] = useState(false);
-  useEffect(() => setIcons(false), [title, text]);
+  useEffect(() => setIcons(false), [resetKey]);
   useEffect(() => {
     const element = row.current;
     if (!element || typeof ResizeObserver === "undefined") return;
@@ -635,19 +724,8 @@ function Card({ title, text, help, offline, children }: { title: string; text: s
     if (element && !icons && element.scrollWidth > element.clientWidth) setIcons(true);
   });
   return (
-    <div
-      data-reader-failure={offline ? "offline" : "failed"}
-      role="alert"
-      className="mx-auto mt-[136px] max-w-[560px] rounded-[14px] border border-read-border bg-read-card px-8 pt-7 pb-8"
-    >
-      <h2 className="read-serif text-[22px] leading-[28px] font-semibold text-read-ink">{title}</h2>
-      <p className="mt-2 text-sm leading-[21px] text-read-text/80">
-        {text}
-        {help && <> {help}</>}
-      </p>
-      <div ref={row} data-reader-actions className={`flex items-center gap-2.5 ${offline ? "mt-5" : "mt-8"}`}>
-        <IconsOnly.Provider value={icons}>{children}</IconsOnly.Provider>
-      </div>
+    <div ref={row} data-reader-actions className="flex items-center gap-2.5">
+      <IconsOnly.Provider value={icons}>{children}</IconsOnly.Provider>
     </div>
   );
 }
@@ -696,6 +774,7 @@ const Queue = function Queue({
   onSource,
   onPick,
   onMove,
+  onCollapse,
   onArticle,
 }: {
   ref: RefObject<HTMLDivElement | null>;
@@ -711,6 +790,8 @@ const Queue = function Queue({
   onPick: (id: number) => void;
   /** Show it: the queue keeps focus. */
   onMove: (id: number) => void;
+  /** Collapse the desktop queue rail. */
+  onCollapse?: () => void;
   /** Tab from the queue's item: the article takes focus. */
   onArticle: () => void;
 }) {
@@ -754,28 +835,55 @@ const Queue = function Queue({
   const stop = items?.some((b) => b.id === current?.id) ? current!.id : items?.[0]?.id;
 
   return (
-    <div ref={ref} data-reading-queue className="flex h-full w-[320px] shrink-0 flex-col border-r border-read-edge bg-read-queue">
-      <div className="reading-queue-head shrink-0 px-6 pt-[26px] pb-[17px]" data-tauri-drag-region>
-        <p className="text-2xs font-semibold tracking-[0.02em] text-read-muted uppercase">{t("readingMode.queue")}</p>
-        {switchable ? (
-          <button
-            ref={switcher}
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={!!menu}
-            aria-label={t("readingMode.sourceLabel", { source: name })}
-            onClick={() => setMenu(menu ? null : switcher.current!.getBoundingClientRect())}
-            className="read-serif mt-[3px] flex max-w-full items-center gap-1.5 rounded-md text-[22px] leading-[30px] font-semibold text-read-ink"
-          >
-            <span className="truncate">{name}</span>
-            <Icon icon={ChevronDown} size={14} className="mt-1 shrink-0" />
-          </button>
-        ) : (
-          <h2 className="read-serif mt-[3px] truncate text-[22px] leading-[30px] font-semibold text-read-ink">{name}</h2>
-        )}
-        <p data-reading-summary className="h-[15px] text-xs leading-[15px] text-read-muted">
-          {summary}
-        </p>
+    <div ref={ref} data-reading-queue className="flex h-full w-[clamp(228px,var(--sidebar-w,240px),340px)] shrink-0 flex-col border-r border-read-edge bg-read-queue">
+      <div className="mac-lights" data-tauri-drag-region />
+      <div className="reading-queue-head shrink-0 pb-3.5" data-tauri-drag-region>
+        <div className="flex h-[52px] items-center justify-between gap-2 pr-3 pl-6" data-tauri-drag-region>
+          {switchable ? (
+            <button
+              ref={switcher}
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={!!menu}
+              aria-label={t("readingMode.sourceLabel", { source: name })}
+              onClick={() => setMenu(menu ? null : switcher.current!.getBoundingClientRect())}
+              className="read-serif flex min-w-0 items-center gap-1.5 rounded-md text-[20px] leading-[28px] font-semibold text-read-ink"
+            >
+              <span className="truncate">{name}</span>
+              <Icon icon={ChevronDown} size={14} className="mt-0.5 shrink-0" />
+            </button>
+          ) : (
+            <h2 className="read-serif min-w-0 select-none truncate text-[20px] leading-[28px] font-semibold text-read-ink" data-tauri-drag-region>
+              {name}
+            </h2>
+          )}
+          {onCollapse && (
+            <Hint label={t("sidebar.collapse")} keys={shortcut("\\")} align="end">
+              <button
+                type="button"
+                data-reading-queue-toggle="collapse"
+                aria-label={t("sidebar.collapse")}
+                onClick={onCollapse}
+                className="flex size-[30px] shrink-0 items-center justify-center rounded-[9px] text-read-muted transition-colors duration-150 hover:bg-read-track hover:text-read-ink"
+              >
+                <Icon icon={PanelLeft} size={16} />
+              </button>
+            </Hint>
+          )}
+        </div>
+        <div className="-mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 px-6 text-xs leading-[16px] text-read-muted" data-tauri-drag-region>
+          <span className="shrink-0 select-none text-2xs font-semibold tracking-[0.04em] uppercase" data-tauri-drag-region>
+            {t("readingMode.queue")}
+          </span>
+          {summary && (
+            <span aria-hidden className="select-none" data-tauri-drag-region>
+              ·
+            </span>
+          )}
+          <span data-reading-summary data-tauri-drag-region className="select-none">
+            {summary}
+          </span>
+        </div>
       </div>
       {menu && (
         <Menu

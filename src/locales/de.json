@@ -54,7 +54,10 @@
     "dropIntoAfter": "In {{name}}, nach {{after}}",
     "dropIntoFirst": "In {{name}}, an erster Stelle",
     "dropTopAfter": "Oberste Ebene, nach {{after}}",
-    "dropTopFirst": "Oberste Ebene, an erster Stelle"
+    "dropTopFirst": "Oberste Ebene, an erster Stelle",
+    "collapse": "Seitenleiste einklappen",
+    "expand": "Seitenleiste ausklappen",
+    "resize": "Breite der Seitenleiste ändern"
   },
   "collectionStyle": {
     "label": "Symbol und Farbe von {{name}}",
@@ -1168,7 +1171,10 @@
     },
     "offlineCopy": "Offline-Kopie",
     "offlineBanner": "Keine Verbindung — Sie lesen die Offline-Kopie vom {{date}}",
-    "tryLive": "Live-Seite versuchen"
+    "tryLive": "Live-Seite versuchen",
+    "webpageHint": "Öffnet am besten im Browser",
+    "webpageQueueHint": "Öffnet am besten im Browser — die Liste bleibt hier.",
+    "expandToReading": "Im Lesemodus öffnen"
   },
   "viewer": {
     "label": "Bild",

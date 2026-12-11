@@ -15,6 +15,7 @@ export function FeedIcon({ feed, size, round = false }: { feed: Pick<Feed, "uid"
   if (icon.src)
     return (
       <img
+        key={icon.src}
         src={icon.src}
         alt=""
         referrerPolicy="no-referrer"

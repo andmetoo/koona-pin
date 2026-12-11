@@ -495,8 +495,8 @@ test("selecting in a short list moves nothing sideways: the grid keeps the scrol
   expect([after.x, after.width]).toEqual([before.x, before.width]);
 });
 
-test("↑/↓ through pages that cannot be read keep the card, its height while the next loads; an article makes it the sheet again", async ({ page }) => {
-  // Linear answers 403 at once; Are.na waits on a manual gate so we can assert the loading card height deterministically.
+test("↑/↓ through pages that cannot be read keep the steady 760 px sheet with quiet checking and webpage card; an article reveals in place", async ({ page }) => {
+  // Linear answers 403 at once; Are.na waits on a manual gate so we can assert the quiet checking state deterministically.
   await page.evaluate(async () => {
     const { api } = await import("/src/services/api.ts");
     const fetch = api.fetchReaderPage;
@@ -519,38 +519,31 @@ test("↑/↓ through pages that cannot be read keep the card, its height while 
   await expect(panel).not.toHaveAttribute("data-compact");
   await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(760);
 
-  // ↓: Linear cannot be read, the card.
+  // ↓: Linear cannot be read — stays 760 px and shows the calm webpage card instead of a shrinking error card.
   await page.keyboard.press("ArrowDown");
-  await expect(s.locator("[data-reader-failure]")).toBeVisible();
-  await expect(panel).toHaveAttribute("data-compact");
-  await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(480);
-  const cardHeight = (await panel.boundingBox())!.height;
-  // Every change of the card from here on is written down: it must not become the sheet in between.
-  await panel.evaluate((el) => {
-    const w = window as unknown as { shapes: boolean[] };
-    w.shapes = [];
-    new MutationObserver(() => w.shapes.push(el.hasAttribute("data-compact"))).observe(el, { attributeFilter: ["data-compact"] });
-  });
+  await expect(s.locator("[data-bookmark-webpage]")).toBeVisible();
+  await expect(s.locator("[data-bookmark-webpage]")).toContainText("Opens best in your browser");
+  await expect(panel).not.toHaveAttribute("data-compact");
+  await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(760);
 
-  // ↓: Are.na loads in the card, at the card's height, then cannot be read either.
+  // ↓: Are.na shows quiet inline checking under the instant bookmark card, then settles to the webpage card.
   await page.keyboard.press("ArrowDown");
-  await expect(s.locator("[data-reader-opening]")).toBeVisible();
-  expect(Math.round((await panel.boundingBox())!.height)).toBeGreaterThanOrEqual(Math.round(cardHeight));
+  await expect(s.locator(".reader-title")).toHaveText(TITLES[5]);
+  await expect(s.locator("[data-reader-checking]")).toBeVisible();
+  await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(760);
   await page.evaluate(() => (window as unknown as { release?: () => void }).release?.());
-  await expect(s.locator("[data-reader-failure]")).toContainText("error 403");
-  expect(await page.evaluate(() => (window as unknown as { shapes: boolean[] }).shapes)).toEqual([]);
+  await expect(s.locator("[data-bookmark-webpage]")).toContainText("Opens best in your browser");
 
-  // ↑ ↑: back to the article, the sheet again, with its own «Open in browser» in the header.
+  // ↑ ↑: back to the article, with its own «Open in browser» in the header.
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowUp");
   await expect(s.locator(".reader-body")).toBeVisible();
-  await expect(panel).not.toHaveAttribute("data-compact");
   await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(760);
   await expect(s.getByRole("button", { name: "Open in browser" })).toHaveCount(1);
   await expect(s.locator("header").getByRole("button", { name: "Open in browser" })).toBeVisible();
 });
 
-test("the sheet: a page that cannot be read offers the browser; progress is saved at most every 2 s and on close (NP-123)", async ({ page }) => {
+test("the sheet: a page that cannot be read offers the browser in the calm webpage card; progress is saved at most every 2 s and on close (NP-123)", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 550 });
   await page.clock.install();
   await page.evaluate(async () => {
@@ -567,19 +560,19 @@ test("the sheet: a page that cannot be read offers the browser; progress is save
   });
   const saved = () => page.evaluate(() => (window as unknown as { saved: number[] }).saved);
 
-  // A 403: the failure card says why and offers the browser.
+  // A 403: the instant bookmark header stays visible with a calm webpage card while the header action stays steady.
   await card(page, TITLES[3]).locator("[data-preview]").hover();
   await card(page, TITLES[3]).getByRole("button", { name: /^Read here/ }).click();
   const s = sheet(page);
-  await expect(s.locator("[data-reader-failure]")).toContainText("This page can’t be shown here");
-  await expect(s.locator("[data-reader-failure]")).toContainText("The site answered with error 403");
-  // Not a whole sheet of empty paper: a card of 480 px around the reason, its one «Open in browser».
+  await expect(s.locator(".reader-title")).toHaveText(TITLES[3]);
+  await expect(s.locator("[data-bookmark-webpage]")).toContainText("Opens best in your browser");
   const panel = s.locator(".reading-sheet-panel");
-  await expect(panel).toHaveAttribute("data-compact");
-  await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(480);
-  await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(400);
-  await expect(s.getByRole("button", { name: "Open in browser" })).toHaveCount(1);
-  await s.locator("[data-reader-failure]").getByRole("button", { name: "Open in browser" }).click();
+  await expect(panel).not.toHaveAttribute("data-compact");
+  await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(760);
+  await expect(s.locator("header").getByRole("button", { name: "Open in browser" })).toBeVisible();
+  await expect(s.locator("[data-bookmark-webpage]").getByRole("button", { name: "Open in browser" })).toBeVisible();
+  await expect(s.getByRole("button", { name: "Open in browser" })).toHaveCount(2);
+  await s.locator("[data-bookmark-webpage]").getByRole("button", { name: "Open in browser" }).click();
   expect(await opened(page)).toEqual([await urlOf(card(page, TITLES[3]))]);
   await page.keyboard.press("Escape");
   expect(await saved()).toEqual([]);
@@ -645,4 +638,22 @@ test("the compact grid: smaller cards, more of them in a row, two even in a narr
   await expect.poll(() => firstRow(page)).toBe(2);
   await page.reload();
   await expect(page.getByRole("button", { name: "Compact grid", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("wide viewport: opening Edit from ReadingSheet opens an interactive drawer above the sheet", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await card(page, TITLES[0]).locator("[data-preview]").hover();
+  await card(page, TITLES[0]).getByRole("button", { name: /^Read here/ }).click();
+  const s = sheet(page);
+  await expect(s).toBeVisible();
+
+  await s.getByRole("button", { name: "Edit…" }).click();
+  const drawer = page.locator("dialog[data-drawer][open]");
+  await expect(drawer).toBeVisible();
+  const titleField = drawer.getByLabel("Title");
+  await expect(titleField).toBeVisible();
+  await titleField.click();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await expect(s).toBeVisible();
 });

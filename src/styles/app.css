@@ -46,6 +46,9 @@
   --np-danger-soft: #f6e4e1;
   --np-on-danger-soft: #8f2c2c;
   --np-toast: #2e302b;
+  --np-toast-accent: #8fd0ae;
+  --np-toast-danger: #e99797;
+  --np-win-close: #c42b1c;
   --np-scrim: rgb(46 48 43 / 0.28);
   /* Collection colours (owner 2026-10-16): coral, teal, indigo, amber, violet under the old
      names. Clean and light, a touch deeper than the swatches so a 7 px dot holds on the page and
@@ -374,6 +377,8 @@
   --shadow-primary: 0 1px 2px rgb(0 0 0 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.14);
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decel: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-accel: cubic-bezier(0.3, 0, 1, 1);
   --animate-appear: appear 200ms var(--ease-standard);
   @keyframes appear {
     from {
@@ -458,8 +463,33 @@
   :root:lang(ja) body {
     line-break: strict;
   }
-  button,
-  [role="button"] {
+  button:not(:disabled):not([aria-disabled="true"]),
+  a[href],
+  summary,
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="range"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]),
+  [role="menuitemradio"]:not([aria-disabled="true"]),
+  [role="option"]:not([aria-disabled="true"]),
+  [role="treeitem"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]),
+  [role="radio"]:not([aria-disabled="true"]),
+  [role="checkbox"]:not([aria-disabled="true"]),
+  label:has(> input[type="checkbox"]:not(:disabled)),
+  label:has(> input[type="radio"]:not(:disabled)),
+  label:has(> input[type="file"]:not(:disabled)),
+  input[type="checkbox"]:not(:disabled) + label,
+  input[type="radio"]:not(:disabled) + label {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled="true"] {
     cursor: default;
   }
   /* Rings: 2 px accent with a 2 px gap; fields get a border and halo instead. */
@@ -473,6 +503,7 @@
     outline: none;
   }
   [data-tauri-drag-region] {
+    cursor: default;
     user-select: none;
   }
   /* WebKit on a Mac gives the next drag from outside no types and no files once the page has
@@ -685,7 +716,6 @@
     border-radius: 26%;
     background: rgb(255 254 250 / 0.94);
     box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
-    transition: transform 320ms var(--ease-standard);
   }
   [data-theme="dark"] .cover-tile {
     background: color-mix(in srgb, var(--np-card) 92%, transparent);
@@ -757,13 +787,9 @@
       display: none;
     }
   }
-  /* A live cover drifts its gradient and leans its tile towards the pointer; no glint, too busy (NP-087). */
+  /* A live cover drifts its gradient calmly on hover; no 3D tile tilt or glint (NP-087). */
   .cover[data-live]:hover {
     animation: cover-drift 3s ease-in-out infinite alternate;
-  }
-  .cover[data-live]:hover .cover-tile {
-    transform: perspective(400px) rotateY(calc(var(--cx, 0) * 10deg)) rotateX(calc(var(--cy, 0) * -10deg))
-      translate(calc(var(--cx, 0) * 4px), calc(var(--cy, 0) * 4px)) scale(1.07);
   }
   @keyframes cover-drift {
     to {
@@ -806,7 +832,8 @@
   /* The same for the sidebar's rows (review 2026-11-16): «All feeds» clicked, then J, ringed the
      row while J moved through the posts. Only there: the sidebar is left by letter keys, while in a
      dialog or a menu a ring after Esc or Enter is where the keyboard is. */
-  :root[data-input="pointer"] [data-sidebar] :focus-visible {
+  :root[data-input="pointer"] [data-sidebar] :focus-visible,
+  :root[data-input="pointer"] :is([data-sidebar-toggle], [data-reading-queue-toggle]):focus-visible {
     outline: none;
   }
   /* Focused and selected (#319): one ring. The card keeps the ink ring around all of
@@ -1657,6 +1684,10 @@
   .reading-look {
     --np-meta: var(--np-read-muted);
     /* Buttons, the skeleton and hovers of the app in the mode's paper. */
+    --np-card: var(--np-read-panel);
+    --np-raised: var(--np-read-panel);
+    --np-line: var(--np-read-edge);
+    --np-menu-glass: color-mix(in srgb, var(--np-read-panel) 90%, transparent);
     --np-ink: var(--np-read-text);
     --np-icon: var(--np-read-text);
     --np-muted: var(--np-read-muted);
@@ -1682,23 +1713,46 @@
   .reading-sheet::backdrop {
     animation: add-fade 200ms var(--ease-standard);
   }
-  /* The sheet 760 px wide from 24 px under the top to the bottom of the window; a page that cannot be
-     read makes it a card of 480 px around the reason (`data-compact`), lower and rounded all round.
-     ReadingSheet eases between the two in measured pixels, the same on every engine; the corners
-     follow it. */
+  /* The sheet 760 px wide from 24 px under the top to the bottom of the window. */
   .reading-sheet-panel {
     top: 24px;
     width: 760px;
     height: calc(100% - 24px);
     border-radius: 14px 14px 0 0;
-    transition: border-radius 220ms var(--ease-standard);
   }
-  .reading-sheet-panel[data-compact] {
-    top: 72px;
-    width: 480px;
-    height: auto;
-    max-height: calc(100% - 96px);
-    border-radius: 14px;
+  .reader-reveal {
+    animation: reader-reveal 220ms var(--ease-standard) both;
+  }
+  @keyframes reader-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .reader-checking-bar {
+    position: relative;
+  }
+  .reader-checking-bar::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 55%;
+    border-radius: inherit;
+    background: var(--np-read-muted);
+    animation: reader-checking 1.2s var(--ease-standard) infinite;
+  }
+  @keyframes reader-checking {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(220%);
+    }
   }
   .reading-sheet[data-leaving]::backdrop {
     animation: reading-sheet-scrim-out var(--sheet-out, 160ms) cubic-bezier(0.4, 0, 1, 1) forwards;
@@ -2732,7 +2786,7 @@
   .card-halo {
     transition: none;
   }
-  :not(.phone):not(.phone *),
+  :not(.phone):not(.phone *):not(.picture-viewer-card),
   :not(.phone):not(.phone *)::before,
   :not(.phone):not(.phone *)::after {
     animation-duration: 0s !important;
@@ -2761,9 +2815,9 @@
       0 30px 70px -20px rgb(0 0 0 / 0.42),
       0 2px 6px rgb(0 0 0 / 0.06),
       inset 0 0 0 1px var(--np-line);
-    animation: add-sheet-in 260ms var(--spring);
+    animation: add-sheet-in 220ms var(--ease-decel);
   }
-  /* Every dialog opens as «New link» does (2026-10-16): the same glass, spring and blurred scrim,
+  /* Every dialog opens as «New link» does (2026-10-16): the same glass, calm ease and blurred scrim,
      in the middle of the window. */
   .app-dialog {
     border: 0;
@@ -2775,13 +2829,13 @@
       0 30px 70px -20px rgb(0 0 0 / 0.42),
       0 2px 6px rgb(0 0 0 / 0.06),
       inset 0 0 0 1px var(--np-line);
-    animation: app-dialog-in 260ms var(--spring);
+    animation: app-dialog-in 200ms var(--ease-decel);
   }
-  /* The sheet's spring without its scale: a dialog keeps its size from the first frame. */
+  /* No scale on modal dialogs: exact height is ready from the first frame. */
   @keyframes app-dialog-in {
     from {
       opacity: 0;
-      transform: translateY(-8px);
+      transform: translateY(6px);
     }
   }
   .add-sheet:focus-visible,
@@ -2789,16 +2843,74 @@
     outline: none;
   }
   .add-sheet::backdrop,
-  .app-dialog::backdrop {
+  .app-dialog::backdrop,
+  dialog[data-drawer]::backdrop {
     background: color-mix(in oklab, var(--np-bg) 40%, transparent);
     -webkit-backdrop-filter: blur(3px);
     backdrop-filter: blur(3px);
-    animation: add-fade 200ms var(--ease-standard);
+    animation: add-fade 180ms var(--ease-standard);
+  }
+  dialog[data-drawer] {
+    animation: drawer-in 220ms var(--ease-decel);
+  }
+  .editor-dock-in {
+    animation: editor-dock-in 200ms var(--ease-decel);
+  }
+  .menu-appear[data-menu-place="below"] {
+    transform-origin: top center;
+    animation: menu-in-below 150ms var(--ease-decel);
+  }
+  .menu-appear[data-menu-place="above"] {
+    transform-origin: bottom center;
+    animation: menu-in-above 150ms var(--ease-decel);
+  }
+  .menu-appear[data-menu-place="nested"] {
+    transform-origin: top left;
+    animation: menu-in-nested 120ms var(--ease-decel);
+  }
+  .disclosure-in {
+    animation: disclosure-in 160ms var(--ease-decel);
   }
   @keyframes add-sheet-in {
     from {
       opacity: 0;
-      transform: translateY(-8px) scale(0.97);
+      transform: translateY(-6px) scale(0.985);
+    }
+  }
+  @keyframes drawer-in {
+    from {
+      opacity: 0;
+      transform: translateX(22px);
+    }
+  }
+  @keyframes editor-dock-in {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+  }
+  @keyframes menu-in-below {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.985);
+    }
+  }
+  @keyframes menu-in-above {
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.985);
+    }
+  }
+  @keyframes menu-in-nested {
+    from {
+      opacity: 0;
+      transform: translateX(-4px);
+    }
+  }
+  @keyframes disclosure-in {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
     }
   }
   @keyframes add-fade {
@@ -3146,7 +3258,27 @@
       var(--np-glass-shadow),
       inset 0 1px 0 var(--np-glass-edge),
       inset 0 0 0 1px var(--np-glass-line);
-    animation: glass-toast-in 300ms var(--spring);
+    animation: glass-toast-in 220ms var(--ease-decel);
+  }
+  .toast-in {
+    animation: toast-in 180ms var(--ease-decel);
+  }
+  .toast-out,
+  .glass-toast.glass-toast-out {
+    animation: toast-out 140ms var(--ease-accel) forwards;
+  }
+  .seg-thumb {
+    opacity: 0;
+    will-change: transform, width;
+  }
+  .seg-thumb[data-ready] {
+    opacity: 1;
+    transition:
+      transform 200ms var(--ease-standard),
+      width 200ms var(--ease-standard);
+  }
+  .seg-thumb[data-measuring] {
+    transition: none;
   }
   /* A toast in the top layer over an open dialog (ui/overDialogs.ts): none of a popover's own box;
      its place comes from its classes. */
@@ -3182,7 +3314,19 @@
   @keyframes glass-toast-in {
     from {
       opacity: 0;
-      translate: 0 10px;
+      translate: 0 8px;
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  @keyframes toast-out {
+    to {
+      opacity: 0;
+      translate: 0 6px;
     }
   }
 
@@ -3229,9 +3373,27 @@
   .app-dialog,
   .app-dialog::backdrop,
   .add-sheet::backdrop,
+  dialog[data-drawer],
+  dialog[data-drawer]::backdrop,
+  .editor-dock-in,
+  .menu-appear,
+  .disclosure-in,
   .reading-sheet::backdrop,
-  .glass-toast {
+  .glass-toast,
+  .toast-in,
+  .toast-out,
+  .glass-toast.glass-toast-out,
+  .reader-reveal {
     animation: none;
+  }
+  .seg-thumb[data-ready] {
+    transition: none;
+  }
+  .reader-checking-bar::after,
+  .read-running {
+    animation: none !important;
+    width: 100%;
+    transform: none;
   }
   .card-landing {
     display: none;
@@ -3431,6 +3593,23 @@
   -webkit-backdrop-filter: blur(20px) saturate(170%);
   backdrop-filter: blur(20px) saturate(170%);
 }
+.toolbar-glass::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: var(--np-line);
+  opacity: 0;
+  transition: opacity 160ms var(--ease-standard);
+}
+[data-reading-mode] .toolbar-glass::after {
+  background: var(--np-read-border);
+}
+.toolbar-glass[data-scrolled]::after {
+  opacity: 1;
+}
 /* Linux (2.1.1): WebKitGTK rendering in software at times leaves the whole window blank under these
    blurs and masks (CI's Linux smoke). There the bars are near-solid and the sidebar's middle has no mask; `data-linux` is set before the first paint (main.tsx). */
 :root[data-linux] .toolbar-glass::before {
@@ -3478,6 +3657,10 @@
 .sidebar-scroll::-webkit-scrollbar {
   display: none;
 }
+.sidebar-strip .sidebar-scroll {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+}
 .sidebar-foot {
   position: sticky;
   bottom: 0;
@@ -3499,6 +3682,76 @@
   border-top-color: var(--np-line);
 }
 
+/* Stage 2: collapsible & resizable sidebar/queue + quiet inactive-window chrome dimming. */
+.sidebar-shell,
+.reading-queue-shell {
+  transition:
+    width 180ms var(--ease-standard),
+    opacity 180ms var(--ease-standard);
+}
+.sidebar-shell[data-resizing] {
+  transition: opacity 180ms var(--ease-standard);
+}
+.sidebar-resizer {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 6px;
+  z-index: 25;
+  cursor: col-resize;
+  touch-action: none;
+}
+.sidebar-resizer::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 2px;
+  background: var(--np-accent);
+  opacity: 0;
+  transition: opacity 150ms var(--ease-standard);
+}
+.sidebar-resizer:hover::after,
+.sidebar-resizer:focus-visible::after,
+.sidebar-resizer[data-resizing]::after {
+  opacity: 0.7;
+}
+.sidebar-resizer:focus-visible {
+  outline: none;
+}
+
+[data-sidebar]:not(.sidebar-shell),
+[data-window-controls],
+[data-drop-head] {
+  transition: opacity 180ms var(--ease-standard);
+}
+:root[data-window-inactive] :is([data-sidebar], [data-reading-queue-shell]) {
+  opacity: 0.78;
+}
+:root[data-window-inactive] [data-window-controls] {
+  opacity: 0.55;
+}
+:root[data-window-inactive] [data-drop-head] {
+  opacity: 0.86;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-shell,
+  .reading-queue-shell,
+  .toolbar-glass::after,
+  [data-sidebar],
+  [data-reading-queue-shell],
+  [data-window-controls],
+  [data-drop-head] {
+    transition: none;
+  }
+}
+
+/* Keyboard focus shows a Hint tooltip immediately; pointer-initiated programmatic focus
+   (e.g. WKWebView focusing the companion sidebar toggle after a click) leaves it hidden until hover. */
+:root:not([data-input="pointer"]) [data-hint]:has(:focus-visible) > [data-hint-tip] {
+  opacity: 1;
+}
+
 /* macOS (2026-10-16): no title bar of its own colour; the traffic lights sit on the app at
    (20, 21), centred on the toolbar's row, and what would fall under them makes room. */
 .mac-lights {
@@ -3512,15 +3765,25 @@
 :root[data-mac-frame] .sidebar-strip {
   width: 88px;
 }
-:root[data-mac-frame] .reading-queue-head {
-  padding-top: 52px;
-}
 :root[data-mac-frame] .mac-lights-gap {
   padding-left: 96px;
 }
-:root[data-mac-frame] .reading-sheet-panel:not([data-compact]) {
+/* Multi-row headers keep their own 32 px side inset so secondary rows align with the list below,
+   while only the top title row adds 64 px (32 + 64 = 96 px) to clear the traffic lights. */
+:root[data-mac-frame] .mac-lights-offset {
+  padding-left: 64px;
+}
+:root[data-mac-frame] .mac-lights-gap-centered {
+  padding-left: max(0px, calc(96px - max(32px, (100cqi - 640px) / 2)));
+}
+:root[data-mac-frame] .reading-sheet-panel {
   top: 44px;
   height: calc(100% - 44px);
+}
+/* When a feed article expands full-width with the sidebar collapsed on macOS, clear the traffic
+   lights vertically (matching .reading-sheet-panel) instead of letting lights overlap the rounded sheet. */
+:root[data-mac-frame] [data-feed-article][data-mac-clear-lights] {
+  margin-top: 44px;
 }
 
 /* The bundle (share-bundle.md, K6b, K7a): the capsule at rest is glass, 48 px, with the menu's

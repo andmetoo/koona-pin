@@ -154,7 +154,7 @@
   background: var(--ph-line);
 }
 .phone .rd-screen .reader-dek {
-  margin: 0 0 20px;
+  margin: 8px 0 16px;
   font-family: var(--reader-font, var(--reader-serif));
   font-size: 17px;
   line-height: 26px;
@@ -231,6 +231,170 @@
   margin-top: 4px;
 }
 
+/* ---------------------------------------------------------------- Instant bookmark context & quiet reader states */
+.phone .rd-screen:has(.rd-webpage, .rd-offline) .rd-column {
+  padding-bottom: calc(var(--ph-pill-height) + 32px + 56px);
+}
+.phone .rd-screen:has(.rd-webpage, .rd-offline) .rd-fade-bottom {
+  height: 112px;
+}
+.phone .rd-bookmark-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.phone .rd-screen .reader-title + .rd-bookmark-chips,
+.phone .rd-screen .reader-title + .rd-bookmark-note {
+  margin-top: 14px;
+}
+.phone .rd-bookmark-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--ph-r-field);
+  background: var(--ph-well);
+  box-shadow: inset 0 0 0 1px var(--ph-hairline);
+  color: var(--ph-body);
+  text-align: left;
+  font: inherit;
+}
+.phone .rd-bookmark-note-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ph-meta);
+}
+.phone .rd-bookmark-note-text {
+  font-size: 15px;
+  line-height: 21px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.phone .rd-checking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ph-meta);
+}
+.phone .rd-checking-bar {
+  position: relative;
+  width: 28px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ph-well);
+  flex-shrink: 0;
+}
+.phone .rd-checking-bar::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 55%;
+  border-radius: inherit;
+  background: var(--ph-meta);
+  animation: rd-checking 1.2s ease-in-out infinite;
+}
+@keyframes rd-checking {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(220%);
+  }
+}
+.phone .rd-screen .reader-reveal {
+  animation: rd-reveal 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes rd-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone .rd-screen .reader-reveal {
+    animation: none;
+  }
+  .phone .rd-checking-bar::after {
+    animation: none;
+    width: 100%;
+  }
+}
+
+.phone .rd-webpage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  border-radius: var(--ph-r-shelf);
+  background: var(--ph-paper);
+  box-shadow: var(--ph-e1), 0 0 0 1px var(--ph-hairline);
+  color: var(--ph-ink);
+}
+.phone .rd-webpage .ph-subhead {
+  margin: 0;
+  color: var(--ph-meta);
+}
+.phone .rd-webpage .ph-button {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+}
+
+.phone .rd-offline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 20px 18px;
+  border-radius: var(--ph-r-shelf);
+  background: var(--ph-paper);
+  box-shadow: var(--ph-e1), 0 0 0 1px var(--ph-hairline);
+  text-align: center;
+  color: var(--ph-ink);
+}
+.phone .rd-offline .ph-subhead {
+  margin: 0;
+  color: var(--ph-meta);
+}
+.phone .rd-offline-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background: var(--ph-well);
+  color: var(--ph-icon);
+}
+.phone .rd-offline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 /* ---------------------------------------------------------------- When the page cannot be read */
 .phone .rd-failure {
   display: flex;
@@ -297,7 +461,8 @@
   bottom: calc(max(32px, var(--safe-bottom) - 2px) - var(--safe-bottom));
   display: flex;
   align-items: center;
-  width: min(312px, calc(100% - 2 * var(--ph-side-chrome)));
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--ph-side-chrome));
   height: 60px;
   margin: 0 auto;
   padding: 4px;
@@ -366,10 +531,6 @@
   justify-content: center;
   width: 56px;
   height: 52px;
-}
-.phone .rd-actions {
-  width: fit-content;
-  padding: 4px;
 }
 .phone .rd-divider {
   flex: none;
@@ -610,38 +771,38 @@
    opaque fallbacks are phone.css's raised slab, which the look repaints; the flat flag skips
    these rules, and Reduce Transparency and a WebView without blur turn them back to the slab
    below (as specific as these, after them). */
-.phone:not([data-glass="flat"]) .rd-screen[data-page="dark"] .ph-glass {
+.phone:not([data-glass="flat"]):not([data-fold]) .rd-screen[data-page="dark"] .ph-glass {
   background: rgb(38 38 36 / 0.7) linear-gradient(rgb(255 255 255 / 0.05), transparent 40%);
   box-shadow:
     0 10px 28px -10px rgb(0 0 0 / 0.65),
     0 1px 2px rgb(0 0 0 / 0.05);
 }
-.phone:not([data-glass="flat"]) .rd-screen[data-page="dark"] .ph-glass::before {
+.phone:not([data-glass="flat"]):not([data-fold]) .rd-screen[data-page="dark"] .ph-glass::before {
   background: linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.08) 50%, rgb(255 255 255 / 0.04));
 }
-.phone:not([data-glass="flat"]) .rd-screen[data-page="light"] .ph-glass {
+.phone:not([data-glass="flat"]):not([data-fold]) .rd-screen[data-page="light"] .ph-glass {
   background: rgb(255 254 250 / 0.7) linear-gradient(rgb(255 255 255 / 0.12), transparent 40%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.9),
     0 10px 28px -10px rgb(42 44 38 / 0.18),
     0 1px 2px rgb(0 0 0 / 0.05);
 }
-.phone:not([data-glass="flat"]) .rd-screen[data-page="light"] .ph-glass::before {
+.phone:not([data-glass="flat"]):not([data-fold]) .rd-screen[data-page="light"] .ph-glass::before {
   background: linear-gradient(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.6) 50%, rgb(46 48 43 / 0.1));
 }
 @media (prefers-reduced-transparency: reduce) {
-  .phone:not([data-glass="flat"]) .rd-screen[data-page] .ph-glass {
+  .phone:not([data-glass="flat"]):not([data-fold]) .rd-screen[data-page] .ph-glass {
     background: var(--ph-raised);
   }
-  .phone:not([data-glass="flat"]) .rd-screen[data-page] .ph-glass::before {
+  .phone:not([data-glass="flat"]):not([data-fold]) .rd-screen[data-page] .ph-glass::before {
     background: var(--ph-hairline);
   }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .phone:not([data-glass="flat"]) .rd-screen[data-page] .ph-glass {
+  .phone:not([data-glass="flat"]):not([data-fold]) .rd-screen[data-page] .ph-glass {
     background: var(--ph-raised);
   }
-  .phone:not([data-glass="flat"]) .rd-screen[data-page] .ph-glass::before {
+  .phone:not([data-glass="flat"]):not([data-fold]) .rd-screen[data-page] .ph-glass::before {
     background: var(--ph-hairline);
   }
 }

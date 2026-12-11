@@ -1,16 +1,19 @@
 import "../reader/reader.css";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
-import { ALargeSmall, Ellipsis, ExternalLink, Heart } from "lucide-react";
+import { ALargeSmall, Ellipsis, ExternalLink, Hash, Heart, Pencil } from "lucide-react";
 import type { Route } from "../navigation/stack";
 import { useBottomLift, usePhone } from "../PhoneContext";
 import { CircleButton } from "../ui/buttons";
+import { Chip } from "../ui/controls";
+import { CollectionGlyph } from "../ui/CollectionGlyph";
 import { PhIcon, ReadingToggleIcon } from "../ui/icons";
 import { Screen } from "../ui/Screen";
-import { ArticleFailure, ReaderBar } from "../reader/parts";
+import { savedLine } from "../fold/savedLine";
+import { ReaderBar, ReaderOfflineCard, ReaderWebPageCard } from "../reader/parts";
 import { LiquidProgress } from "../reader/LiquidProgress";
 import { ColumnActions, ColumnThumb } from "../ui/ColumnActions";
 import { phoneReaderLook, useScreenLook } from "../reader/look";
-import { ArticleView, type ArticleStatus } from "../../../components/reader/ArticleView";
+import { ArticleView, isNetworkFailure, type ArticleStatus } from "../../../components/reader/ArticleView";
 import { SiteMark } from "../../../components/library/Bookmarks";
 import { usePicture } from "../../../hooks/usePicture";
 import { useReadingProgress, type ReadingProgressControl } from "../../../hooks/useReadingProgress";
@@ -53,7 +56,9 @@ export function ReaderScreen({ route, hidden, staticRoute = false }: { route: Ex
 
 function Reader({ bookmark: b, hidden, staticRoute }: { bookmark: Bookmark; hidden: boolean; staticRoute: boolean }) {
   const { app, stack, sheets, bar, fold } = usePhone();
-  const { t, readerLook } = app;
+  const { t, i18n, readerLook } = app;
+  const collection = app.library.collections.find((c) => c.id === b.collection_id);
+  const edit = () => app.setEditing(b);
   const scroller = useRef<HTMLElement | null>(null);
   const progressControl = useRef<ReadingProgressControl | null>(null);
   const restoreFrame = useRef(0);
@@ -65,10 +70,26 @@ function Reader({ bookmark: b, hidden, staticRoute }: { bookmark: Bookmark; hidd
       window.cancelAnimationFrame(restoreFrame.current);
     };
   }, []);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
   const [status, setStatus] = useState<ArticleStatus | null>(null);
   const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const progress = useReadingProgress(b, scroller, ready, { active: !hidden, controlRef: progressControl });
+  useEffect(() => {
+    if (online && status?.kind === "failed" && (status.failure === null || isNetworkFailure(status.failure))) {
+      setAttempt((n) => n + 1);
+    }
+    // Only the change of the connection, not every failure.
+  }, [online]);
+  const progress = useReadingProgress(b, scroller, ready && status?.kind === "article", { active: !hidden, controlRef: progressControl });
   const article = status?.kind === "article" ? status.article : null;
   const minutes = article ? readingMinutes(article.words) : knownMinutes(b.url);
   const percent = Math.round(progress * 100);
@@ -199,24 +220,88 @@ function Reader({ bookmark: b, hidden, staticRoute }: { bookmark: Bookmark; hidd
             bookmarkId={b.id}
             offlineAt={null}
             attempt={attempt}
+            fallbackDescription={b.description}
+            renderFailureInArticle
             onOpen={app.open}
             onStatus={setStatus}
             onReady={restore}
             header={
               <p className="rd-source">
                 <SiteMark b={b} size={20} />
-                <span className="truncate">{[b.domain, minutes !== null && t("reader.minutes", { count: minutes })].filter(Boolean).join(" · ")}</span>
+                <span className="min-w-0 break-words">
+                  {[b.domain, savedLine(b.created_at, t, i18n.language), minutes !== null && t("reader.minutes", { count: minutes })]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
               </p>
             }
-            byline={
-              <>
-                {article?.author && <p className="rd-authors">{article.author}</p>}
-                <hr className="rd-rule" />
-              </>
+            intro={
+              (collection || (b.tags?.length ?? 0) > 0 || b.notes?.trim()) && (
+                <>
+                  {(collection || (b.tags?.length ?? 0) > 0) && (
+                    <div className="rd-bookmark-chips">
+                      {collection && (
+                        <Chip
+                          glyph={<CollectionGlyph collection={collection} />}
+                          onClick={() => sheets.open({ kind: "collectionPicker", props: { bookmarkIds: [b.id] } })}
+                        >
+                          {collection.name}
+                        </Chip>
+                      )}
+                      {b.tags?.map((tag) => (
+                        <Chip key={tag} icon={Hash} onClick={edit}>
+                          {tag}
+                        </Chip>
+                      ))}
+                    </div>
+                  )}
+                  {b.notes?.trim() && (
+                    <button type="button" className="rd-bookmark-note" onClick={edit}>
+                      <span className="rd-bookmark-note-label">
+                        <PhIcon icon={Pencil} size={14} strokeWidth={1.5} />
+                        {t("phone.edit.noteField")}
+                      </span>
+                      <span className="rd-bookmark-note-text">{b.notes.trim()}</span>
+                    </button>
+                  )}
+                </>
+              )
             }
-            failure={(failure) => (
-              <ArticleFailure failure={failure} onOpen={() => app.open(b.url)} onRetry={() => setAttempt((n) => n + 1)} />
-            )}
+            loadingView={
+              <div className="rd-checking" role="status" data-reader-checking>
+                <span className="rd-checking-bar" aria-hidden />
+                <span>{t("reader.loading")}</span>
+              </div>
+            }
+            byline={
+              article ? (
+                <>
+                  {article.author && <p className="rd-authors">{article.author}</p>}
+                  <hr className="rd-rule" />
+                </>
+              ) : null
+            }
+            failure={(failure) =>
+              !online && (failure === null || isNetworkFailure(failure)) ? (
+                <ReaderOfflineCard
+                  domain={b.domain}
+                  title={t("readingMode.offlineTitle")}
+                  text={t("reader.failure.network")}
+                  onOpen={() => app.open(b.url)}
+                  onRetry={() => setAttempt((n) => n + 1)}
+                />
+              ) : online && isNetworkFailure(failure) ? (
+                <ReaderOfflineCard
+                  domain={b.domain}
+                  title={t("reader.failure.title")}
+                  text={failure?.reason === "timeout" ? t("reader.failure.timeout") : t("reader.failure.network")}
+                  onOpen={() => app.open(b.url)}
+                  onRetry={() => setAttempt((n) => n + 1)}
+                />
+              ) : (
+                <ReaderWebPageCard hint={t("reader.webpageHint")} onOpen={() => app.open(b.url)} />
+              )
+            }
           />
         </div>
       </>

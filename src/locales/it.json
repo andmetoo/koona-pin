@@ -55,7 +55,10 @@
     "dropIntoAfter": "In {{name}}, dopo {{after}}",
     "dropIntoFirst": "In {{name}}, per prima",
     "dropTopAfter": "Livello principale, dopo {{after}}",
-    "dropTopFirst": "Livello principale, per prima"
+    "dropTopFirst": "Livello principale, per prima",
+    "collapse": "Comprimi barra laterale",
+    "expand": "Espandi barra laterale",
+    "resize": "Ridimensiona barra laterale"
   },
   "collectionStyle": {
     "label": "Icona e colore di {{name}}",
@@ -1249,7 +1252,10 @@
     },
     "offlineCopy": "copia offline",
     "offlineBanner": "Nessuna connessione — stai leggendo la copia salvata il {{date}}",
-    "tryLive": "Prova la pagina online"
+    "tryLive": "Prova la pagina online",
+    "webpageHint": "Si apre al meglio nel browser",
+    "webpageQueueHint": "Si apre al meglio nel browser — la coda resta qui.",
+    "expandToReading": "Apri in modalità lettura"
   },
   "viewer": {
     "label": "Immagine",

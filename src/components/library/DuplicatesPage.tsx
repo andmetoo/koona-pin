@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Copy, Heart } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Bookmark, Collection, DuplicateGroup, MergeGroup, Merged } from "../../types";
@@ -10,7 +10,7 @@ import { CommandError, describeError } from "../../services/errors";
 import { Icon } from "../icons";
 import { Button } from "../ui/Button";
 import { Dot } from "../ui/Controls";
-import { PageTitle, pageInset, pageRow, pageScrollInset, pageTop } from "../shell/PageTitle";
+import { PageTitle, pageInsetStart, pageRow, pageScrollInset, pageTop, toolbarEndInset } from "../shell/PageTitle";
 import { Preview } from "./Bookmarks";
 import { ConfirmDialog } from "./Dialogs";
 
@@ -23,6 +23,9 @@ import { ConfirmDialog } from "./Dialogs";
 export function DuplicatesPage({
   collections,
   narrow,
+  sidebarCollapsed = false,
+  leading,
+  showCount = true,
   onMerged,
   onHidden,
   onFailed,
@@ -30,6 +33,10 @@ export function DuplicatesPage({
   collections: Collection[];
   /** A narrow window: the page's inset of 24 px, not 32. */
   narrow: boolean;
+  sidebarCollapsed?: boolean;
+  leading?: ReactNode;
+  /** Whether to show the count badge in the header (omitted when expanded sidebar already shows it). */
+  showCount?: boolean;
   onMerged: (merged: Merged) => void;
   onHidden: (key: string, ids: number[]) => void;
   onFailed: (text: string) => void;
@@ -40,6 +47,7 @@ export function DuplicatesPage({
   const [mains, setMains] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const timer = useRef(0);
 
   const load = useCallback(() => {
@@ -124,12 +132,21 @@ export function DuplicatesPage({
   const total = groups?.reduce((sum, g) => sum + g.bookmarks.length, 0) ?? 0;
   return (
     <>
-      <div className={`${pageInset(narrow)} ${pageTop} pb-4`}>
-        <div className={pageRow}>
-          <PageTitle title={t("duplicates.title")} count={groups?.length} />
+      <div
+        data-drop-head
+        data-scrolled={scrolled || undefined}
+        className={`toolbar-glass relative ${pageInsetStart(narrow)} ${toolbarEndInset(narrow)} ${sidebarCollapsed && !narrow ? "mac-lights-gap" : ""} ${pageTop} pb-4`}
+        data-tauri-drag-region
+      >
+        <div className={`${pageRow} gap-2`} data-tauri-drag-region>
+          {leading}
+          <PageTitle title={t("duplicates.title")} count={showCount ? groups?.length : undefined} />
         </div>
       </div>
-      <div className={`min-h-0 flex-1 overflow-y-auto pane-scroll pb-8 ${pageScrollInset(narrow)}`}>
+      <div
+        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
+        className={`min-h-0 flex-1 overflow-y-auto pane-scroll pb-8 ${pageScrollInset(narrow)}`}
+      >
         {groups === null ? (
           <p role="status" className="text-sm text-muted">
             {t("duplicates.loading")}

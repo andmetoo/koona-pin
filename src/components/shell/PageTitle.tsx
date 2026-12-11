@@ -11,6 +11,15 @@ import type { ReactNode } from "react";
 export const pageInset = (narrow: boolean) => (narrow ? "px-6" : "px-8");
 /** The start side alone, for a column whose far edge follows its own rows (the feed list). */
 export const pageInsetStart = (narrow: boolean) => (narrow ? "pl-6" : "pl-8");
+/** Right-side inset for top headers that reserve room for integrated window controls. */
+export const toolbarEndInset = (narrow: boolean, reserveControls = true) =>
+  reserveControls
+    ? narrow
+      ? "pr-[max(1.5rem,calc(0.75rem+var(--win-controls-end,0px)))]"
+      : "pr-[max(2rem,calc(1rem+var(--win-controls-end,0px)))]"
+    : narrow
+      ? "pr-6"
+      : "pr-8";
 /*
  * On a pane that scrolls (`.pane-scroll`) the far side gives up what the scrollbar keeps there,
  * `--scrollbar-room` (2.25.3, measured by services/scrollbarRoom.ts: 8 px on Windows and Linux, none for a
@@ -53,10 +62,12 @@ interface PageTitleProps {
 /** The page's title: cut short with «…» when the row runs out, the count never. */
 export function PageTitle({ title, count, countLive, children, className = "" }: PageTitleProps) {
   return (
-    <h1 className={`flex min-w-0 items-baseline gap-2 ${className}`}>
-      <span className="min-w-0 truncate text-2xl font-semibold">{title}</span>
+    <h1 className={`flex min-w-0 select-none items-baseline gap-2 ${className}`} data-tauri-drag-region>
+      <span className="min-w-0 truncate text-2xl font-semibold" data-tauri-drag-region>
+        {title}
+      </span>
       {count !== undefined && (
-        <span className="shrink-0 text-md text-subtle" aria-live={countLive ? "polite" : undefined}>
+        <span className="shrink-0 text-md text-subtle" aria-live={countLive ? "polite" : undefined} data-tauri-drag-region>
           {count}
         </span>
       )}

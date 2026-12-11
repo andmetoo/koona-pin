@@ -388,7 +388,7 @@ export function ImportDialog({
               e.preventDefault();
               pick();
             }}
-            className={`flex cursor-default flex-col items-center gap-1 rounded-xl border border-dashed px-4 text-center text-sm focus-within:outline-2 focus-within:outline-accent ${any ? "py-8" : "py-4"} ${!sizing && over ? "border-accent bg-accent-soft" : "border-border hover:bg-panel"}`}
+            className={`flex flex-col items-center gap-1 rounded-xl border border-dashed px-4 text-center text-sm focus-within:outline-2 focus-within:outline-accent ${any ? "py-8" : "py-4"} ${!sizing && over ? "border-accent bg-accent-soft" : "border-border hover:bg-panel"}`}
           >
             <Icon icon={FileText} size={22} className="mb-1.5 text-icon" />
             <span className={`max-w-full truncate ${picked ? "font-medium" : "text-muted"}`} title={picked?.name}>
@@ -690,7 +690,7 @@ export function RestoreDialog({
     return (
       <>
         <p className="text-sm text-muted">{t("restore.lead")}</p>
-        <label className="flex cursor-default items-center gap-2.5 rounded-xl bg-secondary px-3 py-3 text-sm hover:bg-secondary-hover focus-within:outline-2 focus-within:outline-accent">
+        <label className="flex items-center gap-2.5 rounded-xl bg-secondary px-3 py-3 text-sm hover:bg-secondary-hover focus-within:outline-2 focus-within:outline-accent">
           <Icon icon={FileText} className="shrink-0 text-icon" />
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className={`truncate ${picked ? "font-medium" : "text-muted"}`} title={picked?.name}>
@@ -732,7 +732,7 @@ export function RestoreDialog({
             {t("import.cancel")}
           </Button>
           {refused ? (
-            <label className={`${buttonClass("primary", "lg")} cursor-default focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent`}>
+            <label className={`${buttonClass("primary", "lg")} focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent`}>
               {t("restore.another")}
               <input type="file" accept=".json,application/json" className="sr-only" onChange={choose} />
             </label>

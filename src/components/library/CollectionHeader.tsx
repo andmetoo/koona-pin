@@ -36,7 +36,7 @@ export function CollectionHeader({
           </button>
         ))}
       </nav>
-      <label className="flex h-[27px] shrink-0 cursor-default items-center gap-2 text-sm text-muted">
+      <label className="flex h-[27px] shrink-0 items-center gap-2 text-sm text-muted">
         <input type="checkbox" checked={only} onChange={(e) => onOnly(e.target.checked)} className="size-4 shrink-0 accent-accent" />
         {t("library.onlyCollection")}
       </label>

@@ -266,6 +266,7 @@ export function PostScreen({ route, hidden, staticRoute = false }: { route: Extr
               lead.src ? (
                 <figure className="rd-post-lead">
                   <img
+                    key={lead.src}
                     src={lead.src}
                     alt=""
                     referrerPolicy="no-referrer"

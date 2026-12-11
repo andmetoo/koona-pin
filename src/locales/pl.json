@@ -56,7 +56,10 @@
     "dropIntoAfter": "Do: {{name}}, po: {{after}}",
     "dropIntoFirst": "Do: {{name}}, na początek",
     "dropTopAfter": "Najwyższy poziom, po: {{after}}",
-    "dropTopFirst": "Najwyższy poziom, na początek"
+    "dropTopFirst": "Najwyższy poziom, na początek",
+    "collapse": "Zwiń pasek boczny",
+    "expand": "Rozwiń pasek boczny",
+    "resize": "Zmień szerokość paska bocznego"
   },
   "collectionStyle": {
     "label": "Ikona i kolor kolekcji {{name}}",
@@ -1330,7 +1333,10 @@
     },
     "offlineCopy": "kopia offline",
     "offlineBanner": "Brak połączenia — czytasz kopię offline zapisaną {{date}}",
-    "tryLive": "Spróbuj strony online"
+    "tryLive": "Spróbuj strony online",
+    "webpageHint": "Najlepiej otworzyć w przeglądarce",
+    "webpageQueueHint": "Najlepiej otworzyć w przeglądarce — kolejka zostaje tutaj.",
+    "expandToReading": "Otwórz w trybie czytania"
   },
   "viewer": {
     "label": "Obraz",

@@ -1,9 +1,11 @@
-import { ReactNode, useState, useSyncExternalStore } from "react";
-import { ArrowDownToLine, BookmarkCheck, BookOpen, ChevronDown, ChevronRight, CircleArrowDown, Heart, Link, Plus, Search, Trash2, X } from "lucide-react";
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowDownToLine, BookmarkCheck, BookOpen, ChevronDown, ChevronRight, CircleArrowDown, Heart, Link, PanelLeft, Plus, Search, Trash2, X } from "lucide-react";
 import type { AppState } from "../../app/appState";
+import type { Notice } from "../../app/notices";
 import { inboxLine } from "../../app/notifications";
 import { noSection } from "../../app/sections";
 import { capabilities } from "../../platform/capabilities";
+import { reducedMotion } from "../../platform/motion";
 import { destinationOf } from "../../services/addLink";
 import { api, desktopApi, desktopOnly } from "../../services/api";
 import { bulkNotice } from "../../services/bulk";
@@ -43,13 +45,14 @@ import { PlanDialog, SignInDialog, SupporterDialog } from "../../components/Supp
 import { AccountDeletionDialog } from "../../components/AccountDeletionDialog";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
-import { Kbd } from "../../components/ui/Hint";
-import { Banner, Toast } from "../../components/ui/Notices";
+import { Hint, Kbd } from "../../components/ui/Hint";
+import { Banner, Toast, ToastGhost } from "../../components/ui/Notices";
 import { DropZone } from "../../components/shell/DropZone";
 import { Sidebar } from "../../components/shell/Sidebar";
 import { Toolbar } from "../../components/shell/Toolbar";
-import { PageTitle, pageInset, pageRow, pageScrollInset, pageTop, panelScrollInset } from "../../components/shell/PageTitle";
+import { PageTitle, pageInsetStart, pageRow, pageScrollInset, pageTop, panelScrollInset, toolbarEndInset } from "../../components/shell/PageTitle";
 import { HelpLink } from "../../components/ui/HelpLink";
+import { useSidebarLayout } from "./useSidebarLayout";
 
 /**
  * Today's library window (NP-072a): the sidebar, the toolbar over the list, the pages, the editor,
@@ -111,6 +114,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
     list,
     listOpen,
     mainRef,
+    measureHead,
     movedAside,
     naming,
     narrow,
@@ -352,10 +356,34 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
       fresh={fresh}
     />
   );
+  const toastDocked = selecting && !reading;
+  const noticeIdRef = useRef(0);
+  const lastShownRef = useRef<{ id: number; notice: NonNullable<Notice>; docked: boolean } | null>(null);
+  const [fadingNotice, setFadingNotice] = useState<{ id: number; notice: NonNullable<Notice>; docked: boolean } | null>(null);
+  useLayoutEffect(() => {
+    if (notice) {
+      if (lastShownRef.current?.notice !== notice) noticeIdRef.current++;
+      lastShownRef.current = { id: noticeIdRef.current, notice, docked: toastDocked };
+      setFadingNotice(null);
+      return;
+    }
+    const outgoing = lastShownRef.current;
+    if (!outgoing) return;
+    lastShownRef.current = null;
+    if (!movedAside && !reducedMotion()) setFadingNotice(outgoing);
+  }, [notice, toastDocked, movedAside]);
+  useEffect(() => {
+    if (!fadingNotice) return;
+    const id = fadingNotice.id;
+    const timer = window.setTimeout(() => setFadingNotice((now) => (now?.id === id ? null : now)), 220);
+    return () => window.clearTimeout(timer);
+  }, [fadingNotice]);
+
   const toast = notice?.glass ? (
     <Toast
+      key="glass-toast"
       glass
-      docked={selecting}
+      docked={toastDocked}
       raise={notice}
       action={
         // A post saved from Feeds has both (2.24.0): «Show» takes it to Bookmarks, «Undo» takes it back.
@@ -379,17 +407,18 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
     </Toast>
   ) : notice ? (
     <Toast
-      docked={selecting}
+      key="status-toast"
+      docked={toastDocked}
       raise={notice}
       tone={notice.alert ? "alert" : "status"}
       action={
         notice.undo ? (
-          <button type="button" onClick={notice.undo} className="flex items-center gap-2 font-semibold text-[#8fd0ae]">
+          <button type="button" onClick={notice.undo} className="flex items-center gap-2 font-semibold text-[var(--np-toast-accent)]">
             {t("notice.undo")}
             <kbd className="rounded-xs bg-white/15 px-1.5 font-sans text-2xs font-normal text-white/80">{shortcut("Z")}</kbd>
           </button>
         ) : notice.show ? (
-          <button type="button" onClick={notice.show} className="font-semibold text-[#8fd0ae]">
+          <button type="button" onClick={notice.show} className="font-semibold text-[var(--np-toast-accent)]">
             {t("export.show")}
           </button>
         ) : (
@@ -402,7 +431,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
                     setNotice(null);
                     notice.retry?.();
                   }}
-                  className="font-semibold text-[#8fd0ae]"
+                  className="font-semibold text-[var(--np-toast-accent)]"
                 >
                   {t("common.retry")}
                 </button>
@@ -419,16 +448,33 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
     </Toast>
   ) : movedAside ? (
     <Toast
-      docked={selecting}
+      key="moved-aside"
+      docked={toastDocked}
       raise={movedAside}
       action={
-        <button type="button" onClick={() => setMovedAside("")} className="font-semibold text-[#8fd0ae]">
+        <button type="button" onClick={() => setMovedAside("")} className="font-semibold text-[var(--np-toast-accent)]">
           {t("common.ok")}
         </button>
       }
     >
       {t("library.movedAside", { path: movedAside })}
     </Toast>
+  ) : null;
+  const editorDocked = !!editing && wide && !sheet;
+  const editorDrawer = !!editing && (!wide || !!sheet);
+  const dialogOpen = surface !== null || listOpen || !!deletingCollection || !!purging || !!sheet || editorDrawer || !!feedMenu.dialogs;
+  const fadingAction = fadingNotice ? noticeGhostAction(fadingNotice.notice, t) : null;
+  const toastGhost = !toast && fadingNotice ? (
+    <ToastGhost
+      key={`toast-out-${fadingNotice.id}`}
+      glass={fadingNotice.notice.glass}
+      tone={fadingNotice.notice.alert ? "alert" : "status"}
+      docked={fadingNotice.docked}
+      action={fadingAction}
+      onDone={() => setFadingNotice((now) => (now?.id === fadingNotice.id ? null : now))}
+    >
+      {fadingNotice.notice.text}
+    </ToastGhost>
   ) : null;
 
 
@@ -450,19 +496,79 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
       }
       barShown={selecting}
       headHeight={headHeight}
-      blocked={!!reading || !!triage || surface !== null || listOpen || !!editing && !wide || !!purging || !!deletingCollection || !!sheet}
+      blocked={!!reading || !!triage || surface !== null || listOpen || editorDrawer || !!purging || !!deletingCollection || !!sheet}
       drag={dragging ? { count: dragging.count, over: dragging.target?.kind === "bundle" } : null}
       collections={library.collections}
       announce={setAnnouncement}
     />
   );
-  const padding = pageInset(narrow);
+  const padding = pageInsetStart(narrow);
   const scrollPadding = pageScrollInset(narrow);
+  const sidebar = useSidebarLayout(narrow, false);
+  const [scrolled, setScrolled] = useState(false);
+  const [settingsScrolled, setSettingsScrolled] = useState(false);
+  const hasCollectionChildren = !!collectionNode && collectionNode.children.length > 0;
+  const hasTrashNote = filters.onlyTrash && counts.trash > 0;
+  const hasPending = library.pendingCount > 0;
+  useLayoutEffect(
+    () => measureHead(),
+    [
+      measureHead,
+      page,
+      narrow,
+      wide,
+      editorDocked,
+      triage,
+      sidebar.collapsed,
+      sidebar.width,
+      hasCollectionChildren,
+      damaged,
+      !!library.error,
+      inboxBanner,
+      hasTrashNote,
+      filters.domain,
+      filters.tag,
+      hasPending,
+    ],
+  );
+  useLayoutEffect(() => {
+    setScrolled((scrollRef.current?.scrollTop ?? 0) > 4);
+    if (page !== "settings") setSettingsScrolled(false);
+  }, [page, filters, triage, scrollRef]);
+  const prevCollapsedRef = useRef(sidebar.collapsed);
+  useLayoutEffect(() => {
+    const was = prevCollapsedRef.current;
+    prevCollapsedRef.current = sidebar.collapsed;
+    if (reading || narrow || was === sidebar.collapsed) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (sidebar.collapsed) {
+      if (!active || active === document.body || active.closest("[data-sidebar]")) {
+        document.querySelector<HTMLElement>('[data-sidebar-toggle="expand"]')?.focus({ preventScroll: true });
+      }
+    } else if (!active || active === document.body || active.hasAttribute("data-sidebar-toggle")) {
+      document.querySelector<HTMLElement>('[data-sidebar-toggle="collapse"]')?.focus({ preventScroll: true });
+    }
+  }, [sidebar.collapsed, narrow, reading]);
+  const sidebarExpand = !narrow && sidebar.collapsed ? (
+    <Hint label={t("sidebar.expand")} keys={shortcut("\\")} align="start">
+      <button
+        type="button"
+        data-sidebar-toggle="expand"
+        aria-label={t("sidebar.expand")}
+        onClick={sidebar.toggleCollapsed}
+        className="flex size-8 shrink-0 items-center justify-center rounded-[9px] text-icon transition-colors duration-150 hover:bg-hover hover:text-ink"
+      >
+        <Icon icon={PanelLeft} size={16} />
+      </button>
+    </Hint>
+  ) : undefined;
   /** The second paragraph of «Delete collection?» when it has children (2.19.0, frame N6): they move up. */
   const deleteChildren = (c: Collection) =>
     childrenMoveUp(t, i18n.language, (findNode(collectionTree, c.id)?.children ?? []).map((n) => n.item.name));
   return (
-    <div className="flex h-full bg-bg text-ink">
+    <div className="flex h-full flex-col bg-bg text-ink">
+      {windowBar}
+      <div className="flex min-h-0 flex-1">
       {/* Under the reading mode the library waits as it was (scroll, selection) and takes no focus;
           once the mode covers the window it is hidden too, or WKWebView paints its scrollbars on top. */}
       <div className={`contents ${reading && readingCovers ? "invisible" : ""}`} inert={!!reading}>
@@ -541,21 +647,37 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
         onFeedsToday={() => openFeeds(null, { today: true })}
         onFeedsSaved={() => navigate({ onlyFeed: true })}
         feedActions={feedActions}
+        width={sidebar.width}
+        collapsed={sidebar.collapsed}
+        resizing={sidebar.resizing}
+        onCollapse={sidebar.toggleCollapsed}
+        onResizeStart={sidebar.startResize}
+        onResizeReset={sidebar.resetWidth}
+        onResizeStep={sidebar.stepWidth}
       />
       {dragging && <DragStack drag={dragging} collections={library.collections} stack={selectionDrag.stack} place={selectionDrag.place} />}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {windowBar}
+      <div className="relative flex min-w-0 flex-1 flex-col">
         <div className="flex min-h-0 flex-1">
           <main ref={mainRef} className="relative flex min-w-0 flex-1 flex-col">
             {page === "settings" ? (
               <>
-                <div data-drop-head className={`${padding} ${pageTop} pb-1.5`}>
-                  <div className={pageRow}>
+                <div
+                  data-drop-head
+                  data-tauri-drag-region
+                  data-scrolled={settingsScrolled || undefined}
+                  className={`toolbar-glass relative ${padding} ${toolbarEndInset(narrow, !editorDocked)} ${sidebar.collapsed && !narrow ? "mac-lights-gap" : ""} ${pageTop} pb-2`}
+                >
+                  <div className={`${pageRow} gap-2`} data-tauri-drag-region>
+                    {sidebarExpand}
                     <PageTitle title={t("nav.settings")} />
                   </div>
                 </div>
                 {/* The groups fade in under the title as the sidebar's middle does (2.17.1), not cut at a hard edge. */}
-                <div data-drop-area className={`scroll-fade pane-scroll min-h-0 flex-1 overflow-y-auto pt-3.5 ${scrollPadding}`}>
+                <div
+                  data-drop-area
+                  onScroll={(e) => setSettingsScrolled(e.currentTarget.scrollTop > 4)}
+                  className={`scroll-fade pane-scroll min-h-0 flex-1 overflow-y-auto pt-3.5 ${scrollPadding}`}
+                >
                   <SettingsPage
                     theme={theme}
                     onTheme={setTheme}
@@ -602,6 +724,8 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
                 onFeed={openFeeds}
                 onItem={(item) => setFeedPlace((place) => ({ ...place, item }))}
                 narrow={narrow}
+                sidebarCollapsed={sidebar.collapsed}
+                leading={sidebarExpand}
                 blocked={!!editing || surface !== null || !!reading || !!purging || !!deletingCollection}
                 look={readerLook.look}
                 aa={{
@@ -635,6 +759,9 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
               <DuplicatesPage
                 collections={library.collections}
                 narrow={narrow}
+                sidebarCollapsed={sidebar.collapsed}
+                leading={sidebarExpand}
+                showCount={narrow || sidebar.collapsed}
                 onMerged={(merged) => setNotice({ text: mergedNotice(t, merged), alert: false, undo: undoing(merged.command) })}
                 onHidden={(key, ids) =>
                   setNotice({
@@ -652,6 +779,9 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
               <LinkCheckPage
                 collections={library.collections}
                 narrow={narrow}
+                sidebarCollapsed={sidebar.collapsed}
+                leading={sidebarExpand}
+                showCount={narrow || sidebar.collapsed}
                 onOpen={actions.open}
                 onDone={(text, alert, command) => setNotice({ text, alert, undo: alert ? undefined : undoing(command) })}
                 onFailed={sayAlert}
@@ -660,6 +790,9 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
               <Triage
                 collections={library.collections}
                 narrow={narrow}
+                sidebarCollapsed={sidebar.collapsed}
+                dockedEditor={editorDocked}
+                leading={sidebarExpand}
                 blocked={!!editing || surface !== null || !!purging || !!deletingCollection}
                 notify={(next) => setNotice(next && { alert: false, ...next })}
                 onOpen={actions.open}
@@ -675,13 +808,21 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
             ) : (
               <>
                 {/* The toolbar is glass over the list (2026-10-16); 13 + 7 px under it: room for the selection ring of the first row. */}
-                <div ref={headRef} data-drop-head className={`toolbar-glass absolute inset-x-0 top-0 z-20 flex flex-col gap-4 ${padding} ${pageTop} pb-[13px]`}>
+                <div
+                  ref={headRef}
+                  data-drop-head
+                  data-tauri-drag-region
+                  data-scrolled={scrolled || undefined}
+                  className={`toolbar-glass absolute inset-x-0 top-0 z-20 flex flex-col gap-4 ${padding} ${toolbarEndInset(narrow, !editorDocked)} ${pageTop} pb-[13px]`}
+                >
                   <Toolbar
                     ref={searchRef}
                     title={section}
-                    count={narrowed ? t("toolbar.found", { count: library.total, total: sectionCount }) : sectionCount}
+                    count={narrowed ? t("toolbar.found", { count: library.total, total: sectionCount }) : narrow || sidebar.collapsed ? sectionCount : undefined}
                     countLive={narrowed}
                     narrow={narrow}
+                    leading={sidebarExpand}
+                    macLightsOffset={sidebar.collapsed && !narrow}
                     search={filters.search}
                     view={view}
                     sort={filters.onlyTrash || filters.onlyReading ? null : sort}
@@ -822,6 +963,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
                   ref={scrollRef}
                   data-scroll="main"
                   data-drop-area
+                  onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
                   style={{ paddingTop: headHeight + 7, scrollPaddingTop: headHeight + 8 }}
                   className={`min-h-0 flex-1 overflow-y-auto pane-scroll ${scrollPadding} ${selecting ? "pb-[120px]" : "pb-8"}`}
                 >
@@ -833,7 +975,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
                   <div
                     className="pointer-events-none absolute inset-x-0 bottom-6 z-30 flex flex-col items-center gap-2 px-4 *:pointer-events-auto"
                   >
-                    {!reading && toast}
+                    {toastDocked && (toast ?? (toastGhost && fadingNotice?.docked ? toastGhost : null))}
                     <SelectionBar
                       count={selection.ids.size}
                       hidden={selection.hidden}
@@ -853,10 +995,13 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
               </>
             )}
           </main>
-          {editing && wide && (
-            <aside className={`w-[380px] shrink-0 animate-appear overflow-y-auto pane-scroll border-l border-border bg-card py-6 ${panelScrollInset}`} aria-label={t("editor.label")}>
-              <header className="mb-5 flex items-center justify-between">
-                <h2 className="text-lg font-semibold">{t("editor.label")}</h2>
+          {editorDocked && (
+            <aside className={`w-[380px] shrink-0 editor-dock-in overflow-y-auto pane-scroll border-l border-border bg-card pt-0 pb-6 ${panelScrollInset}`} aria-label={t("editor.label")}>
+              <header
+                className="sticky top-0 z-10 -ml-6 -mr-[max(0px,calc(1.5rem_-_var(--scrollbar-room)))] mb-4 flex h-[52px] shrink-0 items-center justify-between bg-card pl-6 pr-[max(24px,calc(var(--win-controls-end,0px)_-_var(--scrollbar-room)))]"
+                data-tauri-drag-region
+              >
+                <h2 className="select-none text-lg font-semibold" data-tauri-drag-region>{t("editor.label")}</h2>
                 <span className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -877,8 +1022,9 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
         </div>
       </div>
       </div>
+      </div>
 
-      {editing && !wide && (
+      {editorDrawer && (
         <Dialog title={t("editor.label")} drawer back={false} onClose={closeEditor}>
           {editor}
         </Dialog>
@@ -1149,14 +1295,28 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
       {sheet && page === "library" && !triage && sheetBookmarks.length > 0 && (
         <ReadingSheet
           bookmarks={sheetBookmarks}
+          collections={library.collections}
           index={Math.min(sheet.index, sheetBookmarks.length - 1)}
           section={section}
+          narrow={narrow}
+          aa={{
+            choice: readerLook.choice,
+            unlocked: readerLook.unlocked,
+            onChoice: readerLook.setChoice,
+            onLocked: (wish) => {
+              readerLook.wish(wish);
+              setSurface("supporter");
+            },
+            onSupporter: () => setSurface("supporter"),
+          }}
           onIndex={(index) => {
             setSheet({ ...sheet, index });
             const b = sheetBookmarks[index];
             if (selectionRef.current.ids.has(b.id)) selectionRef.current.setLast(b.id);
           }}
           onOpen={open}
+          onEdit={actions.edit}
+          onExpand={filters.onlyTrash ? undefined : (b) => openReading(b.id)}
           onFavorite={actions.favorite}
           onClose={() => setSheet(null)}
           onSaveOffline={saveOfflineCopy}
@@ -1167,6 +1327,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
       {reading && (
         <ReadingMode
           narrow={narrow}
+          collections={library.collections}
           origin={readingOrigin}
           source={reading.source}
           start={reading.start}
@@ -1187,6 +1348,8 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
           onRemoveOffline={removeOfflineCopy}
           look={readerLook.look}
           windowBar={windowBar}
+          sidebarCollapsed={sidebar.collapsed}
+          onToggleSidebar={sidebar.toggleCollapsed}
           aa={{
             choice: readerLook.choice,
             unlocked: readerLook.unlocked,
@@ -1204,10 +1367,39 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
       <p aria-live="polite" data-announcer className="sr-only">
         {announcement}
       </p>
-      {(!selecting || reading) && toast}
+      {!toastDocked && (toast ?? (!dialogOpen && toastGhost && !fadingNotice?.docked ? toastGhost : null))}
       {veil && <DropZone state={veil.file ?? { link: true, hint: veilHint(veil.inbox) }} area={veil.area} />}
     </div>
   );
+}
+
+function noticeGhostAction(notice: NonNullable<Notice>, t: AppState["t"]) {
+  if (notice.glass) {
+    return (
+      <>
+        {notice.show && <span>{t("add.show")}</span>}
+        {notice.undo && <span>{t("notice.undo")}</span>}
+      </>
+    );
+  }
+  if (notice.undo) {
+    return (
+      <span className="flex items-center gap-2 font-semibold text-[var(--np-toast-accent)]">
+        {t("notice.undo")}
+        <kbd className="rounded-xs bg-white/15 px-1.5 font-sans text-2xs font-normal text-white/80">{shortcut("Z")}</kbd>
+      </span>
+    );
+  }
+  if (notice.show) return <span className="font-semibold text-[var(--np-toast-accent)]">{t("export.show")}</span>;
+  if (notice.alert || notice.long) {
+    return (
+      <span className="flex items-center gap-3">
+        {notice.retry && <span className="font-semibold text-[var(--np-toast-accent)]">{t("common.retry")}</span>}
+        <Icon icon={X} size={14} className="text-white/70" />
+      </span>
+    );
+  }
+  return undefined;
 }
 
 function gridClass(narrow: boolean, dense: boolean) {

@@ -96,25 +96,26 @@ export function useFeedActions({
     openSite: (feed) => feed.site_url && onOpen(feed.site_url),
     unfollow: setUnfollowing,
   };
-  const dialogs = (
-    <>
-      {renaming && <RenameDialog feed={renaming} onClose={() => setRenaming(null)} />}
-      {unfollowing && (
-        <ConfirmDialog
-          title={t("feeds.unfollow.title", { name: feedName(unfollowing) })}
-          text={t("feeds.unfollow.text")}
-          confirm={t("feeds.unfollow.confirm")}
-          onClose={() => setUnfollowing(null)}
-          onConfirm={async () => {
-            await unsubscribeFeed(unfollowing.uid);
-            setUnfollowing(null);
-            onUnfollowed(unfollowing);
-            onNotice(t("feeds.notice.unfollowed", { name: feedName(unfollowing) }));
-          }}
-        />
-      )}
-    </>
-  );
+  const dialogs =
+    renaming || unfollowing ? (
+      <>
+        {renaming && <RenameDialog feed={renaming} onClose={() => setRenaming(null)} />}
+        {unfollowing && (
+          <ConfirmDialog
+            title={t("feeds.unfollow.title", { name: feedName(unfollowing) })}
+            text={t("feeds.unfollow.text")}
+            confirm={t("feeds.unfollow.confirm")}
+            onClose={() => setUnfollowing(null)}
+            onConfirm={async () => {
+              await unsubscribeFeed(unfollowing.uid);
+              setUnfollowing(null);
+              onUnfollowed(unfollowing);
+              onNotice(t("feeds.notice.unfollowed", { name: feedName(unfollowing) }));
+            }}
+          />
+        )}
+      </>
+    ) : null;
   return { actions, dialogs };
 }
 

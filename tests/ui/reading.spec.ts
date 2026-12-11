@@ -273,7 +273,7 @@ test("states: loading, can't extract (Next, Mark as read), no connection (Try ag
   await page.keyboard.press("Escape");
   await expect(mode(page)).toHaveCount(0);
 
-  // A 403: the card says why and keeps the person going; never an empty column.
+  // A 403: the calm webpage card explains the browser handoff and keeps the queue moving.
   // (The page that hung above stays pending in this session: the next one fails instead.)
   await stubPages(page, "403", list[1].url);
   await readButton(page).click();
@@ -281,8 +281,7 @@ test("states: loading, can't extract (Next, Mark as read), no connection (Try ag
   await expect(mode(page).locator("[data-reader-scroll]")).toBeFocused();
   await page.keyboard.press("j");
   const card = mode(page).locator("[data-reader-failure=failed]");
-  await expect(card).toContainText("Can’t show this page in reading mode");
-  await expect(card).toContainText("The site answered with error 403");
+  await expect(card).toContainText("Opens best in your browser — your queue stays here.");
   await expect(current(page)).toContainText("opens in the browser");
   await card.getByRole("button", { name: "Open in browser" }).click();
   expect(await opened(page)).toEqual([list[1].url]);
@@ -305,7 +304,7 @@ test("states: loading, can't extract (Next, Mark as read), no connection (Try ag
   await stubPages(page, "offline", list[0].url);
   await context.setOffline(true);
   await readButton(page).click();
-  await expect(heading(page)).toHaveCount(0);
+  await expect(heading(page)).toHaveText(list[0].title);
   const offline = mode(page).locator("[data-reader-failure=offline]");
   await expect(offline).toContainText("No connection");
   await expect(offline).toContainText(`loads the page from ${list[0].domain}`);
@@ -438,4 +437,39 @@ test("a narrow window: the queue behind “Queue”, Tab never reaches it hidden
   await expect(queue(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(mode(page)).toHaveCount(0);
+});
+
+test("offline banner sits below the 52 px reader toolbar so Try live page is clickable", async ({ page, context }) => {
+  await boot(page);
+  const list = await readingList(page);
+  const card = page.locator(`[data-bookmark-id="${list[0].id}"]`);
+  await page.getByRole("complementary", { name: "Library" }).getByRole("button", { name: /^Reading/ }).click();
+  await expect(card).toBeVisible();
+  await card.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Save for offline" }).click();
+  await expect(card.locator("[data-offline-marker]")).toBeVisible();
+
+  await stubPages(page, "offline", list[0].url);
+  await page.evaluate(async () => {
+    const { api } = await import("/src/services/api.ts");
+    const w = window as unknown as { asked: string[] };
+    w.asked = [];
+    const original = api.fetchReaderPage;
+    api.fetchReaderPage = async (url: string) => {
+      w.asked.push(url);
+      return original(url);
+    };
+  });
+  await context.setOffline(true);
+  await readButton(page).click();
+  await expect(heading(page)).toHaveText(list[0].title);
+  const banner = mode(page).locator("[data-offline-banner]");
+  await expect(banner).toBeVisible();
+
+  const toolbarBox = (await mode(page).locator(".toolbar-glass").boundingBox())!;
+  const bannerBox = (await banner.boundingBox())!;
+  expect(bannerBox.y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height - 1);
+
+  await banner.getByRole("button", { name: "Try live page" }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { asked: string[] }).asked)).toContain(list[0].url);
 });

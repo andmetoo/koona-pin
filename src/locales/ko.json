@@ -53,7 +53,10 @@
     "dropIntoAfter": "{{name}} 안, {{after}} 뒤로",
     "dropIntoFirst": "{{name}} 안, 맨 앞으로",
     "dropTopAfter": "최상위, {{after}} 뒤로",
-    "dropTopFirst": "최상위, 맨 앞으로"
+    "dropTopFirst": "최상위, 맨 앞으로",
+    "collapse": "사이드바 접기",
+    "expand": "사이드바 펼치기",
+    "resize": "사이드바 너비 조절"
   },
   "collectionStyle": {
     "label": "{{name}}의 아이콘과 색상",
@@ -1087,7 +1090,10 @@
     },
     "offlineCopy": "오프라인 사본",
     "offlineBanner": "연결 없음 — {{date}}에 저장한 오프라인 사본을 읽는 중",
-    "tryLive": "실제 페이지 시도"
+    "tryLive": "실제 페이지 시도",
+    "webpageHint": "브라우저에서 여는 것이 가장 좋아요",
+    "webpageQueueHint": "브라우저에서 여는 것이 가장 좋아요 — 대기열은 그대로 남아요.",
+    "expandToReading": "읽기 모드로 열기"
   },
   "viewer": {
     "label": "그림",

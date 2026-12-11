@@ -55,7 +55,10 @@
     "dropIntoAfter": "U „{{name}}“, posle „{{after}}“",
     "dropIntoFirst": "U „{{name}}“, prva",
     "dropTopAfter": "Najviši nivo, posle „{{after}}“",
-    "dropTopFirst": "Najviši nivo, prva"
+    "dropTopFirst": "Najviši nivo, prva",
+    "collapse": "Skupi bočnu traku",
+    "expand": "Proširi bočnu traku",
+    "resize": "Promeni širinu bočne trake"
   },
   "collectionStyle": {
     "label": "Ikonica i boja kolekcije {{name}}",
@@ -1249,7 +1252,10 @@
     },
     "offlineCopy": "kopija van mreže",
     "offlineBanner": "Nema veze — čitate kopiju sačuvanu {{date}}",
-    "tryLive": "Pokušaj stranicu uživo"
+    "tryLive": "Pokušaj stranicu uživo",
+    "webpageHint": "Najbolje se otvara u pregledaču",
+    "webpageQueueHint": "Najbolje se otvara u pregledaču — red ostaje ovde.",
+    "expandToReading": "Otvori u režimu čitanja"
   },
   "viewer": {
     "label": "Slika",

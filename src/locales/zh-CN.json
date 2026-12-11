@@ -53,7 +53,10 @@
     "dropIntoAfter": "放入 {{name}}，排在 {{after}} 之后",
     "dropIntoFirst": "放入 {{name}}，排在最前",
     "dropTopAfter": "顶层，排在 {{after}} 之后",
-    "dropTopFirst": "顶层，排在最前"
+    "dropTopFirst": "顶层，排在最前",
+    "collapse": "收起侧边栏",
+    "expand": "展开侧边栏",
+    "resize": "调整侧边栏宽度"
   },
   "collectionStyle": {
     "label": "{{name}} 的图标和颜色",
@@ -1087,7 +1090,10 @@
     },
     "offlineCopy": "离线副本",
     "offlineBanner": "无网络连接 — 正在阅读 {{date}} 保存的离线副本",
-    "tryLive": "尝试在线页面"
+    "tryLive": "尝试在线页面",
+    "webpageHint": "建议在浏览器中打开",
+    "webpageQueueHint": "建议在浏览器中打开 — 队列会留在这里。",
+    "expandToReading": "在阅读模式中打开"
   },
   "viewer": {
     "label": "图片",

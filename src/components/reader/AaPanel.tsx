@@ -29,6 +29,8 @@ export function AaButton({
   look,
   unlocked,
   narrow,
+  align = "default",
+  buttonClassName,
   onChoice,
   onLocked,
   onSupporter,
@@ -37,6 +39,10 @@ export function AaButton({
   look: ReaderLook;
   unlocked: boolean;
   narrow: boolean;
+  /** Panel alignment relative to the Aa trigger button. */
+  align?: "default" | "end";
+  /** Extra utility classes on the Aa trigger button. */
+  buttonClassName?: string;
   onChoice: (choice: ReaderChoice) => void;
   /** A locked theme: it waits for the plan, and the Supporter dialog opens. */
   onLocked: (wish: Pick<ReaderChoice, "theme">) => void;
@@ -47,12 +53,14 @@ export function AaButton({
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
-  // A click anywhere else closes it; the Supporter dialog over it does not.
+  // A click anywhere else closes it; a child modal dialog (like Supporter) does not.
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {
       const target = e.target as Node;
-      if (panel.current?.contains(target) || button.current?.contains(target) || (target as Element).closest?.("dialog[open]")) return;
+      const hostDialog = button.current?.closest("dialog[open]") ?? null;
+      const targetDialog = (target as Element).closest?.("dialog[open]") ?? null;
+      if (panel.current?.contains(target) || button.current?.contains(target) || (targetDialog !== null && targetDialog !== hostDialog)) return;
       setOpen(false);
     };
     document.addEventListener("pointerdown", away);
@@ -89,7 +97,7 @@ export function AaButton({
           aria-expanded={open}
           aria-haspopup="dialog"
           onClick={() => setOpen(!open)}
-          className={`read-serif flex size-[34px] items-center justify-center rounded-lg border border-read-border text-sm font-semibold text-read-text transition-colors duration-150 hover:bg-read-track ${open ? "bg-read-track" : ""}`}
+          className={`read-serif flex size-[34px] items-center justify-center rounded-lg border border-read-border text-sm font-semibold text-read-text transition-colors duration-150 hover:bg-read-track ${open ? "bg-read-track" : ""} ${buttonClassName ?? ""}`}
         >
           Aa
         </button>
@@ -102,7 +110,7 @@ export function AaButton({
           data-menu
           data-reader-panel
           onKeyDown={onKeyDown}
-          className={`absolute top-[42px] z-20 w-[300px] animate-appear rounded-xl border border-read-edge bg-read-panel px-4 pt-4 pb-4 text-read-text shadow-[0_10px_24px_rgb(46_48_43/0.15)] ${narrow ? "-right-[42px]" : "-right-[80px]"}`}
+          className={`absolute top-[42px] z-20 w-[300px] animate-appear rounded-xl border border-read-edge bg-read-panel px-4 pt-4 pb-4 text-read-text shadow-menu ${align === "end" ? "right-0" : narrow ? "-right-[42px]" : "-right-[80px]"}`}
         >
           <Label>{t("readerAa.size")}</Label>
           <div className="mt-2 flex h-[30px] items-center gap-3">

@@ -54,7 +54,10 @@
     "dropIntoAfter": "{{name}} içine, {{after}} sonrasına",
     "dropIntoFirst": "{{name}} içine, en başa",
     "dropTopAfter": "En üst düzey, {{after}} sonrasına",
-    "dropTopFirst": "En üst düzey, en başa"
+    "dropTopFirst": "En üst düzey, en başa",
+    "collapse": "Kenar çubuğunu daralt",
+    "expand": "Kenar çubuğunu genişlet",
+    "resize": "Kenar çubuğunu yeniden boyutlandır"
   },
   "collectionStyle": {
     "label": "{{name}} simgesi ve rengi",
@@ -1168,7 +1171,10 @@
     },
     "offlineCopy": "çevrimdışı kopya",
     "offlineBanner": "Bağlantı yok — {{date}} tarihinde kaydedilen çevrimdışı kopyayı okuyorsunuz",
-    "tryLive": "Canlı sayfayı dene"
+    "tryLive": "Canlı sayfayı dene",
+    "webpageHint": "En iyi tarayıcıda açılır",
+    "webpageQueueHint": "En iyi tarayıcıda açılır — sıranız burada kalır.",
+    "expandToReading": "Okuma modunda aç"
   },
   "viewer": {
     "label": "Resim",
