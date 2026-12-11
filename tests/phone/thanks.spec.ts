@@ -82,8 +82,7 @@ test("App Store build hides GitHub CTA/copy, promotes Feedback to primary, and s
   await expect(feedback).toHaveAttribute("data-kind", "primary");
 });
 
-test("fits Fold, iPhone Duo, dark flat glass, and 2.0× text scale without label clipping", async ({ page }) => {
-  // 2.0× text scale + dark flat glass on compact phone
+test("fits compact phone at 2.0× text scale and dark flat glass without label clipping", async ({ page }) => {
   await openPhone(page, {
     capabilities: { purchase: "play" },
     system: { powerSave: true, textScale: 2.0 },
@@ -92,8 +91,9 @@ test("fits Fold, iPhone Duo, dark flat glass, and 2.0× text scale without label
   await expect(thanksSheet(page)).toBeVisible({ timeout: 5000 });
   await waitForAnimations(page);
   expect(await labelProblems(page)).toEqual([]);
+});
 
-  // Fold unfolded
+test("fits unfolded Fold without label clipping", async ({ page }) => {
   await openPhone(page, {
     viewport: FOLD,
     capabilities: { purchase: "play" },
@@ -102,9 +102,13 @@ test("fits Fold, iPhone Duo, dark flat glass, and 2.0× text scale without label
   await expect(thanksSheet(page)).toBeVisible({ timeout: 5000 });
   await waitForAnimations(page);
   expect(await labelProblems(page)).toEqual([]);
+});
 
-  // iPhone Duo Outer & Inner
-  for (const duo of [DUO_OUTER, DUO_INNER]) {
+for (const [label, duo] of [
+  ["outer", DUO_OUTER],
+  ["inner", DUO_INNER],
+] as const) {
+  test(`fits iPhone Duo ${label} display without label clipping`, async ({ page }) => {
     await openPhone(page, {
       platform: "ios",
       viewport: duo.viewport,
@@ -116,8 +120,8 @@ test("fits Fold, iPhone Duo, dark flat glass, and 2.0× text scale without label
     await expect(thanksSheet(page)).toBeVisible({ timeout: 5000 });
     await waitForAnimations(page);
     expect(await labelProblems(page)).toEqual([]);
-  }
-});
+  });
+}
 
 for (const code of ["de", "ru", "fr", "pl"]) {
   test(`${code}: phone thanks sheet labels fit without clipping`, { tag: "@languages" }, async ({ page }) => {
