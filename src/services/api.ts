@@ -499,6 +499,10 @@ const native = {
   onFeedsChanged: (callback: (change: FeedsChanged) => void) => subscription("feeds-changed", callback),
   onFeedsRefresh: (callback: (progress: FeedsRefresh) => void) => subscription("feeds-refresh", callback),
   // end feeds
+  /** Records an app launch and reports whether the one-time thank-you prompt is eligible. */
+  recordThanksOpen: () => call<boolean>("record_thanks_open"),
+  /** Marks the one-time thank-you prompt as shown before opening it; false if already shown or unwriteable. */
+  claimThanksPrompt: () => call<boolean>("claim_thanks_prompt"),
 };
 /** The desktop's own commands (src-tauri/src/desktop/commands.rs and the desktop block of ipc.rs); a phone has none. */
 const nativeDesktop = {

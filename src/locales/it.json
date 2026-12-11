@@ -2712,5 +2712,19 @@
       "emptyFeeds": "Scegli un articolo per leggerlo qui.",
       "emptyInbox": "Tocca la scheda per vedere qui il link completo."
     }
+  },
+  "thanks": {
+    "heading": "Grazie per usare Koona Pin",
+    "body1": "Sviluppo Koona Pin da solo perché i tuoi segnalibri e la tua lista di lettura restino veloci, privati e ordinati. Grazie per custodire qui la tua libreria.",
+    "body2": "Una stella su GitHub, un breve feedback o condividerlo con gli amici aiuta più di quanto pensi. Ti auguro una splendida giornata!",
+    "star": "Stella su GitHub",
+    "feedback": "Feedback",
+    "shareHeading": "Condividi link",
+    "copyLink": "Copia link",
+    "copied": "Copiato",
+    "once": "Mostrato una sola volta",
+    "supporter": "Sostieni",
+    "shareText": "Koona Pin — una libreria di segnalibri e lista di lettura veloce e privata",
+    "body2AppStore": "Un breve feedback o condividerlo con gli amici aiuta più di quanto pensi. Ti auguro una splendida giornata!"
   }
 }

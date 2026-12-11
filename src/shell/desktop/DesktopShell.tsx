@@ -5,8 +5,10 @@ import { BackgroundDialog } from "../../components/library/Dialogs";
 import { AssistantDialog } from "../../components/settings/AssistantDialog";
 import { Workspace } from "./Workspace";
 import { UpdateDialog } from "../../components/UpdateDialog";
+import { ThanksDialog } from "../../components/ThanksDialog";
 import { desktopOnly } from "../../services/api";
 import { describeError } from "../../services/errors";
+import { useThanksPrompt } from "../../services/thanks";
 import { offer } from "../../services/update";
 import { WindowBar } from "./WindowBar";
 import { useWindowActive } from "./useWindowActive";
@@ -26,9 +28,25 @@ export function DesktopShell() {
   const app = useAppState(desktop);
   useCloseToBackground(app);
   useShortcuts(app);
-  const { surface, setSurface, say, copy } = app;
+  const { surface, setSurface, say, copy, t } = app;
   const { update, appVersion, linux } = desktop;
   const offered = offer(update);
+  useThanksPrompt({
+    enabled: !app.damaged && !app.movedAside && app.supporter !== null,
+    idle:
+      surface === null &&
+      !app.listOpen &&
+      !app.editing &&
+      !app.reading &&
+      !app.triage &&
+      !app.sheet &&
+      !app.deletingCollection &&
+      !app.purging &&
+      !app.dragging &&
+      !app.bulkBusy &&
+      !app.veil,
+    onOpen: () => setSurface((cur) => (cur === null ? "thanks" : cur)),
+  });
   return (
     <Workspace
       app={app}
@@ -49,6 +67,16 @@ export function DesktopShell() {
           )}
           {surface === "assistant" && (
             <AssistantDialog onCopy={(text) => void copy(text)} onNotice={say} onClose={() => setSurface(null)} />
+          )}
+          {surface === "thanks" && (
+            <ThanksDialog
+              supporter={app.supporter}
+              onClose={() => setSurface(null)}
+              onOpen={opener(say)}
+              onFeedback={() => setSurface("feedback")}
+              onSupporter={() => setSurface("supporter")}
+              onCopyError={() => say(t("feedback.copyFailed"), true)}
+            />
           )}
         </>
       }

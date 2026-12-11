@@ -2440,5 +2440,19 @@
       "emptyFeeds": "选择一篇文章即可在这里阅读。",
       "emptyInbox": "轻点卡片即可在这里查看完整链接。"
     }
+  },
+  "thanks": {
+    "heading": "感谢你使用 Koona Pin",
+    "body1": "我独自开发 Koona Pin，只为让你的书签和阅读列表保持快速、私密、不受打扰。感谢你把收藏放在这里。",
+    "body2": "在 GitHub 点一颗星、留一条反馈，或分享给朋友，对我都是莫大的支持。祝你今天愉快！",
+    "star": "在 GitHub 加星",
+    "feedback": "反馈",
+    "shareHeading": "分享链接",
+    "copyLink": "复制链接",
+    "copied": "已复制",
+    "once": "仅显示一次",
+    "supporter": "支持项目",
+    "shareText": "Koona Pin — 快速、私密的书签库与阅读列表",
+    "body2AppStore": "留一条反馈，或分享给朋友，对我都是莫大的支持。祝你今天愉快！"
   }
 }

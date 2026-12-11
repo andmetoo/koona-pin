@@ -19,6 +19,19 @@ export const InboxTray = createLucideIcon("InboxTray", [
   ["path", { d: "M2.625 13.875H7.5l1.5 2.25h6l1.5-2.25h4.875v4.5a3 3 0 0 1-3 3H5.625a3 3 0 0 1-3-3z", key: "tray" }],
 ]);
 
+/** Telegram paper-plane outline drawn on Lucide's 24×24 grid. */
+export const TelegramIcon = createLucideIcon("TelegramIcon", [
+  ["path", { d: "M21 3 10.5 13.5", key: "fold" }],
+  ["path", { d: "M21 3 14.5 21 10.5 13.5 3 9.5 21 3Z", key: "plane" }],
+]);
+
+/** X (Twitter) mark drawn with balanced open strokes on Lucide's 24×24 grid. */
+export const XShareIcon = createLucideIcon("XShareIcon", [
+  ["path", { d: "M4.5 4h4.2l10.8 16h-4.2L4.5 4Z", key: "bar" }],
+  ["path", { d: "M19 4 13.4 10.6", key: "slash-top" }],
+  ["path", { d: "M10.6 13.4 5 20", key: "slash-bottom" }],
+]);
+
 /**
  * The Pin Spirit as the app logo in the sidebar (NP-081, Р-36): its one-colour mark, the
  * silhouette of the app icon, painted in the accent through a mask, so it is green on the light

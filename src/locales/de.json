@@ -2576,5 +2576,19 @@
       "emptyFeeds": "Wählen Sie einen Beitrag, um ihn hier zu lesen.",
       "emptyInbox": "Tippen Sie auf die Karte, um den ganzen Link hier zu sehen."
     }
+  },
+  "thanks": {
+    "heading": "Danke, dass Sie Koona Pin nutzen",
+    "body1": "Ich entwickle Koona Pin allein, damit Ihre Lesezeichen und Ihre Leseliste schnell, privat und ruhig bleiben. Vielen Dank für Ihr Vertrauen.",
+    "body2": "Ein Stern auf GitHub, kurzes Feedback oder eine Empfehlung an Freunde hilft enorm. Ich wünsche Ihnen noch einen schönen Tag!",
+    "star": "Auf GitHub markieren",
+    "feedback": "Feedback",
+    "shareHeading": "Link teilen",
+    "copyLink": "Kopieren",
+    "copied": "Kopiert",
+    "once": "Wird nur einmal angezeigt",
+    "supporter": "Unterstützen",
+    "shareText": "Koona Pin — eine schnelle, private Lesezeichen-Bibliothek und Leseliste",
+    "body2AppStore": "Kurzes Feedback oder eine Empfehlung an Freunde hilft enorm. Ich wünsche Ihnen noch einen schönen Tag!"
   }
 }

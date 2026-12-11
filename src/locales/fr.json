@@ -2712,5 +2712,19 @@
       "emptyFeeds": "Choisissez un article pour le lire ici.",
       "emptyInbox": "Touchez la carte pour voir le lien en entier ici."
     }
+  },
+  "thanks": {
+    "heading": "Merci d’utiliser Koona Pin",
+    "body1": "Je développe Koona Pin seul pour que vos favoris et votre liste de lecture restent rapides, privés et sans bruit. Merci d’y garder votre bibliothèque.",
+    "body2": "Une étoile sur GitHub, un retour rapide ou un partage avec vos proches aide plus que vous ne le pensez. Très belle journée à vous !",
+    "star": "Étoile sur GitHub",
+    "feedback": "Avis",
+    "shareHeading": "Partager le lien",
+    "copyLink": "Copier",
+    "copied": "Copié",
+    "once": "Affiché une seule fois",
+    "supporter": "Soutenir",
+    "shareText": "Koona Pin — une bibliothèque de favoris et liste de lecture rapide et privée",
+    "body2AppStore": "Un retour rapide ou un partage avec vos proches aide plus que vous ne le pensez. Très belle journée à vous !"
   }
 }
