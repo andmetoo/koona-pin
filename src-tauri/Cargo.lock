@@ -2637,7 +2637,7 @@ dependencies = [
 
 [[package]]
 name = "koonapin"
-version = "2.31.0"
+version = "2.32.0"
 dependencies = [
  "argon2",
  "base64 0.22.1",
