@@ -142,23 +142,22 @@ pub fn transitions<R: tauri::Runtime>(window: &tauri::Window<R>, on: bool) {
     };
 }
 
-/// Shows the window over the others, with the focus. On Wayland a window may
-/// take the focus only with a token from the launcher (xdg-activation): the
-/// second start hands its token over.
+/// Shows the window over the others, with the focus. Always dispatches onto the main thread so
+/// background single-instance / D-Bus workers never touch UI or GTK objects off-thread.
 pub fn bring_forward(app: &AppHandle, token: Option<String>) {
-    let Some(window) = app.get_webview_window("main") else {
-        return;
-    };
-    #[cfg(target_os = "linux")]
-    if let Some(token) = token {
-        let _ = app.run_on_main_thread(move || {
-            linux::use_activation_token(&window, &token);
-            crate::show(&window);
-        });
-        return;
-    }
-    let _ = token;
-    crate::show(&window);
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let Some(window) = handle.get_webview_window("main") else {
+            return;
+        };
+        #[cfg(target_os = "linux")]
+        if let Some(token) = token.as_deref() {
+            linux::use_activation_token(&window, token);
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = token;
+        crate::show(&window);
+    });
 }
 
 #[cfg(target_os = "linux")]
@@ -197,7 +196,7 @@ pub mod linux {
         let tray = tauri::async_runtime::spawn_blocking(tray_shown)
             .await
             .unwrap_or(false);
-        let (left, right) = if hyprland() {
+        let (left, right) = if is_hyprland() {
             // A tile is placed and sized by Hyprland: no buttons; a floating
             // window gets «×» (sheet 40). Unknown is treated as floating.
             let floating = tauri::async_runtime::spawn_blocking(hyprland_floating)
@@ -240,12 +239,20 @@ pub mod linux {
             .flatten()
     }
 
-    fn hyprland() -> bool {
+    pub(crate) fn is_hyprland() -> bool {
         std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|desktops| {
             desktops
                 .split(':')
                 .any(|desktop| desktop.eq_ignore_ascii_case("hyprland"))
         })
+    }
+
+    pub(crate) fn is_wayland(window: &tauri::WebviewWindow) -> bool {
+        use gtk::prelude::{ObjectExt, WidgetExt};
+        if let Ok(gtk_window) = window.gtk_window() {
+            return gtk_window.display().type_().name() == "GdkWaylandDisplay";
+        }
+        std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty())
     }
 
     /// Asks Hyprland over its socket whether this process's window floats.

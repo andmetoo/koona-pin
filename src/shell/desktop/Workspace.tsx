@@ -144,6 +144,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
     readingCovers,
     readingOrigin,
     removeOfflineCopy,
+    resetBookmarksPlace,
     runBulk,
     saveBackupCopy,
     saveEdit,
@@ -305,7 +306,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
 
 
   const content = library.bookmarks.length === 0 ? (
-    library.loading ? (
+    library.loading || (filters.collectionId !== null && !library.catalogLoaded) ? (
       slowLoading ? (
         <div role="status" aria-label={t("library.loading")} className={view === "list" ? "flex flex-col gap-0.5" : gridClass(narrow, view === "dense")}>
           {Array.from({ length: 8 }, (_, i) =>
@@ -1120,12 +1121,14 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
               // After a replace no open editor or selection points at a bookmark that is gone.
               closeEditor();
               selection.clear();
+              let reset = false;
               if (mode === "replace") {
                 library.replaced();
                 // The bundle holds ids: in another library they would be other bookmarks.
                 bundle.clear();
+                reset = resetBookmarksPlace();
               }
-              await Promise.all([library.refresh(), library.refreshCatalog()]);
+              await Promise.all([...(reset ? [] : [library.refresh()]), library.refreshCatalog()]);
             }
             return outcome;
           }}
@@ -1142,8 +1145,9 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
             selection.clear();
             library.replaced();
             bundle.clear();
+            const reset = resetBookmarksPlace();
             setDataVersion((version) => version + 1);
-            await Promise.all([library.refresh(), library.refreshCatalog()]);
+            await Promise.all([...(reset ? [] : [library.refresh()]), library.refreshCatalog()]);
           }}
         />
       )}

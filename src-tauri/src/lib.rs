@@ -63,6 +63,16 @@ use tauri::Manager;
 pub use desktop::installer_step;
 
 pub(crate) fn show_window(app: &tauri::AppHandle) {
+    #[cfg(desktop)]
+    {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if let Some(window) = handle.get_webview_window("main") {
+                show(&window);
+            }
+        });
+    }
+    #[cfg(not(desktop))]
     if let Some(window) = app.get_webview_window("main") {
         show(&window);
     }
@@ -72,7 +82,11 @@ pub(crate) fn show(window: &tauri::WebviewWindow) {
     // Off since desktop::hide.
     #[cfg(windows)]
     desktop::transitions(&window.as_ref().window(), true);
+    #[cfg(desktop)]
+    desktop::window_place::first_show(window);
     let _ = window.show();
+    #[cfg(desktop)]
+    desktop::window_place::shown(window);
     #[cfg(desktop)]
     let _ = window.unminimize();
     let _ = window.set_focus();

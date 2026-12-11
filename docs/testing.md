@@ -166,6 +166,15 @@ Change shared code? Check it on Windows too (`bun run check`, `test:host`, `test
 
 Containers have no real desktop: no GNOME, KDE or Hyprland session, tray, portals, polkit, Snap Firefox, GPU, fractional scaling or input methods. These are checked by hand on a real desktop before a release.
 
+### Desktop window placement manual check
+
+`src-tauri/src/desktop/window_place.rs` is unit-tested against a mock window (`Win` trait). After changing window placement or lifecycle hooks, verify by hand with an isolated `KOONAPIN_DATA_DIR` on Windows (two monitors at 100 % and 150 %) and on macOS:
+
+1. Move and resize the window (including snapped half-screen and spanning monitors), quit, and reopen: the window restores the exact bounds.
+2. Maximize, quit, reopen, and restore: opens maximized and unmaximizes back to the prior normal size (including on a 150 % monitor).
+3. Move the window and quit immediately (Windows window close / tray Quit, macOS `⌘Q`): the last position is saved in `window.json`, and closing into the tray saves visible bounds before hiding.
+4. Leave the window on a second monitor, unplug it, launch (centers on primary), close untouched, replug the second monitor, and launch again: returns to the second monitor.
+
 ## Visual baselines
 
 `tests/ui/visual.spec.ts` compares screenshots with the baselines in `tests/ui/visual.spec.ts-snapshots` (both themes, grid and list, three window sizes). The test pins the date to 3 October 2026, because date groups and short dates depend on it.

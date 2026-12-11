@@ -19,6 +19,7 @@ pub mod safari_socket;
 pub mod tray;
 pub mod updates;
 pub mod window;
+pub mod window_place;
 
 #[cfg(target_os = "linux")]
 pub use window::linux;
@@ -107,9 +108,12 @@ pub fn prepare(app: &tauri::App) {
 pub fn setup(app: &tauri::App, channel_state: Arc<ChannelState>) -> tauri::Result<()> {
     let handle = app.handle().clone();
     std::thread::spawn(move || capture_server::register_host(&handle, &channel_state));
-    // The window is created hidden; a start at sign-in stays in the tray.
-    if !autostart::started_by_system() {
-        crate::show_window(app.handle());
+    if let Some(window) = app.get_webview_window("main") {
+        window_place::init_policy(&window);
+        // The window is created hidden; a start at sign-in stays in the tray.
+        if !autostart::started_by_system() {
+            crate::show(&window);
+        }
     }
     tray::build(app)?;
     updates::start(app.handle());
@@ -119,25 +123,35 @@ pub fn setup(app: &tauri::App, channel_state: Arc<ChannelState>) -> tauri::Resul
     Ok(())
 }
 
-/// Closing the window keeps the app in the tray when the person chose so.
+/// Records moves/resizes and persists bounds before hiding to tray or closing the window.
 pub fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
-    let tauri::WindowEvent::CloseRequested { api, .. } = event else {
-        return;
-    };
-    // Without an open library there is nothing to keep in the tray.
-    let Some(state) = window.try_state::<Arc<db::DbState>>() else {
-        return;
-    };
-    if !state.close_to_tray.load(Ordering::Relaxed) {
+    if window.label() != "main" {
         return;
     }
-    api.prevent_close();
-    // No tray (NP-096): the first time the window says that the app
-    // keeps running, and hides only on «Hide window».
-    if !state.background_explained.load(Ordering::Relaxed) && !tray_shown() {
-        let _ = window.emit(BACKGROUND_EVENT, ());
-    } else {
-        let _ = hide(window);
+    match event {
+        tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => {
+            window_place::changed(window.app_handle());
+        }
+        tauri::WindowEvent::CloseRequested { api, .. } => {
+            // Keep the visible window's bounds before close_to_tray hides it.
+            window_place::keep(window.app_handle());
+            // Without an open library there is nothing to keep in the tray.
+            let Some(state) = window.try_state::<Arc<db::DbState>>() else {
+                return;
+            };
+            if !state.close_to_tray.load(Ordering::Relaxed) {
+                return;
+            }
+            api.prevent_close();
+            // No tray (NP-096): the first time the window says that the app
+            // keeps running, and hides only on «Hide window».
+            if !state.background_explained.load(Ordering::Relaxed) && !tray_shown() {
+                let _ = window.emit(BACKGROUND_EVENT, ());
+            } else {
+                let _ = hide(window);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -146,8 +160,12 @@ pub fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
 /// starts no second copy: it comes as `Reopen` and brings the window back, as Windows and Linux
 /// do through the single-instance plugin.
 pub fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
-    #[cfg(target_os = "macos")]
     match event {
+        tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit => {
+            // Cmd+Q on macOS or tray Quit can bypass CloseRequested while the window is still open.
+            window_place::keep(app);
+        }
+        #[cfg(target_os = "macos")]
         tauri::RunEvent::Opened { urls } => {
             let root = std::path::Path::new("/");
             if let Some(request) = urls.iter().find_map(|url| open_requests::parse(url.as_str(), root)) {
@@ -156,9 +174,8 @@ pub fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
                 }
             }
         }
+        #[cfg(target_os = "macos")]
         tauri::RunEvent::Reopen { .. } => crate::show_window(app),
         _ => {}
     }
-    #[cfg(not(target_os = "macos"))]
-    let _ = (app, event);
 }
