@@ -67,6 +67,17 @@ pub async fn hide_to_background(
     .await?;
     state.background_explained.store(true, Ordering::Relaxed);
     if let Some(window) = app.get_webview_window("main") {
+        let (done, flushed) = std::sync::mpsc::channel();
+        let keep_app = app.clone();
+        if app
+            .run_on_main_thread(move || {
+                super::window_place::keep(&keep_app);
+                let _ = done.send(());
+            })
+            .is_ok()
+        {
+            let _ = flushed.recv_timeout(std::time::Duration::from_secs(2));
+        }
         super::hide(&window.as_ref().window()).map_err(CommandError::internal)?;
     }
     Ok(())

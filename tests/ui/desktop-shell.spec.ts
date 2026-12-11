@@ -440,3 +440,81 @@ test("macOS native frame clears traffic lights cleanly on collapsed headers, exp
     .poll(async () => Math.round(((await feedArticle.locator('[data-sidebar-toggle="expand"]').boundingBox())?.x ?? 999)))
     .toBeLessThan(60);
 });
+
+test("remembers the open Bookmarks section across reloads and mode switches, falling back safely", async ({ page }) => {
+  await openApp(page, { viewport: { width: 1440, height: 900 } });
+  const sidebar = page.locator("aside[data-sidebar]");
+  const title = page.locator("main h1");
+  const search = page.getByPlaceholder("Search…");
+
+  // Built-in section (Reading) persists across reload.
+  await sidebar.getByRole("button", { name: /^Reading/ }).click();
+  await expect(title).toContainText("Reading");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("koonapin.bookmarks.last"))).toBe(
+    JSON.stringify({ kind: "reading" }),
+  );
+  await page.reload();
+  await expect(page.locator("[data-bookmark-id]").first()).toBeVisible();
+  await expect(title).toContainText("Reading");
+
+  // Collection + transient search persists the collection while clearing search on reload.
+  await sidebar.getByRole("treeitem", { name: /^Design/ }).click();
+  await expect(title).toContainText("Design");
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("koonapin.bookmarks.last") ?? "null")?.kind))
+    .toBe("collection");
+  await search.fill("good");
+  await expect(search).toHaveValue("good");
+
+  await page.reload();
+  await expect(page.locator("[data-bookmark-id]").first()).toBeVisible();
+  await expect(title).toContainText("Design");
+  await expect(search).toHaveValue("");
+
+  // Switching to Feeds and opening "Saved from feeds" keeps Feeds active and does not overwrite bookmarks.last.
+  await sidebar.getByRole("tab", { name: /^Feeds/ }).click();
+  await expect(page.locator("[data-feed-item]").first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("koonapin.mode"))).toBe("feeds");
+  await sidebar.getByRole("button", { name: /^Saved from feeds/ }).click();
+  await page.reload();
+  await expect(page.locator("[data-feed-item]").first()).toBeVisible();
+
+  // Switching back to Bookmarks restores Design; deleting Design falls back to All (Bookmarks).
+  await sidebar.getByRole("tab", { name: /^Bookmarks/ }).click();
+  await expect(title).toContainText("Design");
+  await sidebar.locator('[data-collection-row]').filter({ hasText: "Design" }).hover();
+  await sidebar.getByRole("button", { name: "Design: more" }).click({ force: true });
+  await page.getByRole("menuitem", { name: /^Delete/ }).click();
+  await page.getByRole("dialog", { name: "Delete collection?" }).getByRole("button", { name: "Delete" }).click();
+  await expect(title).toContainText("Bookmarks");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("koonapin.bookmarks.last"))).toBe(
+    JSON.stringify({ kind: "all" }),
+  );
+
+  // Starting in Feeds with a missing saved collection stays on Feeds (never hijacking to Bookmarks),
+  // clears the stale collection on load, and switching to Bookmarks opens All.
+  await openApp(page, {
+    clear: true,
+    cards: 0,
+    viewport: { width: 1440, height: 900 },
+    settings: {
+      mode: "feeds",
+      "bookmarks.last": JSON.stringify({ kind: "collection", id: 999999 }),
+    },
+  });
+  await expect(page.locator("[data-feed-item]").first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("koonapin.mode"))).toBe("feeds");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("koonapin.bookmarks.last"))).toBe(
+    JSON.stringify({ kind: "all" }),
+  );
+  await sidebar.getByRole("tab", { name: /^Bookmarks/ }).click();
+  await expect(title).toContainText("Bookmarks");
+
+  // Malformed payload falls back safely to All (Bookmarks).
+  await openApp(page, {
+    clear: true,
+    viewport: { width: 1440, height: 900 },
+    settings: { "bookmarks.last": "{broken" },
+  });
+  await expect(title).toContainText("Bookmarks");
+});

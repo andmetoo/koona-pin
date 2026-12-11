@@ -108,6 +108,7 @@ export function useLibrary(
     offline: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
   /** This open made the starter set: the library is new (NP-117). */
   const [firstRun, setFirstRun] = useState(false);
   const [error, setError] = useState("");
@@ -179,6 +180,7 @@ export function useLibrary(
         setTags(sortByName(t, i18n.language, true));
         setDomains(d);
         setCounts(n);
+        setCatalogLoaded(true);
       }
     } catch (err) {
       if (alive.current) {
@@ -865,6 +867,7 @@ export function useLibrary(
       domains,
       counts,
       loading,
+      catalogLoaded,
       firstRun,
       error: visibleError,
       pendingCount,
@@ -889,6 +892,7 @@ export function useLibrary(
       domains,
       counts,
       loading,
+      catalogLoaded,
       firstRun,
       visibleError,
       pendingCount,

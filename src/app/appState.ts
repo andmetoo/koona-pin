@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { AppNotification } from "../components/shell/NotificationCenter";
 import { useHeight } from "../hooks/useHeight";
@@ -40,7 +40,7 @@ export function useAppState(desktop: DesktopStatus | null, { noticeTiming }: { n
   const editing = useEditing(isDesktop);
   /** How many bookmarks wait in the inbox, for triage: known once the library below is read. */
   const inboxCount = useRef<() => number>(() => 0);
-  const nav = useNavigation(editing, notices, () => inboxCount.current());
+  const nav = useNavigation(editing, notices, () => inboxCount.current(), isDesktop);
   /** The toolbar lies over the list as glass (2026-10-16): the list starts below it and scrolls under it (8 + 36 + 13 = 57 px). */
   const [headRef, headHeight, measureHead] = useHeight<HTMLDivElement>(57, isDesktop);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -53,6 +53,10 @@ export function useAppState(desktop: DesktopStatus | null, { noticeTiming }: { n
   const previews = usePreviewRefresh();
   const lib = useLibraryView(t, nav, notices, previews.handingOff);
   const { library } = lib;
+  const { validateCollections } = nav;
+  useEffect(() => {
+    if (isDesktop && library.catalogLoaded) validateCollections(library.collections);
+  }, [isDesktop, library.catalogLoaded, library.collections, validateCollections]);
   inboxCount.current = () => library.counts.inbox;
   /** Selected bookmarks (NP-028): cleared by another section, settings or triage. */
   const selection = useSelection(nav.filters, nav.page === "library" && !nav.triage, isDesktop);

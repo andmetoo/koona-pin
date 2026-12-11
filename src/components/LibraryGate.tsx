@@ -1,7 +1,9 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { BOOKMARKS_PLACE_KEY } from "../app/bookmarksPlace";
 import { api, desktopApi, isTauri } from "../services/api";
+import { savePreference, storedValue } from "../services/preferences";
 import { capabilities } from "../platform/capabilities";
 import { describeError } from "../services/errors";
 import { LibraryStatus, OpenFailure } from "../types";
@@ -89,6 +91,9 @@ export function LibraryGate({ children, windowBar }: { children: ReactNode; wind
         <BackupRestoreDialog
           onRestored={() => {
             restored.current = true;
+            if (storedValue(BOOKMARKS_PLACE_KEY) !== null) {
+              savePreference(BOOKMARKS_PLACE_KEY, JSON.stringify({ kind: "all" }));
+            }
           }}
           onClose={() => {
             setRestoring(false);
