@@ -133,6 +133,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         lists::preview_list,
         lists::import_list,
         lists::bundle::build_bundle_list,
+        lists::bundle::publish_bundle_link,
         lists::export::save_list,
         lists::download::download_list,
         lists::download::cancel_list_download,

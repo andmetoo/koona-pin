@@ -118,7 +118,7 @@ export function ListImportDialog({
 
   // A dropped or picked file is read already; a file the system opened is read by Rust.
   useEffect(() => {
-    if (request.kind === "kpin") void preview(request.text, request.name);
+    if (request.kind === "kpin" || request.kind === "kpin-pack") void preview(request.text, request.kind === "kpin" ? request.name : "koonapin://import");
     else if (request.kind === "kpin-path")
       void api.readListFile(request.path).then(
         (file) => {

@@ -9,8 +9,8 @@ export const MAX_BYTES = 2 * 1024 * 1024;
 
 /** One item of the list as the file has it. */
 export type DraftItem =
-  | { type: "link"; url: string; title?: string; description?: string; tags?: string[] }
-  | { type: "feed"; url: string; site?: string; title?: string };
+  | { type: "link"; url: string; title?: string; description?: string; note?: string; site_name?: string; tags?: string[] }
+  | { type: "feed"; url: string; site?: string; title?: string; description?: string; tags?: string[] };
 
 /** The built text read back for the preview: the top level first, then the sections. */
 export interface ListDraft {
@@ -29,7 +29,7 @@ type ListFileJson = {
   title?: string;
   description?: string;
   id?: string;
-  sections?: { name: string; items: DraftItem[] }[];
+  sections?: { name: string; description?: string; icon?: string; items: DraftItem[] }[];
   items?: DraftItem[];
 };
 
@@ -60,12 +60,40 @@ export function draftProblem(draft: ListDraft): "title" | "empty" | "too_big" | 
   return null;
 }
 
+const CYRILLIC_TRANSLIT: Record<string, string> = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z",
+  и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r",
+  с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch",
+  ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya",
+  є: "ye", і: "i", ї: "yi", ґ: "g", ў: "u", ђ: "dj", ј: "j", љ: "lj", њ: "nj", ћ: "c", џ: "dz",
+};
+
 /** The list's `id` suggested from its title, as `export.rs` makes one: ASCII letters and digits, dashes. */
 export function slugify(title: string): string {
   let slug = "";
+  const pushSep = () => {
+    if (slug && !slug.endsWith("-")) slug += "-";
+  };
   for (const c of title.trim().toLowerCase()) {
-    if (/[a-z0-9]/.test(c)) slug += c;
-    else if (slug && !slug.endsWith("-")) slug += "-";
+    if (/[a-z0-9]/.test(c)) {
+      slug += c;
+    } else if (c in CYRILLIC_TRANSLIT) {
+      slug += CYRILLIC_TRANSLIT[c];
+    } else if (/^\p{M}$/u.test(c)) {
+      continue;
+    } else {
+      let wrote = false;
+      let sawOther = false;
+      for (const d of c.normalize("NFD")) {
+        if (/[a-z0-9]/.test(d)) {
+          slug += d;
+          wrote = true;
+        } else if (!/^\p{M}$/u.test(d)) {
+          sawOther = true;
+        }
+      }
+      if (!wrote && sawOther) pushSep();
+    }
   }
   return slug.slice(0, 64).replace(/-+$/, "");
 }

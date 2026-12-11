@@ -198,10 +198,10 @@ test("a double click on Save opens one dialog; a title in Cyrillic names the fil
   await expect(panel(page).getByRole("status")).toContainText("Saved мои-ссылки.kpin");
   const calls = await saveCalls(page);
   expect(calls).toHaveLength(1);
-  expect(calls[0]).toMatchObject({ id: "", name: "мои-ссылки.kpin" });
+  expect(calls[0]).toMatchObject({ id: "moi-ssylki", name: "мои-ссылки.kpin" });
   const file = JSON.parse(calls[0].text);
   expect(file.title).toBe("Мои ссылки");
-  expect(file).not.toHaveProperty("id");
+  expect(file.id).toBe("moi-ssylki");
 });
 
 test("× hides the resting capsule; a drag brings it back and a drop on it adds", async ({ page }) => {

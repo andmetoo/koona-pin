@@ -10,7 +10,7 @@ use super::{ExistingLinks, ListCollection, ListImportOptions, ListImportReport};
 use crate::db;
 use crate::feeds::{self, FeedDestination};
 use rusqlite::{params, Connection};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use url::Url;
 
 /// Where the new bookmarks go, decided once the first one needs it.
@@ -18,6 +18,69 @@ enum Target {
     None,
     Id(i64),
     Create(String),
+}
+
+struct Subcollections<'a> {
+    list: &'a ParsedList,
+    cache: HashMap<String, i64>,
+}
+
+impl<'a> Subcollections<'a> {
+    fn new(list: &'a ParsedList) -> Self {
+        Self { list, cache: HashMap::new() }
+    }
+
+    fn resolve(&mut self, conn: &Connection, parent_id: i64, section_name: &str) -> rusqlite::Result<i64> {
+        let key = db::fold(section_name);
+        if let Some(&id) = self.cache.get(&key) {
+            return Ok(id);
+        }
+        if db::collection_path(conn, parent_id)?.len() >= db::MAX_DEPTH {
+            self.cache.insert(key, parent_id);
+            return Ok(parent_id);
+        }
+        let rows: Vec<(i64, String, Option<i64>)> = conn
+            .prepare("SELECT id, name, parent_id FROM collections")?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<Result<_, _>>()?;
+        let parent_name = rows.iter().find(|(id, _, _)| *id == parent_id).map(|(_, name, _)| name.clone());
+        let taken: HashSet<String> = rows.iter().map(|(_, n, _)| db::fold(n)).collect();
+        let children: HashMap<String, i64> = rows
+            .into_iter()
+            .filter(|(_, _, p)| *p == Some(parent_id))
+            .map(|(id, n, _)| (db::fold(&n), id))
+            .collect();
+        let candidate_name = |attempt: usize| match (attempt, parent_name.as_deref()) {
+            (0, _) => section_name.to_owned(),
+            (1, Some(up)) => format!("{section_name} ({up})"),
+            (n, Some(up)) => format!("{section_name} ({up}) {n}"),
+            (n, None) => format!("{section_name} {}", n + 1),
+        };
+        let mut chosen = None;
+        for attempt in 0.. {
+            let name = candidate_name(attempt);
+            let folded = db::fold(&name);
+            if let Some(&existing) = children.get(&folded) {
+                self.cache.insert(key, existing);
+                return Ok(existing);
+            }
+            if !taken.contains(&folded) {
+                chosen = Some(name);
+                break;
+            }
+        }
+        let name = chosen.expect("subcollection names always terminate");
+        let icon = self
+            .list
+            .section_details
+            .iter()
+            .find(|s| s.name == section_name)
+            .and_then(|s| s.icon.as_deref())
+            .filter(|i| db::valid_icon(i));
+        let created = db::create_collection_under(conn, &name, Some(parent_id), None, icon)?;
+        self.cache.insert(key, created.id);
+        Ok(created.id)
+    }
 }
 
 /// What [`apply`] did, with what the command does next.
@@ -40,7 +103,8 @@ pub fn apply(
     mut progress: impl FnMut(usize, usize),
 ) -> rusqlite::Result<Applied> {
     let tx = conn.unchecked_transaction()?;
-    let now = db::now();
+    let base = chrono::Utc::now();
+    let now = db::stamp(base);
     let mut applied = Applied::default();
     let report = &mut applied.report;
     report.repeated = list.repeated;
@@ -61,7 +125,6 @@ pub fn apply(
     if let Target::Id(id) = target {
         report.collection_id = Some(id);
     }
-    let triaged_at = (!options.to_inbox).then(|| now.clone());
     let follow: HashSet<String> =
         options.follow_feeds.iter().filter_map(|u| Url::parse(u.trim()).ok()).map(|u| u.to_string()).collect();
     let leave_out: HashSet<&str> = options.leave_out.iter().map(String::as_str).collect();
@@ -81,7 +144,8 @@ pub fn apply(
     if list_tags.iter().any(|tags| !tags.is_empty()) {
         db::clean_tag_names(&tx)?;
     }
-    for (link, tags) in list.links.iter().zip(list_tags) {
+    let mut subcollections = Subcollections::new(list);
+    for (idx, (link, tags)) in list.links.iter().zip(list_tags).enumerate() {
         match saved(&tx, &link.url)? {
             Some(true) => report.in_trash += 1,
             Some(false) => {
@@ -102,7 +166,7 @@ pub fn apply(
             // Unchecked in the preview: not added, and its collection is not made for it.
             None if leave_out.contains(link.url.as_str()) => {}
             None => {
-                let collection_id = match &target {
+                let parent_id = match &target {
                     Target::None => None,
                     Target::Id(id) => Some(*id),
                     Target::Create(name) => {
@@ -112,21 +176,29 @@ pub fn apply(
                         Some(created.id)
                     }
                 };
+                let collection_id = match (options.sections_as_subcollections, parent_id, link.sections.first()) {
+                    (true, Some(parent), Some(section_name)) => Some(subcollections.resolve(&tx, parent, section_name)?),
+                    _ => parent_id,
+                };
+                let link_ts = db::stamp(base - chrono::Duration::milliseconds(idx as i64));
+                let link_triaged_at = (!options.to_inbox).then(|| link_ts.clone());
                 let title = link.title.as_deref().unwrap_or(&link.url);
                 tx.execute(
-                    "INSERT INTO bookmarks (uid, url, title, description, domain, collection_id, source, source_name, created_at, updated_at, triaged_at, url_key)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?10, ?11)",
+                    "INSERT INTO bookmarks (uid, url, title, description, notes, site_name, domain, collection_id, source, source_name, created_at, updated_at, triaged_at, url_key)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?12, ?13)",
                     params![
                         db::new_uid(),
                         link.url,
                         title,
                         link.description,
+                        link.note,
+                        link.site_name,
                         crate::metadata::extract_domain(&link.url),
                         collection_id,
                         db::Source::List.as_str(),
                         list.meta.title,
-                        now,
-                        triaged_at,
+                        link_ts,
+                        link_triaged_at,
                         crate::dedupe::url_key(&link.url),
                     ],
                 )?;
@@ -173,6 +245,7 @@ mod tests {
             collection,
             to_inbox: false,
             sections_as_tags: true,
+            sections_as_subcollections: false,
             existing_links: ExistingLinks::Leave,
             follow_feeds: vec!["https://blog.rust-lang.org/feed.xml".into(), "https://without.boats/index.xml".into()],
             leave_out: Vec::new(),
@@ -463,5 +536,92 @@ mod tests {
         assert_eq!((r.added, r.feeds_followed), (225, 25));
         assert_eq!(calls.len(), 3);
         assert_eq!(calls.last(), Some(&(225, 225)));
+    }
+
+    #[test]
+    fn links_import_in_forward_order_under_newest_first() {
+        let c = database();
+        let text = r#"{"format":"koona","app":"pin","kind":"list","version":"1.0","title":"Order","items":[
+            {"type":"link","url":"https://example.com/1","title":"One"},
+            {"type":"link","url":"https://example.com/2","title":"Two"},
+            {"type":"link","url":"https://example.com/3","title":"Three"}
+        ]}"#;
+        let list = parse(text).unwrap();
+        let mut o = options(ListCollection::None);
+        o.follow_feeds.clear();
+        apply(&c, &list, &o, |_, _| {}).unwrap();
+        let titles: Vec<String> = c
+            .prepare("SELECT title FROM bookmarks ORDER BY created_at DESC")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(titles, ["One", "Two", "Three"]);
+    }
+
+    #[test]
+    fn v1_1_note_and_site_name_save_on_imported_links() {
+        let c = database();
+        let curated = include_str!("../../../docs/kpin/examples/curated-1.1.kpin");
+        let list = parse(curated).unwrap();
+        let mut o = options(new_collection("Curated"));
+        o.follow_feeds.clear();
+        apply(&c, &list, &o, |_, _| {}).unwrap();
+        let (desc, notes, site_name): (Option<String>, Option<String>, Option<String>) = c
+            .query_row(
+                "SELECT description, notes, site_name FROM bookmarks WHERE url = 'https://tr.designtokens.org/format/'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(desc.as_deref(), Some("Vendor-neutral JSON interchange format for design tokens."));
+        assert_eq!(notes.as_deref(), Some("Reference structure for light and dark theme aliases."));
+        assert_eq!(site_name.as_deref(), Some("Design Tokens W3C"));
+    }
+
+    #[test]
+    fn sections_as_subcollections_creates_reuses_and_respects_max_depth() {
+        let c = database();
+        let text = r#"{"format":"koona","app":"pin","kind":"list","version":"1.1","title":"Library",
+            "sections":[
+              {"name":"Tools","icon":"\uD83D\uDEE0\uFE0F","items":[{"type":"link","url":"https://example.com/tool"}]},
+              {"name":"Design","items":[{"type":"link","url":"https://example.com/design"}]}
+            ],
+            "items":[{"type":"link","url":"https://example.com/top"}]}"#;
+        let list = parse(text).unwrap();
+        let mut o = options(new_collection("Starter Pack"));
+        o.follow_feeds.clear();
+        o.sections_as_subcollections = true;
+        let report = apply(&c, &list, &o, |_, _| {}).unwrap().report;
+        let parent_id = report.collection_id.unwrap();
+        let (tools_id, tools_icon, tools_parent): (i64, Option<String>, Option<i64>) = c
+            .query_row("SELECT id, icon, parent_id FROM collections WHERE name = 'Tools'", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap();
+        assert_eq!(tools_parent, Some(parent_id));
+        assert_eq!(tools_icon.as_deref(), Some("\u{1F6E0}\u{FE0F}"));
+        let col_of = |url: &str| c.query_row("SELECT collection_id FROM bookmarks WHERE url = ?1", [url], |r| r.get::<_, Option<i64>>(0)).unwrap();
+        assert_eq!(col_of("https://example.com/tool"), Some(tools_id));
+        assert_eq!(col_of("https://example.com/top"), Some(parent_id));
+
+        // Second import into same parent reuses existing child case-insensitively.
+        let text2 = r#"{"format":"koona","app":"pin","kind":"list","version":"1.1","title":"Library 2",
+            "sections":[{"name":"tools","items":[{"type":"link","url":"https://example.com/tool-2"}]}]}"#;
+        let mut o2 = options(ListCollection::Existing { id: parent_id });
+        o2.follow_feeds.clear();
+        o2.sections_as_subcollections = true;
+        apply(&c, &parse(text2).unwrap(), &o2, |_, _| {}).unwrap();
+        assert_eq!(col_of("https://example.com/tool-2"), Some(tools_id));
+
+        // At MAX_DEPTH, links stay on the deep target collection instead of creating level 4.
+        let deep_parent = db::create_collection_under(&c, "Level 3", Some(tools_id), None, None).unwrap();
+        assert_eq!(db::collection_path(&c, deep_parent.id).unwrap().len(), db::MAX_DEPTH);
+        let text3 = r#"{"format":"koona","app":"pin","kind":"list","version":"1.1","title":"Deep",
+            "sections":[{"name":"Too Deep","items":[{"type":"link","url":"https://example.com/deep"}]}]}"#;
+        let mut o3 = options(ListCollection::Existing { id: deep_parent.id });
+        o3.follow_feeds.clear();
+        o3.sections_as_subcollections = true;
+        apply(&c, &parse(text3).unwrap(), &o3, |_, _| {}).unwrap();
+        assert_eq!(col_of("https://example.com/deep"), Some(deep_parent.id));
     }
 }

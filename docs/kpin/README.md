@@ -1,11 +1,11 @@
 # The Koona list format (`.kpin`)
 
-Version 1.0 of app `pin`, kind `list`, with the reader rules of revision **2026-11**. Readers and writers: Koona Pin 2.4.0 and later; the reader rules of this revision: Koona Pin 2.27.1 and later, and 2.27.0 except for a few numbers just below the largest double that are in range, which it refuses (see the [changelog](#changelog)).
+Version 1.1 of app `pin`, kind `list`, with the reader rules of revision **2026-11**. Readers and writers: Koona Pin 2.4.0 and later read `1.0` (skipping newer `1.1` additions cleanly); `1.1` support ships in `@koona/kpin` 0.2.0 and upcoming Koona Pin releases (see the [changelog](#changelog)).
 
 A `.kpin` file is a shareable list of links and feeds: "Rust blogs worth following", "design systems", "indie web feeds". Someone makes it in Koona Pin (the bundle, opened from **Share as list…** in the ⋯ menu) or by hand, publishes it anywhere, and anyone who opens it sees what it holds and chooses what to import. This document says what such a file contains, how readers must treat it, and how Koona Pin imports it, so that other tools can write and read `.kpin` files too.
 
 - [schema-1.json](schema-1.json): the JSON Schema (2020-12) of version 1.x.
-- [examples/](examples): a minimal list, a list with sections and feeds, and a file from a newer 1.x.
+- [examples/](examples): a minimal list, a list with sections and feeds, a curated 1.1 bundle, and a file from a newer 1.x.
 - [conformance/](conformance): the conformance suite, files and test vectors that say what a reader must answer and read.
 - [js/](https://github.com/koona-project/kpin/tree/main/js): `@koona/kpin`, a reference reader in JavaScript that passes the whole suite, and `kpin validate`, a command that checks files.
 
@@ -187,11 +187,15 @@ The whole file is [examples/sections-and-feeds.kpin](examples/sections-and-feeds
 | --- | --- | --- | --- |
 | `title` | string, **required** | One line, at most 120 characters. | refuses the file when it is missing or empty; cuts a longer one. |
 | `description` | string | Plain text, line breaks kept, at most 2,000 characters. | drops it if it is not a string; cuts a longer one. |
-| `author` | object | `name`: one line, at most 120 characters. `url`: a [web address](#addresses). | drops what is not valid. |
+| `icon` | string *(1.1)* | One Unicode emoji grapheme cluster (at most 16 code points, ZWJ sequences allowed). | drops it if it is not a single valid emoji. |
+| `author` | object | `name`: one line, at most 120 chars. `url`: a [web address](#addresses). *(1.1)* `bio`: one line, at most 200 chars. *(1.1)* `links`: array of up to 5 `{ label?, url }` objects (`label`: one line, at most 40 chars; `url`: web address; deduplicated by repeat key). | drops invalid fields; drops the object when nothing remains. |
+| `authors` | array *(1.1)* | Array of up to 10 `author` objects for collaborative lists. | drops invalid entries and caps at 10. |
 | `license` | string | An [SPDX identifier](https://spdx.org/licenses/), at most 64 characters: `CC0-1.0`, `CC-BY-4.0`. It covers the list itself (its selection, titles and descriptions), not the pages it links to. | shows any text as given, cut to 64 characters; it does not check the identifier. |
 | `language` | string | A [BCP 47](https://www.rfc-editor.org/info/bcp47) tag of the list's text: 2–3 letters, then any `-` parts of 2–8 letters or digits. A tag with a one-character part (`en-x-foo`, `de-u-co-phonebk`), valid BCP 47, is not in this form. | drops it. |
 | `updated` | string | The date the list was last checked or changed, written exactly `YYYY-MM-DD` (four digits, two, two: `2026-1-5` is not), a real date. | drops it. |
 | `homepage` | string | Where the list is published: a [web address](#addresses). | drops it. |
+| `origin` | object *(1.1)* | Human-readable source this list was curated from: `{ title?: string (one line, <= 120 chars), url: web address }`. | drops it if `url` is missing or invalid; drops invalid `title`. |
+| `self_url` | string *(1.1)* | Canonical HTTPS address of this `.kpin` file itself on a public host, for explicit update checks. | drops it if not `https://` on a public host. |
 | `id` | string | A slug that marks the same list across its updates: lowercase ASCII letters, digits and `-`, starting with a letter or a digit, at most 64 characters, such as `rust-blogs`. | drops it. |
 
 Koona Pin 2.4.0 shows the metadata in the import preview and uses `title` to name the collection and the source of imported links. It reads `id` but does not use it yet; it is there for list updates later.
@@ -203,6 +207,8 @@ Koona Pin 2.4.0 shows the metadata in the import preview and uses `title` to nam
 | Field | Type | Rule |
 | --- | --- | --- |
 | `name` | string | One line, at most 120 characters. |
+| `description` | string *(1.1)* | Plain text, line breaks kept, at most 2,000 characters. |
+| `icon` | string *(1.1)* | One Unicode emoji grapheme cluster (at most 16 code points). |
 | `items` | array | The section's items. |
 
 Sections are one level deep. The top-level `items` holds the items that are in no section; a list may have only sections, only top-level items, or both, and must hold at least one item.
@@ -223,6 +229,8 @@ Every item is an object with a `type`.
 | `url` | string | **Required.** A [link address](#addresses). |
 | `title` | string | One line, at most 500 characters. |
 | `description` | string | Plain text, line breaks kept, at most 2,000 characters. |
+| `note` | string *(1.1)* | Curator note about why the link is included, separate from `description`: plain text, line breaks kept, at most 2,000 characters. |
+| `site_name` | string *(1.1)* | Display name of the publisher or site (e.g. `"Habr"`), one line, at most 80 characters. Readers must still display `url.hostname` beside or after it, never instead of it. |
 | `tags` | array of strings | At most 20, each one line of at most 64 characters, no repeats. |
 
 A reader lowercases tags (Unicode lowercase), cleans and cuts them as [text](#text), drops entries that are not strings or are empty once cleaned, drops repeats and keeps at most the first 20. A `tags` that is not an array is ignored.
@@ -235,8 +243,10 @@ A reader lowercases tags (Unicode lowercase), cleans and cuts them as [text](#te
 | `url` | string | **Required.** The address of the feed itself, a [feed address](#addresses). |
 | `site` | string | The site's home page: a [web address](#addresses). |
 | `title` | string | One line, at most 500 characters. |
+| `description` | string *(1.1)* | Plain text, line breaks kept, at most 2,000 characters. |
+| `tags` | array of strings *(1.1)* | At most 20 tags, cleaned and deduplicated under the same rules as `link.tags`. |
 
-Feeds have no tags or description. A link or a feed without a usable `url` is skipped and counted as invalid. A `title`, `description` or `site` that is not valid is dropped and the item is kept.
+A link or a feed without a usable `url` is skipped and counted as invalid. A `title`, `description`, `note`, `site_name` or `site` that is not valid is dropped and the item is kept.
 
 **Any other `type`**, or an item with no `type`, is an item from a newer 1.x: see [Versions](#versions).
 
@@ -247,10 +257,15 @@ Feeds have no tags or description. A link or a feed without a usable `url` is sk
 | File | 2 MB (2,097,152 bytes) | refuses the file |
 | Items, all sections and the top level together | 5,000 | refuses the file |
 | Entries of `sections`, with a name or without | 200 | refuses the file |
-| Tags per link | 20 | keeps the first 20 |
-| `title` of the list, section `name`, `author.name` | 120 characters | cuts |
+| Tags per link or feed | 20 | keeps the first 20 |
+| `title` of the list, section `name`, `author.name`, `origin.title` | 120 characters | cuts |
+| `author.bio` *(1.1)* | 200 characters | cuts |
+| `author.links` / `label` *(1.1)* | 5 links / 40 characters | caps at 5 links; cuts label |
+| `authors` *(1.1)* | 10 co-authors | keeps the first 10 |
 | Item `title` | 500 characters | cuts |
-| `description` of the list or a link | 2,000 characters | cuts |
+| `description` (list, section, link, feed) and `link.note` | 2,000 characters | cuts |
+| `link.site_name` *(1.1)* | 80 characters | cuts |
+| `icon` (list, section) *(1.1)* | 1 emoji, 16 code points | drops |
 | Tag | 64 characters | cuts |
 | `license`, `id` | 64 characters | cuts the license; drops the id |
 | `generator` | 80 characters | cuts |
@@ -313,7 +328,9 @@ All addresses are absolute URLs as the [WHATWG URL Standard](https://url.spec.wh
 
   The documentation ranges (`192.0.2.0/24`, `2001:db8::/32`) are not refused.
 
-**Web addresses** (`homepage`, `author.url`, a feed's `site`) follow the link rule; one that does not is dropped without a count.
+**Web addresses** (`homepage`, `author.url`, `author.links[].url`, `origin.url`, a feed's `site`) follow the link rule; one that does not is dropped without a count.
+
+**Self update address (`self_url`, 1.1)** follows the `feed` host safety rules and strictly requires `https://` (`http://`, credentials, `localhost`, `*.localhost`, `*.local` and private/loopback IP ranges are dropped without a count).
 
 ## Repeats
 
@@ -322,7 +339,7 @@ The same page twice in one file is imported once:
 - **Links** are the same when their address keys are equal. The key sets aside what does not change the page: `http` or `https`, one leading `www.` (not `www2.`, and only once), the case of the host, the default port of the address's own scheme (`:80` for `http`, `:443` for `https`; `http://h:443/` keeps its port), every trailing slash of the path, the `#fragment`, tracking parameters (`utm_` followed by anything, `fbclid`, `gclid`, `dclid`, `gbraid`, `wbraid`, `msclkid`, `yclid`, `mc_eid`, `mc_cid`, `igshid`, their names in any case) and the order of the other query parameters. The query is compared as `application/x-www-form-urlencoded` pairs, decoded and ordered by name, then value: `?a` and `?a=` are the same, so are `?q=a+b` and `?q=a%20b`, and an empty query is none. The path keeps its case.
 - **Feeds** are the same when their parsed addresses are equal.
 
-The first occurrence wins: its address, title and description are kept. A later link's tags are added to the first one's, up to 20, and its section is added to the first one's sections, so a link listed under two sections can get both as tags. Every repeat after the first is counted as repeated.
+The first occurrence wins: its address, title, description, note and site name are kept. A later link's tags are added to the first one's, up to 20, and its section is added to the first one's sections, so a link listed under two sections can get both as tags. A later feed's tags are similarly added to the first one's, up to 20. Every repeat after the first is counted as repeated.
 
 ## Writing a list
 
@@ -330,7 +347,8 @@ A writer must produce a file that [schema-1.json](schema-1.json) accepts and tha
 
 - must give the list's title, and every section name, item title and tag it writes, a visible character once cleaned as [Text](#text) says (a title made only of tag characters passes the schema, and a reader refuses the file);
 - must not write a string with an escaped surrogate without its pair, a number out of a double's range, or arrays and objects nested more than 127 levels deep (see [The file](#the-file));
-- must write `"version": "1.0"` unless it uses something a later MINOR added, and then the lowest MINOR that has it;
+- should normalize text strings to Unicode NFC, replace `\t` with a plain space and lone `\r` with `\n` before writing JSON;
+- must write `"version": "1.0"` unless it uses something a later MINOR added, and then the lowest MINOR that has it (i.e. `"1.1"` when any 1.1 field is written);
 - must not write credentials in addresses, or anything private the person did not choose to publish;
 - should write `generator` with its name and version;
 - should not write the same address twice, or two sections with the same name;
@@ -420,6 +438,15 @@ npx -p ajv-cli@5 -p ajv-formats@3 ajv validate --spec=draft2020 -c ajv-formats -
 [conformance/](conformance) holds the files and vectors a reader is tested with, for the reader rules of revision 2026-11: for every file, whether the schema accepts it, the one answer a reader gives and what it reads out of it (titles, addresses, tags, sections and counts); how text is cleaned; which addresses are kept and in which form; when two links are the same page; and which one-click links are accepted. Its [README](conformance/README.md) says how each file is read. It covers the rules that are easiest to get wrong, not every sentence of this document. Koona Pin's reader and the schema are checked against it on every change, and a change of this spec comes with its cases there.
 
 ## Changelog
+
+### 1.1 (December 2026)
+
+A backwards-compatible MINOR addition focused on curated sharing, attribution, and first-class RSS feeds:
+
+- **Authorship & provenance:** added `author.bio` (<= 200 chars), `author.links` (up to 5 labeled web links), `authors` (up to 10 co-authors), `origin` (`{ title?, url }` citing the article/post/thread the list came from), and `self_url` (`https://` public-host URL of the list itself for user-initiated update checks).
+- **Curator context & feed parity:** added `link.note` (separate from `link.description`), `section.description`, `feed.description`, and `feed.tags` (up to 20 tags per feed, deduplicated across repeats).
+- **Portable visual hints:** added single Unicode emoji `icon` on the list and sections, plus `link.site_name` (human display name rendered alongside the real hostname, never replacing it).
+- **Writer hygiene:** writers normalize strings to Unicode NFC, convert tabs/bare CR before serializing, and automatically emit `"1.0"` unless `1.1` fields are present.
 
 ### Reader rules, revision 2026-11 (Koona Pin 2.27.0)
 

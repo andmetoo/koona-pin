@@ -96,8 +96,10 @@ describe("the preview of a built list", () => {
 
   it("suggests an id and a file name from the title", () => {
     expect(slugify("Rust blogs, worth following!")).toBe("rust-blogs-worth-following");
-    expect(slugify("Блоги о Rust")).toBe("rust");
-    expect(slugify("Блоги")).toBe("");
+    expect(slugify("Блоги о Rust")).toBe("blogi-o-rust");
+    expect(slugify("Блоги")).toBe("blogi");
+    expect(slugify("Café & Résumé")).toBe("cafe-resume");
+    expect(slugify("日本語")).toBe("");
     expect(fileName("")).toBe("list.kpin");
     expect(fileName("rust-blogs")).toBe("rust-blogs.kpin");
   });

@@ -383,7 +383,7 @@ test("a newer 1.x list says what was skipped; “Import a file…” takes a lis
   const d = dialog(page);
   await expect(d).toContainText("From a newer writer");
   await expect(page.getByRole("dialog", { name: "Import bookmarks" })).toHaveCount(0);
-  await expect(d.locator("[data-list-newer]")).toContainText("Made in a newer Koona Pin (list 1.1)");
+  await expect(d.locator("[data-list-newer]")).toContainText("Made in a newer Koona Pin (list 1.2)");
   await expect(d.locator("[data-list-newer]")).toContainText("Skipped as unknown to this version: 1 item.");
   // The counts name only what there is, and the unknown item is among the skipped.
   await expect(d.locator("[data-list-counts]")).toHaveText("1 link · 1 feed — 1 new, 1 skipped");

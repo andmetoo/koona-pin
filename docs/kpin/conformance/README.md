@@ -22,7 +22,7 @@ Every file of `lists/` has a case. Text in the JSON files is written with `\u` e
 
 ## `cases.json`
 
-`spec` is the version of the format the cases are of (`1.0`), and `revision` the revision of the reader rules. `cases` is an array. Each case names a file of `lists/` in `file`, or makes one with `generate` (and then has a `name`):
+`spec` is the version of the format the cases are of (`1.1`), and `revision` the revision of the reader rules. `cases` is an array. Each case names a file of `lists/` in `file`, or makes one with `generate` (and then has a `name`):
 
 | Field | Meaning |
 | --- | --- |
@@ -34,13 +34,14 @@ Every file of `lists/` has a case. Text in the JSON files is written with `\u` e
 
 `list` holds:
 
-- `title`, `version` (`"MAJOR.MINOR"` as the file writes it), `newer` (the file's MINOR is newer than 1.0) and `sections` (how many sections have a name).
-- `meta`: `description`, `author` (`{ "name", "url" }`, or `null` when neither is valid), `license`, `language`, `updated`, `homepage`, `id`, `generator`, each cleaned as the spec says, or `null`.
+- `title`, `version` (`"MAJOR.MINOR"` as the file writes it), `newer` (the file's MINOR is newer than 1.1) and `sections` (how many sections have a name).
+- `meta`: `description`, `author` (`{ "name", "url", "bio", "links" }`, or `null` when all fields are empty), `authors` (co-authors array, at most 10), `license`, `language`, `updated`, `homepage`, `origin` (`{ "title", "url" }` or `null`), `self_url` (`https://` public host or `null`), `id`, `icon` (single emoji grapheme or `null`), `generator`, each cleaned as the spec says, or `null`.
+- `section_details`: for each named section in order, `{ "name", "description", "icon" }`.
 - `counts`: `links` and `feeds` read; `repeated` (links and feeds whose page came earlier in the file, in one count), `not_web`, `invalid`, `skipped_items` (unknown types, or not objects) and `skipped_details` (unknown fields, counted only in a newer MINOR).
-- `links`, in the file's order (each entry of `sections` in order, a section without a name included, then the top-level items): `url` as kept, `title`, `description`, `tags` (with the tags of its repeats) and `sections` (the names of the sections it is in, its first one first).
-- `feeds`, in the file's order: `url` in its parsed form, `title`, `site` and `section`.
+- `links`, in the file's order (each entry of `sections` in order, a section without a name included, then the top-level items): `url` as kept, `title`, `description`, `note`, `site_name`, `tags` (with the tags of its repeats) and `sections` (the names of the sections it is in, its first one first).
+- `feeds`, in the file's order: `url` in its parsed form, `title`, `site`, `description`, `tags` (with the tags of its repeats) and `section`.
 
-`newer`, `skipped_items` and `skipped_details` are those of a reader of MINOR 0, which knows the fields and item types of 1.0 and no others. A reader of a later MINOR knows more, and its counts differ for a file of that MINOR.
+`newer`, `skipped_items` and `skipped_details` are those of a reader of MINOR 1, which knows the fields and item types of 1.1 and no others. A reader of a later MINOR knows more, and its counts differ for a file of that MINOR.
 
 A reader that is a library rather than an app may keep these under other names; the suite needs only the values.
 

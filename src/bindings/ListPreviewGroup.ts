@@ -6,6 +6,14 @@ import type { ListPreviewItem } from "./ListPreviewItem";
  */
 export type ListPreviewGroup = { name: string | null, 
 /**
+ * Section description from `.kpin 1.1`.
+ */
+description: string | null, 
+/**
+ * Section single emoji icon from `.kpin 1.1`.
+ */
+icon: string | null, 
+/**
  * The tag the section becomes on import; none at the top level or for feeds only.
  */
 tag: string | null, items: Array<ListPreviewItem>, };

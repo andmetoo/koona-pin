@@ -6,12 +6,14 @@ import type { BundleBuild } from "../bindings/BundleBuild";
 import type { BundleItem } from "../bindings/BundleItem";
 import type { BundleModel } from "../bindings/BundleModel";
 import type { BundleOrigin } from "../bindings/BundleOrigin";
+import type { PublishedList } from "../bindings/PublishedList";
+import type { PublishVisibility } from "../bindings/PublishVisibility";
 import type { ExportOutcome } from "../types";
 import { api, desktopOnly, isTauri } from "./api";
 import { CommandError, toCommandError } from "./errors";
 import { DraftItem, MAX_BYTES, MAX_ITEMS, MAX_SECTIONS, draftProblem, fileName, publicUrl, readDraft, slugify } from "./listText";
 
-export type { BundleBuild, BundleItem, BundleModel, BundleOrigin };
+export type { BundleBuild, BundleItem, BundleModel, BundleOrigin, PublishedList, PublishVisibility };
 
 // The browser preview's stand-in for `lists::bundle`, which has no Rust behind it. It follows the
 // cheap rules (Links as top-level items, the Feeds name, an address once, notes when asked, the
@@ -29,8 +31,9 @@ async function demoBuild(model: BundleModel): Promise<BundleBuild> {
   const seen = new Set<string>();
   let left = 0;
   const top: DraftItem[] = [];
-  const sections: { name: string; items: DraftItem[] }[] = [];
+  const sections: { name: string; description?: string; icon?: string; items: DraftItem[] }[] = [];
   let feedSection: { name: string; items: DraftItem[] } | null = null;
+  let uses11 = Boolean(model.icon || oneLine(model.author_bio, 200));
   const feedsName = oneLine(model.feeds_section, 120) || "Feeds";
   for (const section of model.sections) {
     const items: DraftItem[] = [];
@@ -45,9 +48,20 @@ async function demoBuild(model: BundleModel): Promise<BundleBuild> {
         if (!isWeb(url) || seen.has(url)) continue;
         seen.add(url);
         const tags = [...new Set((b.tags ?? []).map((t) => oneLine(t.toLowerCase(), 64)).filter(Boolean))].sort().slice(0, 20);
-        const description = (item.use_note && paragraph(b.notes, 2000)) || paragraph(b.description, 2000);
+        const description = paragraph(b.description, 2000);
+        const note = item.use_note ? paragraph(b.notes, 2000) : "";
+        const site_name = oneLine(b.site_name, 80);
+        if (note || site_name) uses11 = true;
         const title = oneLine(b.title, 500);
-        items.push({ type: "link", url, ...(title ? { title } : {}), ...(description ? { description } : {}), ...(tags.length ? { tags } : {}) });
+        items.push({
+          type: "link",
+          url,
+          ...(title ? { title } : {}),
+          ...(description ? { description } : {}),
+          ...(note ? { note } : {}),
+          ...(site_name ? { site_name } : {}),
+          ...(tags.length ? { tags } : {}),
+        });
       } else {
         const f = feedsBy.get(item.uid);
         if (!f) {
@@ -70,24 +84,48 @@ async function demoBuild(model: BundleModel): Promise<BundleBuild> {
       const name = own.trim().toLowerCase() === feedsName.toLowerCase() ? `${own.trim()} · ${oneLine(model.links_word, 120) || "links"}` : own;
       // Feeds last, whatever the model's order.
       if (origin.kind === "feeds") feedSection = { name: feedsName, items };
-      else sections.push({ name: oneLine(name, 120), items });
+      else {
+        const secDesc = paragraph(section.description, 2000);
+        const secIcon = section.icon?.trim() || "";
+        if (secDesc || secIcon) uses11 = true;
+        sections.push({
+          name: oneLine(name, 120),
+          ...(secDesc ? { description: secDesc } : {}),
+          ...(secIcon ? { icon: secIcon } : {}),
+          items,
+        });
+      }
     }
   }
   if (feedSection) sections.push(feedSection);
   const title = oneLine(model.title, 120);
+  const authorName = oneLine(model.author_name, 120);
+  const authorUrl = model.author_url && isWeb(publicUrl(model.author_url)) ? publicUrl(model.author_url) : "";
+  const authorBio = oneLine(model.author_bio, 200);
+  const homepage = model.homepage && isWeb(publicUrl(model.homepage)) ? publicUrl(model.homepage) : "";
   const file = {
     format: "koona",
     app: "pin",
     kind: "list",
-    version: "1.0",
+    version: uses11 ? "1.1" : "1.0",
     generator: "Koona Pin (browser preview)",
     ...(slugify(title) ? { id: slugify(title) } : {}),
     title,
     ...(paragraph(model.description, 2000) ? { description: paragraph(model.description, 2000) } : {}),
-    ...(oneLine(model.author_name, 120) ? { author: { name: oneLine(model.author_name, 120) } } : {}),
+    ...(model.icon ? { icon: model.icon } : {}),
+    ...(authorName || authorUrl || authorBio
+      ? {
+          author: {
+            ...(authorName ? { name: authorName } : {}),
+            ...(authorUrl ? { url: authorUrl } : {}),
+            ...(authorBio ? { bio: authorBio } : {}),
+          },
+        }
+      : {}),
     license: "CC0-1.0",
     language: document.documentElement.lang || "en",
     updated: today(),
+    ...(homepage ? { homepage } : {}),
     ...(sections.length ? { sections } : {}),
     items: top,
   };
@@ -117,6 +155,20 @@ export const bundleApi = {
     const draft = readDraft(text);
     if (draftProblem(draft)) throw new CommandError("invalid_request", "This file isn't a Koona list");
     return { outcome: "saved", file_name: name ?? fileName(id), count: draft.links + draft.feeds };
+  },
+  /** Publish the `.kpin` bundle text as an unlisted or community shortlink on addme.dev. */
+  publish: async (text: string, visibility: PublishVisibility = "unlisted"): Promise<PublishedList> => {
+    if (isTauri()) return call<PublishedList>("publish_bundle_link", { text, visibility });
+    const draft = readDraft(text);
+    if (draftProblem(draft)) throw new CommandError("invalid_request", "This file isn't a Koona list");
+    const slug = slugify(draft.title).slice(0, 12) || "demo1234";
+    return {
+      id: slug,
+      url: `https://addme.dev/p/${slug}`,
+      kpin_url: `https://addme.dev/p/${slug}.kpin`,
+      visibility,
+      delete_token: "demo-delete-token",
+    };
   },
   /** «Show» after a save: the file in its folder, as after an export; offered only with `capabilities.file_manager`. */
   reveal: async (): Promise<void> => desktopOnly().revealExport(),

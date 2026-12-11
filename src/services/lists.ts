@@ -151,6 +151,7 @@ export function importOptions(preview: ListPreview, choices: ListChoices): ListI
             : { kind: "new", name: preview.meta.title },
     to_inbox: choices.toInbox,
     sections_as_tags: destination.kind !== "bare",
+    sections_as_subcollections: false,
     existing_links: "leave",
     follow_feeds: chosenFeeds(preview, choices),
     leave_out: choices.leaveOut,

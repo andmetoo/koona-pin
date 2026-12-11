@@ -1,0 +1,62 @@
+{
+  "$schema": "https://koona.app/pin/schema/list-1.json",
+  "format": "koona",
+  "app": "pin",
+  "kind": "list",
+  "version": "1.1",
+  "generator": "Koona Pin 2.30.0",
+  "id": "design-systems-2026",
+  "title": "Design systems & contrast references",
+  "description": "Practical design token specifications and perceptual contrast guides.",
+  "icon": "\uD83D\uDCD0",
+  "author": {
+    "name": "Alexey Volkov",
+    "url": "https://volkov.example/",
+    "bio": "Interface designer working on local-first tools and typography.",
+    "links": [
+      { "label": "GitHub", "url": "https://github.com/volkov-example" },
+      { "label": "Notes", "url": "https://volkov.example/notes" }
+    ]
+  },
+  "authors": [
+    {
+      "name": "Maria Sokolova",
+      "url": "https://sokolova.example/"
+    }
+  ],
+  "license": "CC0-1.0",
+  "language": "en",
+  "updated": "2026-12-10",
+  "homepage": "https://addme.dev/p/ds-2026",
+  "origin": {
+    "title": "Reading club notes #14",
+    "url": "https://volkov.example/posts/reading-14"
+  },
+  "self_url": "https://addme.dev/p/ds-2026.kpin",
+  "sections": [
+    {
+      "name": "Specifications",
+      "description": "Foundational specs for color tokens and contrast.",
+      "icon": "\uD83C\uDFA8",
+      "items": [
+        {
+          "type": "link",
+          "url": "https://tr.designtokens.org/format/",
+          "title": "Design Tokens Format Module",
+          "description": "Vendor-neutral JSON interchange format for design tokens.",
+          "note": "Reference structure for light and dark theme aliases.",
+          "site_name": "Design Tokens W3C",
+          "tags": ["tokens", "w3c"]
+        },
+        {
+          "type": "feed",
+          "url": "https://bradfrost.com/feed/",
+          "site": "https://bradfrost.com/",
+          "title": "Brad Frost",
+          "description": "Weekly writing on design systems and front-end craft.",
+          "tags": ["design-systems", "newsletter"]
+        }
+      ]
+    }
+  ]
+}

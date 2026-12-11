@@ -836,7 +836,7 @@ pub fn open_url_external(app: AppHandle, url: String) -> Result<(), CommandError
 #[cfg(any(test, appstore))]
 fn app_store_link(url: &str) -> String {
     let Ok(mut parsed) = url::Url::parse(url) else { return url.to_string() };
-    let ours = parsed.scheme() == "https" && matches!(parsed.host_str(), Some("koona.app" | "www.koona.app"));
+    let ours = parsed.scheme() == "https" && matches!(parsed.host_str(), Some("koona.app" | "www.koona.app" | "addme.dev" | "www.addme.dev"));
     if !ours || parsed.query_pairs().any(|(k, _)| k == "from") {
         return url.to_string();
     }
@@ -1589,6 +1589,9 @@ mod tests {
         assert_eq!(app_store_link("https://koona.app/pin/help/sync#manage"), "https://koona.app/pin/help/sync?from=appstore#manage");
         assert_eq!(app_store_link("https://koona.app/pin/?lang=de"), "https://koona.app/pin/?lang=de&from=appstore");
         assert_eq!(app_store_link("https://koona.app/?from=appstore"), "https://koona.app/?from=appstore", "marked once");
+        assert_eq!(app_store_link("https://addme.dev/pin"), "https://addme.dev/pin?from=appstore");
+        assert_eq!(app_store_link("https://www.addme.dev/p/abc?lang=ru"), "https://www.addme.dev/p/abc?lang=ru&from=appstore");
+        assert_eq!(app_store_link("https://addme.dev/pin?from=appstore"), "https://addme.dev/pin?from=appstore");
         assert_eq!(app_store_link("https://example.com/pin/"), "https://example.com/pin/");
         assert_eq!(app_store_link("http://koona.app/"), "http://koona.app/");
         assert_eq!(app_store_link("https://koona.app.example.com/"), "https://koona.app.example.com/");

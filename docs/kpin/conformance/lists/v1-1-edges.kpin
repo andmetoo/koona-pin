@@ -1,0 +1,86 @@
+{
+  "format": "koona",
+  "app": "pin",
+  "kind": "list",
+  "version": "1.1",
+  "title": "Edges of 1.1 fields",
+  "icon": "abc",
+  "self_url": "http://example.org/not-https.kpin",
+  "origin": {
+    "title": "Ignored origin",
+    "url": "ftp://example.org/file"
+  },
+  "author": {
+    "name": "Curator",
+    "bio": "  Line\twith  \u200Bspaces  ",
+    "links": [
+      { "label": "One", "url": "https://one.example/" },
+      { "label": "Dup", "url": "https://www.one.example/" },
+      { "label": "Bad", "url": "ftp://bad.example/" },
+      { "label": "Two", "url": "https://two.example/" },
+      { "label": "Three", "url": "https://three.example/" },
+      { "label": "Four", "url": "https://four.example/" },
+      { "label": "Five", "url": "https://five.example/" },
+      { "label": "Six ignored", "url": "https://six.example/" }
+    ]
+  },
+  "authors": [
+    { "name": "   " },
+    { "name": "A1" },
+    { "name": "A2" },
+    { "name": "A3" },
+    { "name": "A4" },
+    { "name": "A5" },
+    { "name": "A6" },
+    { "name": "A7" },
+    { "name": "A8" },
+    { "name": "A9" },
+    { "name": "A10" },
+    { "name": "A11 ignored" }
+  ],
+  "sections": [
+    {
+      "name": "   ",
+      "description": "Dropped because section has no name",
+      "icon": "\uD83D\uDCDA",
+      "items": [
+        { "type": "link", "url": "https://example.org/top-from-nameless" }
+      ]
+    },
+    {
+      "name": "Keep",
+      "description": "  First line\r\nSecond line  ",
+      "icon": "\uD83D\uDCD0\uD83D\uDCDA",
+      "items": [
+        {
+          "type": "link",
+          "url": "https://example.org/dup",
+          "description": "First desc",
+          "note": "First note",
+          "site_name": "First Site",
+          "tags": ["alpha"]
+        },
+        {
+          "type": "link",
+          "url": "https://www.example.org/dup?utm_source=test",
+          "description": "Second desc",
+          "note": "Second note",
+          "site_name": "Second Site",
+          "tags": ["beta"]
+        },
+        {
+          "type": "feed",
+          "url": "https://example.org/feed.xml",
+          "description": "Main feed",
+          "tags": ["News", "tech"]
+        },
+        {
+          "type": "feed",
+          "url": "https://example.org/feed.xml",
+          "description": "Other desc",
+          "tags": ["Tech", "Design", "  "]
+        }
+      ]
+    }
+  ]
+}

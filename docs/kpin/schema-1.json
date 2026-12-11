@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://koona.app/pin/schema/list-1.json",
   "title": "Koona list (.kpin), version 1.x",
-  "description": "A shareable list of links and feeds for Koona Pin: the envelope shared by Koona apps with the payload of app \"pin\", kind \"list\". This schema is what a writer must produce; readers are more tolerant and are described in its specification (README.md of https://github.com/koona-project/kpin). Four rules of a writer cannot be written here: a file of at most 2 MB (2,097,152 bytes), at most 5,000 items across all sections and the top level, addresses of at most 2,048 bytes in UTF-8 (maxLength counts characters), and text with a visible character once cleaned, which a text made only of tag characters passes here and fails in a reader. Dedicated to the public domain under CC0 1.0.",
+  "description": "A shareable list of links and feeds for Koona Pin: the envelope shared by Koona apps with the payload of app \"pin\", kind \"list\". This schema is what a writer must produce; readers are more tolerant and are described in its specification (README.md of https://github.com/koona-project/kpin). Five rules of a writer cannot be written here: a file of at most 2 MB (2,097,152 bytes), at most 5,000 items across all sections and the top level, addresses of at most 2,048 bytes in UTF-8 (maxLength counts characters), single-emoji validation for icon fields, and text with a visible character once cleaned, which a text made only of tag characters passes here and fails in a reader. Dedicated to the public domain under CC0 1.0.",
   "type": "object",
   "required": [
     "format",
@@ -90,17 +90,19 @@
       "maxLength": 2000,
       "description": "Plain text; line breaks are kept."
     },
+    "icon": {
+      "$ref": "#/$defs/icon"
+    },
     "author": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string",
-          "maxLength": 120
-        },
-        "url": {
-          "$ref": "#/$defs/httpUrl"
-        }
-      }
+      "$ref": "#/$defs/author"
+    },
+    "authors": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "$ref": "#/$defs/author"
+      },
+      "description": "Optional list of co-authors for collaborative lists."
     },
     "license": {
       "type": "string",
@@ -122,6 +124,13 @@
       "$ref": "#/$defs/httpUrl",
       "description": "Where the list is published."
     },
+    "origin": {
+      "$ref": "#/$defs/origin"
+    },
+    "self_url": {
+      "$ref": "#/$defs/httpsUrl",
+      "description": "Canonical HTTPS URL of this .kpin file itself, for explicit user-initiated update checks."
+    },
     "sections": {
       "type": "array",
       "maxItems": 200,
@@ -136,6 +145,14 @@
             "type": "string",
             "$ref": "#/$defs/text",
             "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Plain text; line breaks are kept."
+          },
+          "icon": {
+            "$ref": "#/$defs/icon"
           },
           "items": {
             "$ref": "#/$defs/items"
@@ -160,6 +177,82 @@
       "maxLength": 2048,
       "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#\\s]+",
       "description": "An absolute http or https address with a host. A user name or password in it is dropped by readers; writers leave them out."
+    },
+    "httpsUrl": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^[Hh][Tt][Tt][Pp][Ss]://[^/?#\\s]+",
+      "description": "An absolute https address with a host. Readers also drop credentials and non-public hosts."
+    },
+    "icon": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16,
+      "description": "One Unicode emoji grapheme cluster of at most 16 code points. Readers and writers drop non-emoji or multi-emoji values."
+    },
+    "author": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "url": {
+          "$ref": "#/$defs/httpUrl"
+        },
+        "bio": {
+          "type": "string",
+          "$ref": "#/$defs/text",
+          "maxLength": 200
+        },
+        "links": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "$ref": "#/$defs/text",
+                "maxLength": 40
+              },
+              "url": {
+                "$ref": "#/$defs/httpUrl"
+              }
+            }
+          }
+        }
+      }
+    },
+    "origin": {
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "$ref": "#/$defs/text",
+          "maxLength": 120
+        },
+        "url": {
+          "$ref": "#/$defs/httpUrl"
+        }
+      },
+      "description": "Original article, post, video or thread from which this list was curated."
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "$ref": "#/$defs/text",
+        "maxLength": 64
+      }
     },
     "items": {
       "type": "array",
@@ -200,15 +293,19 @@
           "type": "string",
           "maxLength": 2000
         },
+        "note": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Curator note for this link, separate from description."
+        },
+        "site_name": {
+          "type": "string",
+          "$ref": "#/$defs/text",
+          "maxLength": 80,
+          "description": "Human-readable publisher or site name shown alongside the real hostname."
+        },
         "tags": {
-          "type": "array",
-          "maxItems": 20,
-          "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "$ref": "#/$defs/text",
-            "maxLength": 64
-          }
+          "$ref": "#/$defs/tags"
         }
       }
     },
@@ -234,6 +331,13 @@
           "type": "string",
           "$ref": "#/$defs/text",
           "maxLength": 500
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "tags": {
+          "$ref": "#/$defs/tags"
         }
       }
     },
