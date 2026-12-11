@@ -1573,8 +1573,13 @@ interface DemoFeedsState {
 const hoursBefore = (hours: number, from = Date.now()) => new Date(from - hours * 3_600_000).toISOString();
 /** The posts as a first fetch leaves them: those older than 7 days already read (plan §3.2). */
 function demoFeedItems(fetchedAt: string): DemoItemRow[] {
+  const now = Date.now();
+  const midnight = new Date(now).setHours(0, 0, 0, 0);
   return DEMO_POSTS.map((post) => {
     const feed = DEMO_FEEDS.find((f) => f.uid === post.feed)!;
+    // Keep the newest demo post (< 1 h ago) within the current local day so "Today" is never empty
+    // during the first 24 minutes after midnight.
+    const published = post.hoursAgo < 1 ? Math.max(midnight, now - post.hoursAgo * 3_600_000) : now - post.hoursAgo * 3_600_000;
     return {
       id: post.id,
       feed_uid: post.feed,
@@ -1583,7 +1588,7 @@ function demoFeedItems(fetchedAt: string): DemoItemRow[] {
       author: post.author,
       excerpt: post.excerpt,
       thumbnail_url: pictureOf(post),
-      published_at: hoursBefore(post.hoursAgo),
+      published_at: new Date(published).toISOString(),
       fetched_at: fetchedAt,
       read_at: post.read || post.hoursAgo > 7 * 24 ? fetchedAt : null,
       bookmark_id: null,
