@@ -1,4 +1,4 @@
-# Signs one file with the Certum code signing certificate in SimplySign (Р-9, NP-042) and checks
+﻿# Signs one file with the Certum code signing certificate in SimplySign (Р-9, NP-042) and checks
 # the result. Tauri calls it for every file it signs when the installer is built with
 # `bun scripts/build-installer.mjs --sign`; the build first runs it with -Check.
 #   SIGN_CERT_SHA1  thumbprint of the certificate (not a secret): with SimplySign Desktop signed in,
@@ -8,6 +8,16 @@
 # in the store, and the session lasts 2 hours.
 param([string]$File, [switch]$Check)
 $ErrorActionPreference = 'Stop'
+
+# When spawned indirectly from PowerShell 7+ (e.g. pwsh -> bun -> powershell),
+# inherited PowerShell 7 PSModulePath entries break Windows PowerShell 5.1's
+# Microsoft.PowerShell.Security module (Cert: drive and Get-AuthenticodeSignature).
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+  $env:PSModulePath = ($env:PSModulePath -split ';' | Where-Object {
+    $_ -and $_ -notmatch '(?i)(?:\\PowerShell\\Modules|\\PowerShell\\[0-9]|\\Microsoft\.PowerShell_)'
+  }) -join ';'
+  Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Security" -Force
+}
 
 if (-not $env:SIGN_CERT_SHA1) { throw 'SIGN_CERT_SHA1 is not set' }
 $thumbprint = ($env:SIGN_CERT_SHA1 -replace '\s', '').ToUpperInvariant()
