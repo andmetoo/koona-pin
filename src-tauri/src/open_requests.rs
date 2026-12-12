@@ -185,6 +185,7 @@ pub(crate) fn normalize_list_url(target: &Url) -> Option<String> {
             && u.host_str().is_some_and(|host| !host.is_empty())
             && u.username().is_empty()
             && u.password().is_none()
+            && u.fragment().is_none()
     };
     if !direct_valid(target) {
         return None;
@@ -194,6 +195,9 @@ pub(crate) fn normalize_list_url(target: &Url) -> Option<String> {
     if matches!(host.as_str(), "addme.dev" | "www.addme.dev")
         && matches!(target.path(), "/pin/open" | "/pin/open/")
     {
+        if target.port().is_some() {
+            return None;
+        }
         let inner = target.query_pairs().find(|(k, _)| k == "url").map(|(_, v)| v.into_owned())?;
         let parsed = Url::parse(inner.trim()).ok()?;
         if !direct_valid(&parsed) {
@@ -203,18 +207,21 @@ pub(crate) fn normalize_list_url(target: &Url) -> Option<String> {
     }
     let resolved_host = resolved.host_str()?.to_ascii_lowercase();
     if matches!(resolved_host.as_str(), "addme.dev" | "www.addme.dev") {
-        if let Some(slug) = resolved.path().strip_prefix("/p/") {
-            if !slug.is_empty() && !slug.contains('/') {
-                let normalized_slug = if slug.to_ascii_lowercase().ends_with(".kpin") {
-                    slug.to_owned()
-                } else {
-                    format!("{slug}.kpin")
-                };
-                let mut rewritten = Url::parse(&format!("https://addme.dev/p/{normalized_slug}")).ok()?;
-                rewritten.set_query(resolved.query());
-                return Some(rewritten.to_string());
-            }
+        if resolved.port().is_some() {
+            return None;
         }
+        let slug = resolved.path().strip_prefix("/p/")?;
+        if slug.is_empty() || slug.contains('/') {
+            return None;
+        }
+        let normalized_slug = if slug.to_ascii_lowercase().ends_with(".kpin") {
+            slug.to_owned()
+        } else {
+            format!("{slug}.kpin")
+        };
+        let mut rewritten = Url::parse(&format!("https://addme.dev/p/{normalized_slug}")).ok()?;
+        rewritten.set_query(resolved.query());
+        return Some(rewritten.to_string());
     }
     Some(resolved.to_string())
 }
@@ -224,11 +231,10 @@ fn decode_pack(raw: &str) -> Option<String> {
     use base64::Engine;
     use std::io::Read;
     let body = raw.trim().strip_prefix("1.")?;
-    let clean = body.trim_end_matches('=');
-    if clean.is_empty() {
+    if body.is_empty() || body.contains('=') {
         return None;
     }
-    let compressed = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(clean).ok()?;
+    let compressed = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(body).ok()?;
     let mut decoder = flate2::read::DeflateDecoder::new(compressed.as_slice()).take(MAX_PACK_BYTES as u64 + 1);
     let mut out = Vec::new();
     decoder.read_to_end(&mut out).ok()?;
@@ -548,8 +554,13 @@ mod tests {
             parse(&format!("koonapin://import?pack={pack}"), Path::new("/")),
             Some(OpenRequest::KpinPack { text: sample.to_owned() })
         );
-        // Trailing base64 padding is accepted, wrong version or bad base64 or mixing with url is refused.
-        assert!(parse(&format!("koonapin://import?pack={pack}="), Path::new("/")).is_some());
+        // Unpadded base64url is required; trailing '=' padding, wrong version, bad base64 or mixing with url is refused.
+        assert_eq!(parse(&format!("koonapin://import?pack={pack}="), Path::new("/")), None);
+        assert_eq!(parse("https://addme.dev/pin/open?url=https%3A%2F%2Faddme.dev%2Fp%2F", Path::new("/")), None);
+        assert_eq!(parse("https://addme.dev/pin/open?url=https%3A%2F%2Faddme.dev%2Fp%2Fa%2Fb", Path::new("/")), None);
+        assert_eq!(parse("koonapin://import?url=https%3A%2F%2Faddme.dev%2Fp%2Fsecret%23k%3Dkey", Path::new("/")), None);
+        assert_eq!(parse("koonapin://import?url=https%3A%2F%2Faddme.dev%3A8443%2Fp%2Fabc", Path::new("/")), None);
+        assert_eq!(parse("https://addme.dev/pin/open?url=https%3A%2F%2Faddme.dev%2Fp%2Fabc%23k%3D1", Path::new("/")), None);
         assert_eq!(parse(&format!("koonapin://import?url=https://example.org/a.kpin&pack={pack}"), Path::new("/")), None);
         assert_eq!(parse("koonapin://import?pack=2.abc", Path::new("/")), None);
         assert_eq!(parse("koonapin://import?pack=1.!!!", Path::new("/")), None);

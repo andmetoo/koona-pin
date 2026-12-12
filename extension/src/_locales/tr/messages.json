@@ -531,5 +531,11 @@
   },
   "exportTabsTooBig": {
     "message": "Görüntüleyici bağlantısı için çok fazla sekme var — bunun yerine .kpin dosyasını indirin."
+  },
+  "exportTabsFileTooBig": {
+    "message": "Bu liste 2 MB .kpin sınırını aşıyor — daha az sekme dışa aktarmayı deneyin."
+  },
+  "exportTabsFailed": {
+    "message": "Dışa aktarma tamamlanamadı. Tekrar deneyin."
   }
 }

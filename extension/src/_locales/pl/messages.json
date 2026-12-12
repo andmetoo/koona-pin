@@ -531,5 +531,11 @@
   },
   "exportTabsTooBig": {
     "message": "Za dużo kart na jeden link podglądu — pobierz plik .kpin."
+  },
+  "exportTabsFileTooBig": {
+    "message": "Ta lista przekracza limit 2 MB dla .kpin — spróbuj wyeksportować mniej kart."
+  },
+  "exportTabsFailed": {
+    "message": "Nie udało się ukończyć eksportu. Spróbuj ponownie."
   }
 }

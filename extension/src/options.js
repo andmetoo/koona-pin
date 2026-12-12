@@ -261,59 +261,92 @@ function setupExportTabs() {
   const copyBtn = get("export-tabs-copy");
   const viewerBtn = get("export-tabs-viewer");
   if (!downloadBtn || !copyBtn || !viewerBtn || !status) return;
+  const tabsPermission = { permissions: ["tabs"] };
+  let hasTabsPermission = false;
+  let inFlight = false;
+  const setButtonsDisabled = (disabled) => {
+    downloadBtn.disabled = disabled;
+    copyBtn.disabled = disabled;
+    viewerBtn.disabled = disabled;
+  };
+  void ext.permissions
+    .contains(tabsPermission)
+    .then((has) => {
+      hasTabsPermission = !!has;
+    })
+    .catch(() => {});
+  ext.permissions.onAdded?.addListener((added) => {
+    if (added?.permissions?.includes("tabs")) hasTabsPermission = true;
+  });
+  ext.permissions.onRemoved?.addListener((removed) => {
+    if (removed?.permissions?.includes("tabs")) hasTabsPermission = false;
+  });
   const run = (mode) => async () => {
+    if (inFlight) return;
+    inFlight = true;
+    setButtonsDisabled(true);
     status.textContent = "";
-    // Request optional `tabs` permission synchronously inside the user gesture handler.
-    const granted = await ext.permissions.request({ permissions: ["tabs"] }).catch(() => false);
-    if (!granted) {
-      status.textContent = t("exportTabsDenied");
-      return;
-    }
-    const rawWin = new URLSearchParams(location.search).get("exportWindow");
-    const winId = rawWin && /^\d+$/.test(rawWin) ? Number(rawWin) : null;
-    let tabs = winId !== null ? await ext.tabs.query({ windowId: winId }).catch(() => []) : [];
-    if (!tabs.length) tabs = await ext.tabs.query({ currentWindow: true }).catch(() => []);
-    const built = buildTabsKpin(tabs, {
-      title: t("exportTabsListTitle"),
-      language: textLanguage(),
-      version: VERSION,
-    });
-    if (!built.count) {
-      status.textContent = t("exportTabsEmpty");
-      return;
-    }
-    if (built.tooBig) {
-      status.textContent = t("exportTabsTooBig");
-      return;
-    }
-    if (mode === "viewer") {
-      const url = await packTabsViewerUrl(built.json).catch(() => null);
-      if (!url) {
-        status.textContent = t("exportTabsTooBig");
+    try {
+      if (!hasTabsPermission) {
+        // Request optional `tabs` permission synchronously inside the user gesture handler.
+        const granted = await ext.permissions.request(tabsPermission).catch(() => false);
+        hasTabsPermission = !!granted;
+        if (!hasTabsPermission) {
+          status.textContent = t("exportTabsDenied");
+          return;
+        }
+      }
+      const rawWin = new URLSearchParams(location.search).get("exportWindow");
+      const winId = rawWin && /^\d+$/.test(rawWin) ? Number(rawWin) : null;
+      let tabs = winId !== null ? await ext.tabs.query({ windowId: winId }).catch(() => []) : [];
+      if (!tabs.length) tabs = await ext.tabs.query({ currentWindow: true }).catch(() => []);
+      const built = buildTabsKpin(tabs, {
+        title: t("exportTabsListTitle"),
+        language: textLanguage(),
+        version: VERSION,
+      });
+      if (!built.count) {
+        status.textContent = t("exportTabsEmpty");
         return;
       }
-      await ext.tabs.create({ url });
+      if (built.tooBig) {
+        status.textContent = t("exportTabsFileTooBig");
+        return;
+      }
+      if (mode === "viewer") {
+        const url = await packTabsViewerUrl(built.json).catch(() => null);
+        if (!url) {
+          status.textContent = t("exportTabsTooBig");
+          return;
+        }
+        await ext.tabs.create({ url });
+        status.textContent = t("exportTabsDone", built.count);
+        return;
+      }
+      if (mode === "copy") {
+        await navigator.clipboard.writeText(built.json);
+        status.textContent = t("exportTabsCopied", built.count);
+        return;
+      }
+      const blob = new Blob([built.json], { type: "application/vnd.koona.list+json;charset=utf-8" });
+      const href = URL.createObjectURL(blob);
+      try {
+        const link = document.createElement("a");
+        link.href = href;
+        link.download = built.filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(href), 1000);
+      }
       status.textContent = t("exportTabsDone", built.count);
-      return;
-    }
-    if (mode === "copy") {
-      await navigator.clipboard.writeText(built.json);
-      status.textContent = t("exportTabsCopied", built.count);
-      return;
-    }
-    const blob = new Blob([built.json], { type: "application/vnd.koona.list+json;charset=utf-8" });
-    const href = URL.createObjectURL(blob);
-    try {
-      const link = document.createElement("a");
-      link.href = href;
-      link.download = built.filename;
-      document.body.append(link);
-      link.click();
-      link.remove();
+    } catch {
+      status.textContent = t("exportTabsFailed");
     } finally {
-      setTimeout(() => URL.revokeObjectURL(href), 1000);
+      inFlight = false;
+      setButtonsDisabled(false);
     }
-    status.textContent = t("exportTabsDone", built.count);
   };
   downloadBtn.addEventListener("click", run("download"));
   copyBtn.addEventListener("click", run("copy"));

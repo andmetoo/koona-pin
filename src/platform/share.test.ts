@@ -51,4 +51,35 @@ describe("platform share bridge", () => {
     expect(writeText).toHaveBeenCalledWith("https://addme.dev/p/rust");
     click.mockRestore();
   });
+
+  it("treats Web Share AbortError as cancelled, falls back on other share errors, and fails if clipboard is missing", async () => {
+    state.tauri = false;
+    state.mobile = false;
+    const abort = Object.assign(new Error("User cancelled"), { name: "AbortError" });
+    const shareFn = vi.fn(async () => {
+      throw abort;
+    });
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "share", { value: shareFn, configurable: true });
+    Object.defineProperty(navigator, "canShare", { value: () => true, configurable: true });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    Object.defineProperty(URL, "createObjectURL", { value: () => "blob:test", configurable: true });
+    Object.defineProperty(URL, "revokeObjectURL", { value: () => {}, configurable: true });
+
+    await expect(share.shareListFile("rust.kpin", "{}", "Rust")).resolves.toBe("cancelled");
+    await expect(share.shareListLink("https://addme.dev/p/rust", "Rust")).resolves.toBe("cancelled");
+    expect(click).not.toHaveBeenCalled();
+    expect(writeText).not.toHaveBeenCalled();
+
+    shareFn.mockRejectedValue(new Error("Share not allowed"));
+    await expect(share.shareListFile("rust.kpin", "{}", "Rust")).resolves.toBe("downloaded");
+    await expect(share.shareListLink("https://addme.dev/p/rust", "Rust")).resolves.toBe("copied");
+    expect(click).toHaveBeenCalledOnce();
+    expect(writeText).toHaveBeenCalledWith("https://addme.dev/p/rust");
+
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    await expect(share.shareListLink("https://addme.dev/p/rust", "Rust")).rejects.toThrow("Clipboard unavailable");
+    click.mockRestore();
+  });
 });

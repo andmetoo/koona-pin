@@ -531,5 +531,11 @@
   },
   "exportTabsTooBig": {
     "message": "Troppe schede per un link diretto: scarica il file .kpin."
+  },
+  "exportTabsFileTooBig": {
+    "message": "Questa lista supera il limite di 2 MB per .kpin: prova a esportare meno schede."
+  },
+  "exportTabsFailed": {
+    "message": "Impossibile completare l'esportazione. Riprova."
   }
 }

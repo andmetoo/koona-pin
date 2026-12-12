@@ -1607,7 +1607,10 @@
       "bucket_bad_endpoint": "to nie jest adres",
       "wrong_passphrase": "hasło jest nieprawidłowe",
       "archive_damaged": "archiwum jest uszkodzone",
-      "archive_other_key": "klucza archiwum nie ma w tym kubełku"
+      "archive_other_key": "klucza archiwum nie ma w tym kubełku",
+      "publish_too_large": "lista jest za duża na krótki link",
+      "publish_rate_limited": "utworzono ostatnio zbyt wiele linków",
+      "publish_rejected": "usługa linków odrzuciła listę"
     },
     "code": {
       "not_found": "To już nie istnieje — mogło zostać usunięte w międzyczasie.",
@@ -1662,7 +1665,10 @@
       "bucket_bad_endpoint": "To nie jest adres. Wygląda tak: https://s3.example.com.",
       "wrong_passphrase": "Hasło jest nieprawidłowe.",
       "archive_damaged": "Archiwum jest uszkodzone i nie da się go przywrócić. Nic nie zmieniono.",
-      "archive_other_key": "Nie można otworzyć tego archiwum: jego klucza nie ma w tym kubełku albo zaszyfrowano je innym kluczem."
+      "archive_other_key": "Nie można otworzyć tego archiwum: jego klucza nie ma w tym kubełku albo zaszyfrowano je innym kluczem.",
+      "publish_too_large": "Ta lista jest za duża na krótki link (maks. 512 KB). Zapisz ją zamiast tego jako plik .kpin.",
+      "publish_rate_limited": "Zbyt wiele linków utworzono ostatnio z tej sieci. Spróbuj ponownie później.",
+      "publish_rejected": "Usługa linków odrzuciła tę listę. Sprawdź tytuł i linki albo zapisz ją jako plik .kpin."
     }
   },
   "tray": {
@@ -2471,7 +2477,9 @@
     "copyJson": "Kopiuj JSON .kpin",
     "copiedJson": "Skopiowano JSON .kpin",
     "linkCreated": "Utworzono i skopiowano link: {{url}}",
-    "openLink": "Otwórz link"
+    "openLink": "Otwórz link",
+    "linkCreatedNoCopy": "Utworzono link: {{url}}",
+    "nothingToShare": "Brak prawidłowych linków lub kanałów do udostępnienia."
   },
   "phone": {
     "stub": "Ten ekran jest jeszcze w budowie.",

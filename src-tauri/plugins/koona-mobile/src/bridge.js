@@ -30,6 +30,16 @@
   var bar = null;
   var pendingOpenUrl = null;
   var android = window.KoonaMobileAndroid;
+  if (android && android.takeOpenedUrl) {
+    try {
+      var initialUrl = android.takeOpenedUrl();
+      if (typeof initialUrl === 'string' && initialUrl) {
+        pendingOpenUrl = initialUrl;
+      }
+    } catch (e) {
+      // Cold-start URL pull unsupported or empty.
+    }
+  }
   if (android && android.system) {
     try {
       take(JSON.parse(android.system()));
@@ -157,9 +167,10 @@
       window.dispatchEvent(new Event('koona-bar'));
     },
     openedUrl: function (url) {
-      if (typeof url !== 'string' || !url) return;
+      if (typeof url !== 'string' || !url) return false;
       pendingOpenUrl = url;
       window.dispatchEvent(new Event('koona-open-url'));
+      return true;
     },
     takeOpenedUrl: function () {
       var next = pendingOpenUrl;

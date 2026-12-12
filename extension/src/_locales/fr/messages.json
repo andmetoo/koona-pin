@@ -531,5 +531,11 @@
   },
   "exportTabsTooBig": {
     "message": "Trop d’onglets pour un lien unique — téléchargez plutôt le fichier .kpin."
+  },
+  "exportTabsFileTooBig": {
+    "message": "Cette liste dépasse la limite de 2 Mo pour .kpin — exportez moins d'onglets."
+  },
+  "exportTabsFailed": {
+    "message": "Impossible de terminer l'exportation. Réessayez."
   }
 }

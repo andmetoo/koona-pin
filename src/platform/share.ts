@@ -6,7 +6,11 @@ import { isMobile } from "./platform";
  * Shares a generated `.kpin` file natively on iOS/Android (`koona-mobile` plugin), falling back
  * to Web Share files or an instant browser download on desktop/web previews.
  */
-export async function shareListFile(fileName: string, content: string, title: string): Promise<"shared" | "downloaded"> {
+export async function shareListFile(
+  fileName: string,
+  content: string,
+  title: string,
+): Promise<"shared" | "downloaded" | "cancelled"> {
   if (isTauri() && isMobile) {
     await invoke("plugin:koona-mobile|share", {
       title,
@@ -18,8 +22,12 @@ export async function shareListFile(fileName: string, content: string, title: st
   if (typeof File === "function" && typeof navigator !== "undefined" && typeof navigator.share === "function") {
     const file = new File([content], fileName, { type: "application/vnd.koona.list+json" });
     if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ title, files: [file] });
-      return "shared";
+      try {
+        await navigator.share({ title, files: [file] });
+        return "shared";
+      } catch (err) {
+        if ((err as { name?: unknown } | null)?.name === "AbortError") return "cancelled";
+      }
     }
   }
   const blob = new Blob([content], { type: "application/vnd.koona.list+json;charset=utf-8" });
@@ -41,17 +49,22 @@ export async function shareListFile(fileName: string, content: string, title: st
  * Shares a published `.kpin` list URL via the OS share sheet on iOS/Android, or copies it to the
  * clipboard elsewhere.
  */
-export async function shareListLink(url: string, title: string): Promise<"shared" | "copied"> {
+export async function shareListLink(url: string, title: string): Promise<"shared" | "copied" | "cancelled"> {
   if (isTauri() && isMobile) {
     await invoke("plugin:koona-mobile|share", { title, url });
     return "shared";
   }
   if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-    await navigator.share({ title, url });
-    return "shared";
+    try {
+      await navigator.share({ title, url });
+      return "shared";
+    } catch (err) {
+      if ((err as { name?: unknown } | null)?.name === "AbortError") return "cancelled";
+    }
   }
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(url);
+    return "copied";
   }
-  return "copied";
+  throw new Error("Clipboard unavailable");
 }

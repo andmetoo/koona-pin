@@ -1,6 +1,7 @@
 const MAX_ITEMS = 5000;
 const MAX_BYTES = 2 * 1024 * 1024;
-const MAX_VIEWER_URL = 4000;
+const MAX_PACK_UNCOMPRESSED = 256 * 1024;
+const MAX_VIEWER_URL = 3800;
 const TITLE_LEN = 120;
 const ITEM_TITLE_LEN = 500;
 const ID_LEN = 64;
@@ -119,7 +120,15 @@ function bytesToBase64Url(bytes) {
  */
 export async function packTabsViewerUrl(json, viewerBase = "https://addme.dev/pin/open") {
   if (!json || typeof CompressionStream !== "function") return null;
-  const input = new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  let compact;
+  try {
+    compact = JSON.stringify(JSON.parse(json));
+  } catch {
+    return null;
+  }
+  const utf8 = new TextEncoder().encode(compact);
+  if (utf8.length > MAX_PACK_UNCOMPRESSED) return null;
+  const input = new Blob([utf8]).stream().pipeThrough(new CompressionStream("deflate-raw"));
   const compressed = new Uint8Array(await new Response(input).arrayBuffer());
   const url = `${viewerBase}#pack=1.${bytesToBase64Url(compressed)}`;
   return url.length <= MAX_VIEWER_URL ? url : null;

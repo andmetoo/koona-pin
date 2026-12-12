@@ -163,7 +163,7 @@ export function ListImportDialog({
           .then(
             (result) => {
               if (!alive.current || result.outcome === "cancelled") return;
-              if (result.outcome === "done") return void preview(result.text, hostOf(result.url));
+              if (result.outcome === "done") return preview(result.text, hostOf(result.url));
               if (result.outcome === "not_a_list") return setPhase({ state: "notList", reason: "not_a_list" });
               setPhase({ state: "failed", ...(downloadFailure(result) ?? { key: "unreachable" }) });
             },
@@ -281,7 +281,13 @@ export function ListImportDialog({
     const others = collections.filter((c) => c.id !== p.existing_collection?.id);
     // Collections inside others are indented under them (2.19.0).
     const levels = depths(collections);
-    const coAuthors = p.meta.authors.filter((a) => !p.meta.author_name || a.name.toLocaleLowerCase() !== p.meta.author_name.toLocaleLowerCase());
+    const coAuthors = p.meta.authors
+      .filter((a) => !p.meta.author_name || !a.name || a.name.toLocaleLowerCase() !== p.meta.author_name.toLocaleLowerCase())
+      .map((a) => ({
+        href: a.url ?? a.links[0]?.url ?? null,
+        label: a.name || (a.url ? hostOf(a.url) : a.links[0]?.label || (a.links[0]?.url ? hostOf(a.links[0].url) : a.bio || "")),
+      }))
+      .filter((a) => a.label !== "");
     const hasAttribution = Boolean(p.meta.author_bio || p.meta.author_links.length > 0 || coAuthors.length > 0 || p.meta.origin);
     const tailMeta = [p.meta.updated && formatDay(p.meta.updated, i18n.language), p.source].filter(Boolean);
     const metaTitle = [p.meta.author_name && t("lists.by", { name: p.meta.author_name }), ...tailMeta, p.meta.homepage && t("lists.homepage")]
@@ -355,21 +361,21 @@ export function ListImportDialog({
                 <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   {[
                     ...coAuthors.map((a, idx) =>
-                      a.url ? (
+                      a.href ? (
                         <button
-                          key={`co-${a.name}-${idx}`}
+                          key={`co-${a.label}-${idx}`}
                           type="button"
-                          onClick={() => onOpen(a.url!)}
-                          title={a.url}
+                          onClick={() => onOpen(a.href!)}
+                          title={a.href}
                           data-user-text
                           className="inline-flex items-center gap-1 text-ink/85 underline decoration-border underline-offset-2 hover:text-accent hover:decoration-accent"
                         >
-                          {a.name}
+                          {a.label}
                           <Icon icon={ExternalLink} size={10} />
                         </button>
                       ) : (
-                        <span key={`co-${a.name}-${idx}`} data-user-text>
-                          {a.name}
+                        <span key={`co-${a.label}-${idx}`} data-user-text>
+                          {a.label}
                         </span>
                       ),
                     ),

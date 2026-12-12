@@ -147,13 +147,32 @@ pub async fn link(raw: &str, limits: &Limits) -> Result<LinkPreview, FetchError>
                 if let Ok(parsed) = crate::lists::format::parse(text) {
                     meta.title = Some(parsed.meta.title);
                     meta.description = parsed.meta.description;
+                    let list_url = (start.fragment().is_none() && page.url.fragment().is_none())
+                        .then(|| crate::open_requests::normalize_list_url(&page.url))
+                        .flatten();
                     return Ok(LinkPreview {
                         url: page.url.to_string(),
                         metadata: meta,
                         feeds: Vec::new(),
                         is_feed: false,
                         subscribed_uid: None,
-                        list_url: Some(page.url.to_string()),
+                        list_url,
+                    });
+                }
+            }
+            let is_kpin_ct = page
+                .content_type
+                .as_deref()
+                .is_some_and(|ct| ct.to_ascii_lowercase().contains("application/vnd.koona.list+json"));
+            if (page.truncated || is_kpin_ct) && start.fragment().is_none() && page.url.fragment().is_none() {
+                if let Some(list_url) = detect_list_url(&page.url).or_else(|| detect_list_url(&start)) {
+                    return Ok(LinkPreview {
+                        url: page.url.to_string(),
+                        metadata: meta,
+                        feeds: Vec::new(),
+                        is_feed: false,
+                        subscribed_uid: None,
+                        list_url: Some(list_url),
                     });
                 }
             }
@@ -188,20 +207,25 @@ pub async fn link(raw: &str, limits: &Limits) -> Result<LinkPreview, FetchError>
     if feeds.is_empty() && home_of(&start).is_some() {
         feeds = home_feeds(&client, &page.url, limits).await;
     }
-    let list_url = detect_list_url(&page.url).or_else(|| detect_list_url(&start));
+    let list_url = (start.fragment().is_none() && page.url.fragment().is_none())
+        .then(|| detect_list_url(&page.url).or_else(|| detect_list_url(&start)))
+        .flatten();
     Ok(LinkPreview { url: page.url.to_string(), metadata: meta, feeds, is_feed: false, subscribed_uid: None, list_url })
 }
 
 /// Recognizes shareable `.kpin` list URLs from `addme.dev/p/<slug>`, `addme.dev/pin/open?url=...`, or `.kpin` paths.
 fn detect_list_url(url: &Url) -> Option<String> {
-    if url.scheme() != "https" {
+    if url.scheme() != "https" || url.fragment().is_some() {
         return None;
     }
     let host = url.host_str()?.to_ascii_lowercase();
-    if matches!(host.as_str(), "addme.dev" | "www.addme.dev")
-        && (url.path().starts_with("/p/") || matches!(url.path(), "/pin/open" | "/pin/open/"))
-    {
-        return crate::open_requests::normalize_list_url(url);
+    if matches!(host.as_str(), "addme.dev" | "www.addme.dev") {
+        if url.path().strip_prefix("/p/").is_some_and(|slug| !slug.is_empty() && !slug.contains('/'))
+            || matches!(url.path(), "/pin/open" | "/pin/open/")
+        {
+            return crate::open_requests::normalize_list_url(url);
+        }
+        return None;
     }
     if url.path().to_ascii_lowercase().ends_with(".kpin") {
         return crate::open_requests::normalize_list_url(url);
@@ -478,6 +502,9 @@ mod tests {
             Some("https://example.org/files/my.kpin")
         );
         assert_eq!(detect_list_url(&Url::parse("https://example.org/blog/").unwrap()), None);
+        assert_eq!(detect_list_url(&Url::parse("https://addme.dev/p/rust-starter#k=secret").unwrap()), None);
+        assert_eq!(detect_list_url(&Url::parse("https://addme.dev/p/").unwrap()), None);
+        assert_eq!(detect_list_url(&Url::parse("https://addme.dev/p/a/b").unwrap()), None);
 
         let kpin_body = br#"{"format":"koona","app":"pin","kind":"list","version":"1.0","title":"Discovered List","description":"Bundle","items":[{"type":"link","url":"https://example.org/"}]}"#;
         let (port, _) = server(move |_, _| answer("200 OK", "Content-Type: application/vnd.koona.list+json\r\n", kpin_body));
@@ -485,6 +512,6 @@ mod tests {
         assert!(!got.is_feed);
         assert_eq!(got.metadata.title.as_deref(), Some("Discovered List"));
         assert_eq!(got.metadata.description.as_deref(), Some("Bundle"));
-        assert_eq!(got.list_url.as_deref(), Some(format!("http://127.0.0.1:{port}/p/discovered.kpin").as_str()));
+        assert_eq!(got.list_url, None);
     }
 }

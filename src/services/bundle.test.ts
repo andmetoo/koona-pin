@@ -39,6 +39,10 @@ describe("the bundle store", () => {
     expect(design.entries.map((e) => e.kind === "bookmark" && e.bookmark.id)).toEqual([3]);
     // Trashed bookmarks never come in.
     expect(bundle.addBookmarks([b(9, { deleted_at: "2026-10-01" })])).toMatchObject({ added: 0 });
+    // An empty collection or one whose links are already bundled adds no empty section.
+    expect(bundle.addCollection(collection(8, "Empty"), [])).toEqual({ kind: "section", name: "Empty", added: 0, total: 3 });
+    expect(bundle.addTag("dup", [b(1), b(2)])).toEqual({ kind: "section", name: "dup", added: 0, total: 3 });
+    expect(bundle.get().sections.map((s) => s.key)).toEqual(["links", "collection:7"]);
   });
 
   it("adds thousands of links to a big bundle quickly, not one scan of the bundle per link", () => {

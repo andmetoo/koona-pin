@@ -531,5 +531,11 @@
   },
   "exportTabsTooBig": {
     "message": "タブが多すぎて共有リンクに収まりません。.kpin ファイルをダウンロードしてください。"
+  },
+  "exportTabsFileTooBig": {
+    "message": "このリストは .kpin の 2 MB 上限を超えています。タブを減らしてお試しください。"
+  },
+  "exportTabsFailed": {
+    "message": "エクスポートを完了できませんでした。もう一度お試しください。"
   }
 }

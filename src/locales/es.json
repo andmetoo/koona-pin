@@ -1525,7 +1525,10 @@
       "bucket_bad_endpoint": "el endpoint no es una dirección",
       "wrong_passphrase": "la frase de contraseña es incorrecta",
       "archive_damaged": "el archivo está dañado",
-      "archive_other_key": "la clave del archivo no está en este bucket"
+      "archive_other_key": "la clave del archivo no está en este bucket",
+      "publish_too_large": "la lista es demasiado grande para un enlace corto",
+      "publish_rate_limited": "se crearon demasiados enlaces recientemente",
+      "publish_rejected": "el servicio de enlaces no aceptó la lista"
     },
     "code": {
       "not_found": "Ya no existe; puede que se haya eliminado mientras tanto.",
@@ -1580,7 +1583,10 @@
       "bucket_bad_endpoint": "El endpoint no es una dirección. Es algo como https://s3.example.com.",
       "wrong_passphrase": "La frase de contraseña es incorrecta.",
       "archive_damaged": "El archivo está dañado y no se puede restaurar. No se cambió nada.",
-      "archive_other_key": "No se puede abrir este archivo: su clave no está en este bucket o se cifró con otra clave."
+      "archive_other_key": "No se puede abrir este archivo: su clave no está en este bucket o se cifró con otra clave.",
+      "publish_too_large": "Esta lista es demasiado grande para un enlace corto (máx. 512 KB). Guárdala mejor como archivo .kpin.",
+      "publish_rate_limited": "Se han creado demasiados enlaces desde esta red recientemente. Inténtalo más tarde.",
+      "publish_rejected": "El servicio de enlaces no aceptó esta lista. Revisa el título y los enlaces, o guárdala como archivo .kpin."
     }
   },
   "tray": {
@@ -2348,7 +2354,9 @@
     "copyJson": "Copiar JSON .kpin",
     "copiedJson": "JSON .kpin copiado",
     "linkCreated": "Enlace creado y copiado: {{url}}",
-    "openLink": "Abrir enlace"
+    "openLink": "Abrir enlace",
+    "linkCreatedNoCopy": "Enlace creado: {{url}}",
+    "nothingToShare": "No quedan enlaces web ni feeds válidos para compartir."
   },
   "phone": {
     "stub": "Esta pantalla está en construcción.",

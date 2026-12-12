@@ -41,14 +41,16 @@ describe("extension open tabs to .kpin export", () => {
     });
   });
 
-  it("compresses small bundles into addme.dev viewer #pack=1. URLs and returns null when over limit", async () => {
+  it("minifies JSON into addme.dev viewer #pack=1. URLs within 3800 chars and enforces limits", async () => {
     const small = buildTabsKpin([{ url: "https://example.org/", title: "Example" }], { today: "2026-12-12" });
     const viewerUrl = await packTabsViewerUrl(small.json);
     expect(viewerUrl).toMatch(/^https:\/\/addme\.dev\/pin\/open#pack=1\.[A-Za-z0-9_-]+$/);
+    expect(viewerUrl.length).toBeLessThanOrEqual(3800);
     const encoded = viewerUrl.split("#pack=1.")[1];
     const b64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
     const restored = inflateRawSync(Buffer.from(b64, "base64")).toString("utf8");
-    expect(restored).toBe(small.json);
+    expect(restored).toBe(JSON.stringify(JSON.parse(small.json)));
+    expect(restored).not.toContain("\n");
 
     const hugeTabs = Array.from({ length: 250 }, (_, i) => ({
       url: `https://example.org/path/${i}/alpha-beta-gamma-delta-${i}`,
@@ -56,5 +58,17 @@ describe("extension open tabs to .kpin export", () => {
     }));
     const large = buildTabsKpin(hugeTabs, { today: "2026-12-12" });
     expect(await packTabsViewerUrl(large.json)).toBeNull();
+
+    // Repetitive >256 KiB payload would compress under 3800 chars, so pre-compression cap rejects it.
+    const compressibleOverCap = JSON.stringify({
+      format: "koona",
+      app: "pin",
+      kind: "list",
+      version: "1.1",
+      title: "Large",
+      items: [{ type: "link", url: "https://example.org/", description: "a".repeat(260 * 1024) }],
+    });
+    expect(await packTabsViewerUrl(compressibleOverCap)).toBeNull();
+    expect(await packTabsViewerUrl("not-json")).toBeNull();
   });
 });

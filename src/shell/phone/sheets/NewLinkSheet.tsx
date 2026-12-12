@@ -95,6 +95,16 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
   const linkPreview = useLinkPreview(!directListUrl && pasted !== null && pasted === text ? url : null);
   const previewListUrl = linkPreview.state === "done" ? (linkPreview.page?.list_url ?? null) : null;
   const listUrl = directListUrl ?? previewListUrl;
+  const listImporting = useRef(false);
+  useEffect(() => {
+    listImporting.current = false;
+  }, [listUrl]);
+  const importDetectedList = () => {
+    if (!listUrl || listImporting.current || savingRef.current || busy || leavingRef.current) return;
+    listImporting.current = true;
+    close();
+    if (!openRequests.push({ kind: "kpin-url", url: listUrl })) app.say(t("add.dropImportBusy"), true);
+  };
   const [follow, setFollow] = useState(false);
   const [followedUid, setFollowedUid] = useState<string | null>(null);
   useEffect(() => {
@@ -198,6 +208,10 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (listUrl && !url) {
+      importDetectedList();
+      return;
+    }
     void save();
   };
 
@@ -219,7 +233,9 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
 
   const primaryLabel = busy
     ? t(feedOnly ? "add.feedFollowing" : "add.saving")
-    : t(primary === "follow" ? "add.feedFollow" : primary === "saveFollow" ? "add.feedSaveFollow" : "add.save");
+    : listUrl && !url
+      ? t("add.importList")
+      : t(primary === "follow" ? "add.feedFollow" : primary === "saveFollow" ? "add.feedSaveFollow" : "add.save");
 
   return (
     <Sheet
@@ -333,10 +349,7 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
             <Button
               compact
               kind="soft"
-              onClick={() => {
-                close();
-                if (!openRequests.push({ kind: "kpin-url", url: listUrl })) app.say(t("add.dropImportBusy"), true);
-              }}
+              onClick={importDetectedList}
             >
               {t("add.importList")}
             </Button>

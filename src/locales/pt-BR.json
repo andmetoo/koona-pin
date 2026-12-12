@@ -1525,7 +1525,10 @@
       "bucket_bad_endpoint": "o endpoint não é um endereço",
       "wrong_passphrase": "a frase secreta está incorreta",
       "archive_damaged": "o arquivo está danificado",
-      "archive_other_key": "a chave do arquivo não está neste bucket"
+      "archive_other_key": "a chave do arquivo não está neste bucket",
+      "publish_too_large": "a lista é grande demais para um link curto",
+      "publish_rate_limited": "muitos links foram criados recentemente",
+      "publish_rejected": "o serviço de links não aceitou a lista"
     },
     "code": {
       "not_found": "Não existe mais — talvez tenha sido excluído nesse meio-tempo.",
@@ -1580,7 +1583,10 @@
       "bucket_bad_endpoint": "O endpoint não é um endereço. Ele se parece com https://s3.example.com.",
       "wrong_passphrase": "A frase secreta está incorreta.",
       "archive_damaged": "O arquivo está danificado e não pode ser restaurado. Nada foi alterado.",
-      "archive_other_key": "Não é possível abrir este arquivo: a chave dele não está neste bucket, ou ele foi criptografado com outra chave."
+      "archive_other_key": "Não é possível abrir este arquivo: a chave dele não está neste bucket, ou ele foi criptografado com outra chave.",
+      "publish_too_large": "Esta lista é grande demais para um link curto (máx. 512 KB). Salve como arquivo .kpin.",
+      "publish_rate_limited": "Muitos links foram criados nesta rede recentemente. Tente novamente mais tarde.",
+      "publish_rejected": "O serviço de links não aceitou esta lista. Verifique o título e os links, ou salve como arquivo .kpin."
     }
   },
   "tray": {
@@ -2348,7 +2354,9 @@
     "copyJson": "Copiar JSON .kpin",
     "copiedJson": "JSON .kpin copiado",
     "linkCreated": "Link criado e copiado: {{url}}",
-    "openLink": "Abrir link"
+    "openLink": "Abrir link",
+    "linkCreatedNoCopy": "Link criado: {{url}}",
+    "nothingToShare": "Não há links da web ou feeds válidos para compartilhar."
   },
   "phone": {
     "stub": "Esta tela ainda está sendo feita.",

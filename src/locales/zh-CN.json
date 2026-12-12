@@ -1361,7 +1361,10 @@
       "bucket_bad_endpoint": "端点不是有效的地址",
       "wrong_passphrase": "口令不正确",
       "archive_damaged": "归档已损坏",
-      "archive_other_key": "归档的密钥不在此存储桶中"
+      "archive_other_key": "归档的密钥不在此存储桶中",
+      "publish_too_large": "列表太大，无法生成短链接",
+      "publish_rate_limited": "近期创建的链接过多",
+      "publish_rejected": "短链接服务未接受该列表"
     },
     "code": {
       "not_found": "它已不存在 — 可能在此期间被删除了。",
@@ -1416,7 +1419,10 @@
       "bucket_bad_endpoint": "端点不是有效的地址。它应类似 https://s3.example.com。",
       "wrong_passphrase": "口令不正确。",
       "archive_damaged": "归档已损坏，无法恢复。没有更改任何内容。",
-      "archive_other_key": "无法打开此归档：它的密钥不在此存储桶中，或它是用另一个密钥加密的。"
+      "archive_other_key": "无法打开此归档：它的密钥不在此存储桶中，或它是用另一个密钥加密的。",
+      "publish_too_large": "此列表太大，无法生成短链接（上限 512 KB）。请改存为 .kpin 文件。",
+      "publish_rate_limited": "近期通过此网络创建的链接过多。请稍后再试。",
+      "publish_rejected": "短链接服务未接受此列表。请检查标题和链接，或改存为 .kpin 文件。"
     }
   },
   "tray": {
@@ -2102,7 +2108,9 @@
     "copyJson": "复制 .kpin JSON",
     "copiedJson": "已复制 .kpin JSON",
     "linkCreated": "已创建并复制链接：{{url}}",
-    "openLink": "打开链接"
+    "openLink": "打开链接",
+    "linkCreatedNoCopy": "已创建链接：{{url}}",
+    "nothingToShare": "没有可分享的有效网页链接或订阅源。"
   },
   "phone": {
     "stub": "此界面正在制作中。",

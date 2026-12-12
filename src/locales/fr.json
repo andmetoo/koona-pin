@@ -1525,7 +1525,10 @@
       "bucket_bad_endpoint": "le point de terminaison n’est pas une adresse",
       "wrong_passphrase": "la phrase secrète est incorrecte",
       "archive_damaged": "l’archive est endommagée",
-      "archive_other_key": "la clé de l’archive n’est pas dans ce bucket"
+      "archive_other_key": "la clé de l’archive n’est pas dans ce bucket",
+      "publish_too_large": "la liste est trop volumineuse pour un lien court",
+      "publish_rate_limited": "trop de liens ont été créés récemment",
+      "publish_rejected": "le service de liens n'a pas accepté la liste"
     },
     "code": {
       "not_found": "Cela n’existe plus — peut-être supprimé entre-temps.",
@@ -1580,7 +1583,10 @@
       "bucket_bad_endpoint": "Le point de terminaison n’est pas une adresse. Il ressemble à https://s3.example.com.",
       "wrong_passphrase": "La phrase secrète est incorrecte.",
       "archive_damaged": "L’archive est endommagée et ne peut pas être restaurée. Rien n’a été modifié.",
-      "archive_other_key": "Impossible d’ouvrir cette archive : sa clé n’est pas dans ce bucket, ou elle a été chiffrée avec une autre clé."
+      "archive_other_key": "Impossible d’ouvrir cette archive : sa clé n’est pas dans ce bucket, ou elle a été chiffrée avec une autre clé.",
+      "publish_too_large": "Cette liste est trop volumineuse pour un lien court (512 Ko max). Enregistrez-la plutôt en fichier .kpin.",
+      "publish_rate_limited": "Trop de liens ont été créés depuis ce réseau récemment. Réessayez plus tard.",
+      "publish_rejected": "Ce service de liens n'a pas accepté la liste. Vérifiez le titre et les liens, ou enregistrez-la en fichier .kpin."
     }
   },
   "tray": {
@@ -2348,7 +2354,9 @@
     "copyJson": "Copier le JSON .kpin",
     "copiedJson": "JSON .kpin copié",
     "linkCreated": "Lien créé et copié : {{url}}",
-    "openLink": "Ouvrir le lien"
+    "openLink": "Ouvrir le lien",
+    "linkCreatedNoCopy": "Lien créé : {{url}}",
+    "nothingToShare": "Aucun lien web ou flux valide à partager."
   },
   "phone": {
     "stub": "Cet écran est en construction.",

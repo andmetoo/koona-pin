@@ -471,12 +471,11 @@ pub(crate) fn emoji_icon(raw: &str) -> Option<String> {
     loop {
         if i < chars.len() && skin(chars[i]) {
             i += 1;
-        }
-        if i < chars.len() && chars[i] == '\u{FE0F}' {
-            i += 1;
-            if i < chars.len() && skin(chars[i]) {
+            if i < chars.len() && chars[i] == '\u{FE0F}' {
                 i += 1;
             }
+        } else if i < chars.len() && chars[i] == '\u{FE0F}' {
+            i += 1;
         }
         if i < chars.len() && chars[i] == ZWJ {
             i += 1;
@@ -771,16 +770,17 @@ fn read_authors(raw: Option<&Value>, newer: bool, skipped_details: &mut u32) -> 
         if newer {
             *skipped_details += unknown_keys(obj, AUTHOR_KEYS);
         }
+        let links = read_author_links(obj.get("links"), newer, skipped_details);
         if authors.len() == MAX_AUTHORS {
             continue;
         }
-        let Some(name) = text_of(obj, "name", AUTHOR_LEN) else { continue };
-        authors.push(ListAuthor {
-            name,
-            url: web_address(obj.get("url")),
-            bio: text_of(obj, "bio", BIO_LEN),
-            links: read_author_links(obj.get("links"), newer, skipped_details),
-        });
+        let name = text_of(obj, "name", AUTHOR_LEN);
+        let url = web_address(obj.get("url"));
+        let bio = text_of(obj, "bio", BIO_LEN);
+        if name.is_none() && url.is_none() && bio.is_none() && links.is_empty() {
+            continue;
+        }
+        authors.push(ListAuthor { name, url, bio, links });
     }
     authors
 }

@@ -394,22 +394,35 @@ impl Call<'_> {
         let mut collection_id = None;
         let mut selected_ids: Vec<i64> = Vec::new();
         let mut query_more = false;
-        let tag_filter = a.tag.map(|t| t.trim().to_lowercase()).filter(|t| !t.is_empty());
+        let tag_filter = if a.bookmark_ids.is_some() {
+            None
+        } else {
+            a.tag.map(|t| t.trim().to_lowercase()).filter(|t| !t.is_empty())
+        };
 
         if let Some(ids) = a.bookmark_ids {
             let mut seen = std::collections::HashSet::new();
+            let mut existing_any = false;
             for id in ids {
                 if !seen.insert(id) {
                     continue;
                 }
                 match db::get_bookmark_by_id(self.conn, id) {
-                    Ok(b) if b.deleted_at.is_none() => selected_ids.push(id),
+                    Ok(b) if b.deleted_at.is_none() => {
+                        existing_any = true;
+                        if crate::lists::format::link_url(&b.url).is_ok() {
+                            selected_ids.push(id);
+                        }
+                    }
                     Ok(_) | Err(rusqlite::Error::QueryReturnedNoRows) => {}
                     Err(err) => return Err(library_error(err)),
                 }
             }
-            if selected_ids.is_empty() {
+            if !existing_any {
                 return Err("None of those bookmarks exist outside the trash.".into());
+            }
+            if selected_ids.is_empty() {
+                return Err("No shareable http/https bookmarks matched.".into());
             }
         } else {
             collection_id = self.collection(a.collection.as_deref(), a.collection_id)?;
@@ -427,9 +440,17 @@ impl Call<'_> {
             };
             let page = db::get_bookmarks(self.conn, &bq).map_err(library_error)?;
             query_more = page.next.is_some();
-            selected_ids = page.items.into_iter().map(|b| b.id).collect();
-            if selected_ids.is_empty() {
+            if page.items.is_empty() {
                 return Err("Koona Pin has no matching bookmarks outside the trash.".into());
+            }
+            selected_ids = page
+                .items
+                .into_iter()
+                .filter(|b| crate::lists::format::link_url(&b.url).is_ok())
+                .map(|b| b.id)
+                .collect();
+            if selected_ids.is_empty() {
+                return Err("No shareable http/https bookmarks matched.".into());
             }
         }
 
@@ -438,11 +459,9 @@ impl Call<'_> {
         let title = a
             .title
             .as_deref()
-            .map(str::trim)
-            .filter(|t| !t.is_empty())
-            .map(str::to_owned)
-            .or_else(|| collection_name.clone())
-            .or_else(|| tag_filter.as_deref().map(|t| format!("#{t}")))
+            .and_then(|t| crate::lists::format::line(t, crate::lists::format::TITLE_LEN))
+            .or_else(|| collection_name.as_deref().and_then(|t| crate::lists::format::line(t, crate::lists::format::TITLE_LEN)))
+            .or_else(|| tag_filter.as_deref().and_then(|t| crate::lists::format::line(&format!("#{t}"), crate::lists::format::TITLE_LEN)))
             .unwrap_or_else(|| "Koona Pin list".to_owned());
 
         let (origin, section_name) = if let Some(cid) = collection_id {

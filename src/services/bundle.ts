@@ -165,7 +165,7 @@ export function createBundle() {
       return { kind: "already", name };
     }
     const entries = fresh(bookmarks.map((bookmark) => ({ kind: "bookmark", bookmark, useNote: false })));
-    into(origin, name, entries);
+    if (entries.length) into(origin, name, entries);
     return { kind: "section", name, added: entries.length, total: itemCount(state) };
   };
   return {

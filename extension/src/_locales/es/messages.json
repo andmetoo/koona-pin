@@ -531,5 +531,11 @@
   },
   "exportTabsTooBig": {
     "message": "Hay demasiadas pestañas para un enlace del visor; descarga el archivo .kpin."
+  },
+  "exportTabsFileTooBig": {
+    "message": "Esta lista supera el límite de 2 MB para .kpin: prueba a exportar menos pestañas."
+  },
+  "exportTabsFailed": {
+    "message": "No se pudo completar la exportación. Inténtalo de nuevo."
   }
 }

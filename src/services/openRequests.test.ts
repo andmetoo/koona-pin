@@ -83,9 +83,15 @@ describe("the open requests", () => {
     expect(detectListUrl("https://addme.dev/pin/open?url=https%3A%2F%2Faddme.dev%2Fp%2Fabc")).toBe("https://addme.dev/p/abc.kpin");
     expect(detectListUrl("https://example.org/rust.kpin")).toBe("https://example.org/rust.kpin");
     expect(detectListUrl("koonapin://import?url=https%3A%2F%2Faddme.dev%2Fp%2Fabc")).toBe("https://addme.dev/p/abc.kpin");
+    expect(detectListUrl("koonapin://import?from=page&url=https%3A%2F%2Faddme.dev%2Fp%2Fabc&utm_source=x")).toBe("https://addme.dev/p/abc.kpin");
     expect(detectListUrl("http://addme.dev/p/ds-2026")).toBeNull();
     expect(detectListUrl("https://addme.dev/p/")).toBeNull();
     expect(detectListUrl("https://addme.dev/p/a/b")).toBeNull();
+    expect(detectListUrl("https://addme.dev/p/ds-2026#k=secret")).toBeNull();
+    expect(detectListUrl("https://addme.dev/pin/open#pack=1.abc")).toBeNull();
+    expect(detectListUrl("https://addme.dev/pin/open?url=https%3A%2F%2Fexample.org%2Freads.kpin%23frag")).toBeNull();
+    expect(detectListUrl("https://addme.dev:8443/p/ds-2026")).toBeNull();
+    expect(detectListUrl("https://example.org:8443/rust.kpin")).toBeNull();
     expect(detectListUrl("https://example.org/article")).toBeNull();
     expect(detectListUrl("https://user:pass@example.org/reads.kpin")).toBeNull();
   });

@@ -1525,7 +1525,10 @@
       "bucket_bad_endpoint": "l’endpoint non è un indirizzo",
       "wrong_passphrase": "la passphrase non è corretta",
       "archive_damaged": "l’archivio è danneggiato",
-      "archive_other_key": "la chiave dell’archivio non è in questo bucket"
+      "archive_other_key": "la chiave dell’archivio non è in questo bucket",
+      "publish_too_large": "la lista è troppo grande per un link breve",
+      "publish_rate_limited": "troppi link sono stati creati di recente",
+      "publish_rejected": "il servizio link non ha accettato la lista"
     },
     "code": {
       "not_found": "Non esiste più: forse è stato eliminato nel frattempo.",
@@ -1580,7 +1583,10 @@
       "bucket_bad_endpoint": "L’endpoint non è un indirizzo. Dovrebbe essere simile a https://s3.example.com.",
       "wrong_passphrase": "La passphrase non è corretta.",
       "archive_damaged": "L’archivio è danneggiato e non si può ripristinare. Non è stato modificato nulla.",
-      "archive_other_key": "Impossibile aprire questo archivio: la sua chiave non è in questo bucket, oppure è stato cifrato con un’altra chiave."
+      "archive_other_key": "Impossibile aprire questo archivio: la sua chiave non è in questo bucket, oppure è stato cifrato con un’altra chiave.",
+      "publish_too_large": "Questa lista è troppo grande per un link breve (max 512 KB). Salvala invece come file .kpin.",
+      "publish_rate_limited": "Troppi link creati da questa rete di recente. Riprova più tardi.",
+      "publish_rejected": "Il servizio link non ha accettato questa lista. Controlla titolo e link oppure salvala come file .kpin."
     }
   },
   "tray": {
@@ -2348,7 +2354,9 @@
     "copyJson": "Copia JSON .kpin",
     "copiedJson": "JSON .kpin copiato",
     "linkCreated": "Link creato e copiato: {{url}}",
-    "openLink": "Apri link"
+    "openLink": "Apri link",
+    "linkCreatedNoCopy": "Link creato: {{url}}",
+    "nothingToShare": "Nessun link web o feed valido rimasto da condividere."
   },
   "phone": {
     "stub": "Questa schermata è in costruzione.",

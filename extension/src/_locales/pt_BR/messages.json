@@ -531,5 +531,11 @@
   },
   "exportTabsTooBig": {
     "message": "Há abas demais para caber em um link do leitor — baixe o arquivo .kpin."
+  },
+  "exportTabsFileTooBig": {
+    "message": "Esta lista excede o limite de 2 MB para .kpin — tente exportar menos abas."
+  },
+  "exportTabsFailed": {
+    "message": "Não foi possível concluir a exportação. Tente novamente."
   }
 }

@@ -218,6 +218,15 @@ export function AddSheet({
 
   const previewListUrl = linkPreview.state === "done" ? (linkPreview.page?.list_url ?? null) : null;
   const listUrl = !toFollow && onImportList ? (detectListUrl(typedLink(text)) ?? previewListUrl) : null;
+  const listImporting = useRef(false);
+  useEffect(() => {
+    listImporting.current = false;
+  }, [listUrl]);
+  const importDetectedList = () => {
+    if (!listUrl || !onImportList || listImporting.current || busy) return;
+    listImporting.current = true;
+    onImportList(listUrl);
+  };
   const known = lookup && !lookup.loading && lookup.url === href ? lookup : null;
   const existing = saved ?? known?.existing ?? null;
   const suggested = known?.suggested ?? null;
@@ -295,6 +304,10 @@ export function AddSheet({
   }, [queued, checking]);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (listUrl && !url) {
+      importDetectedList();
+      return;
+    }
     void save();
   };
 
@@ -369,7 +382,7 @@ export function AddSheet({
       <button
         type="button"
         className="inline-flex h-[28px] shrink-0 items-center justify-center rounded-lg bg-accent-soft px-2.5 text-xs font-semibold whitespace-nowrap text-on-accent-soft ring-1 ring-inset ring-accent/25 transition-[filter] hover:brightness-[0.95]"
-        onClick={() => onImportList!(listUrl)}
+        onClick={importDetectedList}
       >
         {t("add.importList")}
       </button>
@@ -635,6 +648,8 @@ export function AddSheet({
                 ? t("add.feedLooking")
                 : busy
                 ? t(feedOnly ? "add.feedFollowing" : "add.saving")
+                : listUrl && !url
+                ? t("add.importList")
                 : t(primary === "follow" ? "add.feedFollow" : primary === "saveFollow" ? "add.feedSaveFollow" : "add.save")}
             </button>
           </footer>

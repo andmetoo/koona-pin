@@ -24,7 +24,7 @@ const AUTHOR_NAME = "share.authorName";
 const AUTHOR_URL = "share.authorUrl";
 const AUTHOR_BIO = "share.authorBio";
 
-type Notice = { text: string; actions: { label: string; run: () => void }[]; alert?: boolean };
+type Notice = { text: string; actions: { label: string; run: () => void }[]; alert?: boolean; persist?: boolean };
 /** The last build: its text and size, or, past a limit, the size it would have and no text; or why it failed. */
 type Built = { text: string; bytes: number; over: boolean } | { error: string };
 
@@ -86,7 +86,7 @@ export function Panel({
     (first ?? root.current?.querySelector<HTMLElement>("button"))?.focus();
   }, []);
   useEffect(() => {
-    if (!notice) return;
+    if (!notice || notice.persist) return;
     const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
     return () => window.clearTimeout(timer);
   }, [notice]);
@@ -114,6 +114,7 @@ export function Panel({
       const result = await bundleApi.build(next);
       if (result.left > 0) void pruneBundle();
       if (result.too_big !== null) return { text: "", bytes: result.too_big, over: true };
+      if (result.items === 0) return { error: t("bundle.nothingToShare") };
       return { text: result.text, bytes: new TextEncoder().encode(result.text).length, over: false };
     } catch (err) {
       return { error: describeError(err) };
@@ -151,6 +152,13 @@ export function Panel({
   // A second click before the first one's dialog is up would open another: the guard is a ref,
   // set at once, not `busy`, which only changes on the next render.
   const inFlight = useRef(false);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const save = async () => {
     if (blocked || inFlight.current) return;
     inFlight.current = true;
@@ -158,16 +166,16 @@ export function Panel({
     setNotice(null);
     try {
       const text = await fresh();
-      if (!text) return;
+      if (!text || !alive.current) return;
       const result = await bundleApi.save(text, slugify(title), titleFileName(title));
-      if (result.outcome === "cancelled") return;
+      if (!alive.current || result.outcome === "cancelled") return;
       if (result.outcome === "saved")
         return setNotice({
           text: t("bundle.saved", { name: result.file_name }),
           actions: [
             // «Show» needs a file manager: a phone has none (importExport.ts does the same).
             ...(capabilities.file_manager
-              ? [{ label: t("export.show"), run: () => void bundleApi.reveal().catch((err) => setNotice({ text: describeError(err), actions: [], alert: true })) }]
+              ? [{ label: t("export.show"), run: () => void bundleApi.reveal().catch((err) => alive.current && setNotice({ text: describeError(err), actions: [], alert: true })) }]
               : []),
             { label: t("bundle.clear"), run: clear },
           ],
@@ -186,10 +194,10 @@ export function Panel({
                 : t("export.other", { name, detail }),
       });
     } catch (err) {
-      setNotice({ text: describeError(err), actions: [], alert: true });
+      if (alive.current) setNotice({ text: describeError(err), actions: [], alert: true });
     } finally {
       inFlight.current = false;
-      setBusy(false);
+      if (alive.current) setBusy(false);
     }
   };
   const copy = async () => {
@@ -197,12 +205,12 @@ export function Panel({
     inFlight.current = true;
     try {
       const text = await fresh();
-      if (!text) return;
+      if (!text || !alive.current) return;
       const draft = readDraft(text);
       await navigator.clipboard.writeText(listMarkdown(draft, t("bundle.feedWord")));
-      setNotice({ text: t("bundle.copied", { count: draft.links + draft.feeds }), actions: [] });
+      if (alive.current) setNotice({ text: t("bundle.copied", { count: draft.links + draft.feeds }), actions: [] });
     } catch {
-      setNotice({ text: t("notice.copyFailed"), actions: [], alert: true });
+      if (alive.current) setNotice({ text: t("notice.copyFailed"), actions: [], alert: true });
     } finally {
       inFlight.current = false;
     }
@@ -212,11 +220,11 @@ export function Panel({
     inFlight.current = true;
     try {
       const text = await fresh();
-      if (!text) return;
+      if (!text || !alive.current) return;
       await navigator.clipboard.writeText(text);
-      setNotice({ text: t("bundle.copiedJson"), actions: [] });
+      if (alive.current) setNotice({ text: t("bundle.copiedJson"), actions: [] });
     } catch {
-      setNotice({ text: t("notice.copyFailed"), actions: [], alert: true });
+      if (alive.current) setNotice({ text: t("notice.copyFailed"), actions: [], alert: true });
     } finally {
       inFlight.current = false;
     }
@@ -228,21 +236,39 @@ export function Panel({
     setNotice(null);
     try {
       const text = await fresh();
-      if (!text) return;
+      if (!text || !alive.current) return;
       const published = await bundleApi.publish(text, visibility);
-      await navigator.clipboard.writeText(published.url).catch(() => {});
+      if (!alive.current) return;
+      const copyPublished = async () => {
+        try {
+          await navigator.clipboard.writeText(published.url);
+          if (!alive.current) return;
+          setNotice((prev) =>
+            prev ? { ...prev, text: t("bundle.linkCreated", { url: published.url }), alert: false } : prev,
+          );
+        } catch {
+          if (!alive.current) return;
+          setNotice((prev) =>
+            prev ? { ...prev, text: `${t("notice.copyFailed")} · ${published.url}`, alert: true } : prev,
+          );
+        }
+      };
+      const copied = (await navigator.clipboard?.writeText(published.url).then(() => true, () => false)) ?? false;
+      if (!alive.current) return;
       setNotice({
-        text: t("bundle.linkCreated", { url: published.url }),
+        text: t(copied ? "bundle.linkCreated" : "bundle.linkCreatedNoCopy", { url: published.url }),
+        persist: true,
         actions: [
+          { label: t("common.copy"), run: () => void copyPublished() },
           ...(onOpen ? [{ label: t("bundle.openLink"), run: () => onOpen(published.url) }] : []),
           { label: t("bundle.clear"), run: clear },
         ],
       });
     } catch (err) {
-      setNotice({ text: describeError(err), actions: [], alert: true });
+      if (alive.current) setNotice({ text: describeError(err), actions: [], alert: true });
     } finally {
       inFlight.current = false;
-      setBusy(false);
+      if (alive.current) setBusy(false);
     }
   };
   const noted = state.sections.flatMap((s) => s.entries).filter((e): e is Extract<typeof e, { kind: "bookmark" }> => e.kind === "bookmark" && !!e.bookmark.notes?.trim());

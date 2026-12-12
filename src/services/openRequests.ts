@@ -155,7 +155,7 @@ export function detectListUrl(raw: string): string | null {
     return null;
   }
   const normalizeHttps = (url: URL, allowUnwrap = true): string | null => {
-    if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return null;
+    if (url.protocol !== "https:" || !url.hostname || url.port || url.username || url.password || url.hash) return null;
     const host = url.hostname.toLowerCase();
     if (allowUnwrap && (host === "addme.dev" || host === "www.addme.dev") && /^\/pin\/open\/?$/i.test(url.pathname)) {
       const inner = url.searchParams.get("url")?.trim();
@@ -179,14 +179,14 @@ export function detectListUrl(raw: string): string | null {
     if (parsed.hostname.toLowerCase() !== "import" || parsed.username || parsed.password || parsed.port) return null;
     if ((parsed.pathname !== "" && parsed.pathname !== "/") || parsed.hash) return null;
     const urls = parsed.searchParams.getAll("url");
-    if (urls.length !== 1 || parsed.searchParams.has("pack") || ![...parsed.searchParams.keys()].every((k) => k === "url")) return null;
+    if (urls.length !== 1 || parsed.searchParams.has("pack")) return null;
     try {
       return normalizeHttps(new URL(urls[0].trim()), true);
     } catch {
       return null;
     }
   }
-  if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) return null;
+  if (parsed.protocol !== "https:" || !parsed.hostname || parsed.port || parsed.username || parsed.password || parsed.hash) return null;
   const host = parsed.hostname.toLowerCase();
   if ((host === "addme.dev" || host === "www.addme.dev") && (/^\/pin\/open\/?$/i.test(parsed.pathname) || parsed.pathname.startsWith("/p/"))) {
     return normalizeHttps(parsed, true);

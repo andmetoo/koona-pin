@@ -1361,7 +1361,10 @@
       "bucket_bad_endpoint": "エンドポイントがアドレスになっていません",
       "wrong_passphrase": "パスフレーズが違います",
       "archive_damaged": "アーカイブが壊れています",
-      "archive_other_key": "アーカイブのキーがこのバケットにありません"
+      "archive_other_key": "アーカイブのキーがこのバケットにありません",
+      "publish_too_large": "リストが短縮リンクには大きすぎます",
+      "publish_rate_limited": "最近作成されたリンクが多すぎます",
+      "publish_rejected": "リンクサービスがリストを受け付けませんでした"
     },
     "code": {
       "not_found": "もう存在しません。その間に削除された可能性があります。",
@@ -1416,7 +1419,10 @@
       "bucket_bad_endpoint": "エンドポイントがアドレスになっていません。https://s3.example.com のような形です。",
       "wrong_passphrase": "パスフレーズが違います。",
       "archive_damaged": "アーカイブが壊れていて復元できません。何も変更されていません。",
-      "archive_other_key": "このアーカイブを開けません。キーがこのバケットにないか、別のキーで暗号化されています。"
+      "archive_other_key": "このアーカイブを開けません。キーがこのバケットにないか、別のキーで暗号化されています。",
+      "publish_too_large": "このリストは短縮リンクには大きすぎます（最大 512 KB）。代わりに .kpin ファイルとして保存してください。",
+      "publish_rate_limited": "このネットワークから最近作成されたリンクが多すぎます。しばらくしてからもう一度お試しください。",
+      "publish_rejected": "リンクサービスがこのリストを受け付けませんでした。タイトルとリンクを確認するか、代わりに .kpin ファイルとして保存してください。"
     }
   },
   "tray": {
@@ -2102,7 +2108,9 @@
     "copyJson": ".kpin JSON をコピー",
     "copiedJson": ".kpin JSON をコピーしました",
     "linkCreated": "リンクを作成してコピーしました: {{url}}",
-    "openLink": "リンクを開く"
+    "openLink": "リンクを開く",
+    "linkCreatedNoCopy": "リンクを作成しました: {{url}}",
+    "nothingToShare": "共有できる有効なウェブリンクやフィードがありません。"
   },
   "phone": {
     "stub": "この画面は準備中です。",

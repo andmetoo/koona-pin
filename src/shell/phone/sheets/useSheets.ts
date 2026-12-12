@@ -64,6 +64,8 @@ const SINGLETONS = new Set<SheetKind>([
   "readerLook",
   "edit",
   "newLink",
+  "listImport",
+  "shareList",
   "collectionPicker",
   "bookmarkMenu",
   "feedMenu",

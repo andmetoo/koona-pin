@@ -9,7 +9,7 @@ use super::export::{self, Author, FeedRow, Item, ListFile, Section};
 use super::format::{
     self, AUTHOR_LEN, BIO_LEN, DESCRIPTION_LEN, ITEM_TITLE_LEN, MAX_BYTES, MAX_ITEMS, MAX_SECTIONS, SECTION_LEN, SITE_NAME_LEN, TAGS_PER_ITEM, TITLE_LEN,
 };
-use crate::{commands::blocking, db::DbState, error::{CommandError, ErrorCode}};
+use crate::{commands::blocking, db::DbState, error::{CommandError, ErrorCode, ErrorDetail}};
 use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -59,7 +59,7 @@ pub enum BundleOrigin {
 #[serde(tag = "kind", rename_all = "snake_case")]
 #[ts(export)]
 pub enum BundleItem {
-    /// `use_note`: the bookmark's note goes in as its description.
+    /// `use_note`: include the bookmark's personal note alongside its description.
     Bookmark { id: i64, use_note: bool },
     Feed { uid: String },
 }
@@ -304,38 +304,69 @@ pub fn build(
     Ok(BundleBuild { text, items, left, too_big: None })
 }
 
-/// Validates and publishes a `.kpin` bundle to the shortlink endpoint via `net_guard`.
-pub async fn publish_to_endpoint(
+const PUBLISH_MAX_BYTES: usize = 512 * 1024;
+const PUBLISH_RESPONSE_MAX_BYTES: usize = 64 * 1024;
+
+#[derive(Serialize)]
+struct PublishEnvelope<'a> {
+    visibility: PublishVisibility,
+    kpin: &'a serde_json::Value,
+}
+
+fn prepare_publish_body(text: &str, visibility: PublishVisibility) -> Result<String, CommandError> {
+    format::parse(text)?;
+    let trimmed = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let value: serde_json::Value = serde_json::from_str(trimmed).map_err(|_| CommandError::invalid("Invalid .kpin JSON"))?;
+    let compact_kpin = serde_json::to_string(&value).map_err(CommandError::internal)?;
+    if compact_kpin.len() > PUBLISH_MAX_BYTES {
+        return Err(CommandError::detailed(
+            ErrorCode::InvalidRequest,
+            ErrorDetail::PublishTooLarge,
+            "List exceeds the 512 KB publish limit",
+        ));
+    }
+    serde_json::to_string(&PublishEnvelope { visibility, kpin: &value }).map_err(CommandError::internal)
+}
+
+async fn read_bounded_response(mut response: reqwest::Response, max_bytes: usize) -> Result<Vec<u8>, CommandError> {
+    let mut buf = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|e| CommandError::new(ErrorCode::Network, format!("Publish response failed: {e}")))?
+    {
+        if buf.len().saturating_add(chunk.len()) > max_bytes {
+            return Err(CommandError::new(ErrorCode::Network, "Publish response exceeded size limit"));
+        }
+        buf.extend_from_slice(&chunk);
+    }
+    Ok(buf)
+}
+
+async fn publish_prepared_to_endpoint(
     client: &reqwest::Client,
     endpoint: &Url,
-    text: &str,
-    visibility: PublishVisibility,
+    json_body: String,
     allow: fn(IpAddr) -> bool,
 ) -> Result<PublishedList, CommandError> {
-    format::parse(text)?;
     crate::metadata::check_address(endpoint, allow)
         .await
         .map_err(|_| CommandError::new(ErrorCode::Network, "Publish endpoint address was refused"))?;
-    #[derive(Serialize)]
-    struct PublishBody<'a> {
-        visibility: PublishVisibility,
-        kpin: &'a str,
-    }
     let response = client
         .post(endpoint.clone())
         .header(reqwest::header::ACCEPT, "application/json")
-        .json(&PublishBody { visibility, kpin: text })
+        .header(reqwest::header::CONTENT_TYPE, "application/json; charset=utf-8")
+        .body(json_body)
         .send()
         .await
         .map_err(|e| CommandError::new(ErrorCode::Network, format!("Publish request failed: {e}")))?;
     let status = response.status();
+    let bytes = read_bounded_response(response, PUBLISH_RESPONSE_MAX_BYTES).await?;
     if status.is_success() {
-        return response
-            .json::<PublishedList>()
-            .await
+        return serde_json::from_slice::<PublishedList>(&bytes)
             .map_err(|e| CommandError::new(ErrorCode::Network, format!("Invalid publish response: {e}")));
     }
-    let body = response.text().await.unwrap_or_default();
+    let body = String::from_utf8_lossy(&bytes);
     let msg = serde_json::from_str::<serde_json::Value>(&body)
         .ok()
         .and_then(|v| {
@@ -345,18 +376,30 @@ pub async fn publish_to_endpoint(
                 .map(str::to_owned)
         })
         .unwrap_or_else(|| format!("Publish failed with HTTP {}", status.as_u16()));
-    if matches!(status.as_u16(), 400 | 413 | 422 | 429) {
-        Err(CommandError::new(ErrorCode::InvalidRequest, msg))
-    } else {
-        Err(CommandError::new(ErrorCode::Network, msg))
+    match status.as_u16() {
+        413 => Err(CommandError::detailed(ErrorCode::InvalidRequest, ErrorDetail::PublishTooLarge, msg)),
+        429 => Err(CommandError::detailed(ErrorCode::InvalidRequest, ErrorDetail::PublishRateLimited, msg)),
+        400 | 422 => Err(CommandError::detailed(ErrorCode::InvalidRequest, ErrorDetail::PublishRejected, msg)),
+        _ => Err(CommandError::new(ErrorCode::Network, msg)),
     }
+}
+
+/// Validates and publishes a `.kpin` bundle to the shortlink endpoint via `net_guard`.
+pub async fn publish_to_endpoint(
+    client: &reqwest::Client,
+    endpoint: &Url,
+    text: &str,
+    visibility: PublishVisibility,
+    allow: fn(IpAddr) -> bool,
+) -> Result<PublishedList, CommandError> {
+    let body = prepare_publish_body(text, visibility)?;
+    publish_prepared_to_endpoint(client, endpoint, body, allow).await
 }
 
 /// Publishes a bundle `.kpin` text to `addme.dev` and returns the short link + delete token.
 #[tauri::command]
 pub async fn publish_bundle_link(text: String, visibility: PublishVisibility) -> Result<PublishedList, CommandError> {
-    let parsed_check = text.clone();
-    tauri::async_runtime::spawn_blocking(move || format::parse(&parsed_check))
+    let json_body = tauri::async_runtime::spawn_blocking(move || prepare_publish_body(&text, visibility))
         .await
         .map_err(CommandError::internal)??;
     let endpoint = Url::parse(DEFAULT_PUBLISH_ENDPOINT).map_err(CommandError::internal)?;
@@ -367,7 +410,7 @@ pub async fn publish_bundle_link(text: String, visibility: PublishVisibility) ->
         allow: crate::net_guard::public_ip,
         connect_timeout: Duration::from_secs(6),
         timeout: Duration::from_secs(15),
-        max_body: MAX_BYTES,
+        max_body: PUBLISH_RESPONSE_MAX_BYTES,
         max_redirects: 0,
     };
     let client = crate::metadata::guarded(&limits)
@@ -375,7 +418,7 @@ pub async fn publish_bundle_link(text: String, visibility: PublishVisibility) ->
         .user_agent(crate::metadata::FEED_USER_AGENT)
         .build()
         .map_err(CommandError::internal)?;
-    publish_to_endpoint(&client, &endpoint, &text, visibility, crate::net_guard::public_ip).await
+    publish_prepared_to_endpoint(&client, &endpoint, json_body, crate::net_guard::public_ip).await
 }
 
 /// The bundle's list: what the panel checks its limits by and Save and Copy use.
@@ -851,14 +894,34 @@ mod tests {
             .unwrap();
         assert_eq!(ok.id, "abc123");
         assert_eq!(ok.kpin_url.as_deref(), Some("https://addme.dev/p/abc123.kpin"));
-        assert!(req_task.await.unwrap().contains("POST /pin/api/lists"));
+        let sent_req = req_task.await.unwrap();
+        assert!(sent_req.contains("POST /pin/api/lists"));
+        let (_, body_part) = sent_req.split_once("\r\n\r\n").unwrap();
+        let payload: serde_json::Value = serde_json::from_str(body_part).unwrap();
+        assert!(payload["kpin"].is_object());
+        assert_eq!(payload["kpin"]["format"], "koona");
+        assert_eq!(payload["visibility"], "unlisted");
 
-        // 429 Rate limited maps to InvalidRequest with server message.
+        // 429 Rate limited maps to InvalidRequest + PublishRateLimited detail.
         let (port, _) = mock_server("429 Too Many Requests", r#"{"error":"rate_limited","message":"Too many publishes"}"#).await;
         let err = publish_to_endpoint(&client, &Url::parse(&format!("http://127.0.0.1:{port}/pin/api/lists")).unwrap(), VALID, PublishVisibility::Community, allow_all)
             .await
             .unwrap_err();
         assert_eq!(err.code, ErrorCode::InvalidRequest);
+        assert_eq!(err.detail, Some(ErrorDetail::PublishRateLimited));
         assert_eq!(err.message, "Too many publishes");
+
+        // 413 / 422 map to dedicated ErrorDetail variants.
+        let (port, _) = mock_server("413 Payload Too Large", r#"{"error":"too_large"}"#).await;
+        let err413 = publish_to_endpoint(&client, &Url::parse(&format!("http://127.0.0.1:{port}/pin/api/lists")).unwrap(), VALID, PublishVisibility::Unlisted, allow_all)
+            .await
+            .unwrap_err();
+        assert_eq!(err413.detail, Some(ErrorDetail::PublishTooLarge));
+
+        let (port, _) = mock_server("422 Unprocessable Entity", r#"{"error":"spam_rejected"}"#).await;
+        let err422 = publish_to_endpoint(&client, &Url::parse(&format!("http://127.0.0.1:{port}/pin/api/lists")).unwrap(), VALID, PublishVisibility::Community, allow_all)
+            .await
+            .unwrap_err();
+        assert_eq!(err422.detail, Some(ErrorDetail::PublishRejected));
     }
 }

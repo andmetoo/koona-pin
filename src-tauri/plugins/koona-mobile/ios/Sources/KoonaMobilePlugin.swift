@@ -631,55 +631,117 @@ class KoonaMobilePlugin: Plugin {
   /// Presents UIActivityViewController for a `.kpin` file or list link (`src/platform/share.ts`).
   @objc public func share(_ invoke: Invoke) throws {
     let args = try invoke.parseArgs(ShareArgs.self)
-    var tempDir: URL?
-    let items: [Any]
     if let content = args.fileContent {
       let safeName = Self.safeKpinFileName(args.fileName)
-      let dir = FileManager.default.temporaryDirectory.appendingPathComponent("koona-share-\(UUID().uuidString)", isDirectory: true)
-      try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-      let fileUrl = dir.appendingPathComponent(safeName)
-      try content.write(to: fileUrl, atomically: true, encoding: .utf8)
-      tempDir = dir
-      items = [fileUrl]
-    } else if let rawUrl = args.url?.trimmingCharacters(in: .whitespacesAndNewlines), !rawUrl.isEmpty, let url = URL(string: rawUrl) {
-      items = [url]
+      DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        var createdDir: URL?
+        do {
+          let fm = FileManager.default
+          let tmpRoot = fm.temporaryDirectory
+          let cutoff = Date().addingTimeInterval(-3600)
+          if let existing = try? fm.contentsOfDirectory(
+            at: tmpRoot,
+            includingPropertiesForKeys: [.contentModificationDateKey],
+            options: [.skipsHiddenFiles]
+          ) {
+            for entry in existing where entry.lastPathComponent.hasPrefix("koona-share-") {
+              let modified = (try? entry.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+              if modified < cutoff {
+                try? fm.removeItem(at: entry)
+              }
+            }
+          }
+          let dir = tmpRoot.appendingPathComponent("koona-share-\(UUID().uuidString)", isDirectory: true)
+          try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+          createdDir = dir
+          let fileUrl = dir.appendingPathComponent(safeName)
+          try content.write(to: fileUrl, atomically: true, encoding: .utf8)
+          guard self != nil else {
+            try? fm.removeItem(at: dir)
+            invoke.reject("Share presenter is unavailable")
+            return
+          }
+          DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+              guard let self = self else {
+                try? FileManager.default.removeItem(at: dir)
+                invoke.reject("Share presenter is unavailable")
+                return
+              }
+              self.presentShareSheet(fileUrl: fileUrl, url: nil, text: nil, tempDir: dir, invoke: invoke)
+            }
+          }
+        } catch {
+          if let dir = createdDir { try? FileManager.default.removeItem(at: dir) }
+          invoke.reject(error.localizedDescription)
+        }
+      }
+      return
+    }
+    let shareUrl: URL?
+    let shareText: String?
+    if let rawUrl = args.url?.trimmingCharacters(in: .whitespacesAndNewlines), !rawUrl.isEmpty, let url = URL(string: rawUrl) {
+      shareUrl = url
+      shareText = nil
     } else if let text = args.text, !text.isEmpty {
-      items = [text]
+      shareUrl = nil
+      shareText = text
     } else {
       invoke.reject("Nothing to share")
       return
     }
     DispatchQueue.main.async { [weak self] in
-      guard let self = self, let webView = self.webView, let root = webView.window?.rootViewController else {
-        if let dir = tempDir { try? FileManager.default.removeItem(at: dir) }
-        return
-      }
-      var presenter = root
-      while let next = presenter.presentedViewController {
-        presenter = next
-      }
-      let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
-      if let popover = controller.popoverPresentationController {
-        popover.sourceView = webView
-        popover.sourceRect = CGRect(x: webView.bounds.midX, y: webView.bounds.midY, width: 1, height: 1)
-        popover.permittedArrowDirections = []
-      }
-      controller.completionWithItemsHandler = { _, _, _, _ in
-        if let dir = tempDir {
-          try? FileManager.default.removeItem(at: dir)
+      MainActor.assumeIsolated {
+        guard let self = self else {
+          invoke.reject("Share presenter is unavailable")
+          return
         }
+        self.presentShareSheet(fileUrl: nil, url: shareUrl, text: shareText, tempDir: nil, invoke: invoke)
       }
-      presenter.present(controller, animated: true)
     }
+  }
+
+  @MainActor
+  private func presentShareSheet(fileUrl: URL?, url: URL?, text: String?, tempDir: URL?, invoke: Invoke) {
+    let items: [Any] = fileUrl.map { [$0] } ?? url.map { [$0] } ?? text.map { [$0] } ?? []
+    guard !items.isEmpty, let webView = self.webView, let root = webView.window?.rootViewController else {
+      if let dir = tempDir { try? FileManager.default.removeItem(at: dir) }
+      invoke.reject("Share presenter is unavailable")
+      return
+    }
+    var presenter = root
+    while let next = presenter.presentedViewController, !next.isBeingDismissed {
+      presenter = next
+    }
+    if presenter.isBeingDismissed || presenter.presentedViewController != nil {
+      if let dir = tempDir { try? FileManager.default.removeItem(at: dir) }
+      invoke.reject("Share presenter is busy")
+      return
+    }
+    let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
+    if let popover = controller.popoverPresentationController {
+      let anchor: UIView = presenter.view ?? webView
+      popover.sourceView = anchor
+      popover.sourceRect = CGRect(x: anchor.bounds.midX, y: anchor.bounds.midY, width: 1, height: 1)
+      popover.permittedArrowDirections = []
+    }
+    controller.completionWithItemsHandler = { _, _, _, _ in
+      if let dir = tempDir {
+        try? FileManager.default.removeItem(at: dir)
+      }
+    }
+    presenter.present(controller, animated: true)
     invoke.resolve()
   }
 
   private static func safeKpinFileName(_ raw: String?) -> String {
-    let illegal = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters)
+    var illegal = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters)
+    illegal.insert(charactersIn: "\u{200B}\u{200C}\u{200D}\u{200E}\u{200F}\u{202A}\u{202B}\u{202C}\u{202D}\u{202E}\u{2066}\u{2067}\u{2068}\u{2069}\u{FEFF}")
+    let trimSet = CharacterSet(charactersIn: ".").union(.whitespacesAndNewlines)
     let stripped = String((raw ?? "list").unicodeScalars.filter { !illegal.contains($0) })
-      .trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+      .trimmingCharacters(in: trimSet)
     let base = stripped.lowercased().hasSuffix(".kpin") ? String(stripped.dropLast(5)) : stripped
-    let trimmed = base.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+    let trimmed = base.trimmingCharacters(in: trimSet)
     let finalBase = trimmed.isEmpty ? "list" : String(trimmed.prefix(64))
     return "\(finalBase).kpin"
   }

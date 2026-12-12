@@ -1443,7 +1443,10 @@
       "bucket_bad_endpoint": "der Endpunkt ist keine Adresse",
       "wrong_passphrase": "die Passphrase ist falsch",
       "archive_damaged": "das Archiv ist beschädigt",
-      "archive_other_key": "der Schlüssel des Archivs liegt nicht in diesem Bucket"
+      "archive_other_key": "der Schlüssel des Archivs liegt nicht in diesem Bucket",
+      "publish_too_large": "die Liste für einen Kurzlink zu groß ist",
+      "publish_rate_limited": "zu viele Links in letzter Zeit erstellt wurden",
+      "publish_rejected": "der Link-Dienst die Liste abgelehnt hat"
     },
     "code": {
       "not_found": "Es existiert nicht mehr — vielleicht wurde es inzwischen gelöscht.",
@@ -1498,7 +1501,10 @@
       "bucket_bad_endpoint": "Der Endpunkt ist keine Adresse. Sie sieht etwa so aus: https://s3.example.com.",
       "wrong_passphrase": "Die Passphrase ist falsch.",
       "archive_damaged": "Das Archiv ist beschädigt und kann nicht wiederhergestellt werden. Es wurde nichts geändert.",
-      "archive_other_key": "Dieses Archiv lässt sich nicht öffnen: Sein Schlüssel liegt nicht in diesem Bucket, oder es wurde mit einem anderen Schlüssel verschlüsselt."
+      "archive_other_key": "Dieses Archiv lässt sich nicht öffnen: Sein Schlüssel liegt nicht in diesem Bucket, oder es wurde mit einem anderen Schlüssel verschlüsselt.",
+      "publish_too_large": "Diese Liste ist zu groß für einen Kurzlink (max. 512 KB). Speichere sie stattdessen als .kpin-Datei.",
+      "publish_rate_limited": "Zu viele Links in letzter Zeit aus diesem Netzwerk erstellt. Versuche es später erneut.",
+      "publish_rejected": "Der Link-Dienst hat diese Liste abgelehnt. Prüfe Titel und Links oder speichere sie als .kpin-Datei."
     }
   },
   "tray": {
@@ -2225,7 +2231,9 @@
     "copyJson": ".kpin-JSON kopieren",
     "copiedJson": ".kpin-JSON kopiert",
     "linkCreated": "Link erstellt und kopiert: {{url}}",
-    "openLink": "Link öffnen"
+    "openLink": "Link öffnen",
+    "linkCreatedNoCopy": "Link erstellt: {{url}}",
+    "nothingToShare": "Keine gültigen Weblinks oder Feeds zum Teilen übrig."
   },
   "phone": {
     "stub": "Dieser Bildschirm entsteht gerade.",

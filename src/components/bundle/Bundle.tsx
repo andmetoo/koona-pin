@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BookmarkChange, Collection } from "../../types";
 import { api } from "../../services/api";
+import { describeError } from "../../services/errors";
 import { bundle, BundleView, entryKey, itemCount, sectionKey, viewLabel } from "../../services/bundle";
 import { addedText, addView, pruneBundle, useBundle } from "./actions";
 import { rowDropLabel } from "../../services/drag";
@@ -29,6 +30,7 @@ let opener: HTMLElement | null = null;
 /** Opens the panel; Esc gives the focus back to `from` (⋯), else to the capsule. */
 export function openBundle(from: HTMLElement | null = null) {
   opener = from;
+  bundle.setHidden(false);
   bundle.setOpen(true);
 }
 
@@ -192,7 +194,7 @@ export function Bundle({
           onAdd: () =>
             void addView(view).then(
               (added) => announce(addedText(t, added)),
-              (err) => announce(String(err)),
+              (err) => announce(describeError(err)),
             ),
         }
       : null;

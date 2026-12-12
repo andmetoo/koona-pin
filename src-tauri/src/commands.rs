@@ -1337,10 +1337,20 @@ pub const IMPORT_FILE_CAP: u64 = 256 * 1024 * 1024;
 pub const IMPORT_HEAD: u64 = 64 * 1024;
 
 /// A picked import target: a filesystem path on desktop/iOS, or a content URI on Android.
+#[cfg(target_os = "android")]
+pub struct TempImportFile(pub std::path::PathBuf);
+
+#[cfg(target_os = "android")]
+impl Drop for TempImportFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
 pub enum PickedSource {
     Path(std::path::PathBuf),
     #[cfg(target_os = "android")]
-    ContentUri { uri: String },
+    TempFile(TempImportFile),
 }
 
 /// The file «Import a file…» picked: `read_picked_import` reads only this source, once.
@@ -1404,16 +1414,6 @@ fn pick_from_bytes(name: String, total_size: u64, head: Vec<u8>) -> PickedImport
     }
 }
 
-/// Decodes capped raw bytes as UTF-8 lossy text, or `TooBig` when over `cap`.
-#[cfg(any(target_os = "android", test))]
-fn decode_capped_bytes(bytes: Vec<u8>, cap: u64) -> PickedImportText {
-    if bytes.len() as u64 > cap {
-        PickedImportText::TooBig
-    } else {
-        PickedImportText::Read { text: lossy(bytes) }
-    }
-}
-
 /// A picked file's name, size and head, its path kept in `slot` for the one read that follows.
 /// Over `IMPORT_FILE_CAP` nothing is read and nothing is kept.
 fn pick_into(slot: &PickedImportFile, path: std::path::PathBuf) -> Result<PickedImport, CommandError> {
@@ -1431,25 +1431,27 @@ fn pick_into(slot: &PickedImportFile, path: std::path::PathBuf) -> Result<Picked
 }
 
 #[cfg(target_os = "android")]
-fn decode_uri_bytes(data: tauri_plugin_koona_mobile::ContentUriData) -> Result<Vec<u8>, CommandError> {
-    use base64::Engine;
-    let encoded = data.bytes_base64.unwrap_or_default();
-    base64::engine::general_purpose::STANDARD
-        .decode(encoded.as_bytes())
-        .map_err(CommandError::internal)
+fn read_head(path: &std::path::Path, head_cap: u64) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+    let file = std::fs::File::open(path)?;
+    let mut buf = Vec::with_capacity(head_cap.min(64 * 1024) as usize);
+    file.take(head_cap).read_to_end(&mut buf)?;
+    Ok(buf)
 }
 
 #[cfg(target_os = "android")]
 fn pick_content_uri(app: &AppHandle, slot: &PickedImportFile, uri: String) -> Result<PickedImport, CommandError> {
-    let data = tauri_plugin_koona_mobile::read_content_uri(app, &uri, IMPORT_HEAD, IMPORT_FILE_CAP)
+    let data = tauri_plugin_koona_mobile::read_content_uri(app, &uri, IMPORT_FILE_CAP)
         .map_err(CommandError::internal)?;
+    let temp = data.temp_path.map(std::path::PathBuf::from).map(TempImportFile);
     if data.too_big || data.size > IMPORT_FILE_CAP {
         return Ok(PickedImport::TooBig { name: data.name });
     }
-    let name = data.name.clone();
+    let temp = temp.ok_or_else(|| CommandError::internal("Missing temporary file for picked import"))?;
+    let head = read_head(&temp.0, IMPORT_HEAD).map_err(CommandError::internal)?;
+    let name = data.name;
     let size = data.size;
-    let head = decode_uri_bytes(data)?;
-    *slot.0.lock().map_err(CommandError::internal)? = Some(PickedSource::ContentUri { uri });
+    *slot.0.lock().map_err(CommandError::internal)? = Some(PickedSource::TempFile(temp));
     Ok(pick_from_bytes(name, size, head))
 }
 
@@ -1464,15 +1466,10 @@ fn read_from(app: &AppHandle, slot: &PickedImportFile, cap: u64) -> Result<Picke
             None => PickedImportText::TooBig,
         }),
         #[cfg(target_os = "android")]
-        PickedSource::ContentUri { uri } => {
-            let data = tauri_plugin_koona_mobile::read_content_uri(app, &uri, effective_cap, effective_cap)
-                .map_err(CommandError::internal)?;
-            if data.too_big || data.size > effective_cap {
-                return Ok(PickedImportText::TooBig);
-            }
-            let bytes = decode_uri_bytes(data)?;
-            Ok(decode_capped_bytes(bytes, effective_cap))
-        }
+        PickedSource::TempFile(temp) => Ok(match read_capped(&temp.0, effective_cap).map_err(CommandError::internal)? {
+            Some((_, text)) => PickedImportText::Read { text },
+            None => PickedImportText::TooBig,
+        }),
     }
 }
 
@@ -1707,7 +1704,7 @@ mod tests {
             let p = match source {
                 PickedSource::Path(p) => p,
                 #[cfg(target_os = "android")]
-                PickedSource::ContentUri { .. } => panic!("expected path"),
+                PickedSource::TempFile(_) => panic!("expected path"),
             };
             Ok(match read_capped(&p, cap.min(IMPORT_FILE_CAP)).unwrap() {
                 Some((_, text)) => PickedImportText::Read { text },
@@ -1727,10 +1724,13 @@ mod tests {
         pick_into(&slot, path.clone()).unwrap();
         assert!(matches!(read_path_only(&slot, 10).unwrap(), PickedImportText::TooBig));
         assert!(slot.0.lock().unwrap().is_none());
-        // Byte-stream helpers used by Android content:// URIs enforce identical caps.
+        // Streamed import helpers used by Android content:// URIs enforce identical caps.
         assert!(matches!(pick_from_bytes("shared.kpin".into(), IMPORT_FILE_CAP + 1, vec![]), PickedImport::TooBig { .. }));
-        assert!(matches!(decode_capped_bytes(vec![b'a'; 11], 10), PickedImportText::TooBig));
-        assert!(matches!(decode_capped_bytes(b"{\"a\":1}".to_vec(), 10), PickedImportText::Read { text } if text == "{\"a\":1}"));
+        let capped_path = dir.join("capped.kpin");
+        std::fs::write(&capped_path, vec![b'a'; 11]).unwrap();
+        assert_eq!(read_capped(&capped_path, 10).unwrap(), None);
+        std::fs::write(&capped_path, br#"{"a":1}"#).unwrap();
+        assert_eq!(read_capped(&capped_path, 10).unwrap(), Some((7, "{\"a\":1}".to_string())));
         // A head cut inside a character is replaced, not refused.
         std::fs::write(&path, format!("{}\u{0401}", "x".repeat(IMPORT_HEAD as usize - 1))).unwrap();
         let PickedImport::Picked { head, .. } = pick_into(&slot, path.clone()).unwrap() else { panic!("not picked") };

@@ -1525,7 +1525,10 @@
       "bucket_bad_endpoint": "ovo nije adresa",
       "wrong_passphrase": "lozinka nije tačna",
       "archive_damaged": "arhiva je oštećena",
-      "archive_other_key": "ključa arhive nema u ovom baketu"
+      "archive_other_key": "ključa arhive nema u ovom baketu",
+      "publish_too_large": "lista je prevelika za kratku vezu",
+      "publish_rate_limited": "nedavno je napravljeno previše veza",
+      "publish_rejected": "usluga za veze nije prihvatila listu"
     },
     "code": {
       "not_found": "Više ne postoji — možda je u međuvremenu obrisano.",
@@ -1580,7 +1583,10 @@
       "bucket_bad_endpoint": "Ovo nije adresa. Izgleda ovako: https://s3.example.com.",
       "wrong_passphrase": "Lozinka nije tačna.",
       "archive_damaged": "Arhiva je oštećena i ne može da se vrati. Ništa nije promenjeno.",
-      "archive_other_key": "Arhiva ne može da se otvori: njenog ključa nema u ovom baketu ili je šifrovana drugim ključem."
+      "archive_other_key": "Arhiva ne može da se otvori: njenog ključa nema u ovom baketu ili je šifrovana drugim ključem.",
+      "publish_too_large": "Ova lista je prevelika za kratku vezu (najviše 512 KB). Sačuvajte je kao .kpin datoteku.",
+      "publish_rate_limited": "Previše veza je nedavno napravljeno sa ove mreže. Pokušajte ponovo kasnije.",
+      "publish_rejected": "Usluga za veze nije prihvatila ovu listu. Proverite naslov i veze ili je sačuvajte kao .kpin datoteku."
     }
   },
   "tray": {
@@ -2348,7 +2354,9 @@
     "copyJson": "Kopiraj .kpin JSON",
     "copiedJson": ".kpin JSON je kopiran",
     "linkCreated": "Veza je napravljena i kopirana: {{url}}",
-    "openLink": "Otvori vezu"
+    "openLink": "Otvori vezu",
+    "linkCreatedNoCopy": "Veza je napravljena: {{url}}",
+    "nothingToShare": "Nema preostalih ispravnih veb veza ili fidova za deljenje."
   },
   "phone": {
     "stub": "Ovaj ekran je još u izradi.",

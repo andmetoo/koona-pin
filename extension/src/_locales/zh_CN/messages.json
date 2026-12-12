@@ -531,5 +531,11 @@
   },
   "exportTabsTooBig": {
     "message": "标签页过多，无法生成单一查看链接 — 请改为下载 .kpin 文件。"
+  },
+  "exportTabsFileTooBig": {
+    "message": "此列表超出 2 MB 的 .kpin 限制，请尝试导出更少的标签页。"
+  },
+  "exportTabsFailed": {
+    "message": "无法完成导出，请重试。"
   }
 }

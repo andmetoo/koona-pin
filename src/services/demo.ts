@@ -110,6 +110,7 @@ import { ancestors as ancestorsOf, buildTree, canCreateInside, canMoveInto, find
 import { COLLECTION_ICONS, isEmoji, PALETTE } from "./collections";
 import { storedValue } from "./preferences";
 import { emailShape, length, MAX_MESSAGE } from "./feedback";
+import { detectListUrl } from "./openRequests";
 import i18n, { resolveLanguage, storedLanguage } from "../i18n";
 
 const demoCaptureStatus: CaptureStatus = {
@@ -2439,18 +2440,16 @@ export const demo = {
     };
     const readAuthors = (rawAuthors: unknown) => {
       if (!Array.isArray(rawAuthors)) return [];
-      const out: { name: string; url: string | null; bio: string | null; links: { label: string | null; url: string }[] }[] = [];
+      const out: { name: string | null; url: string | null; bio: string | null; links: { label: string | null; url: string }[] }[] = [];
       for (const entry of rawAuthors) {
         if (!entry || typeof entry !== "object") continue;
         const e = entry as { name?: unknown; url?: unknown; bio?: unknown; links?: unknown };
-        const name = typeof e.name === "string" ? demoLine(e.name, 120) : null;
-        if (!name) continue;
-        out.push({
-          name,
-          url: demoWebUrl(e.url),
-          bio: typeof e.bio === "string" ? demoLine(e.bio, 200) : null,
-          links: readLinks(e.links),
-        });
+        const name = typeof e.name === "string" ? demoLine(e.name, 120) || null : null;
+        const url = demoWebUrl(e.url);
+        const bio = typeof e.bio === "string" ? demoLine(e.bio, 200) || null : null;
+        const links = readLinks(e.links);
+        if (!name && !url && !bio && !links.length) continue;
+        out.push({ name, url, bio, links });
         if (out.length === 10) break;
       }
       return out;
@@ -3580,19 +3579,7 @@ export const demo = {
         ? [{ url: site.url, title: site.feedTitle, kind: "rss" }]
         : (extra?.feeds.map((f) => ({ url: f.url, title: f.title, kind: "rss" })) ?? []);
     const subscribed = feeds.length ? feedsState().feeds.find((f) => f.url === feeds[0].url) : undefined;
-    let list_url: string | null = null;
-    if (address.protocol === "https:") {
-      if (/^(?:www\.)?addme\.dev$/i.test(address.hostname)) {
-        if (/^\/pin\/open\/?$/i.test(address.pathname)) {
-          const inner = address.searchParams.get("url");
-          if (inner && /^https:\/\//i.test(inner)) list_url = inner;
-        } else if (/^\/p\/[^/]+$/i.test(address.pathname)) {
-          list_url = `https://addme.dev${address.pathname.toLowerCase().endsWith(".kpin") ? address.pathname : `${address.pathname}.kpin`}`;
-        }
-      } else if (address.pathname.toLowerCase().endsWith(".kpin")) {
-        list_url = address.href;
-      }
-    }
+    const list_url = detectListUrl(address.href);
     return {
       url: address.href,
       metadata: {

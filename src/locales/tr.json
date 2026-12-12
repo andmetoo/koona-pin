@@ -1443,7 +1443,10 @@
       "bucket_bad_endpoint": "uç nokta bir adres değil",
       "wrong_passphrase": "parola yanlış",
       "archive_damaged": "arşiv hasarlı",
-      "archive_other_key": "arşivin anahtarı bu bucket'ta yok"
+      "archive_other_key": "arşivin anahtarı bu bucket'ta yok",
+      "publish_too_large": "liste kısa bağlantı için çok büyük",
+      "publish_rate_limited": "yakın zamanda çok fazla bağlantı oluşturuldu",
+      "publish_rejected": "bağlantı hizmeti listeyi kabul etmedi"
     },
     "code": {
       "not_found": "Artık yok — bu arada silinmiş olabilir.",
@@ -1498,7 +1501,10 @@
       "bucket_bad_endpoint": "Uç nokta bir adres değil. https://s3.example.com gibi görünmeli.",
       "wrong_passphrase": "Parola yanlış.",
       "archive_damaged": "Arşiv hasarlı ve geri yüklenemiyor. Hiçbir şey değişmedi.",
-      "archive_other_key": "Bu arşiv açılamıyor: anahtarı bu bucket'ta yok ya da başka bir anahtarla şifrelenmiş."
+      "archive_other_key": "Bu arşiv açılamıyor: anahtarı bu bucket'ta yok ya da başka bir anahtarla şifrelenmiş.",
+      "publish_too_large": "Bu liste kısa bağlantı için çok büyük (en fazla 512 KB). Bunun yerine .kpin dosyası olarak kaydedin.",
+      "publish_rate_limited": "Bu ağdan yakın zamanda çok fazla bağlantı oluşturuldu. Daha sonra tekrar deneyin.",
+      "publish_rejected": "Bağlantı hizmeti bu listeyi kabul etmedi. Başlığı ve bağlantıları kontrol edin veya .kpin dosyası olarak kaydedin."
     }
   },
   "tray": {
@@ -2225,7 +2231,9 @@
     "copyJson": ".kpin JSON kopyala",
     "copiedJson": ".kpin JSON kopyalandı",
     "linkCreated": "Bağlantı oluşturuldu ve kopyalandı: {{url}}",
-    "openLink": "Bağlantıyı aç"
+    "openLink": "Bağlantıyı aç",
+    "linkCreatedNoCopy": "Bağlantı oluşturuldu: {{url}}",
+    "nothingToShare": "Paylaşılacak geçerli web bağlantısı veya akış kalmadı."
   },
   "phone": {
     "stub": "Bu ekran hâlâ yapım aşamasında.",

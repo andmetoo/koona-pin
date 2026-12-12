@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { PhIcon } from "./icons";
 
@@ -7,9 +7,14 @@ import { PhIcon } from "./icons";
  * shadow for the group; its rows are separated by inset hairlines. `label` is the section's name
  * above it ("Today", "Settings").
  */
-export function Shelf({ label, children, className = "" }: { label?: ReactNode; children: ReactNode; className?: string }) {
+export function Shelf({
+  label,
+  children,
+  className = "",
+  ...rest
+}: { label?: ReactNode; children: ReactNode; className?: string } & Omit<ComponentPropsWithoutRef<"section">, "title">) {
   return (
-    <section className={`ph-shelf-section ${className}`}>
+    <section {...rest} className={`ph-shelf-section ${className}`}>
       {label && <h2 className="ph-section-label">{label}</h2>}
       <div className="ph-shelf">{children}</div>
     </section>

@@ -4,4 +4,4 @@ import type { ListAuthorLink } from "./ListAuthorLink";
 /**
  * An additional author of the list under `authors` (`.kpin 1.1`).
  */
-export type ListAuthor = { name: string, url: string | null, bio: string | null, links: Array<ListAuthorLink>, };
+export type ListAuthor = { name: string | null, url: string | null, bio: string | null, links: Array<ListAuthorLink>, };

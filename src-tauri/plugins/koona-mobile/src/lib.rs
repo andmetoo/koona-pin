@@ -44,22 +44,20 @@ pub struct ContentUriData {
     pub name: String,
     pub size: u64,
     pub too_big: bool,
-    pub bytes_base64: Option<String>,
+    pub temp_path: Option<String>,
 }
 
-/// Reads metadata and up to `max_bytes` from an Android `content://` URI via the plugin's ContentResolver.
+/// Streams an Android `content://` URI into a capped temporary cache file via the plugin's ContentResolver.
 #[cfg(target_os = "android")]
 pub fn read_content_uri<R: Runtime>(
     app: &AppHandle<R>,
     uri: &str,
-    max_bytes: u64,
     size_cap: u64,
 ) -> Result<ContentUriData, String> {
     #[derive(serde::Serialize)]
     #[serde(rename_all = "camelCase")]
     struct Args<'a> {
         uri: &'a str,
-        max_bytes: u64,
         size_cap: u64,
     }
     let handle = app
@@ -67,7 +65,7 @@ pub fn read_content_uri<R: Runtime>(
         .ok_or_else(|| "koona-mobile Android handle is not ready".to_string())?;
     handle
         .0
-        .run_mobile_plugin::<ContentUriData>("readContentUri", Args { uri, max_bytes, size_cap })
+        .run_mobile_plugin::<ContentUriData>("readContentUri", Args { uri, size_cap })
         .map_err(|e| e.to_string())
 }
 

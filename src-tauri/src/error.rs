@@ -126,6 +126,10 @@ pub enum ErrorDetail {
     ArchiveDamaged,
     /// The archive is sealed to a key that is not in the bucket.
     ArchiveOtherKey,
+    /// Publishing a `.kpin` shortlink exceeded the host limit, rate limit, or anti-spam rules.
+    PublishTooLarge,
+    PublishRateLimited,
+    PublishRejected,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]

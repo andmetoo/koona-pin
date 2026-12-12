@@ -31,6 +31,7 @@ import {
   type DownloadReason,
   downloadShare,
   fileOf,
+  FOLDED,
   groupChoice,
   hostOf,
   importCounts,
@@ -71,6 +72,7 @@ type Phase =
 
 type PreviewGroupSection = {
   key: string;
+  group: number;
   header: Extract<PreviewRow, { kind: "group" }> | null;
   items: Extract<PreviewRow, { kind: "item" }>[];
   more: Extract<PreviewRow, { kind: "more" }> | null;
@@ -101,7 +103,8 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
   const [phase, setPhase] = useState<Phase>(url ? { state: "ask" } : { state: "reading" });
   const [list, setList] = useState<Loaded | null>(null);
   const [choices, setChoices] = useState<ListChoices | null>(null);
-  const [openGroups, setOpenGroups] = useState<ReadonlySet<number>>(() => new Set());
+  const [groupLimits, setGroupLimits] = useState<ReadonlyMap<number, number>>(() => new Map());
+  const openGroups = useMemo(() => new Set(groupLimits.keys()), [groupLimits]);
   const rows = useMemo(() => (list ? previewRows(list.preview, openGroups) : []), [list, openGroups]);
 
   const alive = useRef(true);
@@ -117,6 +120,7 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
     if (check.outcome !== "ready") return setPhase(refusalOf(check));
     setList({ text, preview: check.preview });
     setChoices(defaultChoices(check.preview));
+    setGroupLimits(new Map());
     setPhase({ state: "preview" });
   };
 
@@ -166,7 +170,7 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
           .then(
             (result) => {
               if (!alive.current || result.outcome === "cancelled") return;
-              if (result.outcome === "done") return void preview(result.text, hostOf(result.url));
+              if (result.outcome === "done") return preview(result.text, hostOf(result.url));
               if (result.outcome === "not_a_list") return setPhase({ state: "notList", reason: "not_a_list" });
               setPhase({ state: "failed", ...(downloadFailure(result) ?? { key: "unreachable" }) });
             },
@@ -282,11 +286,11 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
     for (const r of rows) {
       if (r.kind === "notice") continue;
       if (r.kind === "group") {
-        current = { key: `g-${r.group}`, header: r, items: [], more: null };
+        current = { key: `g-${r.group}`, group: r.group, header: r, items: [], more: null };
         out.push(current);
       } else if (r.kind === "item") {
         if (!current) {
-          current = { key: `g-${r.group}`, header: null, items: [], more: null };
+          current = { key: `g-${r.group}`, group: r.group, header: null, items: [], more: null };
           out.push(current);
         }
         current.items.push(r);
@@ -506,7 +510,13 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
       const set = (change: Partial<ListChoices>) => setChoices({ ...choices, ...change });
       const others = library.collections.filter((c) => c.id !== p.existing_collection?.id);
       const levels = depths(library.collections);
-      const coAuthors = p.meta.authors.filter((a) => !p.meta.author_name || a.name.toLocaleLowerCase() !== p.meta.author_name.toLocaleLowerCase());
+      const coAuthors = p.meta.authors
+        .filter((a) => !p.meta.author_name || !a.name || a.name.toLocaleLowerCase() !== p.meta.author_name.toLocaleLowerCase())
+        .map((a) => ({
+          href: a.url ?? a.links[0]?.url ?? null,
+          label: a.name || (a.url ? hostOf(a.url) : a.links[0]?.label || (a.links[0]?.url ? hostOf(a.links[0].url) : a.bio || "")),
+        }))
+        .filter((a) => a.label !== "");
       const hasAttribution = Boolean(p.meta.author_bio || p.meta.author_links.length > 0 || coAuthors.length > 0 || p.meta.origin);
       const tailMeta = [p.meta.updated && formatDay(p.meta.updated, i18n.language), p.source].filter(Boolean).join(" · ");
       const subcollections = choices.sectionsAsSubcollections && (choices.destination.kind === "list" || choices.destination.kind === "existing") && p.sections > 0;
@@ -569,14 +579,14 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
                 {(coAuthors.length > 0 || p.meta.author_links.length > 0 || p.meta.origin) && (
                   <div className="li-attr-links">
                     {coAuthors.map((a, idx) =>
-                      a.url ? (
-                        <button key={`co-${a.name}-${idx}`} type="button" onClick={() => openUrl(a.url!)} data-user-text className="li-link-inline ph-hit">
-                          {a.name}
+                      a.href ? (
+                        <button key={`co-${a.label}-${idx}`} type="button" onClick={() => openUrl(a.href!)} data-user-text className="li-link-inline ph-hit">
+                          {a.label}
                           <PhIcon icon={ExternalLink} size={12} />
                         </button>
                       ) : (
-                        <span key={`co-${a.name}-${idx}`} data-user-text>
-                          {a.name}
+                        <span key={`co-${a.label}-${idx}`} data-user-text>
+                          {a.label}
                         </span>
                       ),
                     )}
@@ -695,6 +705,10 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
             const groupAll = header ? groupChoice(header, choices) : undefined;
             const selectableCount = header ? header.links.length + header.feeds.length : 0;
             const groupTag = showTags && header?.tag ? t("lists.toTag", { tag: header.tag }) : "";
+            const limit = groupLimits.get(sec.group);
+            const visibleItems = limit !== undefined ? sec.items.slice(0, limit) : sec.items;
+            const hiddenCount = limit !== undefined ? Math.max(0, sec.items.length - limit) : 0;
+            const moreInfo = sec.more ?? (hiddenCount > 0 ? { kind: "more" as const, group: sec.group, count: hiddenCount } : null);
             return (
               <section key={sec.key} className="li-group">
                 {header && groupName && (
@@ -739,7 +753,7 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
                 )}
 
                 <div className="ph-shelf">
-                  {sec.items.map(({ item: it }, idx) => {
+                  {visibleItems.map(({ item: it }, idx) => {
                     const titleText = it.title || it.host;
                     const secondary = it.title ? it.site_name || it.host : "";
                     const isNew = it.status === "new";
@@ -796,16 +810,20 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
                     );
                   })}
 
-                  {sec.more && (
+                  {moreInfo && (
                     <button
                       type="button"
                       className="ph-shelf-row li-more-row ph-hit"
                       onClick={() => {
                         void selection();
-                        setOpenGroups(new Set([...openGroups, sec.more!.group]));
+                        setGroupLimits((prev) => {
+                          const next = new Map(prev);
+                          next.set(moreInfo.group, (prev.get(moreInfo.group) ?? FOLDED) + 100);
+                          return next;
+                        });
                       }}
                     >
-                      {t("lists.showRows", { count: sec.more.count })}
+                      {t("lists.showRows", { count: moreInfo.count })}
                     </button>
                   )}
                 </div>
@@ -848,6 +866,8 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
       variant={phase.state === "preview" ? "attached" : "detached"}
       label={t("lists.title")}
       className="li-sheet"
+      locked={importing}
+      onRequestClose={close}
       bar={
         phase.state === "preview" ? (
           <SheetBar

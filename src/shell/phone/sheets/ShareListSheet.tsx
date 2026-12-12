@@ -62,6 +62,14 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
   const [error, setError] = useState("");
   const [created, setCreated] = useState<PublishedList | null>(null);
   const inFlight = useRef(false);
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -143,8 +151,13 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
 
   const buildListText = async (): Promise<string | null> => {
     const result = await bundleApi.build(model);
+    if (!alive.current) return null;
     if (result.too_big !== null) {
       setError(result.too_big > MAX_BYTES ? t("bundle.tooBig", { size: megabytes(result.too_big) }) : t("bundle.tooBigNoSize"));
+      return null;
+    }
+    if (result.items === 0) {
+      setError(t("bundle.nothingToShare"));
       return null;
     }
     return result.text;
@@ -158,10 +171,10 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
     try {
       await fn();
     } catch (err) {
-      setError(describeError(err));
+      if (alive.current) setError(describeError(err));
     } finally {
       inFlight.current = false;
-      setBusy(false);
+      if (alive.current) setBusy(false);
     }
   };
 
@@ -170,10 +183,12 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       const text = await buildListText();
       if (!text) return;
       const published = await bundleApi.publish(text, visibility);
+      if (!alive.current) return;
       setCreated(published);
-      await navigator.clipboard?.writeText(published.url).catch(() => {});
+      const copied = (await navigator.clipboard?.writeText(published.url).then(() => true, () => false)) ?? false;
+      if (!alive.current) return;
       void success();
-      say(t("bundle.linkCreated", { url: published.url }));
+      say(t(copied ? "bundle.linkCreated" : "bundle.linkCreatedNoCopy", { url: published.url }));
     });
 
   const sendFile = () =>
@@ -181,6 +196,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       const text = await buildListText();
       if (!text) return;
       const outcome = await shareListFile(titleFileName(effectiveTitle), text, effectiveTitle);
+      if (!alive.current || outcome === "cancelled") return;
       void success();
       say(t(outcome === "shared" ? "phone.shareList.fileShared" : "phone.shareList.fileDownloaded"));
     });
@@ -191,18 +207,24 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       if (!text) return;
       const md = listMarkdown(readDraft(text), t("bundle.feedWord"));
       await navigator.clipboard.writeText(md);
+      if (!alive.current) return;
       void success();
       say(t("phone.shareList.copied"));
     });
 
   const shareCreatedLink = async () => {
     if (!created) return;
-    const outcome = await shareListLink(created.url, effectiveTitle);
-    if (outcome === "copied") {
-      void success();
-      say(t("bundle.linkCreated", { url: created.url }));
-    } else {
-      void selection();
+    try {
+      const outcome = await shareListLink(created.url, effectiveTitle);
+      if (!alive.current || outcome === "cancelled") return;
+      if (outcome === "copied") {
+        void success();
+        say(t("bundle.linkCreated", { url: created.url }));
+      } else {
+        void selection();
+      }
+    } catch (err) {
+      if (alive.current) setError(describeError(err));
     }
   };
 
@@ -210,10 +232,11 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
     if (!created) return;
     try {
       await navigator.clipboard.writeText(created.url);
+      if (!alive.current) return;
       void selection();
       say(t("bundle.linkCreated", { url: created.url }));
     } catch {
-      setError(t("notice.copyFailed"));
+      if (alive.current) setError(t("notice.copyFailed"));
     }
   };
 

@@ -33,7 +33,7 @@ export function useAppSheets(app: AppState, sheets: Sheets, entries: SheetEntry[
       sheets.open({ kind: "listImport", props: { request: list.request!, requestId: currentId } });
     } else if (currentId === 0 && listSheetOpen) {
       sheets.close(listSheet.id);
-    } else if (before.sheetOpen && !listSheetOpen && currentId !== 0) {
+    } else if (before.sheetOpen && !listSheetOpen && currentId !== 0 && !openRequests.busy()) {
       openRequests.done();
     }
     wasList.current = {

@@ -103,7 +103,7 @@ pub struct ListAuthorLink {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
 pub struct ListAuthor {
-    pub name: String,
+    pub name: Option<String>,
     pub url: Option<String>,
     pub bio: Option<String>,
     pub links: Vec<ListAuthorLink>,

@@ -116,9 +116,9 @@ What a reader of version 1.N must do:
 | An item with an unknown `type` | Skips the item and counts it, whatever the MINOR. |
 | An item that is not an object | Skips it and counts it as an unknown item. |
 
-"Unknown fields" are counted in the envelope, in `author`, in each section, in each link and in each feed. The fields of an unknown item type are not counted: the item is counted once.
+"Unknown fields" are counted in the envelope, in `author`, in `authors`, in `author.links` and `authors[].links`, in `origin`, in each section, in each link and in each feed. The fields of an unknown item type are not counted: the item is counted once.
 
-Koona Pin 2.4.0 knows MINOR 0 of version 1: it opens every 1.x file, skipping what later MINORs added, and writes 1.0.
+Koona Pin 2.4.0 knows MINOR 0 of version 1 (`1.0`); later releases add `1.1` support. A 1.0 reader still opens every 1.x file, skipping what later MINORs added, and writes `1.0`.
 
 **Reader rules.** A version says what a file may hold. How a reader cleans what it reads (which characters it drops from text, which addresses it refuses) may grow stricter within a version, when a way to hide text or mislead is found. Such a change is a **revision** of the reader rules, named by its month (`2026-11`): it never gives a file a new meaning, and it may make a reader drop a character, a field or an item it kept before, or, rarely, refuse a file it opened (the [changelog](#changelog) lists every such file). Each revision is listed in the changelog with what changed, and the [conformance suite](#conformance) is of one revision, which its files name.
 
@@ -215,7 +215,7 @@ Sections are one level deep. The top-level `items` holds the items that are in n
 
 A section whose `name` is missing, not a string or empty once cleaned is no section: its items are read where it stands in `sections`, in their order, but with no section, and it is not counted as a section. It still counts as an entry of `sections` for the limit of 200. A missing or `null` `items` is an empty section. Writers should give every section a unique name.
 
-What a section means is up to the reader. Koona Pin can turn a link's sections into tags on import (the default) or ignore them; a feed's section is only shown in the preview.
+What a section means is up to the reader. Koona Pin can import a list into a new or existing collection (turning its sections into tags or subcollections on desktop and mobile) or add links without collection or tags; a feed's section is shown in the preview and can join a subcollection or tag-group depending on import choices.
 
 ### Items
 
@@ -271,7 +271,7 @@ A link or a feed without a usable `url` is skipped and counted as invalid. A `ti
 | `generator` | 80 characters | cuts |
 | Any address | 2,048 bytes | skips the item, or drops the field |
 
-A list over a limit of the first three rows is refused rather than cut, because a cut list would be silently incomplete. Writers must stay within every limit. The [schema](#schema-and-readers) checks all of them except three: the size of the file, the total of items, and the length of addresses in bytes (its `maxLength` counts characters, so a non-ASCII address can pass it and still be too long). An address longer than 2,048 bytes is invalid whatever its scheme: an over-long `ftp:` address is invalid, not "not web".
+A list over a limit of the first three rows is refused rather than cut, because a cut list would be silently incomplete. Writers must stay within every limit. The [schema](#schema-and-readers) checks all of them except five: the size of the file, the total of items, the length of addresses in bytes (its `maxLength` counts characters, so a non-ASCII address can pass it and still be too long), single-emoji `icon` grammar, and text with a visible character once cleaned. An address longer than 2,048 bytes is invalid whatever its scheme: an over-long `ftp:` address is invalid, not "not web".
 
 ## Text
 
@@ -284,7 +284,7 @@ A reader cleans text in this order:
 1. **Flags.** The three subdivision flags (below) are found as written, each a run of characters with nothing between them, and kept whole.
 2. **Invisible characters** (below) are dropped, except zero width joiners and non-joiners.
 3. **Joiners.** Each zero width joiner and non-joiner is judged by the character before it and the one after it, once the characters of step 2 and the control characters that are not white space are gone, and stays or goes (below). A white space control, a tab or a line break, stays a neighbour: a joiner beside it joins nothing and goes. Two in a row are judged together, so both go.
-4. **One-line fields** (titles, names, tags, `author.name`, `license`, `generator`): every white space character becomes a space, control characters go, runs of spaces become one, and the text is trimmed. **Descriptions** keep their line breaks: `\r\n` becomes `\n`, every other control character goes (`\r` and tab included), and the text is trimmed.
+4. **One-line fields** (titles, section names, tags, `author.name`, `author.bio`, `author.links[].label`, `origin.title`, `link.site_name`, `license`, `generator`): every white space character becomes a space, control characters go, runs of spaces become one, and the text is trimmed. **Descriptions and notes** (list `description`, section `description`, link `description`, `link.note`, feed `description`) keep their line breaks: `\r\n` becomes `\n`, every other control character goes (`\r` and tab included), and the text is trimmed.
 5. **The cut** to the field's limit, in characters. A cut that ends inside a flag, or right after a joiner or non-joiner, drops what it leaves without its end, and white space the cut leaves at the end is trimmed too.
 
 Empty is none.
@@ -343,7 +343,7 @@ The first occurrence wins: its address, title, description, note and site name a
 
 ## Writing a list
 
-A writer must produce a file that [schema-1.json](schema-1.json) accepts and that keeps the three limits the schema cannot check: at most 2 MB, at most 5,000 items in all, and addresses of at most 2,048 bytes in UTF-8. It also:
+A writer must produce a file that [schema-1.json](schema-1.json) accepts and that keeps the five rules the schema cannot check: at most 2 MB, at most 5,000 items in all, addresses of at most 2,048 bytes in UTF-8, single-emoji `icon` grammar, and a visible character after text cleaning. It also:
 
 - must give the list's title, and every section name, item title and tag it writes, a visible character once cleaned as [Text](#text) says (a title made only of tag characters passes the schema, and a reader refuses the file);
 - must not write a string with an escaped surrogate without its pair, a number out of a double's range, or arrays and objects nested more than 127 levels deep (see [The file](#the-file));
@@ -356,10 +356,10 @@ A writer must produce a file that [schema-1.json](schema-1.json) accepts and tha
 
 What Koona Pin's bundle writes. The bundle collects what the person adds (bookmarks, collections, tags and feeds, by a drag or from the panel) for as long as the app is open; it is never stored. Saving it writes:
 
-- `format`, `app`, `kind`, `"version": "1.0"`, `generator` (`"Koona Pin <version>"`), `title`, `id` (a slug of the title, also the file's name), `license` (always `CC0-1.0`), `language` (the interface's) and `updated` (the day it is saved); `description` and `author` (a name) when they are filled in. It does not write `homepage`.
-- Always a top-level `items` array (it may be empty) and `sections` only when there are any.
-- Bookmarks added one by one, by a selection or by a view such as All bookmarks or a search, as top-level `items`. A collection or a tag added as a whole becomes a section named after it, holding its links as they were when it was added; a collection renamed since keeps its new name. Feeds go to one section of their own, last, named "Feeds" in the interface's language.
-- Each address once, in the first section it was added to (by its key); nothing deleted or in Trash, and no feed no longer followed. A link's title, description and tags as the library has them when the file is saved; its private note only when the person adds it for that link, in place of its description.
+- `format`, `app`, `kind`, `version` (`"1.0"` unless a 1.1 field is used, otherwise `"1.1"`), `generator` (`"Koona Pin <version>"`), `title`, `id` (a slug of the title, also the file's name), `license` (always `CC0-1.0`), `language` (the interface's) and `updated` (the day it is saved); plus optional `description`, `icon`, `homepage`, and `author` (`name`, `url`, `bio`) when filled in.
+- Always a top-level `items` array (it may be empty) and `sections` only when there are any (carrying section `description` and `icon` when filled in).
+- Bookmarks added one by one, by a selection or by a view such as All bookmarks or a search, as top-level `items`. A collection or a tag added as a whole becomes a section named after it, holding its links and feeds as they were when it was added; a collection renamed since keeps its new name. Standalone feeds added through the Feeds section go to a final `"Feeds"` section in the interface's language.
+- Each address once, in the first section it was added to (by its key); nothing deleted or in Trash, and no feed no longer followed. A link's `title`, `description`, `site_name`, and `tags` as the library has them when the file is saved; its private `note` only when the person chooses to include it for that link, written in `note` alongside `description`.
 - Every address through the reader's rules, so the file reads back to the same addresses. It writes pretty-printed JSON with a final newline, and checks the text as a reader would before saving it.
 
 ## How Koona Pin imports a list
@@ -377,7 +377,7 @@ A list reaches Koona Pin in one of four ways, and every one opens the same dialo
 - the counts: links, feeds and sections, and how many links are new, already saved or in Trash;
 - for a newer MINOR, how many details and items were skipped;
 - every item, grouped by section with the tag each section becomes; a link already saved or in Trash says so, and a feed already followed says "Following";
-- the choices: where the links go (a new collection named after the list, reused if a collection with that name exists, compared without case; an existing one; no collection; or no collection and no section tags), whether new links stay in Inbox, which new links to import and which new feeds to follow (one by one, or a section at a time with "Import all"; "Follow all" over feeds alone). A link left unchecked is not added, and a collection is made only if a link lands in it.
+- the choices: where the links go (a new collection named after the list, reused if a collection with that name exists, compared without case; an existing one; no collection; or no collection and no section tags), whether sections become tags or subcollections (when importing into a collection), whether new links stay in Inbox, which new links to import and which new feeds to follow (one by one, or a section at a time with "Import all"; "Follow all" over feeds alone). A link left unchecked is not added, and a collection is made only if a link lands in it.
 
 Only **Accept** writes, in one transaction: an error leaves the library as it was. Then:
 
@@ -392,19 +392,27 @@ While a list dialog is open, a new list that arrives is refused, not queued, and
 
 ## The one-click link
 
-A web page can offer a list with a link:
+A web page can offer a list for download via `url=`:
 
 ```
 koonapin://import?url=https%3A%2F%2Fexample.org%2Flists%2Fsmall-web.kpin
 ```
 
-The link is accepted only when:
+Or carry a compressed `#pack=` payload directly (serverless sharing, up to 256 KB decompressed), or link via a universal/web share URL:
+
+```
+koonapin://import?pack=1.<base64url>
+https://addme.dev/p/<slug>
+https://addme.dev/pin/open#pack=1.<base64url>
+```
+
+A `koonapin://import` link is accepted only when:
 
 - the scheme is `koonapin` and the host is `import`, in any case, with no user name, password or port; the path is empty or `/`; there is no `#fragment`;
-- there is exactly one `url` parameter (others are ignored), and its value, decoded as `application/x-www-form-urlencoded` (a `+` is a space, a `%` escape is decoded), is an `https` address with a host and without a user name or password;
+- for `oneClick()` (and URL-based links): there is a single `url` parameter, and its value, decoded as `application/x-www-form-urlencoded` (a `+` is a space, a `%` escape is decoded), is an `https` address with a host and without a user name or password (Koona Pin additionally accepts a single `pack=1.<base64url>` parameter on `koonapin://import`, `https://addme.dev/p/<slug>`, and `https://addme.dev/pin/open#pack=...` when no duplicate parameters or fragment conflicts exist);
 - the whole link, with white space around it trimmed, is at most 4,096 bytes in UTF-8.
 
-Anything else is ignored. The list's address is offered in its parsed form (`https://Example.org` becomes `https://example.org/`).
+Anything else is ignored by `oneClick()`. The list's address is offered in its parsed form (`https://Example.org` becomes `https://example.org/`), with `https://addme.dev/p/<slug>` resolving cleanly to `https://addme.dev/p/<slug>.kpin`.
 
 Pages must percent-encode the `url` value whenever the list's address has a `?`, `&`, `#`, `+` or `%` in it, and should always do so: an unencoded `&` ends the value early, an unencoded `#` makes the rest a fragment of the `koonapin:` link, which is then refused, and an unencoded `+` or `%` escape is decoded into another address (`c++` becomes `c%20%20`). Sites that strip custom schemes, such as rendered Markdown on code hosts, should link to a web page that carries the button instead.
 
@@ -419,9 +427,9 @@ Pages must percent-encode the `url` value whenever the list's address has a `?`,
 
 ## Schema and readers
 
-[schema-1.json](schema-1.json) describes what a writer must produce. Readers are more tolerant, so that a list with one bad entry still imports: a file the schema refuses may still be read, with its bad items skipped and counted and its bad optional fields dropped. A file the schema accepts is refused only for what it is (another app, an unknown kind), for its size (more than 2 MB, or more than 5,000 items in all), or for one of four things in it the schema cannot see: a list's title made only of [tag characters](#text), which is empty to a reader; a string with an escaped surrogate without its pair, which is no text; a number out of a double's range; and arrays and objects nested more than 127 levels deep (the last three, see [The file](#the-file)). Its items can still be skipped: one whose address is longer than 2,048 bytes is invalid to the reader, though the schema, which counts characters, accepts it.
+[schema-1.json](schema-1.json) describes what a writer must produce. Readers are more tolerant, so that a list with one bad entry still imports: a file the schema refuses may still be read, with its bad items skipped and counted and its bad optional fields dropped. A file the schema accepts is refused only for what it is (another app, an unknown kind), for its size (more than 2 MB, or more than 5,000 items in all), or for things in it the schema cannot see: a list's title made only of [tag characters](#text), which is empty to a reader; an invalid `icon` sequence (dropped rather than refused); a string with an escaped surrogate without its pair, which is no text; a number out of a double's range; and arrays and objects nested more than 127 levels deep (the last three, see [The file](#the-file)). Its items can still be skipped: one whose address is longer than 2,048 bytes is invalid to the reader, though the schema, which counts characters, accepts it.
 
-The schema allows any field and any item `type` beyond those of 1.0, so that it accepts files of later 1.x versions; it pins `version` to MAJOR 1. Its `$id`, `https://koona.app/pin/schema/list-1.json`, names the schema; a validator must not need to fetch it there. The schema's source is the repository [koona-project/kpin](https://github.com/koona-project/kpin), which holds this specification too.
+The schema allows any extra fields and any new item `type` beyond those defined by 1.x, so that it accepts files of later 1.x versions; it pins `version` to MAJOR 1. Its `$id`, `https://koona.app/pin/schema/list-1.json`, names the schema; a validator must not need to fetch it there. The schema's source is the repository [koona-project/kpin](https://github.com/koona-project/kpin), which holds this specification too.
 
 To check a list, use any JSON Schema 2020-12 validator. ajv-cli needs ajv-formats beside it, since the schema uses the `date` format, and picks the parser by the file's extension, so give it a copy named `.json`. From the folder of this specification:
 

@@ -531,5 +531,11 @@
   },
   "exportTabsTooBig": {
     "message": "Zu viele Tabs für einen Viewer-Link — laden Sie stattdessen die .kpin-Datei herunter."
+  },
+  "exportTabsFileTooBig": {
+    "message": "Diese Liste überschreitet das 2-MB-Limit für .kpin — exportiere weniger Tabs."
+  },
+  "exportTabsFailed": {
+    "message": "Export konnte nicht abgeschlossen werden. Versuche es erneut."
   }
 }

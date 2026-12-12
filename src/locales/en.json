@@ -1443,7 +1443,10 @@
       "bucket_bad_endpoint": "the endpoint isn't an address",
       "wrong_passphrase": "the passphrase is wrong",
       "archive_damaged": "the archive is damaged",
-      "archive_other_key": "the archive's key isn't in this bucket"
+      "archive_other_key": "the archive's key isn't in this bucket",
+      "publish_too_large": "the list is too big for a short link",
+      "publish_rate_limited": "too many links were created recently",
+      "publish_rejected": "the link service didn't accept the list"
     },
     "code": {
       "not_found": "It no longer exists — it may have been deleted meanwhile.",
@@ -1498,7 +1501,10 @@
       "bucket_bad_endpoint": "The endpoint isn't an address. It looks like https://s3.example.com.",
       "wrong_passphrase": "The passphrase is wrong.",
       "archive_damaged": "The archive is damaged and can't be restored. Nothing was changed.",
-      "archive_other_key": "This archive can't be opened: its key isn't in this bucket, or it was encrypted with another key."
+      "archive_other_key": "This archive can't be opened: its key isn't in this bucket, or it was encrypted with another key.",
+      "publish_too_large": "This list is too big for a short link (max 512 KB). Save it as a .kpin file instead.",
+      "publish_rate_limited": "Too many links created from this network recently. Try again later.",
+      "publish_rejected": "This list wasn't accepted by the link service. Check its title and links, or save a .kpin file instead."
     }
   },
   "tray": {
@@ -2225,7 +2231,9 @@
     "copyJson": "Copy .kpin JSON",
     "copiedJson": "Copied .kpin JSON",
     "linkCreated": "Link created and copied: {{url}}",
-    "openLink": "Open link"
+    "openLink": "Open link",
+    "linkCreatedNoCopy": "Link created: {{url}}",
+    "nothingToShare": "No valid web links or feeds left to share."
   },
   "phone": {
     "stub": "This screen is being built.",
