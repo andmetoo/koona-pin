@@ -32,7 +32,6 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="addme.dev" />
-                <data android:scheme="https" android:host="www.addme.dev" />
                 <data android:pathPrefix="/p/" />
                 <data android:pathPrefix="/pin/open" />
             </intent-filter>
