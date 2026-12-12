@@ -209,6 +209,7 @@ const native = {
     id: number,
     data: {
       title?: string;
+      description?: string;
       notes?: string;
       is_favorite?: boolean;
       collection_id?: number | null;
@@ -219,6 +220,7 @@ const native = {
       id,
       patch: {
         title: data.title,
+        description: data.description,
         notes: data.notes,
         is_favorite: data.is_favorite,
         tags: data.tags,

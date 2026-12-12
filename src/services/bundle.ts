@@ -10,11 +10,22 @@ import { feedName } from "./feeds";
 /** The title at most, as `TITLE_LEN` in the format. */
 export const TITLE_LEN = 120;
 
+/** Maximum author links permitted by `.kpin 1.1` (`AUTHOR_LINKS_MAX`). */
+export const AUTHOR_LINKS_MAX = 5;
+
+export interface AuthorLink {
+  label: string;
+  url: string;
+}
+
 /**
  * One thing in the bundle with what the panel shows of it, as it was when added. `useNote`: «Add my
- * note», the note goes in as the item's description.
+ * note», the note goes in as the item's curator note. `customNote` and `customDescription` override
+ * the item's note/description for this bundle only without mutating the library bookmark.
  */
-export type BundleEntry = { kind: "bookmark"; bookmark: Bookmark; useNote: boolean } | { kind: "feed"; feed: Feed };
+export type BundleEntry =
+  | { kind: "bookmark"; bookmark: Bookmark; useNote: boolean; customNote?: string; customDescription?: string }
+  | { kind: "feed"; feed: Feed };
 
 export interface BundleSection {
   /** Stable for the session: `links`, `feeds`, `collection:12`, `tag:crypto`. */
@@ -22,6 +33,12 @@ export interface BundleSection {
   origin: BundleOrigin;
   /** A collection's or a tag's name; a collection's follows its renames. Empty for Links and Feeds. */
   name: string;
+  /** Optional bundle-local section rename (never mutates the library collection). */
+  customName?: string;
+  /** Optional section description for `.kpin 1.1`. */
+  description?: string;
+  /** Optional emoji icon for `.kpin 1.1`. */
+  icon?: string;
   entries: BundleEntry[];
 }
 
@@ -32,9 +49,27 @@ export const BUNDLE_PREFS = {
   authorName: "share.authorName",
   authorUrl: "share.authorUrl",
   authorBio: "share.authorBio",
+  authorLinks: "share.authorLinks",
   license: "share.license",
 } as const;
 export const ADDME_TERMS_URL = "https://addme.dev/pin/terms";
+
+export function parseStoredAuthorLinks(raw: string | null): AuthorLink[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is { label?: unknown; url?: unknown } => !!item && typeof item === "object")
+      .map((item) => ({
+        label: typeof item.label === "string" ? item.label.slice(0, 40) : "",
+        url: typeof item.url === "string" ? item.url.slice(0, 500) : "",
+      }))
+      .slice(0, AUTHOR_LINKS_MAX);
+  } catch {
+    return [];
+  }
+}
 
 export const isBundleLicense = (value: string | null): value is BundleLicense => value === "CC-BY-4.0" || value === "CC0-1.0" || value === "";
 
@@ -52,9 +87,11 @@ export interface BundleState {
   title: string;
   titleEdited: boolean;
   description: string;
+  icon: string;
   author: string;
   authorUrl: string;
   authorBio: string;
+  authorLinks: AuthorLink[];
   homepage: string;
   license: BundleLicense;
   /** × on the resting capsule: hidden for the session; the contents stay. */
@@ -79,9 +116,11 @@ const initial = (): BundleState => ({
   title: "",
   titleEdited: false,
   description: "",
+  icon: "",
   author: "",
   authorUrl: "",
   authorBio: "",
+  authorLinks: [],
   homepage: "",
   license: "CC-BY-4.0",
   hidden: false,
@@ -110,7 +149,7 @@ export const itemCount = (state: Pick<BundleState, "sections">) => state.section
 export function defaultTitle(sections: BundleSection[], t: TFunction): string {
   const named = sections.filter((s) => s.origin.kind === "collection" || s.origin.kind === "tag");
   if (!named.length) return t("bundle.untitled");
-  const first = named[0].name;
+  const first = named[0].customName?.trim() || named[0].name;
   return (named.length > 1 ? t("bundle.titleMore", { name: first, count: named.length - 1 }) : first).slice(0, TITLE_LEN);
 }
 
@@ -118,26 +157,48 @@ export const titleOf = (state: BundleState, t: TFunction) => (state.titleEdited 
 
 /** What the builder takes (piece A): ids only, the Links section as top-level items. */
 export function toModel(state: BundleState, t: TFunction): BundleModel {
+  const authorLinks = state.authorLinks
+    .map((l) => ({ ...(l.label.trim() ? { label: l.label.trim() } : {}), url: l.url.trim() }))
+    .filter((l) => l.url.length > 0)
+    .slice(0, AUTHOR_LINKS_MAX);
   return {
     title: titleOf(state, t).trim() || t("bundle.untitled"),
     description: state.description,
+    ...(state.icon.trim() ? { icon: state.icon.trim() } : {}),
     author_name: state.author,
-    ...(state.authorUrl.trim() ? { author_url: state.authorUrl } : {}),
-    ...(state.authorBio.trim() ? { author_bio: state.authorBio } : {}),
-    ...(state.homepage.trim() ? { homepage: state.homepage } : {}),
+    ...(state.authorUrl.trim() ? { author_url: state.authorUrl.trim() } : {}),
+    ...(state.authorBio.trim() ? { author_bio: state.authorBio.trim() } : {}),
+    ...(authorLinks.length ? { author_links: authorLinks } : {}),
+    ...(state.homepage.trim() ? { homepage: state.homepage.trim() } : {}),
     license: state.license,
     feeds_section: t("bundle.feeds"),
     links_word: t("bundle.linksWord"),
     sections: state.sections.map((s) => ({
       name: s.origin.kind === "links" ? t("bundle.links") : s.origin.kind === "feeds" ? t("bundle.feeds") : s.name,
+      ...(s.customName?.trim() ? { custom_name: s.customName.trim() } : {}),
+      ...(s.description?.trim() ? { description: s.description.trim() } : {}),
+      ...(s.icon?.trim() ? { icon: s.icon.trim() } : {}),
       origin: s.origin,
-      items: s.entries.map((e) => (e.kind === "bookmark" ? { kind: "bookmark", id: e.bookmark.id, use_note: e.useNote } : { kind: "feed", uid: e.feed.uid })),
+      items: s.entries.map((e) =>
+        e.kind === "bookmark"
+          ? {
+              kind: "bookmark",
+              id: e.bookmark.id,
+              use_note: e.useNote,
+              ...(e.customNote?.trim() ? { custom_note: e.customNote.trim() } : {}),
+              ...(e.customDescription !== undefined ? { custom_description: e.customDescription } : {}),
+            }
+          : { kind: "feed", uid: e.feed.uid },
+      ),
     })),
   };
 }
 
 /** A copy of what Clear takes away, for Undo. */
-export type BundleSnapshot = Pick<BundleState, "sections" | "title" | "titleEdited" | "description" | "author" | "authorUrl" | "authorBio" | "homepage" | "license">;
+export type BundleSnapshot = Pick<
+  BundleState,
+  "sections" | "title" | "titleEdited" | "description" | "icon" | "author" | "authorUrl" | "authorBio" | "authorLinks" | "homepage" | "license"
+>;
 
 /** The store, in the style of `createOpenRequests`: plain state, `subscribe`, no storage of any kind. */
 export function createBundle() {
@@ -230,29 +291,76 @@ export function createBundle() {
         })),
       });
     },
+    setCustomNote(key: string, customNote: string | undefined) {
+      set({
+        sections: state.sections.map((s) => ({
+          ...s,
+          entries: s.entries.map((e) => (e.kind === "bookmark" && entryKey(e) === key ? { ...e, customNote } : e)),
+        })),
+      });
+    },
+    setCustomDescription(key: string, customDescription: string | undefined) {
+      set({
+        sections: state.sections.map((s) => ({
+          ...s,
+          entries: s.entries.map((e) => (e.kind === "bookmark" && entryKey(e) === key ? { ...e, customDescription } : e)),
+        })),
+      });
+    },
+    moveEntry(secKey: string, itemKey: string, delta: -1 | 1) {
+      set({
+        sections: state.sections.map((s) => {
+          if (s.key !== secKey) return s;
+          const idx = s.entries.findIndex((e) => entryKey(e) === itemKey);
+          const next = idx + delta;
+          if (idx < 0 || next < 0 || next >= s.entries.length) return s;
+          const entries = [...s.entries];
+          [entries[idx], entries[next]] = [entries[next], entries[idx]];
+          return { ...s, entries };
+        }),
+      });
+    },
+    moveSection(secKey: string, delta: -1 | 1) {
+      const idx = state.sections.findIndex((s) => s.key === secKey);
+      const next = idx + delta;
+      if (idx < 0 || next < 0 || next >= state.sections.length) return;
+      const a = state.sections[idx];
+      const b = state.sections[next];
+      if (a.origin.kind === "links" || a.origin.kind === "feeds" || b.origin.kind === "links" || b.origin.kind === "feeds") return;
+      const sections = [...state.sections];
+      [sections[idx], sections[next]] = [sections[next], sections[idx]];
+      set({ sections });
+    },
+    setSectionMeta(secKey: string, patch: { customName?: string; description?: string; icon?: string }) {
+      set({
+        sections: state.sections.map((s) => (s.key === secKey ? { ...s, ...patch } : s)),
+      });
+    },
     setAllUseNote(useNote: boolean) {
       set({
         sections: state.sections.map((s) => ({
           ...s,
-          entries: s.entries.map((e) => (e.kind === "bookmark" && e.bookmark.notes?.trim() ? { ...e, useNote } : e)),
+          entries: s.entries.map((e) => (e.kind === "bookmark" && e.bookmark.notes?.trim() && !e.customNote?.trim() ? { ...e, useNote } : e)),
         })),
       });
     },
-    setTitle: (title: string) => set({ title: title.slice(0, TITLE_LEN), titleEdited: true }),
+    setTitle: (title: string) => set({ title: [...title].slice(0, TITLE_LEN).join(""), titleEdited: true }),
     setDescription: (description: string) => set({ description }),
+    setIcon: (icon: string) => set({ icon: [...icon].slice(0, 16).join("") }),
     setAuthor: (author: string) => set({ author }),
     setAuthorUrl: (authorUrl: string) => set({ authorUrl }),
     setAuthorBio: (authorBio: string) => set({ authorBio }),
+    setAuthorLinks: (authorLinks: AuthorLink[]) => set({ authorLinks: authorLinks.slice(0, AUTHOR_LINKS_MAX) }),
     setHomepage: (homepage: string) => set({ homepage }),
     setLicense: (license: BundleLicense) => set({ license }),
     setHidden: (hidden: boolean) => set({ hidden }),
     setOpen: (open: boolean) => set({ open }),
     /** Clear: everything goes; the snapshot brings it back with Undo. */
     clear(): BundleSnapshot {
-      const { sections, title, titleEdited, description, author, authorUrl, authorBio, homepage, license } = state;
+      const { sections, title, titleEdited, description, icon, author, authorUrl, authorBio, authorLinks, homepage, license } = state;
       addedAt.clear();
-      set({ sections: [], title: "", titleEdited: false, description: "", homepage: "", left: 0 });
-      return { sections, title, titleEdited, description, author, authorUrl, authorBio, homepage, license };
+      set({ sections: [], title: "", titleEdited: false, description: "", icon: "", homepage: "", left: 0 });
+      return { sections, title, titleEdited, description, icon, author, authorUrl, authorBio, authorLinks, homepage, license };
     },
     /**
      * Undo of Clear: the entries come back as added now, so a prune whose ids were read before

@@ -329,6 +329,8 @@ pub struct BookmarkPatch {
     #[ts(optional)]
     pub title: Option<String>,
     #[ts(optional)]
+    pub description: Option<String>,
+    #[ts(optional)]
     pub notes: Option<String>,
     #[ts(optional)]
     pub is_favorite: Option<bool>,
@@ -348,7 +350,7 @@ pub async fn update_bookmark(
     if patch.title.as_ref().is_some_and(|s| s.trim().is_empty()) {
         return Err(CommandError::detailed(ErrorCode::InvalidRequest, ErrorDetail::EmptyTitle, "The title must not be empty"));
     }
-    let plain = patch.title.is_none() && patch.notes.is_none();
+    let plain = patch.title.is_none() && patch.description.is_none() && patch.notes.is_none();
     let keep = matches!(patch.collection, CollectionPatch::Keep);
     let action = match (patch.is_favorite, &patch.tags) {
         (None, None) if plain && keep => Action::Keep,
@@ -363,10 +365,11 @@ pub async fn update_bookmark(
         CollectionPatch::Set(id) => Some(Some(id)),
     };
     journaled(&app, &state, action, id, move |conn| {
-        db::update_bookmark(
+        db::update_bookmark_with_description(
             conn,
             id,
             patch.title,
+            patch.description,
             patch.notes,
             patch.is_favorite,
             collection,

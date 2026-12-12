@@ -19,11 +19,12 @@ use std::path::{Path, PathBuf};
 mod keychain;
 
 /// The secrets, by the file name they have on a computer.
-pub const NAMES: [&str; 4] = [
+pub const NAMES: [&str; 5] = [
     crate::billing::FILE,
     crate::commercial::sync::identity::FILE,
     crate::commercial::sync::identity::KEY_FILE,
     crate::commercial::backup_folder::bucket::KEYS_FILE,
+    crate::lists::bundle::ADDME_AUTH_FILE,
 ];
 
 /// Written in the app's folder once the Keychain is the owner of the secrets (iOS).
@@ -313,7 +314,7 @@ mod tests {
     #[test]
     fn a_reinstall_clears_what_the_deleted_install_left_in_the_keychain() {
         let (fake, folder) = (Fake::default(), folder());
-        for stale in ["account.json", "sync-key.json", "sync-device.json.damaged"] {
+        for stale in ["account.json", "sync-key.json", "sync-device.json.damaged", "addme-auth.json"] {
             fake.items.lock().unwrap().insert(stale.into(), "old".into());
         }
         let store = Moving { primary: &fake, legacy: Files };

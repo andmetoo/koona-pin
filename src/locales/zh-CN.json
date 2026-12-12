@@ -250,7 +250,9 @@
     "titleRequired": "请添加标题",
     "saveFailed": "无法保存。你的修改仍在这里。",
     "tagsPlaceholder": "+ 标签",
-    "removeTag": "移除标签 {{tag}}"
+    "removeTag": "移除标签 {{tag}}",
+    "description": "简介",
+    "descriptionPlaceholder": "页面简短摘要"
   },
   "add": {
     "title": "添加链接",
@@ -1364,7 +1366,10 @@
       "archive_other_key": "归档的密钥不在此存储桶中",
       "publish_too_large": "列表太大，无法生成短链接",
       "publish_rate_limited": "近期创建的链接过多",
-      "publish_rejected": "短链接服务未接受该列表"
+      "publish_rejected": "短链接服务未接受该列表",
+      "publish_auth_required": "请先登录 addme.dev",
+      "publish_supporter_required": "需要有效的 Koona Pin Supporter 订阅",
+      "publish_author_limit": "已达到 5 个有效作者精选列表上限"
     },
     "code": {
       "not_found": "它已不存在 — 可能在此期间被删除了。",
@@ -1422,7 +1427,10 @@
       "archive_other_key": "无法打开此归档：它的密钥不在此存储桶中，或它是用另一个密钥加密的。",
       "publish_too_large": "此列表太大，无法生成短链接（上限 512 KB）。请改存为 .kpin 文件。",
       "publish_rate_limited": "近期通过此网络创建的链接过多。请稍后再试。",
-      "publish_rejected": "短链接服务未接受此列表。请检查标题和链接，或改存为 .kpin 文件。"
+      "publish_rejected": "短链接服务未接受此列表。请检查标题和链接，或改存为 .kpin 文件。",
+      "publish_auth_required": "请先登录 addme.dev 才能发布到公开目录。",
+      "publish_supporter_required": "发布作者精选列表需要有效的 Koona Pin Supporter 订阅。",
+      "publish_author_limit": "已有 5 个有效作者精选列表。请先删除一个再发布新列表。"
     }
   },
   "tray": {
@@ -2120,7 +2128,37 @@
     "publishTermsLink": "条款与隐私（addme.dev）",
     "deleteLink": "删除链接",
     "linkDeleted": "链接已删除",
-    "addSelectedToBundle_other": "将已选的 {{count, number}} 项添加到合集"
+    "addSelectedToBundle_other": "将已选的 {{count, number}} 项添加到合集",
+    "icon": "图标",
+    "iconPlaceholder": "可选表情符号（例如 ✨）",
+    "authorLinks": "作者链接",
+    "addAuthorLink": "添加链接",
+    "authorLinkLabel": "标签",
+    "curatorNote": "推荐语",
+    "curatorNotePlaceholder": "为此列表写一句推荐语…",
+    "useMyNote": "填入我的笔记",
+    "itemDescription": "链接简介",
+    "itemDescriptionPlaceholder": "链接简介（留空则隐藏）",
+    "hideDescription": "隐藏简介",
+    "resetDescription": "重置",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "editSection": "编辑分组",
+    "sectionName": "分组名称",
+    "sectionDescription": "分组简介（可选）",
+    "sectionIcon": "分组图标",
+    "shareAuthor": "发布到作者精选（Supporter）",
+    "supporterHint": "作者精选无需等待观察期即可立即被收录，需要 Koona Pin Supporter。",
+    "openSupporter": "了解 Supporter",
+    "addmeAuthLead": "登录 addme.dev 以发布到社区目录",
+    "addmeEmailPlaceholder": "电子邮箱",
+    "addmeSendCode": "发送验证码",
+    "addmeCodePlaceholder": "6 位验证码",
+    "addmeVerifyPublish": "验证并发布",
+    "addmeSignedInAs": "addme.dev：{{email}}",
+    "addmeSignOut": "退出登录",
+    "authorLinkUrl": "作者链接 URL",
+    "addmeChangeEmail": "更改邮箱"
   },
   "phone": {
     "stub": "此界面正在制作中。",
@@ -2316,7 +2354,9 @@
       "tagField": "新标签",
       "removeTag": "移除标签 {{tag}}",
       "tagSuggestions": "你的标签",
-      "trash": "移到回收站"
+      "trash": "移到回收站",
+      "descriptionField": "简介",
+      "descriptionPlaceholder": "页面简短摘要"
     },
     "collectionPicker": {
       "title": "归入合集",
@@ -2496,7 +2536,14 @@
       "fileShared": "列表文件已分享",
       "fileDownloaded": "列表文件已下载",
       "allBookmarks": "全部书签",
-      "includeNotes": "包含我的笔记"
+      "includeNotes": "包含我的笔记",
+      "author": "作者精选",
+      "authorHint": "展示在 addme.dev/pin 作者精选区并立即收录，无需观察期（最多 5 个有效列表）。",
+      "authorRequiresSupporter": "发布到作者精选需要有效的 Koona Pin Supporter 订阅。",
+      "customizeLinks": "自定义链接与推荐语",
+      "excludeLink": "包含 {{title}}",
+      "noneSelected": "请至少选择一个要分享的链接。",
+      "linkEmailHint": "您的 Apple 账户已拥有 Supporter。请使用邮箱登录以发布作者列表。"
     }
   },
   "thanks": {

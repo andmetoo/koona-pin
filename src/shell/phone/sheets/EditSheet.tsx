@@ -58,6 +58,7 @@ function EditForm({ bookmark }: { bookmark: Bookmark }) {
   const titleNote = useId();
   const titleField = useRef<HTMLTextAreaElement>(null);
   const [title, setTitle] = useState(bookmark.title);
+  const [description, setDescription] = useState(bookmark.description ?? "");
   const [notes, setNotes] = useState(bookmark.notes ?? "");
   const [collection, setCollection] = useState<number | null>(bookmark.collection_id ?? null);
   const [tags, setTags] = useState(bookmark.tags ?? []);
@@ -99,7 +100,7 @@ function EditForm({ bookmark }: { bookmark: Bookmark }) {
     let saved = false;
     try {
       // Saved, the editor closes, and the sheet with it.
-      await app.saveEdit({ title: title.trim(), notes, collection_id: collection, tags: tagsToSave });
+      await app.saveEdit({ title: title.trim(), description, notes, collection_id: collection, tags: tagsToSave });
       saved = true;
     } catch (err) {
       if (alive.current) setError(describeError(err));
@@ -180,6 +181,19 @@ function EditForm({ bookmark }: { bookmark: Bookmark }) {
             {titleError}
           </p>
         )}
+
+        <div className="ph-field ed-field" data-multiline>
+          <label htmlFor={`${titleId}-desc`} className="ph-field-label">
+            {t("phone.edit.descriptionField")}
+          </label>
+          <textarea
+            id={`${titleId}-desc`}
+            rows={2}
+            value={description}
+            placeholder={t("phone.edit.descriptionPlaceholder")}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </div>
 
         <div className="ph-field ed-field ed-note" data-multiline>
           <label htmlFor={`${titleId}-note`} className="ph-field-label">

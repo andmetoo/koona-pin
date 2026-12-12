@@ -86,6 +86,7 @@ struct Fields {
     /// «Заменить адрес» changes it (NP-036).
     url: String,
     title: String,
+    description: Option<String>,
     notes: Option<String>,
     is_favorite: bool,
     collection_id: Option<i64>,
@@ -109,6 +110,7 @@ impl From<&Bookmark> for Fields {
         Fields {
             url: b.url.clone(),
             title: b.title.clone(),
+            description: b.description.clone(),
             notes: b.notes.clone(),
             is_favorite: b.is_favorite,
             collection_id: b.collection_id,
@@ -135,6 +137,7 @@ impl Change {
         let (b, a) = (&self.before, &self.after);
         (b.url == a.url || now.url == a.url)
             && (b.title == a.title || now.title == a.title)
+            && (b.description == a.description || now.description == a.description)
             && (b.notes == a.notes || now.notes == a.notes)
             && (b.is_favorite == a.is_favorite || now.is_favorite == a.is_favorite)
             && (b.collection_id == a.collection_id || now.collection_id == a.collection_id)
@@ -145,20 +148,18 @@ impl Change {
             && (b.reading_at == a.reading_at || now.reading_at == a.reading_at)
             && (b.read_at == a.read_at || now.read_at == a.read_at)
             && (b.reading_progress == a.reading_progress || now.reading_progress == a.reading_progress)
-            && (b.reading_at == a.reading_at || now.reading_at == a.reading_at)
-            && (b.read_at == a.read_at || now.read_at == a.read_at)
-            && (b.reading_progress == a.reading_progress || now.reading_progress == a.reading_progress)
     }
 
     /// Writes back the fields the command changed, in place of what it wrote.
     fn rewind(&self, conn: &Connection) -> Result<()> {
         let (b, a) = (&self.before, &self.after);
         let moved = b.url != a.url;
-        let fields: [(&str, bool, Value); 13] = [
+        let fields: [(&str, bool, Value); 14] = [
             ("url", moved, b.url.clone().into()),
             ("url_key", moved, crate::dedupe::url_key(&b.url).into()),
             ("domain", moved, crate::metadata::extract_domain(&b.url).into()),
             ("title", b.title != a.title, b.title.clone().into()),
+            ("description", b.description != a.description, b.description.clone().into()),
             ("notes", b.notes != a.notes, b.notes.clone().into()),
             (
                 "is_favorite",
@@ -997,5 +998,107 @@ mod tests {
         let held: usize = eviction.commands.iter().map(|c| c.changes.len()).sum();
         assert!(held <= CHANGE_LIMIT, "{held} bookmarks held");
         assert_eq!(eviction.commands.len(), CHANGE_LIMIT / 1000);
+    }
+
+    #[test]
+    fn description_edits_can_be_undone() {
+        let conn = library();
+        let mut journal = Journal::default();
+        let b = db::insert_or_update_bookmark(
+            &conn,
+            "https://example.com/desc",
+            "Desc test",
+            Some("Original scraped summary"),
+            None,
+            None,
+            "example.com",
+            None,
+            None,
+            db::Source::App,
+        )
+        .unwrap();
+        let (changed, cmd) = journal
+            .record(&conn, Action::Edit, &[b.id], |conn| {
+                Ok(vec![db::update_bookmark_with_description(
+                    conn,
+                    b.id,
+                    None,
+                    Some("Edited curator summary".into()),
+                    None,
+                    None,
+                    None,
+                    None,
+                )?])
+            })
+            .unwrap();
+        assert_eq!(changed[0].description.as_deref(), Some("Edited curator summary"));
+        let back = undone(journal.undo(&conn, cmd).unwrap());
+        assert_eq!(back[0].description.as_deref(), Some("Original scraped summary"));
+
+        // Some -> "" (None) -> Undo restores original description.
+        let (cleared, clear_cmd) = journal
+            .record(&conn, Action::Edit, &[b.id], |conn| {
+                Ok(vec![db::update_bookmark_with_description(conn, b.id, None, Some("".into()), None, None, None, None)?])
+            })
+            .unwrap();
+        assert_eq!(cleared[0].description, None);
+        let back = undone(journal.undo(&conn, clear_cmd).unwrap());
+        assert_eq!(back[0].description.as_deref(), Some("Original scraped summary"));
+
+        // None -> Some -> Undo restores None; stale enrich_bookmark does not break Undo.
+        let b2 = db::insert_or_update_bookmark(
+            &conn,
+            "https://example.com/desc-none",
+            "Desc none",
+            None,
+            None,
+            None,
+            "example.com",
+            None,
+            None,
+            db::Source::App,
+        )
+        .unwrap();
+        let initial_rev = b2.revision;
+        let (added, add_cmd) = journal
+            .record(&conn, Action::Edit, &[b2.id], |conn| {
+                Ok(vec![db::update_bookmark_with_description(
+                    conn,
+                    b2.id,
+                    None,
+                    Some("Fresh summary".into()),
+                    None,
+                    None,
+                    None,
+                    None,
+                )?])
+            })
+            .unwrap();
+        assert_eq!(added[0].description.as_deref(), Some("Fresh summary"));
+        let stale_meta = crate::metadata::PageMetadata {
+            description: Some("Scraped late".into()),
+            ..Default::default()
+        };
+        db::enrich_bookmark(&conn, b2.id, &b2.url, initial_rev, &stale_meta).unwrap();
+        let back = undone(journal.undo(&conn, add_cmd).unwrap());
+        assert_eq!(back[0].description, None);
+
+        // A later external description edit causes Undo::Conflict instead of clobbering.
+        let (_, edit_cmd) = journal
+            .record(&conn, Action::Edit, &[b2.id], |conn| {
+                Ok(vec![db::update_bookmark_with_description(
+                    conn,
+                    b2.id,
+                    None,
+                    Some("First".into()),
+                    None,
+                    None,
+                    None,
+                    None,
+                )?])
+            })
+            .unwrap();
+        db::update_bookmark_with_description(&conn, b2.id, None, Some("Second".into()), None, None, None, None).unwrap();
+        assert!(matches!(journal.undo(&conn, edit_cmd).unwrap(), Undo::Conflict { .. }));
     }
 }

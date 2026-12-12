@@ -250,7 +250,9 @@
     "titleRequired": "제목을 입력하세요",
     "saveFailed": "저장하지 못했어요. 변경 내용은 그대로 있어요.",
     "tagsPlaceholder": "+ 태그",
-    "removeTag": "태그 {{tag}} 제거"
+    "removeTag": "태그 {{tag}} 제거",
+    "description": "설명",
+    "descriptionPlaceholder": "페이지에 대한 짧은 설명"
   },
   "add": {
     "title": "링크 추가",
@@ -1364,7 +1366,10 @@
       "archive_other_key": "아카이브 키가 이 버킷에 없어요",
       "publish_too_large": "목록이 너무 커서 짧은 링크로 만들 수 없습니다",
       "publish_rate_limited": "최근 너무 많은 링크를 만들었습니다",
-      "publish_rejected": "링크 서비스에서 목록을 수락하지 않았습니다"
+      "publish_rejected": "링크 서비스에서 목록을 수락하지 않았습니다",
+      "publish_auth_required": "먼저 addme.dev에 로그인해야 합니다",
+      "publish_supporter_required": "활성 Koona Pin Supporter 플랜이 필요합니다",
+      "publish_author_limit": "활성 작가 목록 한도(5개)에 도달했습니다"
     },
     "code": {
       "not_found": "더 이상 존재하지 않아요. 그사이 삭제되었을 수 있어요.",
@@ -1422,7 +1427,10 @@
       "archive_other_key": "이 아카이브를 열 수 없어요. 키가 이 버킷에 없거나 다른 키로 암호화되었어요.",
       "publish_too_large": "목록이 너무 커서 짧은 링크로 만들 수 없습니다(최대 512 KB). 대신 .kpin 파일로 저장하세요.",
       "publish_rate_limited": "최근 이 네트워크에서 너무 많은 링크를 만들었습니다. 나중에 다시 시도하세요.",
-      "publish_rejected": "링크 서비스에서 이 목록을 수락하지 않았습니다. 제목과 링크를 확인하거나 대신 .kpin 파일로 저장하세요."
+      "publish_rejected": "링크 서비스에서 이 목록을 수락하지 않았습니다. 제목과 링크를 확인하거나 대신 .kpin 파일로 저장하세요.",
+      "publish_auth_required": "공개 카탈로그에 게시하려면 addme.dev에 로그인해 주세요.",
+      "publish_supporter_required": "작가 목록을 게시하려면 활성 Koona Pin Supporter 플랜이 필요합니다.",
+      "publish_author_limit": "이미 활성 작가 목록이 5개 있습니다. 새 목록을 게시하려면 하나를 삭제해 주세요."
     }
   },
   "tray": {
@@ -2120,7 +2128,37 @@
     "publishTermsLink": "약관 및 개인정보 (addme.dev)",
     "deleteLink": "링크 삭제",
     "linkDeleted": "링크를 삭제했습니다",
-    "addSelectedToBundle_other": "선택한 {{count, number}}개를 번들에 추가"
+    "addSelectedToBundle_other": "선택한 {{count, number}}개를 번들에 추가",
+    "icon": "아이콘",
+    "iconPlaceholder": "선택 이모지 (예: ✨)",
+    "authorLinks": "작가 링크",
+    "addAuthorLink": "링크 추가",
+    "authorLinkLabel": "이름",
+    "curatorNote": "큐레이터 코멘트",
+    "curatorNotePlaceholder": "이 목록에 대한 코멘트…",
+    "useMyNote": "내 메모 가져오기",
+    "itemDescription": "링크 설명",
+    "itemDescriptionPlaceholder": "링크 설명 (비우면 숨김)",
+    "hideDescription": "설명 숨기기",
+    "resetDescription": "초기화",
+    "moveUp": "위로 이동",
+    "moveDown": "아래로 이동",
+    "editSection": "섹션 편집",
+    "sectionName": "섹션 이름",
+    "sectionDescription": "섹션 설명 (선택)",
+    "sectionIcon": "섹션 아이콘",
+    "shareAuthor": "작가 목록에 게시 (Supporter)",
+    "supporterHint": "작가 목록은 대기 없이 바로 색인되며 Koona Pin Supporter가 필요합니다.",
+    "openSupporter": "Supporter 알아보기",
+    "addmeAuthLead": "커뮤니티에 게시하려면 addme.dev에 로그인하세요",
+    "addmeEmailPlaceholder": "이메일 주소",
+    "addmeSendCode": "코드 보내기",
+    "addmeCodePlaceholder": "6자리 코드",
+    "addmeVerifyPublish": "확인 및 게시",
+    "addmeSignedInAs": "addme.dev: {{email}}",
+    "addmeSignOut": "로그아웃",
+    "authorLinkUrl": "작성자 링크 URL",
+    "addmeChangeEmail": "이메일 변경"
   },
   "phone": {
     "stub": "이 화면은 준비 중이에요.",
@@ -2316,7 +2354,9 @@
       "tagField": "새 태그",
       "removeTag": "태그 {{tag}} 제거",
       "tagSuggestions": "내 태그",
-      "trash": "휴지통으로 이동"
+      "trash": "휴지통으로 이동",
+      "descriptionField": "설명",
+      "descriptionPlaceholder": "페이지에 대한 짧은 설명"
     },
     "collectionPicker": {
       "title": "컬렉션으로 분류",
@@ -2496,7 +2536,14 @@
       "fileShared": "목록 파일을 공유했어요",
       "fileDownloaded": "목록 파일을 다운로드했어요",
       "allBookmarks": "모든 북마크",
-      "includeNotes": "내 메모 포함"
+      "includeNotes": "내 메모 포함",
+      "author": "작가",
+      "authorHint": "addme.dev/pin에 추천 표시되며 대기 없이 바로 색인됩니다 (최대 5개).",
+      "authorRequiresSupporter": "작가 목록에 게시하려면 활성 Koona Pin Supporter 플랜이 필요합니다.",
+      "customizeLinks": "링크 및 코멘트 편집",
+      "excludeLink": "{{title}} 포함",
+      "noneSelected": "공유할 링크를 하나 이상 선택하세요.",
+      "linkEmailHint": "Apple 계정에 Supporter가 있습니다. 작성자 목록을 게시하려면 이메일로 로그인하세요."
     }
   },
   "thanks": {

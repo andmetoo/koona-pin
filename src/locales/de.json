@@ -263,7 +263,9 @@
     "titleRequired": "Geben Sie einen Titel ein",
     "saveFailed": "Speichern nicht möglich. Ihre Änderungen sind noch da.",
     "tagsPlaceholder": "+ Tag",
-    "removeTag": "Tag {{tag}} entfernen"
+    "removeTag": "Tag {{tag}} entfernen",
+    "description": "Beschreibung",
+    "descriptionPlaceholder": "Kurze Zusammenfassung der Seite"
   },
   "add": {
     "title": "Link hinzufügen",
@@ -1446,7 +1448,10 @@
       "archive_other_key": "der Schlüssel des Archivs liegt nicht in diesem Bucket",
       "publish_too_large": "die Liste für einen Kurzlink zu groß ist",
       "publish_rate_limited": "zu viele Links in letzter Zeit erstellt wurden",
-      "publish_rejected": "der Link-Dienst die Liste abgelehnt hat"
+      "publish_rejected": "der Link-Dienst die Liste abgelehnt hat",
+      "publish_auth_required": "zuerst bei addme.dev anmelden",
+      "publish_supporter_required": "ein aktiver Koona Pin Supporter-Plan ist erforderlich",
+      "publish_author_limit": "das Limit von 5 aktiven Autorenlisten wurde erreicht"
     },
     "code": {
       "not_found": "Es existiert nicht mehr — vielleicht wurde es inzwischen gelöscht.",
@@ -1504,7 +1509,10 @@
       "archive_other_key": "Dieses Archiv lässt sich nicht öffnen: Sein Schlüssel liegt nicht in diesem Bucket, oder es wurde mit einem anderen Schlüssel verschlüsselt.",
       "publish_too_large": "Diese Liste ist zu groß für einen Kurzlink (max. 512 KB). Speichere sie stattdessen als .kpin-Datei.",
       "publish_rate_limited": "Zu viele Links in letzter Zeit aus diesem Netzwerk erstellt. Versuche es später erneut.",
-      "publish_rejected": "Der Link-Dienst hat diese Liste abgelehnt. Prüfe Titel und Links oder speichere sie als .kpin-Datei."
+      "publish_rejected": "Der Link-Dienst hat diese Liste abgelehnt. Prüfe Titel und Links oder speichere sie als .kpin-Datei.",
+      "publish_auth_required": "Melden Sie sich bei addme.dev an, um im öffentlichen Katalog zu veröffentlichen.",
+      "publish_supporter_required": "Für Autorenlisten ist ein aktiver Koona Pin Supporter-Plan erforderlich.",
+      "publish_author_limit": "Sie haben bereits 5 aktive Autorenlisten. Löschen Sie eine, bevor Sie eine weitere veröffentlichen."
     }
   },
   "tray": {
@@ -2243,7 +2251,37 @@
     "deleteLink": "Link löschen",
     "linkDeleted": "Link gelöscht",
     "addSelectedToBundle_one": "{{count, number}} ausgewählten zum Bündel hinzufügen",
-    "addSelectedToBundle_other": "{{count, number}} ausgewählte zum Bündel hinzufügen"
+    "addSelectedToBundle_other": "{{count, number}} ausgewählte zum Bündel hinzufügen",
+    "icon": "Symbol",
+    "iconPlaceholder": "Optionales Emoji (z. B. ✨)",
+    "authorLinks": "Autorenlinks",
+    "addAuthorLink": "Link hinzufügen",
+    "authorLinkLabel": "Bezeichnung",
+    "curatorNote": "Kommentar des Kurators",
+    "curatorNotePlaceholder": "Kommentar für diese Liste…",
+    "useMyNote": "Meine Notiz übernehmen",
+    "itemDescription": "Linkbeschreibung",
+    "itemDescriptionPlaceholder": "Beschreibung (leer blendet sie aus)",
+    "hideDescription": "Beschreibung ausblenden",
+    "resetDescription": "Zurücksetzen",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "editSection": "Abschnitt bearbeiten",
+    "sectionName": "Abschnittsname",
+    "sectionDescription": "Abschnittsbeschreibung (optional)",
+    "sectionIcon": "Abschnittssymbol",
+    "shareAuthor": "In Autorenlisten veröffentlichen (Supporter)",
+    "supporterHint": "Autorenlisten werden sofort ohne Quarantäne indexiert und erfordern Koona Pin Supporter.",
+    "openSupporter": "Mehr über Supporter",
+    "addmeAuthLead": "Bei addme.dev anmelden, um in der Community zu veröffentlichen",
+    "addmeEmailPlaceholder": "E-Mail-Adresse",
+    "addmeSendCode": "Code senden",
+    "addmeCodePlaceholder": "6-stelliger Code",
+    "addmeVerifyPublish": "Bestätigen & veröffentlichen",
+    "addmeSignedInAs": "addme.dev: {{email}}",
+    "addmeSignOut": "Abmelden",
+    "authorLinkUrl": "URL des Autoren-Links",
+    "addmeChangeEmail": "E-Mail ändern"
   },
   "phone": {
     "stub": "Dieser Bildschirm entsteht gerade.",
@@ -2449,7 +2487,9 @@
       "tagField": "Neuer Tag",
       "removeTag": "Tag {{tag}} entfernen",
       "tagSuggestions": "Ihre Tags",
-      "trash": "In den Papierkorb"
+      "trash": "In den Papierkorb",
+      "descriptionField": "Beschreibung",
+      "descriptionPlaceholder": "Kurze Zusammenfassung der Seite"
     },
     "collectionPicker": {
       "title": "In Sammlung ablegen",
@@ -2632,7 +2672,14 @@
       "fileShared": "Listendatei geteilt",
       "fileDownloaded": "Listendatei heruntergeladen",
       "allBookmarks": "Alle Lesezeichen",
-      "includeNotes": "Meine Notizen einbeziehen"
+      "includeNotes": "Meine Notizen einbeziehen",
+      "author": "Autor",
+      "authorHint": "Auf addme.dev/pin hervorgehoben und sofort ohne Quarantäne indexiert (bis zu 5 aktive Listen).",
+      "authorRequiresSupporter": "Für Autorenlisten ist ein aktiver Koona Pin Supporter-Plan erforderlich.",
+      "customizeLinks": "Links & Kommentare anpassen",
+      "excludeLink": "{{title}} einschließen",
+      "noneSelected": "Wähle mindestens einen Link zum Teilen aus.",
+      "linkEmailHint": "Dein Apple Account hat Supporter. Melde dich mit deiner E-Mail an, um Autorenlisten zu veröffentlichen."
     }
   },
   "thanks": {

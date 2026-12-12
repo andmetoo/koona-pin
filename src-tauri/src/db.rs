@@ -1486,6 +1486,19 @@ pub fn update_bookmark(
     collection_id: Option<Option<i64>>,
     tags: Option<Vec<String>>,
 ) -> Result<Bookmark> {
+    update_bookmark_with_description(conn, id, title, None, notes, is_favorite, collection_id, tags)
+}
+
+pub fn update_bookmark_with_description(
+    conn: &Connection,
+    id: i64,
+    title: Option<String>,
+    description: Option<String>,
+    notes: Option<String>,
+    is_favorite: Option<bool>,
+    collection_id: Option<Option<i64>>,
+    tags: Option<Vec<String>>,
+) -> Result<Bookmark> {
     let tx = conn.unchecked_transaction()?;
     let conn = &*tx;
     let now = now();
@@ -1494,6 +1507,14 @@ pub fn update_bookmark(
         conn.execute(
             "UPDATE bookmarks SET title = ?1, updated_at = ?2 WHERE id = ?3",
             params![t, now, id],
+        )?;
+    }
+    if let Some(d) = description {
+        let trimmed = d.trim();
+        let stored = if trimmed.is_empty() { None } else { Some(trimmed) };
+        conn.execute(
+            "UPDATE bookmarks SET description = ?1, updated_at = ?2 WHERE id = ?3",
+            params![stored, now, id],
         )?;
     }
     if let Some(n) = notes {
@@ -1595,7 +1616,9 @@ pub fn set_source_name(conn: &Connection, id: i64, name: &str) -> Result<()> {
 /// The metadata read from `url` for a bookmark just saved. Written only while
 /// the bookmark still has that address: the page took seconds to read, and
 /// meanwhile the address may have been edited or the library replaced (the
-/// same id is another bookmark then).
+/// same id is another bookmark then). When `revision` moved (e.g. Favorite or
+/// Move during Inbox triage), `description` still fills in if empty, while a
+/// non-empty user-edited description is never overwritten.
 pub fn enrich_bookmark(
     conn: &Connection,
     id: i64,
@@ -1605,7 +1628,8 @@ pub fn enrich_bookmark(
 ) -> Result<Option<Bookmark>> {
     let changed = conn.execute("UPDATE bookmarks SET
         title=CASE WHEN revision=?1 THEN COALESCE(?2,title) ELSE title END,
-        description=COALESCE(?3,description),image_url=COALESCE(?4,image_url),favicon_url=COALESCE(?5,favicon_url),
+        description=CASE WHEN revision=?1 THEN COALESCE(?3,description) ELSE COALESCE(NULLIF(description,''),?3) END,
+        image_url=COALESCE(?4,image_url),favicon_url=COALESCE(?5,favicon_url),
         site_name=COALESCE(?8,site_name),
         revision=revision+1,updated_at=?6 WHERE id=?7 AND url=?9",
         params![initial_revision,meta.title,meta.description,meta.image_url,meta.favicon_url,now(),id,meta.site_name,url])?;
@@ -4325,5 +4349,72 @@ mod tests {
                 .unwrap();
             assert!(plan.iter().any(|p| p.contains("idx_bookmarks_collection")), "{only_collection}: {plan:?}");
         }
+    }
+
+    #[test]
+    fn update_bookmark_with_description_trims_clears_indexes_fts_and_resists_stale_enrichment() {
+        let conn = setup_test_db();
+        let saved = insert_or_update_bookmark(
+            &conn,
+            "https://example.org/craft",
+            "Craft",
+            None,
+            None,
+            None,
+            "example.org",
+            Some(1),
+            None,
+            Source::App,
+        )
+        .unwrap();
+        let initial_rev = saved.revision;
+
+        // Trims surrounding whitespace and updates FTS5 search index.
+        let edited = update_bookmark_with_description(
+            &conn,
+            saved.id,
+            None,
+            Some("  Curated typography guide  ".into()),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(edited.description.as_deref(), Some("Curated typography guide"));
+        assert_eq!(edited.revision, initial_rev + 1);
+        let hits = get_bookmarks(&conn, &BookmarkQuery { search: Some("typography".into()), ..Default::default() }).unwrap();
+        assert_eq!(hits.items.iter().map(|b| b.id).collect::<Vec<_>>(), vec![saved.id]);
+
+        // Stale background enrichment preserves the edited description while still filling preview fields.
+        let meta = crate::metadata::PageMetadata {
+            title: Some("Scraped Title".into()),
+            description: Some("Scraped SEO description".into()),
+            image_url: Some("https://example.org/og.png".into()),
+            favicon_url: Some("https://example.org/favicon.ico".into()),
+            site_name: Some("Example".into()),
+            domain: "example.org".into(),
+        };
+        let enriched = enrich_bookmark(&conn, saved.id, &saved.url, initial_rev, &meta).unwrap().unwrap();
+        assert_eq!(enriched.title, "Craft");
+        assert_eq!(enriched.description.as_deref(), Some("Curated typography guide"));
+        assert_eq!(enriched.image_url.as_deref(), Some("https://example.org/og.png"));
+        assert_eq!(enriched.site_name.as_deref(), Some("Example"));
+
+        // Blank/whitespace description clears to None and drops old FTS5 token.
+        let cleared = update_bookmark_with_description(
+            &conn,
+            saved.id,
+            None,
+            Some("   \t\n ".into()),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(cleared.description, None);
+        let after_clear = get_bookmarks(&conn, &BookmarkQuery { search: Some("typography".into()), ..Default::default() }).unwrap();
+        assert!(after_clear.items.is_empty());
     }
 }

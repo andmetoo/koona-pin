@@ -245,11 +245,43 @@ test("Dark theme, data-glass=flat, Fold viewport, and textScale 2.0 pass cleanly
   await page.setViewportSize(PHONE);
 
   // 3. Large text scale 2.0: ShareListSheet + ListImportSheet have 0 labelProblems and 0 horizontal overflow
-  await openPhone(page, { system: { powerSave: false, lowRam: false, textScale: 2 } });
+  await openPhone(page, { settings: { "demo.supporter": "free" }, system: { powerSave: false, lowRam: false, textScale: 2 } });
   await topScreen(page).getByRole("button", { name: "Share as list" }).click();
   await expect(sl).toBeVisible();
+  // Verify Phase 2 3-tier segmented control + calm Supporter info card (no red error).
+  await sl.getByRole("radio", { name: "Author" }).click();
+  await expect(sl.locator("[data-share-supporter-info]")).toBeVisible();
+  await expect(sl.locator(".sl-error")).toHaveCount(0);
+  await expect(sl.getByRole("button", { name: /Create addme\.dev link/ })).toBeDisabled();
+
+  // Switch back to Link only BEFORE excluding all bookmarks so disabled checks genuinely prove itemCount === 0 gating.
+  await sl.getByRole("radio", { name: "Link only" }).click();
+  await expect(sl.getByRole("button", { name: /Create addme\.dev link/ })).toBeEnabled();
+
+  await sl.getByRole("button", { name: "Customize links & comments" }).click();
+  const customizer = sl.locator("[data-share-customize]");
+  await expect(customizer).toBeVisible();
+  // Excluding all bookmarks must NOT unmount the customizer (P0 regression) and disables all 3 footer actions.
+  const toggles = customizer.locator("[role='switch']");
+  const toggleCount = await toggles.count();
+  for (let i = 0; i < toggleCount; i++) {
+    await toggles.nth(i).click();
+  }
+  await expect(customizer).toBeVisible();
+  await expect(sl).toContainText("Select at least one link to share.");
+  await expect(sl.getByRole("button", { name: /Create addme\.dev link/ })).toBeDisabled();
+  await expect(sl.getByRole("button", { name: /Send \.kpin file/ })).toBeDisabled();
+  await expect(sl.getByRole("button", { name: /Copy as Markdown/ })).toBeDisabled();
+
+  // Re-enable first bookmark, add curator comment & author link, and verify created card at textScale 2.0.
+  await toggles.first().click();
+  await customizer.getByLabel("Curator comment").first().fill("Great read on mobile.");
   await sl.getByRole("button", { name: "Description and author" }).click();
+  await sl.getByRole("button", { name: "+ Add link" }).click();
+  await sl.getByLabel("Label").fill("GitHub");
+  await sl.getByLabel("Author link URL").fill("https://github.com/koona");
   await sl.getByRole("button", { name: /Create addme\.dev link/ }).click();
+  await expect(sl.locator("[data-share-created]")).toBeVisible();
   await waitForAnimations(page, sl);
   expect(await labelProblems(page)).toEqual([]);
   expect(await noHorizontalOverflow(page, "[data-sheet-kind='shareList'] .ph-sheet-body")).toBe(true);
@@ -260,4 +292,100 @@ test("Dark theme, data-glass=flat, Fold viewport, and textScale 2.0 pass cleanly
   await waitForAnimations(page, li);
   expect(await labelProblems(page)).toEqual([]);
   expect(await noHorizontalOverflow(page, "[data-sheet-kind='listImport'] .ph-sheet-body")).toBe(true);
+});
+
+test("Phone EditSheet description persistence, ShareListSheet curator notes export, and inline addme.dev OTP flow", async ({ page }) => {
+  await openPhone(page);
+
+  // 1. Edit a bookmark's Description in EditSheet and verify it persists on reopen.
+  const firstRow = topScreen(page).locator(".lib-row").first();
+  await expect(firstRow).toBeVisible();
+  const bmMenu = sheet(page, "bookmarkMenu");
+  await longPress(page, firstRow, bmMenu.getByRole("dialog"));
+  await bmMenu.getByRole("button", { name: "Edit" }).click();
+  const editSheet = sheet(page, "edit");
+  await expect(editSheet).toBeVisible();
+  await editSheet.getByLabel("Description").fill("Mobile edited description.");
+  await editSheet.getByRole("button", { name: "Save" }).click();
+  await expect(editSheet).toHaveCount(0);
+
+  await longPress(page, firstRow, bmMenu.getByRole("dialog"));
+  await bmMenu.getByRole("button", { name: "Edit" }).click();
+  await expect(editSheet.getByLabel("Description")).toHaveValue("Mobile edited description.");
+  await systemBack(page);
+  await expect(editSheet).toHaveCount(0);
+
+  // 2. ShareListSheet: exclude first link, add curator comment on second, verify exported .kpin JSON.
+  await topScreen(page).getByRole("button", { name: "Share as list" }).click();
+  const sl = sheet(page, "shareList");
+  await expect(sl).toBeVisible();
+  await sl.getByRole("button", { name: "Customize links & comments" }).click();
+  const customizer = sl.locator("[data-share-customize]");
+  const firstTitle = (await customizer.locator(".sl-custom-title").first().textContent())?.trim() ?? "";
+  await customizer.locator("[role='switch']").first().click();
+  await customizer.getByLabel("Curator comment").first().fill("Phone curator highlight.");
+
+  const downloadPromise = page.waitForEvent("download");
+  await sl.getByRole("button", { name: /Send \.kpin file/ }).click();
+  const download = await downloadPromise;
+  const exported = JSON.parse(readFileSync((await download.path())!, "utf8")) as {
+    items: { title?: string; note?: string }[];
+  };
+  expect(exported.items.some((i) => i.title === firstTitle)).toBe(false);
+  expect(exported.items.some((i) => i.note === "Phone curator highlight.")).toBe(true);
+
+  // 3. Inline addme.dev OTP flow on publish_auth_required, Back dismissal, auto-publish, and sign out.
+  await page.evaluate(async () => {
+    const { bundleApi } = await import("/src/services/bundleApi.ts");
+    const { CommandError } = await import("/src/services/errors.ts");
+    let authed = false;
+    bundleApi.getAuthStatus = async () =>
+      authed
+        ? { signed_in: true, email: "mobile@example.com", source: "addme", is_supporter: false }
+        : { signed_in: false, email: null, source: "none", is_supporter: false };
+    bundleApi.publish = async (_text, visibility = "unlisted") => {
+      if (visibility === "community" && !authed) {
+        throw new CommandError("invalid_request", "Sign in required", "publish_auth_required");
+      }
+      return {
+        id: "mob-comm-1",
+        url: "https://addme.dev/p/mob-comm-1",
+        kpin_url: "https://addme.dev/p/mob-comm-1.kpin",
+        visibility,
+        delete_token: "tok",
+      };
+    };
+    bundleApi.sendAuthCode = async () => {};
+    bundleApi.verifyAuthCode = async (email) => {
+      authed = true;
+      return { signed_in: true, email, source: "addme", is_supporter: false };
+    };
+    bundleApi.signOutAuth = async () => {
+      authed = false;
+    };
+  });
+
+  await sl.getByRole("radio", { name: "Public catalog" }).click();
+  await sl.getByRole("button", { name: /Create addme\.dev link/ }).click();
+  const otpBox = sl.locator("[data-share-addme-auth]");
+  await expect(otpBox).toBeVisible();
+
+  // Back dismisses only the OTP box, keeping ShareListSheet open.
+  await systemBack(page);
+  await expect(otpBox).toHaveCount(0);
+  await expect(sl).toBeVisible();
+
+  await sl.getByRole("button", { name: /Create addme\.dev link/ }).click();
+  await expect(otpBox).toBeVisible();
+  await otpBox.getByLabel("Email address").fill("mobile@example.com");
+  await otpBox.getByRole("button", { name: "Send code" }).click();
+  await expect(otpBox.getByLabel("6-digit code")).toBeVisible();
+  await otpBox.getByLabel("6-digit code").fill("654321");
+  await otpBox.getByRole("button", { name: "Verify & publish" }).click();
+
+  await expect(otpBox).toHaveCount(0);
+  await expect(sl.locator("[data-share-created]")).toContainText("https://addme.dev/p/mob-comm-1");
+  await expect(sl).toContainText("mobile@example.com");
+  await sl.getByRole("button", { name: "Sign out" }).click();
+  await expect(sl).not.toContainText("mobile@example.com");
 });

@@ -4,7 +4,7 @@ import type { CollectionPatch } from "./CollectionPatch";
 /**
  * Only the fields present change.
  */
-export type BookmarkPatch = { title?: string, notes?: string, is_favorite?: boolean, tags?: Array<string>, 
+export type BookmarkPatch = { title?: string, description?: string, notes?: string, is_favorite?: boolean, tags?: Array<string>, 
 /**
  * The interface always sends it; a missing one keeps the collection.
  */

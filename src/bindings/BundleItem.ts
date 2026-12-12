@@ -3,4 +3,4 @@
 /**
  * An item of the bundle, by id.
  */
-export type BundleItem = { "kind": "bookmark", id: number, use_note: boolean, } | { "kind": "feed", uid: string, };
+export type BundleItem = { "kind": "bookmark", id: number, use_note: boolean, custom_note?: string, custom_description?: string, } | { "kind": "feed", uid: string, };

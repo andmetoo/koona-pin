@@ -2,6 +2,8 @@
 // holds into the text of a `.kpin` list, `save_list` writes it through the system Save dialog. This
 // is the one place the bundle talks to Rust; the browser preview gets a stand-in for the builder.
 import { invoke } from "@tauri-apps/api/core";
+import type { AddmeAuthStatus } from "../bindings/AddmeAuthStatus";
+import type { AuthorLinkInput } from "../bindings/AuthorLinkInput";
 import type { BundleBuild } from "../bindings/BundleBuild";
 import type { BundleItem } from "../bindings/BundleItem";
 import type { BundleModel } from "../bindings/BundleModel";
@@ -10,10 +12,11 @@ import type { PublishedList } from "../bindings/PublishedList";
 import type { PublishVisibility } from "../bindings/PublishVisibility";
 import type { ExportOutcome } from "../types";
 import { api, desktopOnly, isTauri } from "./api";
+import { isEmoji } from "./collections";
 import { CommandError, toCommandError } from "./errors";
 import { DraftItem, MAX_BYTES, MAX_ITEMS, MAX_SECTIONS, draftProblem, fileName, publicUrl, readDraft, slugify } from "./listText";
 
-export type { BundleBuild, BundleItem, BundleModel, BundleOrigin, PublishedList, PublishVisibility };
+export type { AddmeAuthStatus, AuthorLinkInput, BundleBuild, BundleItem, BundleModel, BundleOrigin, PublishedList, PublishVisibility };
 
 // The browser preview's stand-in for `lists::bundle`, which has no Rust behind it. It follows the
 // cheap rules (Links as top-level items, the Feeds name, an address once, notes when asked, the
@@ -28,12 +31,30 @@ async function demoBuild(model: BundleModel): Promise<BundleBuild> {
   const [page, collections, feeds] = await Promise.all([api.getBookmarks({}, { limit: 100_000 }), api.getCollections(), api.listFeeds()]);
   const live = new Map(page.items.filter((b) => !b.deleted_at).map((b) => [b.id, b]));
   const feedsBy = new Map(feeds.map((f) => [f.uid, f]));
-  const seen = new Set<string>();
+  const seenLinks = new Set<string>();
+  const seenFeeds = new Set<string>();
   let left = 0;
   const top: DraftItem[] = [];
-  const sections: { name: string; description?: string; icon?: string; items: DraftItem[] }[] = [];
-  let feedSection: { name: string; items: DraftItem[] } | null = null;
-  let uses11 = Boolean(model.icon || oneLine(model.author_bio, 200));
+  const rawNamed: { name: string; description?: string; icon?: string; items: DraftItem[] }[] = [];
+  let feedSection: { name: string; isDefaultName: boolean; description?: string; icon?: string; items: DraftItem[] } | null = null;
+  const seenAuthorUrls = new Set<string>();
+  const authorLinks: { label?: string; url: string }[] = [];
+  for (const l of model.author_links ?? []) {
+    if (authorLinks.length >= 5) break;
+    const cleaned = publicUrl(l.url);
+    if (!isWeb(cleaned)) continue;
+    let key = cleaned.toLowerCase();
+    try {
+      const parsed = new URL(cleaned);
+      key = `${parsed.protocol}//${parsed.hostname.toLowerCase()}${parsed.port ? `:${parsed.port}` : ""}${parsed.pathname.replace(/\/+$/, "")}${parsed.search}`;
+    } catch {
+      // keep lowercased fallback
+    }
+    if (seenAuthorUrls.has(key)) continue;
+    seenAuthorUrls.add(key);
+    const label = oneLine(l.label, 40);
+    authorLinks.push({ ...(label ? { label } : {}), url: cleaned });
+  }
   const feedsName = oneLine(model.feeds_section, 120) || "Feeds";
   for (const section of model.sections) {
     const items: DraftItem[] = [];
@@ -45,13 +66,12 @@ async function demoBuild(model: BundleModel): Promise<BundleBuild> {
           continue;
         }
         const url = publicUrl(b.url.trim());
-        if (!isWeb(url) || seen.has(url)) continue;
-        seen.add(url);
+        if (!isWeb(url) || seenLinks.has(url)) continue;
+        seenLinks.add(url);
         const tags = [...new Set((b.tags ?? []).map((t) => oneLine(t.toLowerCase(), 64)).filter(Boolean))].sort().slice(0, 20);
-        const description = paragraph(b.description, 2000);
-        const note = item.use_note ? paragraph(b.notes, 2000) : "";
+        const description = item.custom_description !== undefined ? paragraph(item.custom_description, 2000) : paragraph(b.description, 2000);
+        const note = item.custom_note !== undefined ? paragraph(item.custom_note, 2000) : item.use_note ? paragraph(b.notes, 2000) : "";
         const site_name = oneLine(b.site_name, 80);
-        if (note || site_name) uses11 = true;
         const title = oneLine(b.title, 500);
         items.push({
           type: "link",
@@ -69,8 +89,8 @@ async function demoBuild(model: BundleModel): Promise<BundleBuild> {
           continue;
         }
         const url = publicUrl(f.url);
-        if (!isWeb(url) || seen.has(url)) continue;
-        seen.add(url);
+        if (!isWeb(url) || seenFeeds.has(url)) continue;
+        seenFeeds.add(url);
         const title = oneLine(f.title ?? f.feed_title, 500);
         const site = f.site_url && isWeb(f.site_url) ? publicUrl(f.site_url) : "";
         items.push({ type: "feed", url, ...(site ? { site } : {}), ...(title ? { title } : {}) });
@@ -79,31 +99,84 @@ async function demoBuild(model: BundleModel): Promise<BundleBuild> {
     if (section.origin.kind === "links") top.push(...items);
     else if (items.length) {
       const origin = section.origin;
-      const own = origin.kind === "collection" ? (collections.find((c) => c.id === origin.id)?.name ?? section.name) : origin.kind === "tag" ? origin.name : section.name;
-      // A collection or a tag named as the feeds' section stays apart from it: «Feeds · links».
-      const name = own.trim().toLowerCase() === feedsName.toLowerCase() ? `${own.trim()} · ${oneLine(model.links_word, 120) || "links"}` : own;
+      const customName = oneLine(section.custom_name, 120);
+      const own =
+        customName ||
+        (origin.kind === "collection" ? (collections.find((c) => c.id === origin.id)?.name ?? section.name) : origin.kind === "tag" ? origin.name : section.name);
+      const secDesc = paragraph(section.description, 2000);
+      const rawSecIcon = section.icon?.trim() ?? "";
+      const secIcon = rawSecIcon && isEmoji(rawSecIcon) ? rawSecIcon : "";
       // Feeds last, whatever the model's order.
-      if (origin.kind === "feeds") feedSection = { name: feedsName, items };
-      else {
-        const secDesc = paragraph(section.description, 2000);
-        const secIcon = section.icon?.trim() || "";
-        if (secDesc || secIcon) uses11 = true;
-        sections.push({
-          name: oneLine(name, 120),
-          ...(secDesc ? { description: secDesc } : {}),
-          ...(secIcon ? { icon: secIcon } : {}),
-          items,
-        });
+      if (origin.kind === "feeds") {
+        if (!feedSection) {
+          feedSection = {
+            name: customName || feedsName,
+            isDefaultName: !customName,
+            ...(secDesc ? { description: secDesc } : {}),
+            ...(secIcon ? { icon: secIcon } : {}),
+            items,
+          };
+        } else {
+          if (feedSection.isDefaultName && customName) {
+            feedSection.name = customName;
+            feedSection.isDefaultName = false;
+          }
+          if (!feedSection.description && secDesc) feedSection.description = secDesc;
+          if (!feedSection.icon && secIcon) feedSection.icon = secIcon;
+          feedSection.items.push(...items);
+        }
+      } else {
+        const cleanName = oneLine(own, 120);
+        if (!cleanName) top.push(...items);
+        else {
+          rawNamed.push({
+            name: cleanName,
+            ...(secDesc ? { description: secDesc } : {}),
+            ...(secIcon ? { icon: secIcon } : {}),
+            items,
+          });
+        }
       }
     }
   }
-  if (feedSection) sections.push(feedSection);
+  const sections: { name: string; description?: string; icon?: string; items: DraftItem[] }[] = [];
+  const linksWord = oneLine(model.links_word, 30) || "links";
+  for (const sec of rawNamed) {
+    let finalName = sec.name;
+    if (feedSection && finalName.toLowerCase() === feedSection.name.toLowerCase()) {
+      const suffix = ` · ${linksWord}`;
+      const maxPrefix = Math.max(0, 120 - suffix.length);
+      finalName = oneLine(`${finalName.slice(0, maxPrefix).trimEnd()}${suffix}`, 120) || finalName;
+    }
+    const existing = sections.find((s) => s.name === finalName);
+    if (existing) {
+      if (!existing.description && sec.description) existing.description = sec.description;
+      if (!existing.icon && sec.icon) existing.icon = sec.icon;
+      existing.items.push(...sec.items);
+    } else {
+      sections.push({ ...sec, name: finalName });
+    }
+  }
+  if (feedSection) {
+    const { isDefaultName: _ignored, ...cleanFeedSec } = feedSection;
+    sections.push(cleanFeedSec);
+  }
   const title = oneLine(model.title, 120);
+  const rawListIcon = model.icon?.trim() ?? "";
+  const validListIcon = rawListIcon && isEmoji(rawListIcon) ? rawListIcon : "";
   const authorName = oneLine(model.author_name, 120);
   const authorUrl = model.author_url && isWeb(publicUrl(model.author_url)) ? publicUrl(model.author_url) : "";
   const authorBio = oneLine(model.author_bio, 200);
   const homepage = model.homepage && isWeb(publicUrl(model.homepage)) ? publicUrl(model.homepage) : "";
   const license = model.license == null ? "CC-BY-4.0" : oneLine(model.license, 64);
+  const itemUses11 = (item: DraftItem) => item.type === "link" && Boolean(item.note || item.site_name);
+  const uses11 = Boolean(
+    validListIcon ||
+      authorBio ||
+      authorLinks.length > 0 ||
+      top.some(itemUses11) ||
+      sections.some((s) => Boolean(s.description || s.icon || s.items.some(itemUses11))),
+  );
   const file = {
     format: "koona",
     app: "pin",
@@ -113,13 +186,14 @@ async function demoBuild(model: BundleModel): Promise<BundleBuild> {
     ...(slugify(title) ? { id: slugify(title) } : {}),
     title,
     ...(paragraph(model.description, 2000) ? { description: paragraph(model.description, 2000) } : {}),
-    ...(model.icon ? { icon: model.icon } : {}),
-    ...(authorName || authorUrl || authorBio
+    ...(validListIcon ? { icon: validListIcon } : {}),
+    ...(authorName || authorUrl || authorBio || authorLinks.length > 0
       ? {
           author: {
             ...(authorName ? { name: authorName } : {}),
             ...(authorUrl ? { url: authorUrl } : {}),
             ...(authorBio ? { bio: authorBio } : {}),
+            ...(authorLinks.length > 0 ? { links: authorLinks } : {}),
           },
         }
       : {}),
@@ -142,6 +216,8 @@ const call = <T>(command: string, args: Record<string, unknown>) =>
     throw toCommandError(error);
   });
 
+let demoAddmeAuth: AddmeAuthStatus = { signed_in: false, email: null, source: "none", is_supporter: false };
+
 /** The commands, replaceable in UI tests as `api`'s are. */
 export const bundleApi = {
   /** The list's text for what the bundle holds; past a limit, `too_big` gives its size and the text is empty. */
@@ -157,7 +233,7 @@ export const bundleApi = {
     if (draftProblem(draft)) throw new CommandError("invalid_request", "This file isn't a Koona list");
     return { outcome: "saved", file_name: name ?? fileName(id), count: draft.links + draft.feeds };
   },
-  /** Publish the `.kpin` bundle text as an unlisted or community shortlink on addme.dev. */
+  /** Publish the `.kpin` bundle text as an unlisted, community, or author shortlink on addme.dev. */
   publish: async (text: string, visibility: PublishVisibility = "unlisted"): Promise<PublishedList> => {
     if (isTauri()) return call<PublishedList>("publish_bundle_link", { text, visibility });
     const draft = readDraft(text);
@@ -168,12 +244,49 @@ export const bundleApi = {
       url: `https://addme.dev/p/${slug}`,
       kpin_url: `https://addme.dev/p/${slug}.kpin`,
       visibility,
+      tier: visibility === "author" ? "author" : "community",
       delete_token: "demo-delete-token",
     };
   },
-  /** Deletes a published shortlink on addme.dev using its secret `delete_token`. */
+  /** Update an existing published `.kpin` list in place (`PUT /pin/api/lists/:id`). */
+  update: async (id: string, text: string, visibility: PublishVisibility): Promise<PublishedList> => {
+    if (isTauri()) return call<PublishedList>("update_bundle_link", { id, text, visibility });
+    const draft = readDraft(text);
+    if (draftProblem(draft)) throw new CommandError("invalid_request", "This file isn't a Koona list");
+    return {
+      id,
+      url: `https://addme.dev/p/${id}`,
+      kpin_url: `https://addme.dev/p/${id}.kpin`,
+      visibility,
+      tier: visibility === "author" ? "author" : "community",
+      delete_token: "",
+    };
+  },
+  /** Deletes a published shortlink on addme.dev using its `delete_token` or owner auth. */
   deletePublished: async (id: string, deleteToken: string): Promise<void> => {
     if (isTauri()) return call<void>("delete_bundle_link", { id, deleteToken });
+  },
+  /** Returns current `addme.dev` publishing auth status (Supporter credentials take precedence). */
+  getAuthStatus: async (): Promise<AddmeAuthStatus> => {
+    if (isTauri()) return call<AddmeAuthStatus>("get_addme_auth_status", {});
+    return demoAddmeAuth;
+  },
+  /** Sends a 6-digit email OTP directly via `addme.dev` for free Community publishing. */
+  sendAuthCode: async (email: string): Promise<void> => {
+    if (isTauri()) return call<void>("send_addme_auth_code", { email });
+    if (!email.trim().includes("@")) throw new CommandError("invalid_request", "Invalid email", "invalid_email");
+  },
+  /** Verifies a 6-digit `addme.dev` email OTP and stores the isolated bearer session. */
+  verifyAuthCode: async (email: string, code: string): Promise<AddmeAuthStatus> => {
+    if (isTauri()) return call<AddmeAuthStatus>("verify_addme_auth_code", { email, code });
+    if (!code.trim()) throw new CommandError("invalid_request", "Wrong code", "wrong_code");
+    demoAddmeAuth = { signed_in: true, email: email.trim().toLowerCase(), source: "addme", is_supporter: false };
+    return demoAddmeAuth;
+  },
+  /** Signs out of the isolated `addme.dev` author session. */
+  signOutAuth: async (): Promise<void> => {
+    if (isTauri()) return call<void>("sign_out_addme_auth", {});
+    demoAddmeAuth = { signed_in: false, email: null, source: "none", is_supporter: false };
   },
   /** «Show» after a save: the file in its folder, as after an export; offered only with `capabilities.file_manager`. */
   reveal: async (): Promise<void> => desktopOnly().revealExport(),

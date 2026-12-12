@@ -263,7 +263,9 @@
     "titleRequired": "Bir başlık ekleyin",
     "saveFailed": "Kaydedilemedi. Değişiklikleriniz hâlâ burada.",
     "tagsPlaceholder": "+ etiket",
-    "removeTag": "{{tag}} etiketini kaldır"
+    "removeTag": "{{tag}} etiketini kaldır",
+    "description": "Açıklama",
+    "descriptionPlaceholder": "Sayfanın kısa özeti"
   },
   "add": {
     "title": "Bağlantı ekle",
@@ -1446,7 +1448,10 @@
       "archive_other_key": "arşivin anahtarı bu bucket'ta yok",
       "publish_too_large": "liste kısa bağlantı için çok büyük",
       "publish_rate_limited": "yakın zamanda çok fazla bağlantı oluşturuldu",
-      "publish_rejected": "bağlantı hizmeti listeyi kabul etmedi"
+      "publish_rejected": "bağlantı hizmeti listeyi kabul etmedi",
+      "publish_auth_required": "önce addme.dev’e giriş yapın",
+      "publish_supporter_required": "etkin bir Koona Pin Supporter planı gerekir",
+      "publish_author_limit": "5 etkin yazar listesi sınırına ulaşıldı"
     },
     "code": {
       "not_found": "Artık yok — bu arada silinmiş olabilir.",
@@ -1504,7 +1509,10 @@
       "archive_other_key": "Bu arşiv açılamıyor: anahtarı bu bucket'ta yok ya da başka bir anahtarla şifrelenmiş.",
       "publish_too_large": "Bu liste kısa bağlantı için çok büyük (en fazla 512 KB). Bunun yerine .kpin dosyası olarak kaydedin.",
       "publish_rate_limited": "Bu ağdan yakın zamanda çok fazla bağlantı oluşturuldu. Daha sonra tekrar deneyin.",
-      "publish_rejected": "Bağlantı hizmeti bu listeyi kabul etmedi. Başlığı ve bağlantıları kontrol edin veya .kpin dosyası olarak kaydedin."
+      "publish_rejected": "Bağlantı hizmeti bu listeyi kabul etmedi. Başlığı ve bağlantıları kontrol edin veya .kpin dosyası olarak kaydedin.",
+      "publish_auth_required": "Herkese açık katalogda yayınlamak için addme.dev’e giriş yapın.",
+      "publish_supporter_required": "Yazar listelerini yayınlamak için etkin bir Koona Pin Supporter planı gerekir.",
+      "publish_author_limit": "Zaten 5 etkin yazar listeniz var. Yeni bir tane yayınlamadan önce birini silin."
     }
   },
   "tray": {
@@ -2243,7 +2251,37 @@
     "deleteLink": "Bağlantıyı sil",
     "linkDeleted": "Bağlantı silindi",
     "addSelectedToBundle_one": "Seçilen {{count, number}} öğeyi pakete ekle",
-    "addSelectedToBundle_other": "Seçilen {{count, number}} öğeyi pakete ekle"
+    "addSelectedToBundle_other": "Seçilen {{count, number}} öğeyi pakete ekle",
+    "icon": "Simge",
+    "iconPlaceholder": "İsteğe bağlı emoji (örn. ✨)",
+    "authorLinks": "Yazar bağlantıları",
+    "addAuthorLink": "Bağlantı ekle",
+    "authorLinkLabel": "Etiket",
+    "curatorNote": "Küratör yorumu",
+    "curatorNotePlaceholder": "Bu liste için yorum…",
+    "useMyNote": "Notumu kullan",
+    "itemDescription": "Bağlantı açıklaması",
+    "itemDescriptionPlaceholder": "Açıklama (boş bırakılırsa gizlenir)",
+    "hideDescription": "Açıklamayı gizle",
+    "resetDescription": "Sıfırla",
+    "moveUp": "Yukarı taşı",
+    "moveDown": "Aşağı taşı",
+    "editSection": "Bölümü düzenle",
+    "sectionName": "Bölüm adı",
+    "sectionDescription": "Bölüm açıklaması (isteğe bağlı)",
+    "sectionIcon": "Bölüm simgesi",
+    "shareAuthor": "Yazar listelerinde yayınla (Supporter)",
+    "supporterHint": "Yazar listeleri karantinasız hemen dizine eklenir ve Koona Pin Supporter gerektirir.",
+    "openSupporter": "Supporter’ı incele",
+    "addmeAuthLead": "Toplulukta yayınlamak için addme.dev’e giriş yapın",
+    "addmeEmailPlaceholder": "E-posta adresi",
+    "addmeSendCode": "Kod gönder",
+    "addmeCodePlaceholder": "6 haneli kod",
+    "addmeVerifyPublish": "Doğrula ve yayınla",
+    "addmeSignedInAs": "addme.dev: {{email}}",
+    "addmeSignOut": "Çıkış yap",
+    "authorLinkUrl": "Yazar bağlantı URL'si",
+    "addmeChangeEmail": "E-postayı değiştir"
   },
   "phone": {
     "stub": "Bu ekran hâlâ yapım aşamasında.",
@@ -2449,7 +2487,9 @@
       "tagField": "Yeni etiket",
       "removeTag": "{{tag}} etiketini kaldır",
       "tagSuggestions": "Etiketleriniz",
-      "trash": "Çöp Kutusu'na taşı"
+      "trash": "Çöp Kutusu'na taşı",
+      "descriptionField": "Açıklama",
+      "descriptionPlaceholder": "Sayfanın kısa özeti"
     },
     "collectionPicker": {
       "title": "Koleksiyona taşı",
@@ -2632,7 +2672,14 @@
       "fileShared": "Liste dosyası paylaşıldı",
       "fileDownloaded": "Liste dosyası indirildi",
       "allBookmarks": "Tüm yer imleri",
-      "includeNotes": "Notlarımı dahil et"
+      "includeNotes": "Notlarımı dahil et",
+      "author": "Yazar",
+      "authorHint": "addme.dev/pin’de öne çıkarılır ve karantinasız hemen dizine eklenir (en fazla 5 aktif liste).",
+      "authorRequiresSupporter": "Yazar listelerinde yayınlamak için etkin bir Koona Pin Supporter planı gerekir.",
+      "customizeLinks": "Bağlantıları ve yorumları düzenle",
+      "excludeLink": "{{title}} dahil et",
+      "noneSelected": "Paylaşmak için en az bir bağlantı seçin.",
+      "linkEmailHint": "Apple Hesabınızda Supporter var. Yazar listeleri yayınlamak için e-postanızla giriş yapın."
     }
   },
   "thanks": {

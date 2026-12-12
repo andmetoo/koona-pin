@@ -130,6 +130,9 @@ pub enum ErrorDetail {
     PublishTooLarge,
     PublishRateLimited,
     PublishRejected,
+    PublishAuthRequired,
+    PublishSupporterRequired,
+    PublishAuthorLimit,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
