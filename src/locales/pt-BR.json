@@ -2360,7 +2360,13 @@
     "licenseShortCcBy": "CC-BY-4.0, atribuição necessária",
     "licenseShortCc0": "CC0, qualquer pessoa pode reutilizar",
     "licenseShortNone": "Todos os direitos reservados",
-    "publishTerms": "Você mantém seus direitos; termos de hospedagem:"
+    "publishTerms": "Você mantém seus direitos; a hospedagem segue nossos termos.",
+    "publishTermsLink": "Termos e privacidade (addme.dev)",
+    "deleteLink": "Excluir link",
+    "linkDeleted": "Link excluído",
+    "addSelectedToBundle_one": "Adicionar {{count, number}} selecionado ao pacote",
+    "addSelectedToBundle_many": "Adicionar {{count, number}} selecionados ao pacote",
+    "addSelectedToBundle_other": "Adicionar {{count, number}} selecionados ao pacote"
   },
   "phone": {
     "stub": "Esta tela ainda está sendo feita.",

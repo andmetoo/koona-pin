@@ -83,7 +83,9 @@ test("ShareListSheet exports from Library (All & collection) and FeedMenuSheet",
   await expect(sl).toBeVisible();
   await expect(sl.getByLabel("Title")).toHaveValue("All bookmarks");
   await expect(sl.locator(".ph-sheet-head")).toContainText("CC-BY-4.0");
-  await expect(sl.getByRole("button", { name: "addme.dev/pin/terms" })).toBeVisible();
+  const termsBtn = sl.getByRole("button", { name: "Terms & privacy (addme.dev)" });
+  await expect(termsBtn).toBeVisible();
+  expect((await termsBtn.boundingBox())!.height).toBeGreaterThanOrEqual(48);
 
   // Expand attribution fields and toggle visibility to Public catalog.
   const disclosure = sl.getByRole("button", { name: "Description and author" });
@@ -92,16 +94,23 @@ test("ShareListSheet exports from Library (All & collection) and FeedMenuSheet",
   await expect(disclosure).toHaveAttribute("aria-expanded", "true");
   await sl.getByLabel("Description").fill("Curated bookmarks from my phone");
   await sl.getByLabel("Author", { exact: true }).fill("Andme");
+  const licenseSelect = sl.getByLabel("License");
+  await licenseSelect.selectOption("CC0-1.0");
+  await expect(sl.locator(".ph-sheet-head")).toContainText("CC0");
+  await licenseSelect.selectOption("");
+  await expect(sl.locator(".ph-sheet-head")).toContainText("All rights reserved");
 
   await sl.getByRole("radio", { name: "Public catalog" }).click();
   await expect(sl.locator(".sl-vis-hint")).toContainText("addme.dev");
 
-  // Create addme.dev link and verify inline created card.
+  // Create addme.dev link, verify inline created card and Delete link action.
   await sl.getByRole("button", { name: /Create addme\.dev link/ }).click();
   const created = sl.locator("[data-share-created]");
   await expect(created).toBeVisible();
   await expect(created).toContainText("https://addme.dev/p/all-bookmarks");
   await expect(created.locator(".sl-created-badge")).toHaveText("Public catalog");
+  await created.getByRole("button", { name: "Delete link" }).click();
+  await expect(created).toHaveCount(0);
 
   // Copy as Markdown copies structured list text.
   await sl.getByRole("button", { name: /Copy as Markdown/ }).click();
@@ -111,28 +120,30 @@ test("ShareListSheet exports from Library (All & collection) and FeedMenuSheet",
     expect(md).toContain("Curated bookmarks from my phone");
   }
 
-  // Send .kpin file falls back to downloadable `.kpin` JSON in browser context.
+  // Send .kpin file falls back to downloadable `.kpin` JSON in browser context, omitting `license` when None.
   const downloadPromise = page.waitForEvent("download");
   await sl.getByRole("button", { name: /Send \.kpin file/ }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.kpin$/);
   const downloadedPath = await download.path();
   expect(downloadedPath).toBeTruthy();
-  const json = JSON.parse(readFileSync(downloadedPath!, "utf8")) as { format: string; app: string; kind: string; title: string; author?: { name?: string } };
+  const json = JSON.parse(readFileSync(downloadedPath!, "utf8")) as { format: string; app: string; kind: string; title: string; license?: string; author?: { name?: string } };
   expect(json.format).toBe("koona");
   expect(json.app).toBe("pin");
   expect(json.kind).toBe("list");
   expect(json.title).toBe("All bookmarks");
   expect(json.author?.name).toBe("Andme");
+  expect(json.license).toBeUndefined();
 
   await systemBack(page);
   await expect(sl).toHaveCount(0);
 
-  // Narrowing Library to a collection scopes ShareListSheet to that collection.
+  // Narrowing Library to a collection scopes ShareListSheet to that collection and preserves saved "" license.
   await topScreen(page).getByRole("button", { name: "Design", exact: true }).click();
   await topScreen(page).getByRole("button", { name: "Share as list" }).click();
   await expect(sl).toBeVisible();
   await expect(sl.getByLabel("Title")).toHaveValue("Design");
+  await expect(sl.locator(".ph-sheet-head")).toContainText("All rights reserved");
   await systemBack(page);
 
   // FeedMenuSheet can also share an individual feed as a `.kpin` list.
@@ -218,9 +229,14 @@ test("Dark theme, data-glass=flat, Fold viewport, and textScale 2.0 pass cleanly
   expect(await noHorizontalOverflow(page, "[data-sheet-kind='shareList'] .ph-sheet-body")).toBe(true);
   await systemBack(page);
 
-  // 2. Fold viewport (1088x821)
+  // 2. Fold viewport (1088x821): both ShareListSheet and ListImportSheet fit cleanly
   await page.setViewportSize(FOLD);
   await waitForAnimations(page);
+  await topScreen(page).getByRole("button", { name: "Share as list" }).click();
+  await expect(sl).toBeVisible();
+  await sl.getByRole("button", { name: "Description and author" }).click();
+  expect(await noHorizontalOverflow(page, "[data-sheet-kind='shareList'] .ph-sheet-body")).toBe(true);
+  await systemBack(page);
   expect(await pushOpenRequest(page, { kind: "kpin", name: "mobile-craft.kpin", text: KPIN_1_1_SAMPLE })).toBe(true);
   const li = sheet(page, "listImport");
   await expect(li).toBeVisible();

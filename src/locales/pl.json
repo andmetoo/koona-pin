@@ -2482,7 +2482,14 @@
     "licenseShortCcBy": "CC-BY-4.0, wymagane uznanie autorstwa",
     "licenseShortCc0": "CC0, każdy może używać",
     "licenseShortNone": "Wszelkie prawa zastrzeżone",
-    "publishTerms": "Zachowujesz prawa; warunki hostingu:"
+    "publishTerms": "Zachowujesz prawa; hosting odbywa się na naszych warunkach.",
+    "publishTermsLink": "Warunki i prywatność (addme.dev)",
+    "deleteLink": "Usuń link",
+    "linkDeleted": "Link usunięto",
+    "addSelectedToBundle_one": "Dodaj {{count, number}} zaznaczony do zestawu",
+    "addSelectedToBundle_few": "Dodaj {{count, number}} zaznaczone do zestawu",
+    "addSelectedToBundle_many": "Dodaj {{count, number}} zaznaczonych do zestawu",
+    "addSelectedToBundle_other": "Dodaj {{count, number}} zaznaczonych do zestawu"
   },
   "phone": {
     "stub": "Ten ekran jest jeszcze w budowie.",

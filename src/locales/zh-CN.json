@@ -2116,7 +2116,11 @@
     "licenseShortCcBy": "CC-BY-4.0，需署名",
     "licenseShortCc0": "CC0，任何人均可复用",
     "licenseShortNone": "保留所有权利",
-    "publishTerms": "发布保留你的权利，托管条款见"
+    "publishTerms": "你保留原有权利，托管适用我们的服务条款。",
+    "publishTermsLink": "条款与隐私（addme.dev）",
+    "deleteLink": "删除链接",
+    "linkDeleted": "链接已删除",
+    "addSelectedToBundle_other": "将已选的 {{count, number}} 项添加到合集"
   },
   "phone": {
     "stub": "此界面正在制作中。",

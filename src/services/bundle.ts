@@ -27,6 +27,24 @@ export interface BundleSection {
 
 export type BundleLicense = "CC-BY-4.0" | "CC0-1.0" | "";
 
+/** Shared author/license preference keys and hosting terms link used by desktop and phone bundle UIs. */
+export const BUNDLE_PREFS = {
+  authorName: "share.authorName",
+  authorUrl: "share.authorUrl",
+  authorBio: "share.authorBio",
+  license: "share.license",
+} as const;
+export const ADDME_TERMS_URL = "https://addme.dev/pin/terms";
+
+export const isBundleLicense = (value: string | null): value is BundleLicense => value === "CC-BY-4.0" || value === "CC0-1.0" || value === "";
+
+export const bundleLicenseShort = (license: BundleLicense, t: TFunction): string =>
+  license === "CC-BY-4.0"
+    ? t("bundle.licenseShortCcBy")
+    : license === "CC0-1.0"
+      ? t("bundle.licenseShortCc0")
+      : t("bundle.licenseShortNone");
+
 export interface BundleState {
   /** Links first, named sections in the order added, Feeds last. */
   sections: BundleSection[];

@@ -2360,7 +2360,13 @@
     "licenseShortCcBy": "CC-BY-4.0, con atribución",
     "licenseShortCc0": "CC0, cualquiera puede reutilizarlo",
     "licenseShortNone": "Todos los derechos reservados",
-    "publishTerms": "Conservas tus derechos; condiciones de alojamiento:"
+    "publishTerms": "Conservas tus derechos y autorizas el alojamiento según nuestras condiciones.",
+    "publishTermsLink": "Términos y privacidad (addme.dev)",
+    "deleteLink": "Eliminar enlace",
+    "linkDeleted": "Enlace eliminado",
+    "addSelectedToBundle_one": "Añadir {{count, number}} seleccionado al paquete",
+    "addSelectedToBundle_many": "Añadir {{count, number}} seleccionados al paquete",
+    "addSelectedToBundle_other": "Añadir {{count, number}} seleccionados al paquete"
   },
   "phone": {
     "stub": "Esta pantalla está en construcción.",

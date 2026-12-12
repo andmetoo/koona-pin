@@ -2238,7 +2238,12 @@
     "licenseShortCcBy": "CC-BY-4.0, Namensnennung erforderlich",
     "licenseShortCc0": "CC0, frei wiederverwendbar",
     "licenseShortNone": "Alle Rechte vorbehalten",
-    "publishTerms": "Ihre Rechte bleiben erhalten; Hosting-Bedingungen:"
+    "publishTerms": "Ihre Rechte bleiben erhalten; Hosting erfolgt gemäß unseren Bedingungen.",
+    "publishTermsLink": "Bedingungen & Datenschutz (addme.dev)",
+    "deleteLink": "Link löschen",
+    "linkDeleted": "Link gelöscht",
+    "addSelectedToBundle_one": "{{count, number}} ausgewählten zum Bündel hinzufügen",
+    "addSelectedToBundle_other": "{{count, number}} ausgewählte zum Bündel hinzufügen"
   },
   "phone": {
     "stub": "Dieser Bildschirm entsteht gerade.",

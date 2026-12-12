@@ -489,7 +489,7 @@ impl Call<'_> {
                 author_url: a.author_url.clone(),
                 author_bio: None,
                 homepage: None,
-                license: None,
+                license: a.license.clone(),
                 feeds_section: "Feeds".to_owned(),
                 links_word: "links".to_owned(),
                 sections: vec![BundleSection {
@@ -1315,18 +1315,21 @@ mod tests {
         let parsed = crate::lists::format::parse(text).unwrap();
         assert_eq!(parsed.links.len(), 2, "trashed link excluded");
         assert_eq!(parsed.meta.version, "1.0", "no 1.1 note without include_notes");
+        assert_eq!(parsed.meta.license.as_deref(), Some("CC-BY-4.0"));
         assert!(parsed.links.iter().all(|l| l.note.is_none()));
 
-        // include_notes emits .kpin 1.1 with curator note, explicit bookmark_ids supported.
+        // include_notes emits .kpin 1.1 with curator note, explicit bookmark_ids and empty license supported.
         let with_notes = call(&conn, &mut journal, tools::BUILD_KPIN_LIST, json!({
             "bookmark_ids": [b1, trashed, b1],
             "title": "Curated Picks",
+            "license": "",
             "include_notes": true
         }));
         let res_notes = result(&with_notes);
         assert_eq!(res_notes["items"], 1);
         let parsed_notes = crate::lists::format::parse(res_notes["content"].as_str().unwrap()).unwrap();
         assert_eq!(parsed_notes.meta.version, "1.1");
+        assert!(parsed_notes.meta.license.is_none());
         assert_eq!(parsed_notes.links[0].note.as_deref(), Some("Private review note"));
 
         // Markdown format escapes cleanly and includes sections.

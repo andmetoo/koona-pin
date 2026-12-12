@@ -2116,7 +2116,11 @@
     "licenseShortCcBy": "CC-BY-4.0・クレジット表記が必要",
     "licenseShortCc0": "CC0・誰でも再利用可能",
     "licenseShortNone": "すべての権利を留保",
-    "publishTerms": "権利は保持され、ホスティング条件が適用されます："
+    "publishTerms": "権利は保持され、ホスティング条件が適用されます。",
+    "publishTermsLink": "規約とプライバシー（addme.dev）",
+    "deleteLink": "リンクを削除",
+    "linkDeleted": "リンクを削除しました",
+    "addSelectedToBundle_other": "選択した {{count, number}} 件をバンドルに追加"
   },
   "phone": {
     "stub": "この画面は準備中です。",

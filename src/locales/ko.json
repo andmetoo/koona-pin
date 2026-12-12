@@ -2116,7 +2116,11 @@
     "licenseShortCcBy": "CC-BY-4.0, 저작자 표시 필요",
     "licenseShortCc0": "CC0, 누구나 재사용 가능",
     "licenseShortNone": "모든 권리 보유",
-    "publishTerms": "권리는 유지되며 다음 호스팅 약관이 적용됩니다:"
+    "publishTerms": "권리는 유지되며 호스팅 약관이 적용됩니다.",
+    "publishTermsLink": "약관 및 개인정보 (addme.dev)",
+    "deleteLink": "링크 삭제",
+    "linkDeleted": "링크를 삭제했습니다",
+    "addSelectedToBundle_other": "선택한 {{count, number}}개를 번들에 추가"
   },
   "phone": {
     "stub": "이 화면은 준비 중이에요.",

@@ -2238,7 +2238,12 @@
     "licenseShortCcBy": "CC-BY-4.0, attribution required",
     "licenseShortCc0": "CC0, anyone may reuse it",
     "licenseShortNone": "All rights reserved",
-    "publishTerms": "Publishing keeps your rights and grants hosting under"
+    "publishTerms": "You keep your rights and grant addme.dev hosting under our terms.",
+    "publishTermsLink": "Terms & privacy (addme.dev)",
+    "deleteLink": "Delete link",
+    "linkDeleted": "Link deleted",
+    "addSelectedToBundle_one": "Add {{count, number}} selected to bundle",
+    "addSelectedToBundle_other": "Add {{count, number}} selected to bundle"
   },
   "phone": {
     "stub": "This screen is being built.",

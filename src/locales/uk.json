@@ -2482,7 +2482,14 @@
     "licenseShortCcBy": "CC-BY-4.0, із зазначенням автора",
     "licenseShortCc0": "CC0, будь-хто може використовувати",
     "licenseShortNone": "Усі права захищено",
-    "publishTerms": "Права залишаються за вами; умови хостингу:"
+    "publishTerms": "Права залишаються за вами; хостинг діє за умовами сервісу.",
+    "publishTermsLink": "Умови та приватність (addme.dev)",
+    "deleteLink": "Видалити посилання",
+    "linkDeleted": "Посилання видалено",
+    "addSelectedToBundle_one": "Додати вибрані ({{count, number}}) у набір",
+    "addSelectedToBundle_few": "Додати вибрані ({{count, number}}) у набір",
+    "addSelectedToBundle_many": "Додати вибрані ({{count, number}}) у набір",
+    "addSelectedToBundle_other": "Додати вибрані ({{count, number}}) у набір"
   },
   "phone": {
     "stub": "Цей екран ще в роботі.",

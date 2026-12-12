@@ -2360,7 +2360,13 @@
     "licenseShortCcBy": "CC-BY-4.0, уз навођење аутора",
     "licenseShortCc0": "CC0, свако може да користи",
     "licenseShortNone": "Сва права задржана",
-    "publishTerms": "Задржавате своја права; услови хостинга:"
+    "publishTerms": "Задржавате своја права; хостинг важи према нашим условима.",
+    "publishTermsLink": "Услови и приватност (addme.dev)",
+    "deleteLink": "Обриши везу",
+    "linkDeleted": "Веза је обрисана",
+    "addSelectedToBundle_one": "Додај изабране ({{count, number}}) у скуп",
+    "addSelectedToBundle_few": "Додај изабране ({{count, number}}) у скуп",
+    "addSelectedToBundle_other": "Додај изабране ({{count, number}}) у скуп"
   },
   "phone": {
     "stub": "Овај екран је још у изради.",

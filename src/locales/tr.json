@@ -2238,7 +2238,12 @@
     "licenseShortCcBy": "CC-BY-4.0, atıf gerekli",
     "licenseShortCc0": "CC0, herkes yeniden kullanabilir",
     "licenseShortNone": "Tüm hakları saklıdır",
-    "publishTerms": "Haklarınız sizde kalır; barındırma koşulları:"
+    "publishTerms": "Haklarınız sizde kalır; barındırma koşullarımız geçerlidir.",
+    "publishTermsLink": "Koşullar ve gizlilik (addme.dev)",
+    "deleteLink": "Bağlantıyı sil",
+    "linkDeleted": "Bağlantı silindi",
+    "addSelectedToBundle_one": "Seçilen {{count, number}} öğeyi pakete ekle",
+    "addSelectedToBundle_other": "Seçilen {{count, number}} öğeyi pakete ekle"
   },
   "phone": {
     "stub": "Bu ekran hâlâ yapım aşamasında.",

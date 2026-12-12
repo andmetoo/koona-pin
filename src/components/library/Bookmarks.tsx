@@ -156,15 +156,17 @@ export function menuEntries(b: Bookmark, collections: Collection[], actions: Boo
     { id: "move", icon: Folder, label: t("card.moveTo"), submenu: moveEntries(b, collections, actions, t), submenuWidth: 264 },
     { id: "tag", icon: TagIcon, label: t("card.addTag"), onSelect: () => actions.edit(b, "tags") },
     ...(actions.addToBundle
-      ? [
-          {
-            id: "bundle",
-            icon: Layers,
-            label: t("bundle.addToBundle"),
-            count: actions.bundleSelectionCount?.(b) || undefined,
-            onSelect: () => actions.addToBundle!(b),
-          },
-        ]
+      ? (() => {
+          const selectedCount = actions.bundleSelectionCount?.(b) ?? 0;
+          return [
+            {
+              id: "bundle",
+              icon: Layers,
+              label: selectedCount > 1 ? t("bundle.addSelectedToBundle", { count: selectedCount }) : t("bundle.addToBundle"),
+              onSelect: () => actions.addToBundle!(b),
+            },
+          ];
+        })()
       : []),
     "separator",
     { id: "refresh", icon: RefreshCw, label: t("card.refresh"), onSelect: () => actions.refresh(b) },
