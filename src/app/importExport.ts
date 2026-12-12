@@ -6,7 +6,7 @@ import { api, desktopApi } from "../services/api";
 import { carriesLink, destinationOf, linkFrom } from "../services/addLink";
 import { describeError } from "../services/errors";
 import { exportOpml, onFollowFailed } from "../services/feeds";
-import { draggedFile, openRequests, receiveNativeOpens } from "../services/openRequests";
+import { detectListUrl, draggedFile, openRequests, receiveNativeOpens } from "../services/openRequests";
 import { ImportFile, ImportRefusal, importFile, isRefusal } from "../services/importFile";
 import { capabilities } from "../platform/capabilities";
 import type { CsvColumns, ExportFormat } from "../types";
@@ -73,7 +73,15 @@ export function useImportExport(
       const target = e.target instanceof HTMLElement ? e.target : null;
       if (target?.closest("input, textarea, select, [contenteditable=true]") || quickBlocked()) return;
       const data = e.clipboardData;
-      const url = linkFrom(data?.getData("text/uri-list"), true) ?? linkFrom(data?.getData("text/plain"));
+      const uriFirst = linkFrom(data?.getData("text/uri-list"), true);
+      const plain = data?.getData("text/plain")?.trim() ?? "";
+      const listUrl = detectListUrl(uriFirst ?? plain);
+      if (listUrl) {
+        e.preventDefault();
+        if (!importBlocked() && !openRequests.push({ kind: "kpin-url", url: listUrl })) sayRef.current(t("add.dropImportBusy"), true);
+        return;
+      }
+      const url = uriFirst ?? linkFrom(data?.getData("text/plain"));
       if (!url) return;
       e.preventDefault();
       quickSaveRef.current(url);
@@ -220,7 +228,14 @@ export function useImportExport(
         else if (importBusy()) sayRef.current(t("add.dropImportBusy"), true);
         return;
       }
-      const url = linkFrom(data?.getData("text/uri-list"), true) ?? linkFrom(data?.getData("text/plain"));
+      const uriFirst = linkFrom(data?.getData("text/uri-list"), true);
+      const plain = data?.getData("text/plain")?.trim() ?? "";
+      const listUrl = detectListUrl(uriFirst ?? plain);
+      if (listUrl) {
+        if (!importBlocked() && !openRequests.push({ kind: "kpin-url", url: listUrl })) sayRef.current(t("add.dropImportBusy"), true);
+        return;
+      }
+      const url = uriFirst ?? linkFrom(data?.getData("text/plain"));
       if (url) quickSaveRef.current(url, e.shiftKey);
     };
     window.addEventListener("dragstart", start);
@@ -361,6 +376,11 @@ export function useImportExport(
   };
   /** `⌘V` and a drop save at once, where the person is; `toInbox`: Shift held on the drop. */
   const quickSave = (url: string, toInbox = false) => {
+    const listUrl = detectListUrl(url);
+    if (listUrl) {
+      if (!importBlocked() && !openRequests.push({ kind: "kpin-url", url: listUrl })) say(t("add.dropImportBusy"), true);
+      return;
+    }
     const destination = toInbox ? "inbox" : destinationOf(filters);
     void saveLink({ url, collectionId: destination === "inbox" ? null : filters.collectionId, tags: [], destination }).then(
       (added) =>

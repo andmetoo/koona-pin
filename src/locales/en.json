@@ -326,7 +326,9 @@
     "feedSaveFollow": "Save and follow",
     "feedFollowTitle": "Follow {{title}}",
     "feedFollow": "Follow",
-    "feedFollowing": "Following…"
+    "feedFollowing": "Following…",
+    "listDetected": "Koona list link",
+    "importList": "Import list"
   },
   "import": {
     "title": "Import bookmarks",
@@ -467,7 +469,11 @@
     "countSaved_one": "{{count, number}} saved",
     "countSaved_other": "{{count, number}} saved",
     "showRows_one": "Show {{count, number}} more",
-    "showRows_other": "Show {{count, number}} more"
+    "showRows_other": "Show {{count, number}} more",
+    "sectionsAsSubcollections": "Sections as subcollections",
+    "homepage": "Website",
+    "origin": "From {{title}}",
+    "openLink": "Open {{title}} in browser"
   },
   "export": {
     "saved_one": "{{count, number}} bookmark saved to {{name}}",
@@ -1437,7 +1443,10 @@
       "bucket_bad_endpoint": "the endpoint isn't an address",
       "wrong_passphrase": "the passphrase is wrong",
       "archive_damaged": "the archive is damaged",
-      "archive_other_key": "the archive's key isn't in this bucket"
+      "archive_other_key": "the archive's key isn't in this bucket",
+      "publish_too_large": "the list is too big for a short link",
+      "publish_rate_limited": "too many links were created recently",
+      "publish_rejected": "the link service didn't accept the list"
     },
     "code": {
       "not_found": "It no longer exists — it may have been deleted meanwhile.",
@@ -1492,7 +1501,10 @@
       "bucket_bad_endpoint": "The endpoint isn't an address. It looks like https://s3.example.com.",
       "wrong_passphrase": "The passphrase is wrong.",
       "archive_damaged": "The archive is damaged and can't be restored. Nothing was changed.",
-      "archive_other_key": "This archive can't be opened: its key isn't in this bucket, or it was encrypted with another key."
+      "archive_other_key": "This archive can't be opened: its key isn't in this bucket, or it was encrypted with another key.",
+      "publish_too_large": "This list is too big for a short link (max 512 KB). Save it as a .kpin file instead.",
+      "publish_rate_limited": "Too many links created from this network recently. Try again later.",
+      "publish_rejected": "This list wasn't accepted by the link service. Check its title and links, or save a .kpin file instead."
     }
   },
   "tray": {
@@ -2208,7 +2220,20 @@
     "addedBookmarks_one": "Added {{count, number}} bookmark to the bundle, {{items}}",
     "addedBookmarks_other": "Added {{count, number}} bookmarks to the bundle, {{items}}",
     "addedFeeds_one": "Added {{count, number}} feed to the bundle, {{items}}",
-    "addedFeeds_other": "Added {{count, number}} feeds to the bundle, {{items}}"
+    "addedFeeds_other": "Added {{count, number}} feeds to the bundle, {{items}}",
+    "authorUrl": "Author URL",
+    "authorBio": "Author bio",
+    "homepage": "List website",
+    "includeAllNotes": "Include all notes",
+    "shareMenu": "Share",
+    "shareLink": "Create link (addme.dev)",
+    "shareCommunity": "Publish to community",
+    "copyJson": "Copy .kpin JSON",
+    "copiedJson": "Copied .kpin JSON",
+    "linkCreated": "Link created and copied: {{url}}",
+    "openLink": "Open link",
+    "linkCreatedNoCopy": "Link created: {{url}}",
+    "nothingToShare": "No valid web links or feeds left to share."
   },
   "phone": {
     "stub": "This screen is being built.",
@@ -2575,6 +2600,29 @@
       "empty": "Choose a link to see it here.",
       "emptyFeeds": "Choose a post to read it here.",
       "emptyInbox": "Tap the card to see the whole link here."
+    },
+    "shareList": {
+      "title": "Share list",
+      "open": "Share as list",
+      "unlisted": "Link only",
+      "unlistedHint": "Only people with the link can open and import this list.",
+      "community": "Public catalog",
+      "communityHint": "Listed in the addme.dev public directory so others can browse and import it.",
+      "createLink": "Create addme.dev link",
+      "createLinkSub": "Preview and import in any browser",
+      "sendFile": "Send .kpin file",
+      "sendFileSub": "Share a portable snapshot via the system sheet",
+      "copyMarkdown": "Copy as Markdown",
+      "copyMarkdownSub": "Formatted links and feeds ready to paste",
+      "empty": "Nothing in this view to share yet.",
+      "authorDetails": "Description and author",
+      "createdTitle": "Share link ready",
+      "shareLink": "Share",
+      "copied": "Copied as Markdown",
+      "fileShared": "List file shared",
+      "fileDownloaded": "List file downloaded",
+      "allBookmarks": "All bookmarks",
+      "includeNotes": "Include my notes"
     }
   },
   "thanks": {

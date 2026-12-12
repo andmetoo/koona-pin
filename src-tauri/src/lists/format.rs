@@ -4,28 +4,34 @@
 //! are checked here, and a repeat inside the file is merged here, so the
 //! preview and the import count the same things.
 
-use super::{ListError, ListMeta};
+use super::{ListAuthor, ListAuthorLink, ListError, ListMeta, ListOrigin};
 use crate::import::SkipReason;
 use serde_json::{Map, Value};
 use icu_properties::props::{ExtendedPictographic, Script};
 use icu_properties::{CodePointMapData, CodePointSetData};
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use url::Url;
 
 /// A file is at most 2 MB, checked before it is parsed.
 pub const MAX_BYTES: usize = 2 * 1024 * 1024;
 /// Items across all sections and the top level; more is refused, not cut.
 pub const MAX_ITEMS: usize = 5_000;
-/// The version this reader knows: 1.0.
+/// The version this reader knows: 1.1.
 pub const READER_MAJOR: u32 = 1;
-pub const READER_MINOR: u32 = 0;
+pub const READER_MINOR: u32 = 1;
 
 pub(crate) const TITLE_LEN: usize = 120;
 pub(crate) const SECTION_LEN: usize = 120;
 pub(crate) const ITEM_TITLE_LEN: usize = 500;
 pub(crate) const DESCRIPTION_LEN: usize = 2_000;
 pub(crate) const AUTHOR_LEN: usize = 120;
+pub(crate) const BIO_LEN: usize = 200;
+pub(crate) const AUTHOR_LINK_LABEL_LEN: usize = 40;
+pub(crate) const SITE_NAME_LEN: usize = 80;
+pub(crate) const ICON_MAX_CP: usize = 16;
+pub(crate) const AUTHOR_LINKS_MAX: usize = 5;
+pub(crate) const MAX_AUTHORS: usize = 10;
 const LICENSE_LEN: usize = 64;
 const GENERATOR_LEN: usize = 80;
 pub(crate) const ID_LEN: usize = 64;
@@ -38,13 +44,15 @@ pub const TAGS_PER_ITEM: usize = 20;
 pub const MAX_SECTIONS: usize = 200;
 
 const ENVELOPE_KEYS: &[&str] = &[
-    "$schema", "format", "app", "kind", "version", "generator", "id", "title", "description", "author",
-    "license", "language", "updated", "homepage", "sections", "items",
+    "$schema", "format", "app", "kind", "version", "generator", "id", "title", "description", "icon",
+    "author", "authors", "license", "language", "updated", "homepage", "origin", "self_url", "sections", "items",
 ];
-const AUTHOR_KEYS: &[&str] = &["name", "url"];
-const SECTION_KEYS: &[&str] = &["name", "items"];
-const LINK_KEYS: &[&str] = &["type", "url", "title", "description", "tags"];
-const FEED_KEYS: &[&str] = &["type", "url", "site", "title"];
+const AUTHOR_KEYS: &[&str] = &["name", "url", "bio", "links"];
+const AUTHOR_LINK_KEYS: &[&str] = &["label", "url"];
+const ORIGIN_KEYS: &[&str] = &["title", "url"];
+const SECTION_KEYS: &[&str] = &["name", "description", "icon", "items"];
+const LINK_KEYS: &[&str] = &["type", "url", "title", "description", "note", "site_name", "tags"];
+const FEED_KEYS: &[&str] = &["type", "url", "site", "title", "description", "tags"];
 
 /// A link of the list. A repeat of its address later in the file is merged
 /// into it: its tags and its section join this one's.
@@ -54,6 +62,8 @@ pub struct ListLink {
     pub url: String,
     pub title: Option<String>,
     pub description: Option<String>,
+    pub note: Option<String>,
+    pub site_name: Option<String>,
     /// Lowercased, at most 64 characters each, without repeats, at most
     /// [`TAGS_PER_ITEM`] with those of its repeats.
     pub tags: Vec<String>,
@@ -89,9 +99,19 @@ pub struct ListFeed {
     pub url: String,
     pub title: Option<String>,
     pub site: Option<String>,
+    pub description: Option<String>,
+    pub tags: Vec<String>,
     pub section: Option<String>,
     /// Its place among the links and feeds read, in the file's order.
     pub at: usize,
+}
+
+/// Optional metadata carried on a named section (`.kpin 1.1`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListSectionMeta {
+    pub name: String,
+    pub description: Option<String>,
+    pub icon: Option<String>,
 }
 
 /// A list read and checked; what it skipped is counted.
@@ -101,6 +121,7 @@ pub struct ParsedList {
     /// The file's MINOR is newer than this reader's.
     pub newer: bool,
     pub sections: u32,
+    pub section_details: Vec<ListSectionMeta>,
     pub links: Vec<ListLink>,
     pub feeds: Vec<ListFeed>,
     /// Links and feeds whose address came earlier in the file, in one count:
@@ -417,6 +438,64 @@ fn text_of(object: &Map<String, Value>, key: &str, max: usize) -> Option<String>
     object.get(key).and_then(Value::as_str).and_then(|s| line(s, max))
 }
 
+/// Single emoji grapheme cluster for `icon` (`.kpin 1.1`), up to `ICON_MAX_CP` code points.
+pub(crate) fn emoji_icon(raw: &str) -> Option<String> {
+    let clean = without_invisible(raw.trim());
+    let trimmed = clean.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let chars: Vec<char> = trimmed.chars().collect();
+    if chars.len() > ICON_MAX_CP {
+        return None;
+    }
+    if FLAGS.contains(&trimmed) {
+        return Some(trimmed.to_owned());
+    }
+    let is_regional = |c: char| ('\u{1F1E6}'..='\u{1F1FF}').contains(&c);
+    if chars.len() == 2 && is_regional(chars[0]) && is_regional(chars[1]) {
+        return Some(trimmed.to_owned());
+    }
+    if matches!(chars[0], '0'..='9' | '#' | '*')
+        && (chars.as_slice() == [chars[0], '\u{20E3}'] || chars.as_slice() == [chars[0], '\u{FE0F}', '\u{20E3}'])
+    {
+        return Some(trimmed.to_owned());
+    }
+    let picto_set = CodePointSetData::new::<ExtendedPictographic>();
+    let picto = |c: char| !c.is_ascii() && picto_set.contains(c);
+    let skin = |c: char| ('\u{1F3FB}'..='\u{1F3FF}').contains(&c);
+    if !picto(chars[0]) {
+        return None;
+    }
+    let mut i = 1;
+    loop {
+        if i < chars.len() && skin(chars[i]) {
+            i += 1;
+            if i < chars.len() && chars[i] == '\u{FE0F}' {
+                i += 1;
+            }
+        } else if i < chars.len() && chars[i] == '\u{FE0F}' {
+            i += 1;
+        }
+        if i < chars.len() && chars[i] == ZWJ {
+            i += 1;
+            if i >= chars.len() || !picto(chars[i]) {
+                return None;
+            }
+            i += 1;
+            continue;
+        }
+        break;
+    }
+    (i == chars.len()).then(|| trimmed.to_owned())
+}
+
+/// Canonical `https` address of the list itself (`.kpin 1.1`), validated via `feed_url`.
+pub(crate) fn self_url(raw: &str) -> Option<String> {
+    let url = feed_url(raw).ok()?;
+    (url.scheme() == "https").then(|| url.to_string())
+}
+
 /// `[a-z][a-z0-9-]{0,31}`: what the schema allows for `app` and `kind`.
 fn is_name(s: &str) -> bool {
     let mut chars = s.chars();
@@ -566,8 +645,20 @@ pub fn parse(text: &str) -> Result<ParsedList, ListError> {
         return Err(ListError::TooBig);
     }
     let mut groups: Vec<(Option<String>, &[Value])> = Vec::with_capacity(sections.len() + 1);
+    let mut section_details: Vec<ListSectionMeta> = Vec::new();
+    let mut seen_sections: HashSet<String> = HashSet::new();
     for section in &sections {
-        groups.push((text_of(section, "name", SECTION_LEN), items_of(section)?));
+        let name = text_of(section, "name", SECTION_LEN);
+        if let Some(ref named) = name {
+            if seen_sections.insert(named.clone()) {
+                section_details.push(ListSectionMeta {
+                    name: named.clone(),
+                    description: section.get("description").and_then(Value::as_str).and_then(|s| paragraph(s, DESCRIPTION_LEN)),
+                    icon: section.get("icon").and_then(Value::as_str).and_then(emoji_icon),
+                });
+            }
+        }
+        groups.push((name, items_of(section)?));
     }
     groups.push((None, items_of(&root)?));
     let total: usize = groups.iter().map(|(_, items)| items.len()).sum();
@@ -578,17 +669,34 @@ pub fn parse(text: &str) -> Result<ParsedList, ListError> {
         return Err(ListError::Empty);
     }
 
+    let mut skipped_details = 0u32;
     let author = root.get("author").and_then(Value::as_object);
+    let author_links = read_author_links(author.and_then(|a| a.get("links")), newer, &mut skipped_details);
+    let authors = read_authors(root.get("authors"), newer, &mut skipped_details);
+    let origin = read_origin(root.get("origin"), newer, &mut skipped_details);
+
+    if newer {
+        skipped_details += unknown_keys(&root, ENVELOPE_KEYS);
+        skipped_details += author.map_or(0, |a| unknown_keys(a, AUTHOR_KEYS));
+        skipped_details += sections.iter().map(|s| unknown_keys(s, SECTION_KEYS)).sum::<u32>();
+    }
+
     let mut list = ParsedList {
         meta: ListMeta {
             title,
             description: root.get("description").and_then(Value::as_str).and_then(|s| paragraph(s, DESCRIPTION_LEN)),
+            icon: root.get("icon").and_then(Value::as_str).and_then(emoji_icon),
             author_name: author.and_then(|a| text_of(a, "name", AUTHOR_LEN)),
             author_url: author.and_then(|a| web_address(a.get("url"))),
+            author_bio: author.and_then(|a| text_of(a, "bio", BIO_LEN)),
+            author_links,
+            authors,
             license: text_of(&root, "license", LICENSE_LEN),
             language: root.get("language").and_then(Value::as_str).and_then(language),
             updated: root.get("updated").and_then(Value::as_str).and_then(date),
             homepage: web_address(root.get("homepage")),
+            origin,
+            self_url: root.get("self_url").and_then(Value::as_str).and_then(self_url),
             id: root.get("id").and_then(Value::as_str).and_then(slug),
             generator: text_of(&root, "generator", GENERATOR_LEN),
             version: format!("{major}.{minor}"),
@@ -596,13 +704,10 @@ pub fn parse(text: &str) -> Result<ParsedList, ListError> {
         newer,
         // Only a section with a name is one: the items of a nameless one are at the top level.
         sections: groups.iter().filter(|(name, _)| name.is_some()).count() as u32,
+        section_details,
+        skipped_details,
         ..Default::default()
     };
-    if newer {
-        list.skipped_details += unknown_keys(&root, ENVELOPE_KEYS);
-        list.skipped_details += author.map_or(0, |a| unknown_keys(a, AUTHOR_KEYS));
-        list.skipped_details += sections.iter().map(|s| unknown_keys(s, SECTION_KEYS)).sum::<u32>();
-    }
 
     let mut link_at: HashMap<String, usize> = HashMap::new();
     let mut feed_at: HashMap<String, usize> = HashMap::new();
@@ -632,6 +737,89 @@ pub fn parse(text: &str) -> Result<ParsedList, ListError> {
     Ok(list)
 }
 
+fn read_author_links(raw: Option<&Value>, newer: bool, skipped_details: &mut u32) -> Vec<ListAuthorLink> {
+    let Some(Value::Array(arr)) = raw else { return Vec::new() };
+    let mut links = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    for entry in arr {
+        let Some(obj) = entry.as_object() else { continue };
+        if newer {
+            *skipped_details += unknown_keys(obj, AUTHOR_LINK_KEYS);
+        }
+        if links.len() == AUTHOR_LINKS_MAX {
+            continue;
+        }
+        let Some(url) = web_address(obj.get("url")) else { continue };
+        let key = crate::dedupe::url_key(&url).unwrap_or_else(|| url.clone());
+        if !seen.insert(key) {
+            continue;
+        }
+        links.push(ListAuthorLink {
+            label: text_of(obj, "label", AUTHOR_LINK_LABEL_LEN),
+            url,
+        });
+    }
+    links
+}
+
+fn read_authors(raw: Option<&Value>, newer: bool, skipped_details: &mut u32) -> Vec<ListAuthor> {
+    let Some(Value::Array(arr)) = raw else { return Vec::new() };
+    let mut authors = Vec::new();
+    for entry in arr {
+        let Some(obj) = entry.as_object() else { continue };
+        if newer {
+            *skipped_details += unknown_keys(obj, AUTHOR_KEYS);
+        }
+        let links = read_author_links(obj.get("links"), newer, skipped_details);
+        if authors.len() == MAX_AUTHORS {
+            continue;
+        }
+        let name = text_of(obj, "name", AUTHOR_LEN);
+        let url = web_address(obj.get("url"));
+        let bio = text_of(obj, "bio", BIO_LEN);
+        if name.is_none() && url.is_none() && bio.is_none() && links.is_empty() {
+            continue;
+        }
+        authors.push(ListAuthor { name, url, bio, links });
+    }
+    authors
+}
+
+fn read_origin(raw: Option<&Value>, newer: bool, skipped_details: &mut u32) -> Option<ListOrigin> {
+    let obj = raw.and_then(Value::as_object)?;
+    if newer {
+        *skipped_details += unknown_keys(obj, ORIGIN_KEYS);
+    }
+    let url = web_address(obj.get("url"))?;
+    Some(ListOrigin {
+        title: text_of(obj, "title", TITLE_LEN),
+        url,
+    })
+}
+
+fn read_tags(object: &Map<String, Value>) -> Vec<String> {
+    let mut tags: Vec<String> = Vec::new();
+    if let Some(Value::Array(raw)) = object.get("tags") {
+        for name in raw.iter().filter_map(Value::as_str).filter_map(tag) {
+            if !tags.contains(&name) && tags.len() < TAGS_PER_ITEM {
+                tags.push(name);
+            }
+        }
+    }
+    tags
+}
+
+fn merge_tags(target: &mut Vec<String>, extra: Vec<String>) {
+    for name in extra {
+        if target.len() == TAGS_PER_ITEM {
+            break;
+        }
+        if !target.contains(&name) {
+            target.push(name);
+        }
+    }
+}
+
 fn skip(list: &mut ParsedList, reason: SkipReason) {
     match reason {
         SkipReason::NotWeb => list.not_web += 1,
@@ -646,26 +834,12 @@ fn read_link(list: &mut ParsedList, seen: &mut HashMap<String, usize>, object: &
         Some(Err(reason)) => return skip(list, reason),
         None => return skip(list, SkipReason::Invalid),
     };
-    let mut tags: Vec<String> = Vec::new();
-    if let Some(Value::Array(raw)) = object.get("tags") {
-        for name in raw.iter().filter_map(Value::as_str).filter_map(tag) {
-            if !tags.contains(&name) && tags.len() < TAGS_PER_ITEM {
-                tags.push(name);
-            }
-        }
-    }
+    let tags = read_tags(object);
     // `link_url` admits only http(s) with a host, which always has a key.
     let key = crate::dedupe::url_key(&url).unwrap_or_else(|| url.clone());
     if let Some(&first) = seen.get(&key) {
         let first = &mut list.links[first];
-        for name in tags {
-            if first.tags.len() == TAGS_PER_ITEM {
-                break;
-            }
-            if !first.tags.contains(&name) {
-                first.tags.push(name);
-            }
-        }
+        merge_tags(&mut first.tags, tags);
         if let Some(section) = section {
             if !first.sections.iter().any(|s| s == section) {
                 first.sections.push(section.to_owned());
@@ -679,6 +853,8 @@ fn read_link(list: &mut ParsedList, seen: &mut HashMap<String, usize>, object: &
         url,
         title: text_of(object, "title", ITEM_TITLE_LEN),
         description: object.get("description").and_then(Value::as_str).and_then(|s| paragraph(s, DESCRIPTION_LEN)),
+        note: object.get("note").and_then(Value::as_str).and_then(|s| paragraph(s, DESCRIPTION_LEN)),
+        site_name: text_of(object, "site_name", SITE_NAME_LEN),
         tags,
         sections: section.map(str::to_owned).into_iter().collect(),
         at: list.links.len() + list.feeds.len(),
@@ -691,7 +867,9 @@ fn read_feed(list: &mut ParsedList, seen: &mut HashMap<String, usize>, object: &
         Some(Err(reason)) => return skip(list, reason),
         None => return skip(list, SkipReason::Invalid),
     };
-    if seen.contains_key(&url) {
+    let tags = read_tags(object);
+    if let Some(&first) = seen.get(&url) {
+        merge_tags(&mut list.feeds[first].tags, tags);
         list.repeated += 1;
         return;
     }
@@ -700,6 +878,8 @@ fn read_feed(list: &mut ParsedList, seen: &mut HashMap<String, usize>, object: &
         url,
         title: text_of(object, "title", ITEM_TITLE_LEN),
         site: web_address(object.get("site")),
+        description: object.get("description").and_then(Value::as_str).and_then(|s| paragraph(s, DESCRIPTION_LEN)),
+        tags,
         section: section.map(str::to_owned),
         at: list.links.len() + list.feeds.len(),
     });
@@ -768,22 +948,59 @@ mod tests {
     /// What the reader read, in the suite's words (`list` of a case).
     fn as_suite(list: &ParsedList) -> Value {
         let meta = &list.meta;
-        let author = (meta.author_name.is_some() || meta.author_url.is_some()).then(|| json!({ "name": meta.author_name, "url": meta.author_url }));
+        let author_json = |name: &Option<String>, url: &Option<String>, bio: &Option<String>, links: &[ListAuthorLink]| {
+            json!({
+                "name": name,
+                "url": url,
+                "bio": bio,
+                "links": links.iter().map(|l| json!({ "label": l.label, "url": l.url })).collect::<Vec<_>>(),
+            })
+        };
+        let has_author = meta.author_name.is_some()
+            || meta.author_url.is_some()
+            || meta.author_bio.is_some()
+            || !meta.author_links.is_empty();
+        let author = has_author.then(|| author_json(&meta.author_name, &meta.author_url, &meta.author_bio, &meta.author_links));
+        let authors: Vec<Value> = meta
+            .authors
+            .iter()
+            .map(|a| json!({
+                "name": a.name,
+                "url": a.url,
+                "bio": a.bio,
+                "links": a.links.iter().map(|l| json!({ "label": l.label, "url": l.url })).collect::<Vec<_>>(),
+            }))
+            .collect();
+        let origin = meta.origin.as_ref().map(|o| json!({ "title": o.title, "url": o.url }));
+        let section_details: Vec<Value> = list
+            .section_details
+            .iter()
+            .map(|s| json!({ "name": s.name, "description": s.description, "icon": s.icon }))
+            .collect();
         json!({
             "title": meta.title,
             "version": meta.version,
             "newer": list.newer,
             "sections": list.sections,
             "meta": {
-                "description": meta.description, "author": author, "license": meta.license, "language": meta.language,
-                "updated": meta.updated, "homepage": meta.homepage, "id": meta.id, "generator": meta.generator,
+                "description": meta.description, "icon": meta.icon, "author": author, "authors": authors,
+                "license": meta.license, "language": meta.language, "updated": meta.updated,
+                "homepage": meta.homepage, "origin": origin, "self_url": meta.self_url,
+                "id": meta.id, "generator": meta.generator,
             },
+            "section_details": section_details,
             "counts": {
                 "links": list.links.len(), "feeds": list.feeds.len(), "repeated": list.repeated, "not_web": list.not_web,
                 "invalid": list.invalid, "skipped_items": list.skipped_items, "skipped_details": list.skipped_details,
             },
-            "links": list.links.iter().map(|l| json!({ "url": l.url, "title": l.title, "description": l.description, "tags": l.tags, "sections": l.sections })).collect::<Vec<_>>(),
-            "feeds": list.feeds.iter().map(|f| json!({ "url": f.url, "title": f.title, "site": f.site, "section": f.section })).collect::<Vec<_>>(),
+            "links": list.links.iter().map(|l| json!({
+                "url": l.url, "title": l.title, "description": l.description,
+                "note": l.note, "site_name": l.site_name, "tags": l.tags, "sections": l.sections,
+            })).collect::<Vec<_>>(),
+            "feeds": list.feeds.iter().map(|f| json!({
+                "url": f.url, "title": f.title, "site": f.site,
+                "description": f.description, "tags": f.tags, "section": f.section,
+            })).collect::<Vec<_>>(),
         })
     }
 
@@ -917,7 +1134,17 @@ mod tests {
         assert_eq!((sections.links.len(), sections.feeds.len(), sections.sections), (3, 2, 2));
         assert_eq!(sections.meta.description.as_deref(), Some("Personal sites and their feeds.\nChecked by hand in October 2026."));
         assert_eq!((sections.meta.id.as_deref(), sections.meta.homepage.is_some()), (Some("small-web-starter"), true));
-        let newer = parse(include_str!("../../../docs/kpin/examples/newer-minor-1.1.kpin")).unwrap();
+        let curated = parse(include_str!("../../../docs/kpin/examples/curated-1.1.kpin")).unwrap();
+        assert!(!curated.newer);
+        assert_eq!(curated.meta.version, "1.1");
+        assert_eq!(curated.meta.icon.as_deref(), Some("\u{1F4D0}"));
+        assert_eq!(curated.meta.authors.len(), 1);
+        assert_eq!(curated.meta.origin.as_ref().map(|o| o.url.as_str()), Some("https://volkov.example/posts/reading-14"));
+        assert_eq!(curated.meta.self_url.as_deref(), Some("https://addme.dev/p/ds-2026.kpin"));
+        assert_eq!(curated.links[0].note.as_deref(), Some("Reference structure for light and dark theme aliases."));
+        assert_eq!(curated.links[0].site_name.as_deref(), Some("Design Tokens W3C"));
+        assert_eq!(curated.feeds[0].tags, ["design-systems", "newsletter"]);
+        let newer = parse(include_str!("../../../docs/kpin/examples/newer-minor-1.2.kpin")).unwrap();
         assert!(newer.newer);
         assert_eq!((newer.links.len(), newer.feeds.len()), (1, 1));
         // `cover`, the link's `rating`, the feed's `color`; the `note` is an item.

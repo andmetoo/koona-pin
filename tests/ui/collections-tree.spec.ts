@@ -155,7 +155,7 @@ test("the row menu renames in place, styles the collection and makes one inside"
   await row(page, "Web").hover();
   await row(page, "Web").getByRole("button", { name: "Web: more" }).click();
   const menu = page.getByRole("menu", { name: "Web: more" });
-  await expect(menu.getByRole("menuitem")).toHaveText([/Rename\s*F2/, /Icon and color…/, /New collection inside/, /Move to/, /Delete…/]);
+  await expect(menu.getByRole("menuitem")).toHaveText([/Rename\s*F2/, /Icon and color…/, /New collection inside/, /Move to/, /Share as list…/, /Delete…/]);
   await menu.getByRole("menuitem", { name: /Move to/ }).hover();
   const moveTo = page.getByRole("menu", { name: "Move to" });
   // Without itself and its own, its parent ticked, the hint of the keys at the end.

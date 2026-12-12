@@ -133,6 +133,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         lists::preview_list,
         lists::import_list,
         lists::bundle::build_bundle_list,
+        lists::bundle::publish_bundle_link,
         lists::export::save_list,
         lists::download::download_list,
         lists::download::cancel_list_download,
@@ -140,6 +141,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         lists::download::read_list_file,
         open_requests::take_pending_opens,
         open_requests::set_list_open,
+        open_requests::receive_open_link,
         // Google Play Billing (NP-154): the Play build only (`cfg(play)`, the feature `store-play`
         // on Android). `verify_sign_in_code` above binds a purchase waiting for the sign-in.
         #[cfg(play)]

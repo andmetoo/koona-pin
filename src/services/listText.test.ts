@@ -80,6 +80,29 @@ describe("Copy as Markdown", () => {
       ].join("\n"),
     );
   });
+
+  it("includes curator item notes in Copy as Markdown", () => {
+    const withNotes = JSON.stringify({
+      format: "koona",
+      app: "pin",
+      kind: "list",
+      version: "1.1",
+      title: "Curated",
+      items: [
+        { type: "link", url: "https://example.org/a", title: "A", note: "Must read!" },
+        { type: "link", url: "https://example.org/b", title: "B", description: "Summary", note: "Curator note" },
+      ],
+    });
+    expect(listMarkdown(readDraft(withNotes), "feed")).toBe(
+      [
+        "# Curated",
+        "",
+        "- [A](https://example.org/a) — Must read!",
+        "- [B](https://example.org/b) — Summary · Curator note",
+        "",
+      ].join("\n"),
+    );
+  });
 });
 
 describe("the preview of a built list", () => {
@@ -96,8 +119,10 @@ describe("the preview of a built list", () => {
 
   it("suggests an id and a file name from the title", () => {
     expect(slugify("Rust blogs, worth following!")).toBe("rust-blogs-worth-following");
-    expect(slugify("Блоги о Rust")).toBe("rust");
-    expect(slugify("Блоги")).toBe("");
+    expect(slugify("Блоги о Rust")).toBe("blogi-o-rust");
+    expect(slugify("Блоги")).toBe("blogi");
+    expect(slugify("Café & Résumé")).toBe("cafe-resume");
+    expect(slugify("日本語")).toBe("");
     expect(fileName("")).toBe("list.kpin");
     expect(fileName("rust-blogs")).toBe("rust-blogs.kpin");
   });

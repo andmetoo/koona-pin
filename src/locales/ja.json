@@ -311,7 +311,9 @@
     "feedSaveFollow": "保存してフォロー",
     "feedFollowTitle": "{{title}} をフォロー",
     "feedFollow": "フォロー",
-    "feedFollowing": "フォローしています…"
+    "feedFollowing": "フォローしています…",
+    "listDetected": "Koona リストのリンク",
+    "importList": "リストをインポート"
   },
   "import": {
     "title": "ブックマークをインポート",
@@ -434,7 +436,11 @@
     "accept": "承認",
     "countNew_other": "新規 {{count, number}} 件",
     "countSaved_other": "保存済み {{count, number}} 件",
-    "showRows_other": "あと {{count, number}} 件表示"
+    "showRows_other": "あと {{count, number}} 件表示",
+    "sectionsAsSubcollections": "セクションをサブコレクションにする",
+    "homepage": "サイト",
+    "origin": "出典: {{title}}",
+    "openLink": "ブラウザーで開く: {{title}}"
   },
   "export": {
     "saved_other": "{{count, number}} 件のブックマークを {{name}} に保存しました",
@@ -1355,7 +1361,10 @@
       "bucket_bad_endpoint": "エンドポイントがアドレスになっていません",
       "wrong_passphrase": "パスフレーズが違います",
       "archive_damaged": "アーカイブが壊れています",
-      "archive_other_key": "アーカイブのキーがこのバケットにありません"
+      "archive_other_key": "アーカイブのキーがこのバケットにありません",
+      "publish_too_large": "リストが短縮リンクには大きすぎます",
+      "publish_rate_limited": "最近作成されたリンクが多すぎます",
+      "publish_rejected": "リンクサービスがリストを受け付けませんでした"
     },
     "code": {
       "not_found": "もう存在しません。その間に削除された可能性があります。",
@@ -1410,7 +1419,10 @@
       "bucket_bad_endpoint": "エンドポイントがアドレスになっていません。https://s3.example.com のような形です。",
       "wrong_passphrase": "パスフレーズが違います。",
       "archive_damaged": "アーカイブが壊れていて復元できません。何も変更されていません。",
-      "archive_other_key": "このアーカイブを開けません。キーがこのバケットにないか、別のキーで暗号化されています。"
+      "archive_other_key": "このアーカイブを開けません。キーがこのバケットにないか、別のキーで暗号化されています。",
+      "publish_too_large": "このリストは短縮リンクには大きすぎます（最大 512 KB）。代わりに .kpin ファイルとして保存してください。",
+      "publish_rate_limited": "このネットワークから最近作成されたリンクが多すぎます。しばらくしてからもう一度お試しください。",
+      "publish_rejected": "リンクサービスがこのリストを受け付けませんでした。タイトルとリンクを確認するか、代わりに .kpin ファイルとして保存してください。"
     }
   },
   "tray": {
@@ -2085,7 +2097,20 @@
     "copied_other": "{{count, number}} 件のリンクを Markdown としてコピーしました",
     "items_other": "{{count, number}} 件",
     "addedBookmarks_other": "{{count, number}} 件のブックマークをバンドルに追加しました。{{items}}",
-    "addedFeeds_other": "{{count, number}} 件のフィードをバンドルに追加しました。{{items}}"
+    "addedFeeds_other": "{{count, number}} 件のフィードをバンドルに追加しました。{{items}}",
+    "authorUrl": "作成者の URL",
+    "authorBio": "作成者の紹介",
+    "homepage": "リストのサイト",
+    "includeAllNotes": "すべてのメモを含める",
+    "shareMenu": "共有",
+    "shareLink": "リンクを作成 (addme.dev)",
+    "shareCommunity": "コミュニティに公開",
+    "copyJson": ".kpin JSON をコピー",
+    "copiedJson": ".kpin JSON をコピーしました",
+    "linkCreated": "リンクを作成してコピーしました: {{url}}",
+    "openLink": "リンクを開く",
+    "linkCreatedNoCopy": "リンクを作成しました: {{url}}",
+    "nothingToShare": "共有できる有効なウェブリンクやフィードがありません。"
   },
   "phone": {
     "stub": "この画面は準備中です。",
@@ -2439,6 +2464,29 @@
       "empty": "リンクを選ぶとここに表示されます。",
       "emptyFeeds": "投稿を選ぶとここで読めます。",
       "emptyInbox": "カードをタップすると、リンク全体がここに表示されます。"
+    },
+    "shareList": {
+      "title": "リストを共有",
+      "open": "リストとして共有",
+      "unlisted": "リンク限定",
+      "unlistedHint": "リンクを知っている人だけがこのリストを開いてインポートできます。",
+      "community": "公開カタログ",
+      "communityHint": "addme.dev の公開ディレクトリに掲載され、誰でも閲覧・インポートできます。",
+      "createLink": "addme.dev リンクを作成",
+      "createLinkSub": "どのブラウザでも閲覧とインポートが可能",
+      "sendFile": ".kpin ファイルを送信",
+      "sendFileSub": "共有シートからファイルとして受け渡します",
+      "copyMarkdown": "Markdown でコピー",
+      "copyMarkdownSub": "貼り付けやすい整形済みリンクとフィード",
+      "empty": "この表示には共有できる項目がまだありません。",
+      "authorDetails": "説明と作成者",
+      "createdTitle": "共有リンクができました",
+      "shareLink": "共有",
+      "copied": "Markdown としてコピーしました",
+      "fileShared": "リストファイルを共有しました",
+      "fileDownloaded": "リストファイルをダウンロードしました",
+      "allBookmarks": "すべてのブックマーク",
+      "includeNotes": "自分のメモを含める"
     }
   },
   "thanks": {

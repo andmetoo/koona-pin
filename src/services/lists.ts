@@ -17,6 +17,8 @@ export type Destination = { kind: "list" } | { kind: "existing"; id: number } | 
 export type ListChoices = {
   destination: Destination;
   toInbox: boolean;
+  /** Turns named list sections into subcollections instead of tags. */
+  sectionsAsSubcollections: boolean;
   /** The new feeds' addresses that stay checked. */
   feeds: string[];
   /** The new links' addresses the person unchecked: every new link is checked at first. */
@@ -27,6 +29,7 @@ export type ListChoices = {
 export const defaultChoices = (preview: ListPreview): ListChoices => ({
   destination: { kind: "list" },
   toInbox: false,
+  sectionsAsSubcollections: false,
   feeds: preview.new_feeds.map((feed) => feed.url),
   leaveOut: [],
 });
@@ -91,6 +94,8 @@ export type PreviewRow =
       kind: "group";
       group: number;
       name: string | null;
+      description: string | null;
+      icon: string | null;
       tag: string | null;
       count: number;
       /** Only feeds: «Feeds» at the top level, and «Follow all» over `feeds`. */
@@ -114,22 +119,22 @@ export const TOP_FEEDS = -1;
  */
 export function previewRows(preview: ListPreview, open: ReadonlySet<number>): PreviewRow[] {
   const rows: PreviewRow[] = preview.newer ? [{ kind: "notice" }] : [];
-  type Shown = { group: number; name: string | null; tag: string | null; items: ListPreviewItem[] };
+  type Shown = { group: number; name: string | null; description: string | null; icon: string | null; tag: string | null; items: ListPreviewItem[] };
   const shown = preview.groups.flatMap((g, group): Shown[] => {
-    if (g.name !== null) return [{ group, name: g.name, tag: g.tag, items: g.items }];
+    if (g.name !== null) return [{ group, name: g.name, description: g.description ?? null, icon: g.icon ?? null, tag: g.tag, items: g.items }];
     const links = g.items.filter((item) => item.kind === "link");
     const feeds = g.items.filter((item) => item.kind === "feed");
     return [
-      ...(links.length > 0 ? [{ group, name: null, tag: null, items: links }] : []),
-      ...(feeds.length > 0 ? [{ group: TOP_FEEDS, name: null, tag: null, items: feeds }] : []),
+      ...(links.length > 0 ? [{ group, name: null, description: null, icon: null, tag: null, items: links }] : []),
+      ...(feeds.length > 0 ? [{ group: TOP_FEEDS, name: null, description: null, icon: null, tag: null, items: feeds }] : []),
     ];
   });
-  for (const { group, name, tag, items } of shown) {
+  for (const { group, name, description, icon, tag, items } of shown) {
     const fresh = (kind: ListPreviewItem["kind"]) => items.filter((item) => item.kind === kind && item.status === "new").map((item) => item.url);
     const feeds = fresh("feed");
     const links = fresh("link");
     if (!(shown.length === 1 && name === null && feeds.length + links.length === 0))
-      rows.push({ kind: "group", group, name, tag, count: items.length, feedsOnly: items.every((item) => item.kind === "feed"), feeds, links });
+      rows.push({ kind: "group", group, name, description, icon, tag, count: items.length, feedsOnly: items.every((item) => item.kind === "feed"), feeds, links });
     const folded = items.length > FOLD_OVER && !open.has(group);
     for (const item of folded ? items.slice(0, FOLDED) : items) rows.push({ kind: "item", group, item });
     if (folded) rows.push({ kind: "more", group, count: items.length - FOLDED });
@@ -140,6 +145,7 @@ export function previewRows(preview: ListPreview, open: ReadonlySet<number>): Pr
 /** The options of `import_list`. The list's collection is reused by name when one exists (Р-29). */
 export function importOptions(preview: ListPreview, choices: ListChoices): ListImportOptions {
   const { destination } = choices;
+  const subcollections = choices.sectionsAsSubcollections && (destination.kind === "list" || destination.kind === "existing") && preview.sections > 0;
   return {
     collection:
       destination.kind === "existing"
@@ -150,7 +156,8 @@ export function importOptions(preview: ListPreview, choices: ListChoices): ListI
             ? { kind: "existing", id: preview.existing_collection.id }
             : { kind: "new", name: preview.meta.title },
     to_inbox: choices.toInbox,
-    sections_as_tags: destination.kind !== "bare",
+    sections_as_tags: destination.kind !== "bare" && !subcollections,
+    sections_as_subcollections: subcollections,
     existing_links: "leave",
     follow_feeds: chosenFeeds(preview, choices),
     leave_out: choices.leaveOut,

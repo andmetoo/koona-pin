@@ -70,12 +70,13 @@ pub const SEARCH: &str = "search_bookmarks";
 pub const GET: &str = "get_bookmark";
 pub const COLLECTIONS: &str = "list_collections";
 pub const TAGS: &str = "list_tags";
+pub const BUILD_KPIN_LIST: &str = "build_kpin_list";
 pub const ADD: &str = "add_bookmark";
 pub const TAG: &str = "tag_bookmark";
 pub const MOVE: &str = "move_to_collection";
 pub const FAVORITE: &str = "set_favorite";
 
-pub const TOOLS: [Spec; 8] = [
+pub const TOOLS: [Spec; 9] = [
     Spec {
         name: SEARCH,
         title: "Search bookmarks",
@@ -101,6 +102,13 @@ pub const TOOLS: [Spec; 8] = [
         name: TAGS,
         title: "List tags",
         description: "The tags of the library, most used first, with how many bookmarks have each.",
+        writes: false,
+        idempotent: true,
+    },
+    Spec {
+        name: BUILD_KPIN_LIST,
+        title: "Build a shareable .kpin list",
+        description: "Pack saved bookmarks from a search, collection, tag, filter or list of bookmark ids into a validated .kpin 1.1 JSON list or Markdown document without changing the library. Personal notes stay out unless include_notes is true; trashed links are never included.",
         writes: false,
         idempotent: true,
     },
@@ -238,6 +246,62 @@ pub struct FavoriteArgs {
     pub favorite: bool,
 }
 
+/// Output format of `build_kpin_list`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(crate = "rmcp::schemars")]
+pub enum ListOutputFormat {
+    /// Valid `.kpin` JSON text.
+    #[default]
+    Kpin,
+    /// Escaped Markdown checklist grouped by section.
+    Markdown,
+}
+
+#[derive(Debug, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct BuildKpinListArgs {
+    /// List title; defaults to the collection or tag name, or "Koona Pin list".
+    #[serde(default)]
+    pub title: Option<String>,
+    /// Optional short summary written to the list header.
+    #[serde(default)]
+    pub description: Option<String>,
+    /// Optional curator name.
+    #[serde(default)]
+    pub author_name: Option<String>,
+    /// Optional curator profile address (`http` or `https`).
+    #[serde(default)]
+    pub author_url: Option<String>,
+    /// Only bookmarks in this collection: its id from list_collections.
+    #[serde(default)]
+    pub collection_id: Option<i64>,
+    /// Only bookmarks in this collection, by name, when no collection_id is given.
+    #[serde(default)]
+    pub collection: Option<String>,
+    /// Only bookmarks with this tag.
+    #[serde(default)]
+    pub tag: Option<String>,
+    /// Words to find; empty for the latest matching bookmarks.
+    #[serde(default)]
+    pub query: Option<String>,
+    #[serde(default)]
+    pub filter: Filter,
+    /// Explicit bookmark ids to include (1-100); ignores query/filter when set.
+    #[serde(default)]
+    pub bookmark_ids: Option<Vec<i64>>,
+    /// Include personal notes in the exported `.kpin` link `note` fields (`false` by default).
+    #[serde(default)]
+    pub include_notes: bool,
+    /// Maximum number of queried bookmarks to include (1-100; 50 when omitted).
+    #[serde(default)]
+    pub limit: Option<u32>,
+    /// Output format: "kpin" (default JSON) or "markdown".
+    #[serde(default)]
+    pub format: ListOutputFormat,
+}
+
 /// The JSON Schema of the arguments of `name`, with no references inside:
 /// not every assistant follows `$defs`.
 pub fn input_schema(name: &str) -> serde_json::Map<String, serde_json::Value> {
@@ -250,6 +314,7 @@ pub fn input_schema(name: &str) -> serde_json::Map<String, serde_json::Value> {
     let schema = match name {
         SEARCH => of::<SearchArgs>(),
         GET => of::<IdArgs>(),
+        BUILD_KPIN_LIST => of::<BuildKpinListArgs>(),
         ADD => of::<AddArgs>(),
         TAG => of::<TagArgs>(),
         MOVE => of::<MoveArgs>(),

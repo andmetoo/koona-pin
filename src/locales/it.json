@@ -341,7 +341,9 @@
     "feedSaveFollow": "Salva e segui",
     "feedFollowTitle": "Segui {{title}}",
     "feedFollow": "Segui",
-    "feedFollowing": "Iscrizione…"
+    "feedFollowing": "Iscrizione…",
+    "listDetected": "Link a un elenco Koona",
+    "importList": "Importa elenco"
   },
   "import": {
     "title": "Importa segnalibri",
@@ -500,7 +502,11 @@
     "countSaved_other": "{{count, number}} salvati",
     "showRows_one": "Mostra altri {{count, number}}",
     "showRows_many": "Mostra altri {{count, number}}",
-    "showRows_other": "Mostra altri {{count, number}}"
+    "showRows_other": "Mostra altri {{count, number}}",
+    "sectionsAsSubcollections": "Sezioni come sottoraccolte",
+    "homepage": "Sito web",
+    "origin": "Da {{title}}",
+    "openLink": "Apri {{title}} nel browser"
   },
   "export": {
     "saved_one": "{{count, number}} segnalibro salvato in {{name}}",
@@ -1519,7 +1525,10 @@
       "bucket_bad_endpoint": "l’endpoint non è un indirizzo",
       "wrong_passphrase": "la passphrase non è corretta",
       "archive_damaged": "l’archivio è danneggiato",
-      "archive_other_key": "la chiave dell’archivio non è in questo bucket"
+      "archive_other_key": "la chiave dell’archivio non è in questo bucket",
+      "publish_too_large": "la lista è troppo grande per un link breve",
+      "publish_rate_limited": "troppi link sono stati creati di recente",
+      "publish_rejected": "il servizio link non ha accettato la lista"
     },
     "code": {
       "not_found": "Non esiste più: forse è stato eliminato nel frattempo.",
@@ -1574,7 +1583,10 @@
       "bucket_bad_endpoint": "L’endpoint non è un indirizzo. Dovrebbe essere simile a https://s3.example.com.",
       "wrong_passphrase": "La passphrase non è corretta.",
       "archive_damaged": "L’archivio è danneggiato e non si può ripristinare. Non è stato modificato nulla.",
-      "archive_other_key": "Impossibile aprire questo archivio: la sua chiave non è in questo bucket, oppure è stato cifrato con un’altra chiave."
+      "archive_other_key": "Impossibile aprire questo archivio: la sua chiave non è in questo bucket, oppure è stato cifrato con un’altra chiave.",
+      "publish_too_large": "Questa lista è troppo grande per un link breve (max 512 KB). Salvala invece come file .kpin.",
+      "publish_rate_limited": "Troppi link creati da questa rete di recente. Riprova più tardi.",
+      "publish_rejected": "Il servizio link non ha accettato questa lista. Controlla titolo e link oppure salvala come file .kpin."
     }
   },
   "tray": {
@@ -2331,7 +2343,20 @@
     "addedBookmarks_other": "{{count, number}} segnalibri aggiunti alla raccolta, {{items}}",
     "addedFeeds_one": "{{count, number}} feed aggiunto alla raccolta, {{items}}",
     "addedFeeds_many": "{{count, number}} di feed aggiunti alla raccolta, {{items}}",
-    "addedFeeds_other": "{{count, number}} feed aggiunti alla raccolta, {{items}}"
+    "addedFeeds_other": "{{count, number}} feed aggiunti alla raccolta, {{items}}",
+    "authorUrl": "URL dell’autore",
+    "authorBio": "Bio dell’autore",
+    "homepage": "Sito dell’elenco",
+    "includeAllNotes": "Includi tutte le note",
+    "shareMenu": "Condividi",
+    "shareLink": "Crea link (addme.dev)",
+    "shareCommunity": "Pubblica nella community",
+    "copyJson": "Copia JSON .kpin",
+    "copiedJson": "JSON .kpin copiato",
+    "linkCreated": "Link creato e copiato: {{url}}",
+    "openLink": "Apri link",
+    "linkCreatedNoCopy": "Link creato: {{url}}",
+    "nothingToShare": "Nessun link web o feed valido rimasto da condividere."
   },
   "phone": {
     "stub": "Questa schermata è in costruzione.",
@@ -2711,6 +2736,29 @@
       "empty": "Scegli un link per vederlo qui.",
       "emptyFeeds": "Scegli un articolo per leggerlo qui.",
       "emptyInbox": "Tocca la scheda per vedere qui il link completo."
+    },
+    "shareList": {
+      "title": "Condividi lista",
+      "open": "Condividi come lista",
+      "unlisted": "Solo con link",
+      "unlistedHint": "Solo chi ha il link può aprire e importare questa lista.",
+      "community": "Catalogo",
+      "communityHint": "Compare nella raccolta pubblica su addme.dev per essere sfogliata e importata.",
+      "createLink": "Crea link su addme.dev",
+      "createLinkSub": "Anteprima e importazione da qualsiasi browser",
+      "sendFile": "Invia file .kpin",
+      "sendFileSub": "Condividi il file portatile con il foglio di sistema",
+      "copyMarkdown": "Copia come Markdown",
+      "copyMarkdownSub": "Link e feed formattati pronti da incollare",
+      "empty": "Non c’è ancora nulla da condividere in questa vista.",
+      "authorDetails": "Descrizione e autore",
+      "createdTitle": "Link pronto da condividere",
+      "shareLink": "Condividi",
+      "copied": "Copiato come Markdown",
+      "fileShared": "File della lista condiviso",
+      "fileDownloaded": "File della lista scaricato",
+      "allBookmarks": "Tutti i segnalibri",
+      "includeNotes": "Includi le mie note"
     }
   },
   "thanks": {

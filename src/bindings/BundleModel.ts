@@ -4,7 +4,7 @@ import type { BundleSection } from "./BundleSection";
 /**
  * The bundle as the interface holds it. Text fields come as typed; they are cleaned and capped here.
  */
-export type BundleModel = { title: string, description: string, author_name: string, 
+export type BundleModel = { title: string, description: string, icon?: string, author_name: string, author_url?: string, author_bio?: string, homepage?: string, 
 /**
  * The name of the feeds' section, in the interface's language.
  */

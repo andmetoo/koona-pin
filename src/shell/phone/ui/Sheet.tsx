@@ -10,7 +10,15 @@ import { glass } from "./Glass";
  * how to close it (scrim, drag, the close button, Escape; Back goes through the layer), and when
  * its exit has played.
  */
-export type SheetHandle = { leaving: boolean; isTop: boolean; close: () => void; exited: () => void };
+export type SheetClosePolicy = { locked?: boolean; onRequestClose?: () => void };
+
+export type SheetHandle = {
+  leaving: boolean;
+  isTop: boolean;
+  close: () => void;
+  exited: () => void;
+  setClosePolicy?: (policy: SheetClosePolicy | null) => void;
+};
 export const SheetHandleContext = createContext<SheetHandle | null>(null);
 
 /** Closes the sheet this component is in (a Cancel or Done of its own). */
@@ -48,6 +56,8 @@ export function Sheet({
   children,
   className = "",
   inline = false,
+  locked = false,
+  onRequestClose,
 }: {
   /** Its name for screen readers. */
   label: string;
@@ -63,10 +73,31 @@ export function Sheet({
   children?: ReactNode;
   className?: string;
   inline?: boolean;
+  /** Prevents dismissing via scrim, Escape, Back, close button, or drag while an operation commits. */
+  locked?: boolean;
+  /** Intercepts external or chrome close requests (e.g. to cancel an in-flight download first). */
+  onRequestClose?: () => void;
 }) {
   const { t } = useTranslation();
   const handle = useContext(SheetHandleContext);
   const close = handle?.close ?? (() => {});
+  const onRequestCloseRef = useRef(onRequestClose);
+  onRequestCloseRef.current = onRequestClose;
+  const hasRequestClose = Boolean(onRequestClose);
+  const requestClose = () => {
+    if (locked) return;
+    if (onRequestCloseRef.current) onRequestCloseRef.current();
+    else close();
+  };
+  const setClosePolicy = handle?.setClosePolicy;
+  useEffect(() => {
+    if (!setClosePolicy) return;
+    setClosePolicy({
+      locked,
+      onRequestClose: hasRequestClose ? () => onRequestCloseRef.current?.() : undefined,
+    });
+    return () => setClosePolicy(null);
+  }, [setClosePolicy, locked, hasRequestClose]);
   const ref = useRef<HTMLElement>(null);
   /**
    * The finger dragging the sheet: where it went down, how far down it has come, where the sheet
@@ -138,7 +169,7 @@ export function Sheet({
   // Only the first finger drags the sheet; a second one neither moves nor lets go of it. (A primary
   // pointer goes down only with no other finger down, so it may replace a drag whose end was lost.)
   const onPointerDown = (e: PointerEvent) => {
-    if (inline || leaving || e.button !== 0 || !e.isPrimary) return;
+    if (inline || leaving || locked || e.button !== 0 || !e.isPrimary) return;
     drag.current = { id: e.pointerId, y: e.clientY, dy: 0, from: 0, dragging: false, samples: [{ x: e.clientY, t: e.timeStamp }] };
   };
   const onPointerMove = (e: PointerEvent) => {
@@ -187,7 +218,7 @@ export function Sheet({
     const height = el.offsetHeight;
     const shouldDismiss = dismissible && (d.dy > Math.min(DISMISS_PX, height * 0.35) || (speed > FLICK && d.dy > 24));
     if (shouldDismiss) {
-      close();
+      requestClose();
       return;
     }
     el.style.transition = "";
@@ -223,13 +254,13 @@ export function Sheet({
           {bar}
         </div>
       )}
-      {!bar && (title || closeButton) && (
+      {!bar && (title || (closeButton && !locked)) && (
         <div className="ph-sheet-head" {...dragArea}>
           <div>
             {title && <h2 className="ph-title2">{title}</h2>}
             {subtitle && <p className="ph-meta">{subtitle}</p>}
           </div>
-          {closeButton && <CircleButton icon={X} kind="clear" label={t("common.close")} onClick={close} />}
+          {closeButton && !locked && <CircleButton icon={X} kind="clear" label={t("common.close")} onClick={requestClose} />}
         </div>
       )}
       <div className="ph-sheet-body">{children}</div>

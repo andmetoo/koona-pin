@@ -27,6 +27,8 @@ pub const SCHEME: &str = "koonapin";
 
 /// Longer arguments are not a link anyone would publish.
 const MAX_LINK: usize = 4096;
+/// Maximum uncompressed size of an inline `koonapin://import?pack=1....` payload.
+const MAX_PACK_BYTES: usize = 256 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
@@ -36,6 +38,8 @@ pub enum OpenRequest {
     KpinPath { path: String },
     /// The `https` address of a list from `koonapin://import?url=…`.
     KpinUrl { url: String },
+    /// Decompressed `.kpin` JSON payload from `koonapin://import?pack=1.…`.
+    KpinPack { text: String },
 }
 
 /// The one request waiting for the interface, and whether the interface has
@@ -72,6 +76,63 @@ impl PendingOpens {
     }
 }
 
+/// One link or opened URL parsed as a shareable list request (`koonapin://` or `addme.dev`),
+/// without reading the local filesystem.
+pub fn parse_link(arg: &str) -> Option<OpenRequest> {
+    let arg = arg.trim();
+    if arg.is_empty() || arg.starts_with('-') || arg.len() > MAX_LINK {
+        return None;
+    }
+    if starts_with_ignore_case(arg, &format!("{SCHEME}:")) {
+        return import_link(arg);
+    }
+    let url = Url::parse(arg).ok()?;
+    if url.scheme() != "https" || !url.username().is_empty() || url.password().is_some() || url.port().is_some() {
+        return None;
+    }
+    let host = url.host_str()?.to_ascii_lowercase();
+    if !matches!(host.as_str(), "addme.dev" | "www.addme.dev") {
+        return None;
+    }
+    if matches!(url.path(), "/pin/open" | "/pin/open/") {
+        let mut urls = Vec::new();
+        let mut packs = Vec::new();
+        for (key, value) in url.query_pairs() {
+            if key == "url" {
+                urls.push(value.into_owned());
+            } else if key == "pack" {
+                packs.push(value.into_owned());
+            }
+        }
+        if let Some(frag) = url.fragment() {
+            let frag_packs: Vec<String> = url::form_urlencoded::parse(frag.as_bytes())
+                .filter_map(|(k, v)| (k == "pack").then(|| v.into_owned()))
+                .collect();
+            if urls.is_empty() && packs.is_empty() && frag_packs.len() == 1 {
+                return decode_pack(&frag_packs[0]).map(|text| OpenRequest::KpinPack { text });
+            }
+            return None;
+        }
+        return match (urls.as_slice(), packs.as_slice()) {
+            ([value], []) => {
+                let target = Url::parse(value.trim()).ok()?;
+                normalize_list_url(&target).map(|url| OpenRequest::KpinUrl { url })
+            }
+            ([], [packed]) => decode_pack(packed).map(|text| OpenRequest::KpinPack { text }),
+            _ => None,
+        };
+    }
+    if url.fragment().is_some() {
+        return None;
+    }
+    if let Some(slug) = url.path().strip_prefix("/p/") {
+        if !slug.is_empty() && !slug.contains('/') {
+            return normalize_list_url(&url).map(|url| OpenRequest::KpinUrl { url });
+        }
+    }
+    None
+}
+
 /// One argument or opened URL as a request, or `None` for anything else.
 /// `cwd` resolves a relative path given on a command line.
 pub fn parse(arg: &str, cwd: &Path) -> Option<OpenRequest> {
@@ -81,8 +142,8 @@ pub fn parse(arg: &str, cwd: &Path) -> Option<OpenRequest> {
     if arg.is_empty() || arg.starts_with('-') || arg.len() > MAX_LINK {
         return None;
     }
-    if starts_with_ignore_case(arg, &format!("{SCHEME}:")) {
-        return import_link(arg).map(|url| OpenRequest::KpinUrl { url });
+    if let Some(request) = parse_link(arg) {
+        return Some(request);
     }
     // Linux file managers pass `%U` as `file://` addresses, macOS opens files that way.
     let path = if starts_with_ignore_case(arg, "file:") {
@@ -115,10 +176,89 @@ fn starts_with_ignore_case(text: &str, prefix: &str) -> bool {
     text.len() >= prefix.len() && text.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix.as_bytes())
 }
 
-/// `koonapin://import?url=https://…`: the list's address, which must be https with a host and no
-/// user name or password. A trailing slash after `import` is forgiven (some launchers add one);
-/// anything else, or more than one `url`, is refused.
-fn import_link(arg: &str) -> Option<String> {
+/// Validates an external `.kpin` list URL and normalizes known `addme.dev` links:
+/// - `https://[www.]addme.dev/pin/open?url=<https-url>` unwraps the inner target once;
+/// - `https://[www.]addme.dev/p/<slug>` rewrites to `https://addme.dev/p/<slug>.kpin`.
+pub(crate) fn normalize_list_url(target: &Url) -> Option<String> {
+    let direct_valid = |u: &Url| {
+        u.scheme() == "https"
+            && u.host_str().is_some_and(|host| !host.is_empty())
+            && u.username().is_empty()
+            && u.password().is_none()
+            && u.fragment().is_none()
+    };
+    if !direct_valid(target) {
+        return None;
+    }
+    let host = target.host_str()?.to_ascii_lowercase();
+    let mut resolved = target.clone();
+    if matches!(host.as_str(), "addme.dev" | "www.addme.dev")
+        && matches!(target.path(), "/pin/open" | "/pin/open/")
+    {
+        if target.port().is_some() {
+            return None;
+        }
+        let mut urls = Vec::new();
+        let mut packs = Vec::new();
+        for (k, v) in target.query_pairs() {
+            if k == "url" {
+                urls.push(v.into_owned());
+            } else if k == "pack" {
+                packs.push(v.into_owned());
+            }
+        }
+        if urls.len() != 1 || !packs.is_empty() {
+            return None;
+        }
+        let parsed = Url::parse(urls[0].trim()).ok()?;
+        if !direct_valid(&parsed) {
+            return None;
+        }
+        resolved = parsed;
+    }
+    let resolved_host = resolved.host_str()?.to_ascii_lowercase();
+    if matches!(resolved_host.as_str(), "addme.dev" | "www.addme.dev") {
+        if resolved.port().is_some() {
+            return None;
+        }
+        let slug = resolved.path().strip_prefix("/p/")?;
+        if slug.is_empty() || slug.contains('/') {
+            return None;
+        }
+        let normalized_slug = if slug.to_ascii_lowercase().ends_with(".kpin") {
+            slug.to_owned()
+        } else {
+            format!("{slug}.kpin")
+        };
+        let mut rewritten = Url::parse(&format!("https://addme.dev/p/{normalized_slug}")).ok()?;
+        rewritten.set_query(resolved.query());
+        return Some(rewritten.to_string());
+    }
+    Some(resolved.to_string())
+}
+
+/// Decodes a `1.<base64url>` raw-deflate payload with a hard 256 KiB decompression cap.
+fn decode_pack(raw: &str) -> Option<String> {
+    use base64::Engine;
+    use std::io::Read;
+    let body = raw.trim().strip_prefix("1.")?;
+    if body.is_empty() || body.contains('=') {
+        return None;
+    }
+    let compressed = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(body).ok()?;
+    let mut decoder = flate2::read::DeflateDecoder::new(compressed.as_slice()).take(MAX_PACK_BYTES as u64 + 1);
+    let mut out = Vec::new();
+    decoder.read_to_end(&mut out).ok()?;
+    if out.len() > MAX_PACK_BYTES || out.is_empty() {
+        return None;
+    }
+    String::from_utf8(out).ok()
+}
+
+/// `koonapin://import?url=https://…` or `koonapin://import?pack=1.…`: a trailing slash after `import`
+/// is forgiven (some launchers add one); duplicate keys, mixing `url` and `pack`, credentials,
+/// ports, fragments, or oversized payloads are refused.
+fn import_link(arg: &str) -> Option<OpenRequest> {
     let link = Url::parse(arg).ok()?;
     if link.scheme() != SCHEME || !link.host_str()?.eq_ignore_ascii_case("import") {
         return None;
@@ -130,16 +270,23 @@ fn import_link(arg: &str) -> Option<String> {
     if !matches!(link.path(), "" | "/") || link.fragment().is_some() {
         return None;
     }
-    let mut values = link.query_pairs().filter(|(key, _)| key == "url").map(|(_, value)| value.into_owned());
-    let (Some(value), None) = (values.next(), values.next()) else {
-        return None;
-    };
-    let target = Url::parse(value.trim()).ok()?;
-    let fine = target.scheme() == "https"
-        && target.host_str().is_some_and(|host| !host.is_empty())
-        && target.username().is_empty()
-        && target.password().is_none();
-    fine.then(|| target.to_string())
+    let mut urls = Vec::new();
+    let mut packs = Vec::new();
+    for (key, value) in link.query_pairs() {
+        if key == "url" {
+            urls.push(value.into_owned());
+        } else if key == "pack" {
+            packs.push(value.into_owned());
+        }
+    }
+    match (urls.as_slice(), packs.as_slice()) {
+        ([value], []) => {
+            let target = Url::parse(value.trim()).ok()?;
+            normalize_list_url(&target).map(|url| OpenRequest::KpinUrl { url })
+        }
+        ([], [packed]) => decode_pack(packed).map(|text| OpenRequest::KpinPack { text }),
+        _ => None,
+    }
 }
 
 fn is_kpin(path: &Path) -> bool {
@@ -191,6 +338,16 @@ pub fn set_list_open(pending: tauri::State<'_, PendingOpens>, open: bool) {
 #[tauri::command]
 pub fn take_pending_opens(pending: tauri::State<'_, PendingOpens>) -> Option<OpenRequest> {
     pending.take()
+}
+
+/// Delivers a `koonapin://` or `https://addme.dev/` link opened via mobile deep linking.
+/// Returns `true` when accepted into `PendingOpens`, `false` if invalid or busy.
+#[tauri::command]
+pub fn receive_open_link(app: AppHandle, url: String) -> bool {
+    let Some(request) = parse_link(&url) else {
+        return false;
+    };
+    keep(&app, request)
 }
 
 #[cfg(test)]
@@ -373,5 +530,95 @@ mod tests {
         assert_eq!(pending.take(), Some(second.clone()), "the interface still hears of it, to refuse it aloud");
         pending.1.store(false, Ordering::Relaxed);
         assert!(pending.hand_over(second));
+    }
+
+    #[test]
+    fn normalizes_addme_shortlinks_and_open_urls() {
+        assert_eq!(
+            url("koonapin://import?url=https%3A%2F%2Faddme.dev%2Fp%2Fabc123").as_deref(),
+            Some("https://addme.dev/p/abc123.kpin")
+        );
+        assert_eq!(
+            url("koonapin://import?url=https%3A%2F%2Fwww.addme.dev%2Fpin%2Fopen%3Furl%3Dhttps%253A%252F%252Fexample.org%252Flist.kpin").as_deref(),
+            Some("https://example.org/list.kpin")
+        );
+        assert_eq!(
+            url("koonapin://import?url=https%3A%2F%2Faddme.dev%2Fpin%2Fopen%3Furl%3Dhttps%253A%252F%252Faddme.dev%252Fp%252Frust99").as_deref(),
+            Some("https://addme.dev/p/rust99.kpin")
+        );
+        assert_eq!(url("koonapin://import?url=https%3A%2F%2Faddme.dev%2Fpin%2Fopen%3Furl%3Dhttp%253A%252F%252Fexample.org%252Fx.kpin"), None);
+    }
+
+    #[test]
+    fn decodes_raw_deflate_pack_links_and_blocks_oversized_or_malformed() {
+        use base64::Engine;
+        use std::io::Write;
+        let encode = |raw: &[u8]| {
+            let mut enc = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
+            enc.write_all(raw).unwrap();
+            let compressed = enc.finish().unwrap();
+            format!("1.{}", base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(compressed))
+        };
+        let sample = r#"{"format":"koona","app":"pin","kind":"list","version":"1.0","title":"Pack","items":[{"type":"link","url":"https://example.org/"}]}"#;
+        let pack = encode(sample.as_bytes());
+        assert_eq!(
+            parse(&format!("koonapin://import?pack={pack}"), Path::new("/")),
+            Some(OpenRequest::KpinPack { text: sample.to_owned() })
+        );
+        // Unpadded base64url is required; trailing '=' padding, wrong version, bad base64 or mixing with url is refused.
+        assert_eq!(parse(&format!("koonapin://import?pack={pack}="), Path::new("/")), None);
+        assert_eq!(parse("https://addme.dev/pin/open?url=https%3A%2F%2Faddme.dev%2Fp%2F", Path::new("/")), None);
+        assert_eq!(parse("https://addme.dev/pin/open?url=https%3A%2F%2Faddme.dev%2Fp%2Fa%2Fb", Path::new("/")), None);
+        assert_eq!(parse("koonapin://import?url=https%3A%2F%2Faddme.dev%2Fp%2Fsecret%23k%3Dkey", Path::new("/")), None);
+        assert_eq!(parse("koonapin://import?url=https%3A%2F%2Faddme.dev%3A8443%2Fp%2Fabc", Path::new("/")), None);
+        assert_eq!(parse("https://addme.dev/pin/open?url=https%3A%2F%2Faddme.dev%2Fp%2Fabc%23k%3D1", Path::new("/")), None);
+        assert_eq!(parse(&format!("koonapin://import?url=https://example.org/a.kpin&pack={pack}"), Path::new("/")), None);
+        assert_eq!(parse("koonapin://import?pack=2.abc", Path::new("/")), None);
+        assert_eq!(parse("koonapin://import?pack=1.!!!", Path::new("/")), None);
+        // Zip bomb guard: decompressed size > 256 KiB is rejected even when compressed payload fits URL length.
+        let bomb = encode(&vec![b'a'; MAX_PACK_BYTES + 1]);
+        assert!(bomb.len() < 1500);
+        assert_eq!(parse(&format!("koonapin://import?pack={bomb}"), Path::new("/")), None);
+    }
+
+    #[test]
+    fn parses_addme_universal_links_and_rejects_arbitrary_https() {
+        assert_eq!(
+            url("https://addme.dev/p/rust-101").as_deref(),
+            Some("https://addme.dev/p/rust-101.kpin")
+        );
+        assert_eq!(
+            url("https://www.addme.dev/p/rust-101.kpin").as_deref(),
+            Some("https://addme.dev/p/rust-101.kpin")
+        );
+        assert_eq!(
+            url("https://addme.dev/pin/open?url=https%3A%2F%2Fexample.org%2Ffeed.kpin").as_deref(),
+            Some("https://example.org/feed.kpin")
+        );
+        assert_eq!(parse("http://addme.dev/p/rust-101", Path::new("/")), None);
+        assert_eq!(parse("https://addme.dev/pin/", Path::new("/")), None);
+        assert_eq!(parse("https://addme.dev/p/", Path::new("/")), None);
+        assert_eq!(parse("https://addme.dev/p/a/b", Path::new("/")), None);
+        assert_eq!(parse("https://addme.dev/p/rust-101#frag", Path::new("/")), None);
+        assert_eq!(parse("https://example.org/x.kpin", Path::new("/")), None);
+        assert_eq!(
+            normalize_list_url(&Url::parse("https://addme.dev/pin/open?url=https%3A%2F%2Fexample.org%2Fa.kpin&url=https%3A%2F%2Fexample.org%2Fb.kpin").unwrap()),
+            None
+        );
+        assert_eq!(
+            normalize_list_url(&Url::parse("https://addme.dev/pin/open?url=https%3A%2F%2Fexample.org%2Fa.kpin&pack=1.abc").unwrap()),
+            None
+        );
+
+        use base64::Engine;
+        use std::io::Write;
+        let sample = r#"{"format":"koona","app":"pin","kind":"list","version":"1.1","title":"Pack","items":[{"type":"link","url":"https://example.org/"}]}"#;
+        let mut enc = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
+        enc.write_all(sample.as_bytes()).unwrap();
+        let pack = format!("1.{}", base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(enc.finish().unwrap()));
+        assert_eq!(
+            parse(&format!("https://addme.dev/pin/open#pack={pack}"), Path::new("/")),
+            Some(OpenRequest::KpinPack { text: sample.to_owned() })
+        );
     }
 }

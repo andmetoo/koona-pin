@@ -1,5 +1,5 @@
 import { type DragEvent, FormEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ClipboardPaste, Link, Rss } from "lucide-react";
+import { ChevronDown, ClipboardPaste, Layers, Link, Rss } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Bookmark, Collection, FeedDestination } from "../../types";
 import { api } from "../../services/api";
@@ -12,6 +12,7 @@ import { suggestFrom } from "../../services/triage";
 import { carriesLink, Destination, domainOf, draftBookmark, linkFrom, previewedBookmark, samePage, typedLink, webLink } from "../../services/addLink";
 import { subscribeFeed } from "../../services/feeds";
 import { FeedOffer, feedOffer, feedRate, primaryAction, useFeedPreview, useLinkPreview } from "../../services/linkPreview";
+import { detectListUrl } from "../../services/openRequests";
 import { relativeTime } from "../../services/relativeTime";
 import { Icon } from "../icons";
 import { Dot, Switch } from "../ui/Controls";
@@ -80,6 +81,7 @@ export function AddSheet({
   onSave,
   onShow,
   onShowFeed,
+  onImportList,
   onClose,
   onDropFile,
 }: {
@@ -99,6 +101,8 @@ export function AddSheet({
   onShow: (b: Bookmark) => void;
   /** «Show» of a site already followed (NP-133): the Feeds page on that feed. Without it, no button. */
   onShowFeed?: (uid: string) => void;
+  /** Opens a detected `.kpin` list URL in the list import dialog. */
+  onImportList?: (url: string) => void;
   onClose: () => void;
   /** A file dropped on the sheet: it goes where a file dropped on the window goes (an import). */
   onDropFile?: (files: FileList) => void;
@@ -212,6 +216,17 @@ export function AddSheet({
   /** Following, with the feed still being checked: a save waits for it (`queued`) instead of following blind. */
   const checking = (primary === "follow" || primary === "saveFollow") && (offer.kind === "offer" || offer.kind === "feed") && offer.status === "looking";
 
+  const previewListUrl = linkPreview.state === "done" ? (linkPreview.page?.list_url ?? null) : null;
+  const listUrl = !toFollow && onImportList ? (detectListUrl(typedLink(text)) ?? previewListUrl) : null;
+  const listImporting = useRef(false);
+  useEffect(() => {
+    listImporting.current = false;
+  }, [listUrl]);
+  const importDetectedList = () => {
+    if (!listUrl || !onImportList || listImporting.current || busy) return;
+    listImporting.current = true;
+    onImportList(listUrl);
+  };
   const known = lookup && !lookup.loading && lookup.url === href ? lookup : null;
   const existing = saved ?? known?.existing ?? null;
   const suggested = known?.suggested ?? null;
@@ -289,6 +304,10 @@ export function AddSheet({
   }, [queued, checking]);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (listUrl && !url) {
+      importDetectedList();
+      return;
+    }
     void save();
   };
 
@@ -346,8 +365,29 @@ export function AddSheet({
       </button>
     </div>
   ) : (
-    <p className={`add-note ${text.trim() ? "is-warn" : ""}`}>{text.trim() ? t("add.notLink") : t(toFollow ? "add.followHint" : "add.hint")}</p>
+    <p className={`add-note ${text.trim() && !listUrl ? "is-warn" : ""}`}>{text.trim() && !listUrl ? t("add.notLink") : t(toFollow ? "add.followHint" : "add.hint")}</p>
   );
+
+  const listRow = listUrl ? (
+    <div className="mt-2 grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 rounded-[14px] bg-well p-2.5" data-add-list-offer>
+      <span aria-hidden className="grid size-9 place-items-center rounded-[10px] bg-accent-soft text-accent">
+        <Icon icon={Layers} size={17} />
+      </span>
+      <span className="min-w-0">
+        <b className="block truncate text-[13px] font-semibold">{t("add.listDetected")}</b>
+        <span className="block truncate text-xs text-muted" title={listUrl} data-user-text>
+          {listUrl.replace(/^https?:\/\/(www\.)?/, "")}
+        </span>
+      </span>
+      <button
+        type="button"
+        className="inline-flex h-[28px] shrink-0 items-center justify-center rounded-lg bg-accent-soft px-2.5 text-xs font-semibold whitespace-nowrap text-on-accent-soft ring-1 ring-inset ring-accent/25 transition-[filter] hover:brightness-[0.95]"
+        onClick={importDetectedList}
+      >
+        {t("add.importList")}
+      </button>
+    </div>
+  ) : null;
 
   const rate = offer.kind === "offer" || offer.kind === "feed" ? (offer.preview ? feedRate(offer.preview) : null) : null;
   const last =
@@ -518,6 +558,7 @@ export function AddSheet({
           {/* Followed only, the slot holds an error (a failed subscription must still say so) and, in
               «Follow a site», the hint until there is an address to follow. */}
           {(!feedOnly || error || (toFollow && !url)) && <div className="add-slot">{slot}</div>}
+          {listRow}
           {feedRow}
           {/* «Follow a site» with a page that offers no feed: said, since there is nothing to save instead. */}
           {toFollow && !!url && pasted === text && linkPreview.state !== "idle" && linkPreview.state !== "looking" && offer.kind === "none" && (
@@ -607,6 +648,8 @@ export function AddSheet({
                 ? t("add.feedLooking")
                 : busy
                 ? t(feedOnly ? "add.feedFollowing" : "add.saving")
+                : listUrl && !url
+                ? t("add.importList")
                 : t(primary === "follow" ? "add.feedFollow" : primary === "saveFollow" ? "add.feedSaveFollow" : "add.save")}
             </button>
           </footer>

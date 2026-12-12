@@ -341,7 +341,9 @@
     "feedSaveFollow": "Sačuvaj i prati",
     "feedFollowTitle": "Prati {{title}}",
     "feedFollow": "Prati",
-    "feedFollowing": "Praćenje…"
+    "feedFollowing": "Praćenje…",
+    "listDetected": "Veza ka Koona listi",
+    "importList": "Uvezi listu"
   },
   "import": {
     "title": "Uvoz obeleživača",
@@ -500,7 +502,11 @@
     "countSaved_other": "{{count, number}} sačuvanih",
     "showRows_one": "Prikaži još {{count, number}}",
     "showRows_few": "Prikaži još {{count, number}}",
-    "showRows_other": "Prikaži još {{count, number}}"
+    "showRows_other": "Prikaži još {{count, number}}",
+    "sectionsAsSubcollections": "Odeljci kao podkolekcije",
+    "homepage": "Veb-sajt",
+    "origin": "Izvor: {{title}}",
+    "openLink": "Otvori {{title}} u pregledaču"
   },
   "export": {
     "saved_one": "{{count, number}} obeleživač sačuvan u {{name}}",
@@ -1519,7 +1525,10 @@
       "bucket_bad_endpoint": "ovo nije adresa",
       "wrong_passphrase": "lozinka nije tačna",
       "archive_damaged": "arhiva je oštećena",
-      "archive_other_key": "ključa arhive nema u ovom baketu"
+      "archive_other_key": "ključa arhive nema u ovom baketu",
+      "publish_too_large": "lista je prevelika za kratku vezu",
+      "publish_rate_limited": "nedavno je napravljeno previše veza",
+      "publish_rejected": "usluga za veze nije prihvatila listu"
     },
     "code": {
       "not_found": "Više ne postoji — možda je u međuvremenu obrisano.",
@@ -1574,7 +1583,10 @@
       "bucket_bad_endpoint": "Ovo nije adresa. Izgleda ovako: https://s3.example.com.",
       "wrong_passphrase": "Lozinka nije tačna.",
       "archive_damaged": "Arhiva je oštećena i ne može da se vrati. Ništa nije promenjeno.",
-      "archive_other_key": "Arhiva ne može da se otvori: njenog ključa nema u ovom baketu ili je šifrovana drugim ključem."
+      "archive_other_key": "Arhiva ne može da se otvori: njenog ključa nema u ovom baketu ili je šifrovana drugim ključem.",
+      "publish_too_large": "Ova lista je prevelika za kratku vezu (najviše 512 KB). Sačuvajte je kao .kpin datoteku.",
+      "publish_rate_limited": "Previše veza je nedavno napravljeno sa ove mreže. Pokušajte ponovo kasnije.",
+      "publish_rejected": "Usluga za veze nije prihvatila ovu listu. Proverite naslov i veze ili je sačuvajte kao .kpin datoteku."
     }
   },
   "tray": {
@@ -2331,7 +2343,20 @@
     "addedBookmarks_other": "Dodato je {{count, number}} obeleživača u skup, {{items}}",
     "addedFeeds_one": "Dodat je {{count, number}} fid u skup, {{items}}",
     "addedFeeds_few": "Dodata su {{count, number}} fida u skup, {{items}}",
-    "addedFeeds_other": "Dodato je {{count, number}} fidova u skup, {{items}}"
+    "addedFeeds_other": "Dodato je {{count, number}} fidova u skup, {{items}}",
+    "authorUrl": "Veb adresa autora",
+    "authorBio": "O autoru",
+    "homepage": "Sajt liste",
+    "includeAllNotes": "Uključi sve beleške",
+    "shareMenu": "Podeli",
+    "shareLink": "Napravi vezu (addme.dev)",
+    "shareCommunity": "Objavi u zajednici",
+    "copyJson": "Kopiraj .kpin JSON",
+    "copiedJson": ".kpin JSON je kopiran",
+    "linkCreated": "Veza je napravljena i kopirana: {{url}}",
+    "openLink": "Otvori vezu",
+    "linkCreatedNoCopy": "Veza je napravljena: {{url}}",
+    "nothingToShare": "Nema preostalih ispravnih veb veza ili fidova za deljenje."
   },
   "phone": {
     "stub": "Ovaj ekran je još u izradi.",
@@ -2711,6 +2736,29 @@
       "empty": "Izaberite link da ga vidite ovde.",
       "emptyFeeds": "Izaberite objavu da je pročitate ovde.",
       "emptyInbox": "Dodirnite karticu da ovde vidite ceo link."
+    },
+    "shareList": {
+      "title": "Podeli listu",
+      "open": "Podeli kao listu",
+      "unlisted": "Samo vezom",
+      "unlistedHint": "Samo osobe sa vezom mogu da otvore i uvezu ovu listu.",
+      "community": "Javni katalog",
+      "communityHint": "Prikazuje se u javnom katalogu na addme.dev kako bi je drugi pronašli.",
+      "createLink": "Napravi vezu na addme.dev",
+      "createLinkSub": "Pregled i uvoz u svakom pregledaču",
+      "sendFile": "Pošalji .kpin datoteku",
+      "sendFileSub": "Podeli prenosivu datoteku preko sistemskog menija",
+      "copyMarkdown": "Kopiraj kao Markdown",
+      "copyMarkdownSub": "Oblikovane veze i fidovi spremni za lepljenje",
+      "empty": "U ovom prikazu još nema ničega za deljenje.",
+      "authorDetails": "Opis i autor",
+      "createdTitle": "Veza je spremna",
+      "shareLink": "Podeli",
+      "copied": "Kopirano kao Markdown",
+      "fileShared": "Datoteka liste je podeljena",
+      "fileDownloaded": "Datoteka liste je preuzeta",
+      "allBookmarks": "Sve obeleživače",
+      "includeNotes": "Uključi moje beleške"
     }
   },
   "thanks": {

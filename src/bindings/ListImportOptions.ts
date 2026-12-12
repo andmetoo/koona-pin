@@ -10,7 +10,11 @@ to_inbox: boolean,
 /**
  * Sections become tags.
  */
-sections_as_tags: boolean, existing_links: ExistingLinks, 
+sections_as_tags: boolean, 
+/**
+ * Sections become child collections inside the target collection.
+ */
+sections_as_subcollections: boolean, existing_links: ExistingLinks, 
 /**
  * The feeds to follow, from `ListPreview::new_feeds`; an address not in the list is ignored.
  */

@@ -110,6 +110,7 @@ import { ancestors as ancestorsOf, buildTree, canCreateInside, canMoveInto, find
 import { COLLECTION_ICONS, isEmoji, PALETTE } from "./collections";
 import { storedValue } from "./preferences";
 import { emailShape, length, MAX_MESSAGE } from "./feedback";
+import { detectListUrl } from "./openRequests";
 import i18n, { resolveLanguage, storedLanguage } from "../i18n";
 
 const demoCaptureStatus: CaptureStatus = {
@@ -972,7 +973,8 @@ const duplicateListeners = new Set<() => void>();
 const progressListeners = new Set<(progress: ImportProgress) => void>();
 
 /** `at`: its place among the links and feeds read, in the file's order; `site` is a feed's. */
-type DemoListItem = { url: string; title: string | null; description: string | null; tags: string[]; sections: string[]; site: string | null; at: number };
+type DemoSectionDetail = { name: string; description: string | null; icon: string | null };
+type DemoListItem = { url: string; title: string | null; description: string | null; note: string | null; site_name: string | null; tags: string[]; sections: string[]; site: string | null; at: number };
 type DemoList = {
   title: string;
   version: string;
@@ -980,11 +982,26 @@ type DemoList = {
   links: DemoListItem[];
   feeds: DemoListItem[];
   sections: number;
+  section_details: DemoSectionDetail[];
   repeated: number;
   not_web: number;
   invalid: number;
   skipped_items: number;
   raw: Record<string, unknown>;
+};
+
+const demoEmojiIcon = (value: unknown): string | null => {
+  if (typeof value !== "string") return null;
+  const clean = demoVisible(value.trim()).trim();
+  if (!clean || [...clean].length > 16) return null;
+  if (/^\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f}$/u.test(clean)) {
+    return clean;
+  }
+  if (/^[\u{1f1e6}-\u{1f1ff}]{2}$/u.test(clean) || /^[0-9#*]\ufe0f?\u20e3$/u.test(clean)) return clean;
+  if (/^[^\x00-\x7f]/u.test(clean) && /^(?:\p{Extended_Pictographic}(?:\ufe0f?[\u{1f3fb}-\u{1f3ff}]|[\u{1f3fb}-\u{1f3ff}]?\ufe0f?)(?:\u200d\p{Extended_Pictographic}(?:\ufe0f?[\u{1f3fb}-\u{1f3ff}]|[\u{1f3fb}-\u{1f3ff}]?\ufe0f?))*)$/u.test(clean)) {
+    return clean;
+  }
+  return null;
 };
 
 /** An http(s) address with a host, or null: the list's own links (author, homepage) are dropped otherwise. */
@@ -1048,12 +1065,26 @@ export function demoList(text: string): DemoList | Exclude<ListCheck, { outcome:
     ...sections.map((section, i): [string | null, Record<string, unknown>[]] => [typeof section.name === "string" ? demoLine(section.name, 120) : null, lists[i]!]),
     [null, lists[lists.length - 1]!],
   ];
+  const section_details: DemoSectionDetail[] = [];
+  const seenSections = new Set<string>();
+  for (let i = 0; i < sections.length; i++) {
+    const name = groups[i]?.[0];
+    if (name && !seenSections.has(name)) {
+      seenSections.add(name);
+      const sec = sections[i]!;
+      section_details.push({
+        name,
+        description: typeof sec.description === "string" ? demoParagraph(sec.description, 2000) : null,
+        icon: demoEmojiIcon(sec.icon),
+      });
+    }
+  }
   const total = groups.reduce((sum, [, items]) => sum + items.length, 0);
   if (total > 5000) return { outcome: "too_big" };
   if (total === 0) return { outcome: "empty" };
-  const list: DemoList = { title, version: `${major}.${minor}`, newer: minor > 0, links: [], feeds: [], sections: groups.filter(([name]) => name !== null).length, repeated: 0, not_web: 0, invalid: 0, skipped_items: 0, raw };
+  const list: DemoList = { title, version: `${major}.${minor}`, newer: minor > 1, links: [], feeds: [], sections: groups.filter(([name]) => name !== null).length, section_details, repeated: 0, not_web: 0, invalid: 0, skipped_items: 0, raw };
   const links = new Map<string, DemoListItem>();
-  const feeds = new Set<string>();
+  const feeds = new Map<string, DemoListItem>();
   const tagsOf = (item: Record<string, unknown>) =>
     [...new Set((Array.isArray(item.tags) ? item.tags : []).filter((tag): tag is string => typeof tag === "string").map(demoTag).filter((tag): tag is string => tag !== null))].slice(0, 20);
   for (const [section, items] of groups) {
@@ -1076,19 +1107,24 @@ export function demoList(text: string): DemoList | Exclude<ListCheck, { outcome:
         list.invalid++;
         continue;
       }
-      const entry = {
+      const entry: DemoListItem = {
         url,
         title: typeof item.title === "string" ? demoLine(item.title, 500) : null,
         description: typeof item.description === "string" ? demoParagraph(item.description, 2000) : null,
+        note: item.type === "link" && typeof item.note === "string" ? demoParagraph(item.note, 2000) : null,
+        site_name: item.type === "link" && typeof item.site_name === "string" ? demoLine(item.site_name, 80) : null,
         tags: tagsOf(item),
         sections: section ? [section] : [],
         site: item.type === "feed" ? demoWebUrl(item.site) : null,
         at: list.links.length + list.feeds.length,
       };
       if (item.type === "feed") {
-        if (feeds.has(url)) list.repeated++;
-        else {
-          feeds.add(url);
+        const firstFeed = feeds.get(url);
+        if (firstFeed) {
+          firstFeed.tags = [...new Set([...firstFeed.tags, ...entry.tags])].slice(0, 20);
+          list.repeated++;
+        } else {
+          feeds.set(url, entry);
           list.feeds.push(entry);
         }
         continue;
@@ -1209,12 +1245,14 @@ export function demoParagraph(raw: string, max: number): string | null {
 export const demoTag = (raw: string) => demoLine(raw.toLowerCase(), 64);
 /** `ListPreview.groups` as `lists/preview.rs` makes them: the top level first, then each section where it first appears, a link under its first section. */
 function demoGroups(list: DemoList, bookmarkAt: (url: string) => Bookmark | undefined, feedAt: Map<string, string>): ListPreviewGroup[] {
+  const detailsBy = new Map(list.section_details.map((s) => [s.name, s]));
   const rows = [...list.links.map((entry) => ({ entry, kind: "link" as const })), ...list.feeds.map((entry) => ({ entry, kind: "feed" as const }))].sort((a, b) => a.entry.at - b.entry.at);
-  const groups: ListPreviewGroup[] = [{ name: null, tag: null, items: [] }];
+  const groups: ListPreviewGroup[] = [{ name: null, description: null, icon: null, tag: null, items: [] }];
   const groupAt = new Map<string, number>();
   for (const { entry, kind } of rows) {
     const name = entry.sections[0] ?? null;
-    const index = name === null ? 0 : (groupAt.get(name) ?? groups.push({ name, tag: null, items: [] }) - 1);
+    const detail = name !== null ? detailsBy.get(name) : undefined;
+    const index = name === null ? 0 : (groupAt.get(name) ?? groups.push({ name, description: detail?.description ?? null, icon: detail?.icon ?? null, tag: null, items: [] }) - 1);
     if (name !== null) groupAt.set(name, index);
     const saved = kind === "link" ? bookmarkAt(entry.url) : undefined;
     const uid = kind === "feed" ? (feedAt.get(entry.url) ?? null) : null;
@@ -1222,6 +1260,8 @@ function demoGroups(list: DemoList, bookmarkAt: (url: string) => Bookmark | unde
       kind,
       url: entry.url,
       title: entry.title,
+      note: entry.note,
+      site_name: entry.site_name,
       host: new URL(entry.url).hostname.toLowerCase().replace(/^www\./, ""),
       site: entry.site,
       status: kind === "feed" ? (uid ? "followed" : "new") : saved ? (saved.deleted_at ? "in_trash" : "saved") : "new",
@@ -2366,8 +2406,56 @@ export const demo = {
   async previewList(text: string, source: string): Promise<ListCheck> {
     const list = demoList(text);
     if ("outcome" in list) return list;
-    const raw = list.raw as { description?: string; author?: { name?: string; url?: string }; license?: string; updated?: string; homepage?: string; id?: string; generator?: string; language?: string };
+    const raw = list.raw as {
+      description?: unknown;
+      icon?: unknown;
+      author?: { name?: unknown; url?: unknown; bio?: unknown; links?: unknown };
+      authors?: unknown;
+      origin?: { title?: unknown; url?: unknown };
+      self_url?: unknown;
+      license?: unknown;
+      updated?: unknown;
+      homepage?: unknown;
+      id?: unknown;
+      generator?: unknown;
+      language?: unknown;
+    };
     const str = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
+    const readLinks = (rawLinks: unknown) => {
+      if (!Array.isArray(rawLinks)) return [];
+      const out: { label: string | null; url: string }[] = [];
+      const seenUrls = new Set<string>();
+      for (const entry of rawLinks) {
+        if (!entry || typeof entry !== "object") continue;
+        const e = entry as { label?: unknown; url?: unknown };
+        const url = demoWebUrl(e.url);
+        if (!url) continue;
+        const k = demoUrlKey(url);
+        if (seenUrls.has(k)) continue;
+        seenUrls.add(k);
+        out.push({ label: typeof e.label === "string" ? demoLine(e.label, 40) : null, url });
+        if (out.length === 5) break;
+      }
+      return out;
+    };
+    const readAuthors = (rawAuthors: unknown) => {
+      if (!Array.isArray(rawAuthors)) return [];
+      const out: { name: string | null; url: string | null; bio: string | null; links: { label: string | null; url: string }[] }[] = [];
+      for (const entry of rawAuthors) {
+        if (!entry || typeof entry !== "object") continue;
+        const e = entry as { name?: unknown; url?: unknown; bio?: unknown; links?: unknown };
+        const name = typeof e.name === "string" ? demoLine(e.name, 120) || null : null;
+        const url = demoWebUrl(e.url);
+        const bio = typeof e.bio === "string" ? demoLine(e.bio, 200) || null : null;
+        const links = readLinks(e.links);
+        if (!name && !url && !bio && !links.length) continue;
+        out.push({ name, url, bio, links });
+        if (out.length === 10) break;
+      }
+      return out;
+    };
+    const originUrl = raw.origin && typeof raw.origin === "object" ? demoWebUrl(raw.origin.url) : null;
+    const selfUrlRaw = demoWebUrl(raw.self_url);
     const known = new Map(bookmarks.map((b) => [b.url, b]));
     const saved = list.links.filter((l) => known.get(l.url) && !known.get(l.url)!.deleted_at).length;
     const trashed = list.links.filter((l) => known.get(l.url)?.deleted_at).length;
@@ -2379,12 +2467,18 @@ export const demo = {
         meta: {
           title: list.title,
           description: str(raw.description),
+          icon: demoEmojiIcon(raw.icon),
           author_name: str(raw.author?.name),
           author_url: demoWebUrl(raw.author?.url),
+          author_bio: typeof raw.author?.bio === "string" ? demoLine(raw.author.bio, 200) : null,
+          author_links: readLinks(raw.author?.links),
+          authors: readAuthors(raw.authors),
           license: str(raw.license),
           language: str(raw.language),
           updated: str(raw.updated),
           homepage: demoWebUrl(raw.homepage),
+          origin: originUrl ? { title: typeof raw.origin?.title === "string" ? demoLine(raw.origin.title, 120) : null, url: originUrl } : null,
+          self_url: selfUrlRaw && selfUrlRaw.startsWith("https://") ? selfUrlRaw : null,
           id: str(raw.id),
           generator: str(raw.generator),
           version: list.version,
@@ -2415,8 +2509,9 @@ export const demo = {
     const list = demoList(text);
     if ("outcome" in list) throw new CommandError("invalid_request", "This file isn't a Koona list");
     const known = new Map(bookmarks.map((b) => [b.url, b]));
-    const now = new Date().toISOString();
-    let id = Math.max(Date.now(), ...bookmarks.map((b) => b.id + 1));
+    const baseMs = Date.now();
+    const now = new Date(baseMs).toISOString();
+    let id = Math.max(baseMs, ...bookmarks.map((b) => b.id + 1), ...collections.map((c) => c.id + 1));
     let collectionId: number | null = null;
     let created: Collection | null = null;
     if (options.collection.kind === "existing") collectionId = options.collection.id;
@@ -2429,6 +2524,44 @@ export const demo = {
         collectionId = created.id;
       }
     }
+    const newSubcollections: Collection[] = [];
+    const subcache = new Map<string, number>();
+    const depthOf = (cid: number): number => {
+      const all = [...collections, ...(created ? [created] : []), ...newSubcollections];
+      let d = 0;
+      let cur: number | null = cid;
+      while (cur !== null && d < 10) {
+        d++;
+        cur = all.find((c) => c.id === cur)?.parent_id ?? null;
+      }
+      return d;
+    };
+    const subcollectionFor = (parentId: number, sectionName: string): number => {
+      const folded = sectionName.trim().toLocaleLowerCase();
+      const cached = subcache.get(folded);
+      if (cached !== undefined) return cached;
+      if (depthOf(parentId) >= 3) {
+        subcache.set(folded, parentId);
+        return parentId;
+      }
+      const all = [...collections, ...(created ? [created] : []), ...newSubcollections];
+      const existingChild = all.find((c) => c.parent_id === parentId && c.name.toLocaleLowerCase() === folded);
+      if (existingChild) {
+        subcache.set(folded, existingChild.id);
+        return existingChild.id;
+      }
+      const parentName = all.find((c) => c.id === parentId)?.name;
+      const taken = new Set(all.map((c) => c.name.toLocaleLowerCase()));
+      let chosen = sectionName;
+      if (taken.has(chosen.toLocaleLowerCase()) && parentName) chosen = `${sectionName} (${parentName})`;
+      let n = 2;
+      while (taken.has(chosen.toLocaleLowerCase())) chosen = `${sectionName} ${n++}`;
+      const detail = list.section_details.find((d) => d.name === sectionName);
+      const child: Collection = { id: id++, name: chosen, color: null, icon: detail?.icon ?? null, count: 0, created_at: now, parent_id: parentId };
+      newSubcollections.push(child);
+      subcache.set(folded, child.id);
+      return child.id;
+    };
     const report: ListImportReport = { added: 0, already_saved: 0, in_trash: 0, repeated: list.repeated, not_web: list.not_web, invalid: list.invalid, skipped_items: list.skipped_items, feeds_followed: 0, feeds_already: 0, collection_id: null };
     const tagsOf = (link: DemoListItem) => [...new Set([...link.tags, ...(options.sections_as_tags ? link.sections.map((s) => s.toLowerCase().slice(0, 64)) : [])])];
     const added: Bookmark[] = [];
@@ -2439,6 +2572,11 @@ export const demo = {
         report.already_saved++;
         if (options.existing_links === "add_tags") previous.tags = [...new Set([...(previous.tags ?? []), ...tagsOf(link)])];
       } else if (!options.leave_out.includes(link.url)) {
+        const targetCol =
+          options.sections_as_subcollections && collectionId !== null && link.sections[0]
+            ? subcollectionFor(collectionId, link.sections[0])
+            : collectionId;
+        const linkTs = new Date(baseMs - index).toISOString();
         added.push({
           id: id++,
           url: link.url,
@@ -2446,20 +2584,20 @@ export const demo = {
           description: link.description,
           image_url: null,
           favicon_url: null,
-          site_name: null,
-          notes: null,
+          site_name: link.site_name,
+          notes: link.note,
           domain: new URL(link.url).hostname.replace(/^www\./, ""),
-          collection_id: collectionId,
+          collection_id: targetCol,
           tags: tagsOf(link),
           is_favorite: false,
           reading_at: null,
           reading_progress: 0,
           read_at: null,
           offline_at: null,
-          created_at: now,
-          updated_at: now,
+          created_at: linkTs,
+          updated_at: linkTs,
           revision: 1,
-          triaged_at: options.to_inbox ? null : now,
+          triaged_at: options.to_inbox ? null : linkTs,
           deleted_at: null,
           source: "list",
           source_name: list.title,
@@ -2470,7 +2608,9 @@ export const demo = {
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
     bookmarks = [...added, ...bookmarks];
-    if (created && added.length) collections = [...collections, created];
+    if ((created || newSubcollections.length) && added.length) {
+      collections = [...collections, ...(created ? [created] : []), ...newSubcollections];
+    }
     if (added.length) report.collection_id = collectionId;
     const followed = new Set(feedsState().feeds.map((f) => f.url));
     for (const feed of list.feeds) {
@@ -3439,6 +3579,7 @@ export const demo = {
         ? [{ url: site.url, title: site.feedTitle, kind: "rss" }]
         : (extra?.feeds.map((f) => ({ url: f.url, title: f.title, kind: "rss" })) ?? []);
     const subscribed = feeds.length ? feedsState().feeds.find((f) => f.url === feeds[0].url) : undefined;
+    const list_url = detectListUrl(address.href);
     return {
       url: address.href,
       metadata: {
@@ -3452,6 +3593,7 @@ export const demo = {
       feeds,
       is_feed: isFeed,
       subscribed_uid: subscribed?.uid ?? null,
+      list_url,
     };
   },
   async previewFeed(url: string): Promise<FeedPreview> {

@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BookmarkChange, Collection } from "../../types";
 import { api } from "../../services/api";
+import { describeError } from "../../services/errors";
 import { bundle, BundleView, entryKey, itemCount, sectionKey, viewLabel } from "../../services/bundle";
 import { addedText, addView, pruneBundle, useBundle } from "./actions";
 import { rowDropLabel } from "../../services/drag";
@@ -29,6 +30,7 @@ let opener: HTMLElement | null = null;
 /** Opens the panel; Esc gives the focus back to `from` (⋯), else to the capsule. */
 export function openBundle(from: HTMLElement | null = null) {
   opener = from;
+  bundle.setHidden(false);
   bundle.setOpen(true);
 }
 
@@ -47,6 +49,7 @@ export function Bundle({
   blocked,
   drag,
   collections,
+  onOpen,
   announce,
 }: {
   /** The view on screen as «Add {view}» would add it; null where nothing can be added (Trash). */
@@ -61,6 +64,8 @@ export function Bundle({
   /** The selection is dragged: its count, and whether it is over the bundle. */
   drag: { count: number; over: boolean } | null;
   collections: Collection[];
+  /** Opens a link in the browser. */
+  onOpen?: (url: string) => void;
   /** The app's polite live region. */
   announce: (text: string) => void;
 }) {
@@ -189,7 +194,7 @@ export function Bundle({
           onAdd: () =>
             void addView(view).then(
               (added) => announce(addedText(t, added)),
-              (err) => announce(String(err)),
+              (err) => announce(describeError(err)),
             ),
         }
       : null;
@@ -270,6 +275,7 @@ export function Bundle({
           dragging={dragging}
           over={over}
           add={add}
+          onOpen={onOpen}
           onClose={close}
         />
       )}

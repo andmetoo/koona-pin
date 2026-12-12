@@ -2,7 +2,7 @@
   "format": "koona",
   "app": "pin",
   "kind": "list",
-  "version": "1.1",
+  "version": "1.2",
   "title": "From a newer writer",
   "cover": "https://example.com/cover.png",
   "author": { "name": "Someone", "mastodon": "@someone@example.social" },

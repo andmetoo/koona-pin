@@ -189,9 +189,9 @@ mod tests {
     #[test]
     fn read_only_lists_no_tool_that_changes_the_library() {
         let names = |access| tools(access).iter().map(|t| t.name.to_string()).collect::<Vec<_>>();
-        assert_eq!(names(Access::Read), ["search_bookmarks", "get_bookmark", "list_collections", "list_tags"]);
+        assert_eq!(names(Access::Read), ["search_bookmarks", "get_bookmark", "list_collections", "list_tags", "build_kpin_list"]);
         assert_eq!(names(Access::Off), names(Access::Read));
-        assert_eq!(names(Access::ReadAndAdd).len(), 8);
+        assert_eq!(names(Access::ReadAndAdd).len(), 9);
         for tool in tools(Access::ReadAndAdd) {
             assert!(tool.description.as_deref().unwrap().ends_with(UNTRUSTED), "{}", tool.name);
             assert_eq!(tool.input_schema.get("type"), Some(&json!("object")), "{}", tool.name);

@@ -1,4 +1,5 @@
 import { ext, systemName, t, textLanguage } from "./ext.js";
+import { buildTabsKpin, packTabsViewerUrl } from "./kpin-tabs.js";
 import { appIsOlder, browserName, shownShortcut } from "./native.js";
 import { shortcutFrom } from "./search-model.js";
 import { VERSION } from "./version.js";
@@ -253,6 +254,128 @@ async function shortcutRow(command, keys, change, note) {
     }
   });
 }
+
+function setupExportTabs() {
+  const section = get("export-tabs");
+  const status = get("export-tabs-status");
+  const downloadBtn = get("export-tabs-download");
+  const copyBtn = get("export-tabs-copy");
+  const viewerBtn = get("export-tabs-viewer");
+  if (!downloadBtn || !copyBtn || !viewerBtn || !status) return;
+  // Safari withholds `tab.url` for sites without per-site access even with `tabs` permission (NP-119).
+  if (browserName() === "safari") {
+    section?.remove();
+    return;
+  }
+  const copyTextWithFallback = async (value) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      return;
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = value;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.append(area);
+      area.select();
+      const copied = document.execCommand("copy");
+      area.remove();
+      if (!copied) throw new Error("copy_failed");
+    }
+  };
+  const tabsPermission = { permissions: ["tabs"] };
+  let hasTabsPermission = false;
+  let inFlight = false;
+  const setButtonsDisabled = (disabled) => {
+    downloadBtn.disabled = disabled;
+    copyBtn.disabled = disabled;
+    viewerBtn.disabled = disabled;
+  };
+  void ext.permissions
+    .contains(tabsPermission)
+    .then((has) => {
+      hasTabsPermission = !!has;
+    })
+    .catch(() => {});
+  ext.permissions.onAdded?.addListener((added) => {
+    if (added?.permissions?.includes("tabs")) hasTabsPermission = true;
+  });
+  ext.permissions.onRemoved?.addListener((removed) => {
+    if (removed?.permissions?.includes("tabs")) hasTabsPermission = false;
+  });
+  const run = (mode) => async () => {
+    if (inFlight) return;
+    inFlight = true;
+    setButtonsDisabled(true);
+    status.textContent = "";
+    try {
+      if (!hasTabsPermission) {
+        // Request optional `tabs` permission synchronously inside the user gesture handler.
+        const granted = await ext.permissions.request(tabsPermission).catch(() => false);
+        hasTabsPermission = !!granted;
+        if (!hasTabsPermission) {
+          status.textContent = t("exportTabsDenied");
+          return;
+        }
+      }
+      const rawWin = new URLSearchParams(location.search).get("exportWindow");
+      const winId = rawWin && /^\d+$/.test(rawWin) ? Number(rawWin) : null;
+      let tabs = winId !== null ? await ext.tabs.query({ windowId: winId }).catch(() => []) : [];
+      if (!tabs.length) tabs = await ext.tabs.query({ currentWindow: true }).catch(() => []);
+      const built = buildTabsKpin(tabs, {
+        title: t("exportTabsListTitle"),
+        language: textLanguage(),
+        version: VERSION,
+      });
+      if (!built.count) {
+        status.textContent = t("exportTabsEmpty");
+        return;
+      }
+      if (built.tooBig) {
+        status.textContent = t("exportTabsFileTooBig");
+        return;
+      }
+      if (mode === "viewer") {
+        const url = await packTabsViewerUrl(built.json).catch(() => null);
+        if (!url) {
+          status.textContent = t("exportTabsTooBig");
+          return;
+        }
+        await ext.tabs.create({ url });
+        status.textContent = t("exportTabsDone", built.count);
+        return;
+      }
+      if (mode === "copy") {
+        await copyTextWithFallback(built.json);
+        status.textContent = t("exportTabsCopied", built.count);
+        return;
+      }
+      const blob = new Blob([built.json], { type: "application/vnd.koona.list+json;charset=utf-8" });
+      const href = URL.createObjectURL(blob);
+      try {
+        const link = document.createElement("a");
+        link.href = href;
+        link.download = built.filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(href), 1000);
+      }
+      status.textContent = t("exportTabsDone", built.count);
+    } catch {
+      status.textContent = t("exportTabsFailed");
+    } finally {
+      inFlight = false;
+      setButtonsDisabled(false);
+    }
+  };
+  downloadBtn.addEventListener("click", run("download"));
+  copyBtn.addEventListener("click", run("copy"));
+  viewerBtn.addEventListener("click", run("viewer"));
+}
+
 // The service worker cannot ask the system about motion; this page can.
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const saveMotion = () => ext.storage.local.set({ reducedMotion: motion.matches });
@@ -263,6 +386,7 @@ ext.storage.onChanged.addListener((changes) => {
 translate();
 void feedbackSwitches();
 shortcutSection();
+setupExportTabs();
 void saveMotion();
 void refreshQueue();
 void refreshStatus();

@@ -105,7 +105,7 @@ try {
   mcp.notify("notifications/initialized");
 
   // Listing does not start a closed app: an assistant lists whenever it starts.
-  assert.deepEqual(await names(), ["search_bookmarks", "get_bookmark", "list_collections", "list_tags"]);
+  assert.deepEqual(await names(), ["search_bookmarks", "get_bookmark", "list_collections", "list_tags", "build_kpin_list"]);
   assert.equal(apps.ours().length, 0, "tools/list leaves a closed app closed");
 
   // The first call starts it in the tray; access is off by default.
@@ -148,7 +148,7 @@ try {
   assert.equal(added.structuredContent.outcome, "created");
   assert.equal(added.structuredContent.bookmark.inbox, true);
   assert.ok(mcp.notifications.some((n) => n.method === "notifications/tools/list_changed"), "the tool list changed");
-  assert.equal((await names()).length, 8);
+  assert.equal((await names()).length, 9);
   assert.equal((await call("add_bookmark", { url: "https://tokio.rs/" })).structuredContent.outcome, "existing");
   const row = db.prepare("SELECT source, source_name, triaged_at FROM bookmarks WHERE url = 'https://tokio.rs/'").get();
   assert.deepEqual({ ...row }, { source: "mcp", source_name: "smoke-client", triaged_at: null });

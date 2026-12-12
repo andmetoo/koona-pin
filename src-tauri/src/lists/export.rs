@@ -7,11 +7,16 @@ use crate::{
     commands::{ExportOutcome, LastExport},
     error::CommandError,
 };
+use icu_normalizer::DecomposingNormalizerBorrowed;
+use icu_properties::props::GeneralCategory;
+use icu_properties::CodePointMapData;
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
-/// The version a builder writes.
+/// Default file format version when no `.kpin 1.1` field is present.
 pub const WRITER_VERSION: &str = "1.0";
+/// Extended file format version when `.kpin 1.1` fields are used.
+pub const WRITER_VERSION_1_1: &str = "1.1";
 
 /// A followed feed as the builder writes it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,16 +53,33 @@ pub(super) struct ListFile {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) description: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) icon: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) author: Option<Author>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(super) authors: Vec<Author>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) license: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) language: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) updated: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) homepage: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) origin: Option<Origin>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) self_url: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(super) sections: Vec<Section>,
     pub(super) items: Vec<Item>,
+}
+
+#[derive(Serialize)]
+pub(super) struct AuthorLink {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) label: Option<String>,
+    pub(super) url: String,
 }
 
 #[derive(Serialize)]
@@ -66,11 +88,26 @@ pub(super) struct Author {
     pub(super) name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) bio: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(super) links: Vec<AuthorLink>,
+}
+
+#[derive(Serialize)]
+pub(super) struct Origin {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) title: Option<String>,
+    pub(super) url: String,
 }
 
 #[derive(Serialize)]
 pub(super) struct Section {
     pub(super) name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) icon: Option<String>,
     pub(super) items: Vec<Item>,
 }
 
@@ -83,6 +120,10 @@ pub(super) enum Item {
         title: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         description: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        note: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        site_name: Option<String>,
         #[serde(skip_serializing_if = "Vec::is_empty")]
         tags: Vec<String>,
     },
@@ -92,18 +133,121 @@ pub(super) enum Item {
         site: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         title: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        description: Option<String>,
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        tags: Vec<String>,
     },
 }
 
-/// The list's `id`: lowercase ASCII letters and digits, anything else a
-/// dash, at most 64 characters. A title in another script has none.
+/// Whether `file` uses any `.kpin 1.1` envelope, author, section or item field.
+pub(super) fn uses_v1_1(file: &ListFile) -> bool {
+    let has_v1_1_author = |a: &Author| a.bio.is_some() || !a.links.is_empty();
+    let has_v1_1_item = |i: &Item| match i {
+        Item::Link { note, site_name, .. } => note.is_some() || site_name.is_some(),
+        Item::Feed { description, tags, .. } => description.is_some() || !tags.is_empty(),
+    };
+    file.icon.is_some()
+        || !file.authors.is_empty()
+        || file.origin.is_some()
+        || file.self_url.is_some()
+        || file.author.as_ref().is_some_and(has_v1_1_author)
+        || file.items.iter().any(has_v1_1_item)
+        || file.sections.iter().any(|s| s.description.is_some() || s.icon.is_some() || s.items.iter().any(has_v1_1_item))
+}
+
+/// Stamps `1.1` when any `.kpin 1.1` field is populated, or `1.0` otherwise.
+pub(super) fn version_for(file: &ListFile) -> &'static str {
+    if uses_v1_1(file) { WRITER_VERSION_1_1 } else { WRITER_VERSION }
+}
+
+fn translit_cyrillic(c: char) -> Option<&'static str> {
+    Some(match c {
+        '\u{0430}' => "a",
+        '\u{0431}' => "b",
+        '\u{0432}' => "v",
+        '\u{0433}' => "g",
+        '\u{0434}' => "d",
+        '\u{0435}' => "e",
+        '\u{0451}' => "yo",
+        '\u{0436}' => "zh",
+        '\u{0437}' => "z",
+        '\u{0438}' => "i",
+        '\u{0439}' => "y",
+        '\u{043A}' => "k",
+        '\u{043B}' => "l",
+        '\u{043C}' => "m",
+        '\u{043D}' => "n",
+        '\u{043E}' => "o",
+        '\u{043F}' => "p",
+        '\u{0440}' => "r",
+        '\u{0441}' => "s",
+        '\u{0442}' => "t",
+        '\u{0443}' => "u",
+        '\u{0444}' => "f",
+        '\u{0445}' => "kh",
+        '\u{0446}' => "ts",
+        '\u{0447}' => "ch",
+        '\u{0448}' => "sh",
+        '\u{0449}' => "shch",
+        '\u{044A}' | '\u{044C}' => "",
+        '\u{044B}' => "y",
+        '\u{044D}' => "e",
+        '\u{044E}' => "yu",
+        '\u{044F}' => "ya",
+        '\u{0454}' => "ye",
+        '\u{0456}' => "i",
+        '\u{0457}' => "yi",
+        '\u{0491}' => "g",
+        '\u{045E}' => "u",
+        '\u{0452}' => "dj",
+        '\u{0458}' => "j",
+        '\u{0459}' => "lj",
+        '\u{045A}' => "nj",
+        '\u{045B}' => "c",
+        '\u{045F}' => "dz",
+        _ => return None,
+    })
+}
+
+fn is_combining_mark(c: char) -> bool {
+    matches!(
+        CodePointMapData::<GeneralCategory>::new().get(c),
+        GeneralCategory::NonspacingMark | GeneralCategory::SpacingMark | GeneralCategory::EnclosingMark
+    )
+}
+
+/// The list's `id`: lowercase ASCII letters and digits, with Cyrillic
+/// transliteration and Latin diacritic folding, anything else a dash, at most 64 characters.
 pub fn slug(raw: &str) -> Option<String> {
+    let nfd = DecomposingNormalizerBorrowed::new_nfd();
     let mut slug = String::new();
+    let push_sep = |out: &mut String| {
+        if !out.is_empty() && !out.ends_with('-') {
+            out.push('-');
+        }
+    };
     for c in raw.trim().chars().flat_map(char::to_lowercase) {
         if c.is_ascii_lowercase() || c.is_ascii_digit() {
             slug.push(c);
-        } else if !slug.is_empty() && !slug.ends_with('-') {
-            slug.push('-');
+        } else if let Some(t) = translit_cyrillic(c) {
+            slug.push_str(t);
+        } else if is_combining_mark(c) {
+            continue;
+        } else {
+            let mut wrote = false;
+            let mut saw_other = false;
+            for d in nfd.normalize_iter([c].into_iter()) {
+                if d.is_ascii_lowercase() || d.is_ascii_digit() {
+                    slug.push(d);
+                    wrote = true;
+                } else if !is_combining_mark(d) {
+                    saw_other = true;
+                }
+            }
+            if !wrote && saw_other {
+                push_sep(&mut slug);
+            }
         }
     }
     let capped: String = slug.chars().take(ID_LEN).collect();
@@ -216,8 +360,11 @@ mod tests {
     #[test]
     fn the_id_is_a_slug_of_the_title_and_names_the_file() {
         assert_eq!(slug("Rust blogs, worth following!").as_deref(), Some("rust-blogs-worth-following"));
-        assert_eq!(slug("Блоги о Rust").as_deref(), Some("rust"));
-        assert_eq!(slug("Блоги"), None);
+        assert_eq!(slug("\u{0411}\u{043B}\u{043E}\u{0433}\u{0438} \u{043E} Rust").as_deref(), Some("blogi-o-rust"));
+        assert_eq!(slug("\u{0411}\u{043B}\u{043E}\u{0433}\u{0438}").as_deref(), Some("blogi"));
+        assert_eq!(slug("\u{0401}\u{0436}\u{0438}\u{043A}").as_deref(), Some("yozhik"));
+        assert_eq!(slug("Caf\u{00E9} & R\u{00E9}sum\u{00E9}").as_deref(), Some("cafe-resume"));
+        assert_eq!(slug("\u{65E5}\u{672C}\u{8A9E}"), None);
         assert_eq!(slug(&"a".repeat(100)).map(|s| s.len()), Some(ID_LEN));
         assert_eq!(file_name("Rust blogs"), "rust-blogs.kpin");
         assert_eq!(file_name(""), "list.kpin");
@@ -240,8 +387,8 @@ mod tests {
         assert_eq!(safe_file_name(""), "list.kpin");
         let long = safe_file_name(&"я".repeat(100));
         assert_eq!(long.trim_end_matches(".kpin").chars().count(), ID_LEN);
-        // The id in the file stays ASCII.
-        assert_eq!(slug("Мои ссылки"), None);
+        // Cyrillic titles transliterate cleanly into ASCII `id` slugs.
+        assert_eq!(slug("Мои ссылки").as_deref(), Some("moi-ssylki"));
     }
 
     #[test]

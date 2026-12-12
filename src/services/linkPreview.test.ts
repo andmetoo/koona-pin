@@ -8,6 +8,7 @@ const page = (over: Partial<LinkPreview> = {}): LinkPreview => ({
   feeds: [{ url: "https://fieldnotes.example.com/feed.xml", title: "Field Notes", kind: "rss" }],
   is_feed: false,
   subscribed_uid: null,
+  list_url: null,
   ...over,
 });
 const stats: FeedPreview = { title: "Field Notes", site_url: null, icon_url: null, posts_per_day: 4.2, last_post_at: null };

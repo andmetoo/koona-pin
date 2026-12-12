@@ -356,7 +356,9 @@
     "feedSaveFollow": "Сохранить и подписаться",
     "feedFollowTitle": "Подписаться на {{title}}",
     "feedFollow": "Подписаться",
-    "feedFollowing": "Подписываемся…"
+    "feedFollowing": "Подписываемся…",
+    "listDetected": "Ссылка на список Koona",
+    "importList": "Импортировать список"
   },
   "import": {
     "title": "Импорт закладок",
@@ -533,7 +535,11 @@
     "showRows_one": "Показать ещё {{count, number}}",
     "showRows_few": "Показать ещё {{count, number}}",
     "showRows_many": "Показать ещё {{count, number}}",
-    "showRows_other": "Показать ещё {{count, number}}"
+    "showRows_other": "Показать ещё {{count, number}}",
+    "sectionsAsSubcollections": "Разделы как подколлекции",
+    "homepage": "Сайт",
+    "origin": "Источник: {{title}}",
+    "openLink": "Открыть {{title}} в браузере"
   },
   "export": {
     "saved_one": "{{count, number}} закладка сохранена в {{name}}",
@@ -1601,7 +1607,10 @@
       "bucket_bad_endpoint": "это не адрес",
       "wrong_passphrase": "парольная фраза неверна",
       "archive_damaged": "архив повреждён",
-      "archive_other_key": "ключа архива нет в этом бакете"
+      "archive_other_key": "ключа архива нет в этом бакете",
+      "publish_too_large": "список слишком большой для короткой ссылки",
+      "publish_rate_limited": "недавно было создано слишком много ссылок",
+      "publish_rejected": "сервис ссылок не принял список"
     },
     "code": {
       "not_found": "Этого больше нет — возможно, удалено в другом месте.",
@@ -1656,7 +1665,10 @@
       "bucket_bad_endpoint": "Это не адрес. Он выглядит так: https://s3.example.com.",
       "wrong_passphrase": "Парольная фраза неверна.",
       "archive_damaged": "Архив повреждён, его нельзя восстановить. Ничего не изменено.",
-      "archive_other_key": "Архив не открыть: его ключа нет в этом бакете, или он зашифрован другим ключом."
+      "archive_other_key": "Архив не открыть: его ключа нет в этом бакете, или он зашифрован другим ключом.",
+      "publish_too_large": "Список слишком большой для короткой ссылки (максимум 512 КБ). Сохраните его как файл .kpin.",
+      "publish_rate_limited": "Слишком много ссылок создано из этой сети за последнее время. Попробуйте позже.",
+      "publish_rejected": "Сервис ссылок не принял этот список. Проверьте заголовок и ссылки или сохраните файл .kpin."
     }
   },
   "tray": {
@@ -2454,7 +2466,20 @@
     "addedFeeds_one": "{{count, number}} лента добавлена в набор, {{items}}",
     "addedFeeds_few": "{{count, number}} ленты добавлены в набор, {{items}}",
     "addedFeeds_many": "{{count, number}} лент добавлено в набор, {{items}}",
-    "addedFeeds_other": "{{count, number}} ленты добавлено в набор, {{items}}"
+    "addedFeeds_other": "{{count, number}} ленты добавлено в набор, {{items}}",
+    "authorUrl": "Сайт автора",
+    "authorBio": "Об авторе",
+    "homepage": "Сайт списка",
+    "includeAllNotes": "Добавить все заметки",
+    "shareMenu": "Поделиться",
+    "shareLink": "Создать ссылку (addme.dev)",
+    "shareCommunity": "Опубликовать в сообществе",
+    "copyJson": "Копировать .kpin JSON",
+    "copiedJson": "JSON .kpin скопирован",
+    "linkCreated": "Ссылка создана и скопирована: {{url}}",
+    "openLink": "Открыть ссылку",
+    "linkCreatedNoCopy": "Ссылка создана: {{url}}",
+    "nothingToShare": "Не осталось подходящих веб-ссылок или лент для отправки."
   },
   "phone": {
     "stub": "Этот экран ещё в работе.",
@@ -2847,6 +2872,29 @@
       "empty": "Выберите ссылку, чтобы увидеть её здесь.",
       "emptyFeeds": "Выберите запись, чтобы прочитать её здесь.",
       "emptyInbox": "Нажмите на карточку, чтобы увидеть ссылку целиком."
+    },
+    "shareList": {
+      "title": "Поделиться списком",
+      "open": "Поделиться списком",
+      "unlisted": "По ссылке",
+      "unlistedHint": "Открыть и импортировать список смогут только те, у кого есть ссылка.",
+      "community": "В каталог",
+      "communityHint": "Появится в открытом каталоге addme.dev, чтобы её могли находить и импортировать.",
+      "createLink": "Создать ссылку на addme.dev",
+      "createLinkSub": "Просмотр и импорт в любом браузере",
+      "sendFile": "Отправить файл .kpin",
+      "sendFileSub": "Передать файл подборки через меню «Поделиться»",
+      "copyMarkdown": "Копировать как Markdown",
+      "copyMarkdownSub": "Готовый список ссылок и лент для вставки",
+      "empty": "В этом разделе пока нечем поделиться.",
+      "authorDetails": "Описание и автор",
+      "createdTitle": "Ссылка готова",
+      "shareLink": "Поделиться",
+      "copied": "Скопировано как Markdown",
+      "fileShared": "Файл списка отправлен",
+      "fileDownloaded": "Файл списка скачан",
+      "allBookmarks": "Все закладки",
+      "includeNotes": "Добавить мои заметки"
     }
   },
   "thanks": {

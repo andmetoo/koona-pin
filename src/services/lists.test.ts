@@ -7,12 +7,18 @@ const preview = (over: Partial<ListPreview> = {}): ListPreview => ({
   meta: {
     title: "Rust blogs worth following",
     description: null,
+    icon: null,
     author_name: "Koona",
     author_url: null,
+    author_bio: null,
+    author_links: [],
+    authors: [],
     license: "CC0-1.0",
     language: "en",
     updated: "2026-10-18",
     homepage: null,
+    origin: null,
+    self_url: null,
     id: "rust-blogs",
     generator: null,
     version: "1.0",
@@ -48,6 +54,7 @@ describe("the list dialog's choices", () => {
     expect(choices).toEqual({
       destination: { kind: "list" },
       toInbox: false,
+      sectionsAsSubcollections: false,
       feeds: ["https://blog.rust-lang.org/feed.xml", "https://without.boats/index.xml"],
       leaveOut: [],
     });
@@ -64,6 +71,7 @@ describe("the list dialog's choices", () => {
       collection: { kind: "new", name: "Rust blogs worth following" },
       to_inbox: false,
       sections_as_tags: true,
+      sections_as_subcollections: false,
       existing_links: "leave",
       follow_feeds: ["https://blog.rust-lang.org/feed.xml", "https://without.boats/index.xml"],
       leave_out: [],
@@ -75,7 +83,12 @@ describe("the list dialog's choices", () => {
     expect(importOptions(p, { ...choices, destination: { kind: "existing", id: 3 } })).toMatchObject({ collection: { kind: "existing", id: 3 }, sections_as_tags: true });
     expect(importOptions(p, { ...choices, destination: { kind: "none" } })).toMatchObject({ collection: { kind: "none" }, sections_as_tags: true });
     // «No collection, no section tags».
-    expect(importOptions(p, { ...choices, destination: { kind: "bare" } })).toMatchObject({ collection: { kind: "none" }, sections_as_tags: false });
+    expect(importOptions(p, { ...choices, destination: { kind: "bare" } })).toMatchObject({ collection: { kind: "none" }, sections_as_tags: false, sections_as_subcollections: false });
+    // Sections as subcollections applies only when targeting a collection with sections.
+    expect(importOptions(p, { ...choices, sectionsAsSubcollections: true })).toMatchObject({ sections_as_tags: false, sections_as_subcollections: true });
+    expect(importOptions(p, { ...choices, destination: { kind: "existing", id: 3 }, sectionsAsSubcollections: true })).toMatchObject({ sections_as_tags: false, sections_as_subcollections: true });
+    expect(importOptions(p, { ...choices, destination: { kind: "none" }, sectionsAsSubcollections: true })).toMatchObject({ sections_as_tags: true, sections_as_subcollections: false });
+    expect(importOptions(preview({ sections: 0 }), { ...choices, sectionsAsSubcollections: true })).toMatchObject({ sections_as_tags: true, sections_as_subcollections: false });
     // Unchecked feeds are not followed; the list's order is kept.
     expect(importOptions(p, { ...choices, feeds: ["https://without.boats/index.xml", "https://blog.rust-lang.org/feed.xml"] }).follow_feeds).toEqual([
       "https://blog.rust-lang.org/feed.xml",
@@ -121,6 +134,8 @@ describe("the preview's rows", () => {
     kind: "link",
     url,
     title: null,
+    note: null,
+    site_name: null,
     host: new URL(url).host,
     site: null,
     status: "new",
@@ -132,17 +147,19 @@ describe("the preview's rows", () => {
 
   it("put a header over each group, the top level's only when there are others", () => {
     const groups = [
-      { name: null, tag: null, items: links(2) },
-      { name: "Compiler and language", tag: "compiler-and-language", items: links(1) },
+      { name: null, description: null, icon: null, tag: null, items: links(2) },
+      { name: "Compiler and language", description: "Specs and articles", icon: "🦀", tag: "compiler-and-language", items: links(1) },
       {
         name: "Feeds",
+        description: null,
+        icon: null,
         tag: null,
         items: [item("https://a.example/feed", { kind: "feed" }), item("https://b.example/feed", { kind: "feed", status: "followed", feed_uid: "f1" })],
       },
     ];
     const rows = previewRows(preview({ groups }), new Set());
     expect(rows.map((r) => r.kind)).toEqual(["group", "item", "item", "group", "item", "group", "item", "item"]);
-    expect(rows[3]).toMatchObject({ name: "Compiler and language", tag: "compiler-and-language", count: 1, feedsOnly: false, feeds: [] });
+    expect(rows[3]).toMatchObject({ name: "Compiler and language", description: "Specs and articles", icon: "🦀", tag: "compiler-and-language", count: 1, feedsOnly: false, feeds: [] });
     // «Follow all» covers the new feeds only.
     expect(rows[5]).toMatchObject({ name: "Feeds", feedsOnly: true, feeds: ["https://a.example/feed"] });
     // The top level alone keeps a header for its checkbox while it has new links…
@@ -158,20 +175,20 @@ describe("the preview's rows", () => {
   it("give feeds outside any section a «Feeds» group with «Follow all»", () => {
     const feed = (url: string, over: Partial<ListPreviewItem> = {}) => item(url, { kind: "feed", ...over });
     // Feeds only, no sections: the one group still has its header.
-    const only = previewRows(preview({ groups: [{ name: null, tag: null, items: [feed("https://a.example/feed"), feed("https://b.example/feed")] }] }), new Set());
+    const only = previewRows(preview({ groups: [{ name: null, description: null, icon: null, tag: null, items: [feed("https://a.example/feed"), feed("https://b.example/feed")] }] }), new Set());
     expect(only[0]).toMatchObject({ kind: "group", group: TOP_FEEDS, name: null, feedsOnly: true, feeds: ["https://a.example/feed", "https://b.example/feed"] });
     // Mixed with links at the top level: the links, then the feeds apart.
-    const mixed = previewRows(preview({ groups: [{ name: null, tag: null, items: [feed("https://a.example/feed"), ...links(1)] }] }), new Set());
+    const mixed = previewRows(preview({ groups: [{ name: null, description: null, icon: null, tag: null, items: [feed("https://a.example/feed"), ...links(1)] }] }), new Set());
     expect(mixed.map((r) => (r.kind === "group" ? `group ${r.group}` : r.kind))).toEqual(["group 0", "item", `group ${TOP_FEEDS}`, "item"]);
     expect(mixed[0]).toMatchObject({ feedsOnly: false, feeds: [] });
     // Every feed followed, alone: nothing to follow, no header.
-    expect(previewRows(preview({ groups: [{ name: null, tag: null, items: [feed("https://a.example/feed", { status: "followed" })] }] }), new Set())[0].kind).toBe("item");
+    expect(previewRows(preview({ groups: [{ name: null, description: null, icon: null, tag: null, items: [feed("https://a.example/feed", { status: "followed" })] }] }), new Set())[0].kind).toBe("item");
   });
 
   it("fold a group of more than 8 rows to 5 until it is opened", () => {
     const groups = [
-      { name: "Eight", tag: "eight", items: links(FOLD_OVER) },
-      { name: "Nine", tag: "nine", items: links(FOLD_OVER + 1) },
+      { name: "Eight", description: null, icon: null, tag: "eight", items: links(FOLD_OVER) },
+      { name: "Nine", description: null, icon: null, tag: "nine", items: links(FOLD_OVER + 1) },
     ];
     const folded = previewRows(preview({ groups }), new Set());
     expect(folded.filter((r) => r.kind === "item" && r.group === 0)).toHaveLength(8);

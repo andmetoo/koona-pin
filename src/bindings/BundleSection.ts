@@ -6,4 +6,4 @@ export type BundleSection = {
 /**
  * The name when the section was added: a collection's, if it is gone, or the tag's.
  */
-name: string, origin: BundleOrigin, items: Array<BundleItem>, };
+name: string, description?: string, icon?: string, origin: BundleOrigin, items: Array<BundleItem>, };

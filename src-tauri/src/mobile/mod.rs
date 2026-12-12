@@ -79,10 +79,29 @@ pub fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     }
 }
 
-/// The system finished the activity: the run ends here.
+/// The system finished the activity, or handed the iOS app a file/link via `Opened`.
 pub fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
-    if let tauri::RunEvent::Exit = event {
-        end_on_phone(app);
+    match event {
+        tauri::RunEvent::Exit => end_on_phone(app),
+        #[cfg(target_os = "ios")]
+        tauri::RunEvent::Opened { urls } => {
+            use tauri_plugin_opener::OpenerExt;
+            let root = std::path::Path::new("/");
+            if let Some(request) = urls.iter().find_map(|url| crate::open_requests::parse(url.as_str(), root)) {
+                if crate::open_requests::keep(app, request) {
+                    crate::show_window(app);
+                }
+            } else if let Some(external) = urls.iter().find(|url| {
+                url.scheme() == "https"
+                    && url.port().is_none()
+                    && url.username().is_empty()
+                    && url.password().is_none()
+                    && matches!(url.host_str().map(str::to_ascii_lowercase).as_deref(), Some("addme.dev" | "www.addme.dev"))
+            }) {
+                let _ = app.opener().open_url(external.as_str(), None::<&str>);
+            }
+        }
+        _ => {}
     }
 }
 

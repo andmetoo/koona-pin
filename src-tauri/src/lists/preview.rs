@@ -46,6 +46,8 @@ fn rows<'a>(conn: &Connection, list: &'a ParsedList) -> rusqlite::Result<Vec<Row
             kind: ListPreviewKind::Link,
             url: link.url.clone(),
             title: link.title.clone(),
+            note: link.note.clone(),
+            site_name: link.site_name.clone(),
             host: crate::metadata::extract_domain(&link.url),
             site: None,
             status,
@@ -60,6 +62,8 @@ fn rows<'a>(conn: &Connection, list: &'a ParsedList) -> rusqlite::Result<Vec<Row
             kind: ListPreviewKind::Feed,
             url: feed.url.clone(),
             title: feed.title.clone(),
+            note: None,
+            site_name: None,
             host: crate::metadata::extract_domain(&feed.url),
             site: feed.site.clone(),
             status: if feed_uid.is_some() { ListPreviewStatus::Followed } else { ListPreviewStatus::New },
@@ -74,15 +78,23 @@ fn rows<'a>(conn: &Connection, list: &'a ParsedList) -> rusqlite::Result<Vec<Row
 /// The rows of the preview by section (K10): the top level first, then each
 /// section where it first appears, items in the file's order. A link is in
 /// its first section only, as `tags_with` names it first.
-fn groups(mut rows: Vec<Row<'_>>) -> Vec<ListPreviewGroup> {
+fn groups(mut rows: Vec<Row<'_>>, details: &[format::ListSectionMeta]) -> Vec<ListPreviewGroup> {
+    let by_name: HashMap<&str, &format::ListSectionMeta> = details.iter().map(|d| (d.name.as_str(), d)).collect();
     rows.sort_by_key(|(at, _, _)| *at);
-    let mut groups = vec![ListPreviewGroup { name: None, tag: None, items: Vec::new() }];
+    let mut groups = vec![ListPreviewGroup { name: None, description: None, icon: None, tag: None, items: Vec::new() }];
     let mut group_at: HashMap<&str, usize> = HashMap::new();
     for (_, section, item) in rows {
         let at = match section {
             None => 0,
             Some(name) => *group_at.entry(name).or_insert_with(|| {
-                groups.push(ListPreviewGroup { name: Some(name.to_owned()), tag: None, items: Vec::new() });
+                let meta = by_name.get(name);
+                groups.push(ListPreviewGroup {
+                    name: Some(name.to_owned()),
+                    description: meta.and_then(|m| m.description.clone()),
+                    icon: meta.and_then(|m| m.icon.clone()),
+                    tag: None,
+                    items: Vec::new(),
+                });
                 groups.len() - 1
             }),
         };
@@ -150,7 +162,7 @@ pub fn preview(conn: &Connection, list: &ParsedList, source: &str) -> rusqlite::
         skipped_items: list.skipped_items,
         new_feeds,
         existing_collection: collection_named(conn, &list.meta.title)?,
-        groups: groups(rows),
+        groups: groups(rows, &list.section_details),
     })
 }
 

@@ -28,7 +28,18 @@
     return changed;
   }
   var bar = null;
+  var pendingOpenUrl = null;
   var android = window.KoonaMobileAndroid;
+  if (android && android.takeOpenedUrl) {
+    try {
+      var initialUrl = android.takeOpenedUrl();
+      if (typeof initialUrl === 'string' && initialUrl) {
+        pendingOpenUrl = initialUrl;
+      }
+    } catch (e) {
+      // Cold-start URL pull unsupported or empty.
+    }
+  }
   if (android && android.system) {
     try {
       take(JSON.parse(android.system()));
@@ -154,6 +165,17 @@
     barChanged: function (next) {
       bar = next && typeof next === 'object' ? next : null;
       window.dispatchEvent(new Event('koona-bar'));
+    },
+    openedUrl: function (url) {
+      if (typeof url !== 'string' || !url) return false;
+      pendingOpenUrl = url;
+      window.dispatchEvent(new Event('koona-open-url'));
+      return true;
+    },
+    takeOpenedUrl: function () {
+      var next = pendingOpenUrl;
+      pendingOpenUrl = null;
+      return next;
     },
   };
   document.addEventListener('DOMContentLoaded', function () {

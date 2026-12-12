@@ -4,10 +4,12 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
+import android.content.ClipData
 import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
@@ -17,6 +19,7 @@ import android.os.Message
 import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
+import android.provider.OpenableColumns
 import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
@@ -41,6 +44,7 @@ import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
@@ -52,9 +56,14 @@ import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import java.io.File
 import java.util.Collections
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.roundToInt
+import org.json.JSONObject
 
 private const val TAG = "KoonaPin"
 
@@ -62,6 +71,23 @@ private const val TAG = "KoonaPin"
 @InvokeArg
 class HapticArgs {
   var kind: String = ""
+}
+
+/** Internal read parameters for an Android `content://` import URI. */
+@InvokeArg
+class ReadContentArgs {
+  var uri: String = ""
+  var sizeCap: Long = 0
+}
+
+/** Native Android share sheet request for a `.kpin` file or list URL. */
+@InvokeArg
+class ShareArgs {
+  var title: String = ""
+  var text: String? = null
+  var url: String? = null
+  var fileName: String? = null
+  var fileContent: String? = null
 }
 
 /**
@@ -116,6 +142,19 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
   /** The WebView the plugin was loaded into: haptics play on it, the signals go to its page. */
   @Volatile
   private var webView: WebView? = null
+
+  /** Pending `ACTION_VIEW` URL waiting for the WebView page to finish loading or be pulled at boot. */
+  private val pendingOpenUrl = AtomicReference<String?>(null)
+
+  @Volatile
+  private var pageLoaded = false
+
+  @Volatile
+  private var flushingOpenUrl: String? = null
+
+  private val ioExecutor = Executors.newSingleThreadExecutor { runnable ->
+    Thread(runnable, "koona-mobile-io").apply { isDaemon = true }
+  }
 
   private var registered = false
   private var backCallback: OnBackPressedCallback? = null
@@ -202,6 +241,261 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
     val view = webView
     if (constant != null && view != null) view.post { view.performHapticFeedback(constant) }
     invoke.resolve()
+  }
+
+  /**
+   * Reads display name, byte size, and up to `maxBytes` from an Android `content://` URI.
+   * Called strictly by Rust `commands.rs` (`pick_import_file` / `read_picked_import`).
+   */
+  @Command
+  fun readContentUri(invoke: Invoke) {
+    val args = invoke.parseArgs(ReadContentArgs::class.java)
+    val uri = try {
+      Uri.parse(args.uri)
+    } catch (err: Exception) {
+      invoke.reject("Invalid URI", err)
+      return
+    }
+    if (!"content".equals(uri.scheme, ignoreCase = true)) {
+      invoke.reject("Only content URIs are supported")
+      return
+    }
+    if (args.sizeCap <= 0L) {
+      invoke.reject("Invalid size cap")
+      return
+    }
+    val resolver = currentActivity.contentResolver
+    ioExecutor.execute {
+      try {
+        var displayName = uri.lastPathSegment ?: "import"
+        var reportedSize = -1L
+        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+          if (cursor.moveToFirst()) {
+            val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (nameIdx >= 0 && !cursor.isNull(nameIdx)) {
+              cursor.getString(nameIdx)?.takeIf { it.isNotBlank() }?.let { displayName = it }
+            }
+            val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+            if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) {
+              reportedSize = cursor.getLong(sizeIdx)
+            }
+          }
+        }
+        if (reportedSize > args.sizeCap) {
+          invoke.resolve(JSObject().put("name", displayName).put("size", reportedSize).put("too_big", true))
+          return@execute
+        }
+        val stream = resolver.openInputStream(uri)
+        if (stream == null) {
+          invoke.reject("Could not open content URI")
+          return@execute
+        }
+        val importDir = File(currentActivity.cacheDir, "import").apply { mkdirs() }
+        val tempFile = File(importDir, UUID.randomUUID().toString())
+        var totalRead = 0L
+        try {
+          tempFile.outputStream().use { output ->
+            stream.use { input ->
+              val buffer = ByteArray(8192)
+              while (totalRead <= args.sizeCap) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                val nextTotal = totalRead + count
+                if (nextTotal > args.sizeCap) {
+                  totalRead = nextTotal
+                  break
+                }
+                output.write(buffer, 0, count)
+                totalRead = nextTotal
+              }
+            }
+          }
+          if (totalRead > args.sizeCap) {
+            tempFile.delete()
+            invoke.resolve(JSObject().put("name", displayName).put("size", totalRead).put("too_big", true))
+            return@execute
+          }
+          invoke.resolve(
+            JSObject()
+              .put("name", displayName)
+              .put("size", totalRead)
+              .put("too_big", false)
+              .put("temp_path", tempFile.absolutePath),
+          )
+        } catch (err: Exception) {
+          tempFile.delete()
+          throw err
+        }
+      } catch (err: Exception) {
+        invoke.reject(err.message ?: "Failed to read content URI", err)
+      }
+    }
+  }
+
+  private fun safeKpinFileName(raw: String?): String {
+    val trimChar: (Char) -> Boolean = { it == '.' || it.isWhitespace() }
+    val cleaned = (raw ?: "list")
+      .replace(Regex("[/\\\\:*?\"<>|\\x00-\\x1F\\x7F\\u200B-\\u200F\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]"), "")
+      .trim(trimChar)
+    val base = if (cleaned.lowercase().endsWith(".kpin")) cleaned.dropLast(5) else cleaned
+    val trimmed = base.trim(trimChar)
+    return (if (trimmed.isEmpty()) "list" else trimmed.take(64)) + ".kpin"
+  }
+
+  /**
+   * Opens the native Android share chooser for a `.kpin` file or list URL (`src/platform/share.ts`).
+   */
+  @Command
+  fun share(invoke: Invoke) {
+    val args = invoke.parseArgs(ShareArgs::class.java)
+    val content = args.fileContent
+    if (content != null) {
+      val safeName = safeKpinFileName(args.fileName)
+      ioExecutor.execute {
+        var shareSubdir: File? = null
+        try {
+          val shareRoot = File(currentActivity.cacheDir, "share").apply { mkdirs() }
+          val cutoff = System.currentTimeMillis() - 3600_000L
+          shareRoot.listFiles()?.forEach { child ->
+            if (child.lastModified() < cutoff) child.deleteRecursively()
+          }
+          val dir = File(shareRoot, UUID.randomUUID().toString()).apply { mkdirs() }
+          shareSubdir = dir
+          val file = File(dir, safeName)
+          file.writeText(content, Charsets.UTF_8)
+          val uri = FileProvider.getUriForFile(currentActivity, "${currentActivity.packageName}.fileprovider", file)
+          val send = Intent(Intent.ACTION_SEND).apply {
+            type = "application/vnd.koona.list+json"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, args.title.ifBlank { safeName })
+            clipData = ClipData.newRawUri(safeName, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+          }
+          currentActivity.runOnUiThread {
+            val act = currentActivity
+            if (act.isFinishing || act.isDestroyed) {
+              dir.deleteRecursively()
+              invoke.reject("Activity is unavailable")
+              return@runOnUiThread
+            }
+            try {
+              act.startActivity(Intent.createChooser(send, args.title.ifBlank { null }))
+              invoke.resolve()
+            } catch (err: Exception) {
+              dir.deleteRecursively()
+              invoke.reject(err.message ?: "Failed to open share sheet", err)
+            }
+          }
+        } catch (err: Exception) {
+          shareSubdir?.deleteRecursively()
+          invoke.reject(err.message ?: "Failed to share file", err)
+        }
+      }
+      return
+    }
+    val payload = args.url?.takeIf { it.isNotBlank() } ?: args.text?.takeIf { it.isNotBlank() }
+    if (payload == null) {
+      invoke.reject("Nothing to share")
+      return
+    }
+    val send = Intent(Intent.ACTION_SEND).apply {
+      type = "text/plain"
+      if (args.title.isNotBlank()) putExtra(Intent.EXTRA_SUBJECT, args.title)
+      putExtra(Intent.EXTRA_TEXT, payload)
+    }
+    currentActivity.runOnUiThread {
+      val act = currentActivity
+      if (act.isFinishing || act.isDestroyed) {
+        invoke.reject("Activity is unavailable")
+        return@runOnUiThread
+      }
+      try {
+        act.startActivity(Intent.createChooser(send, args.title.ifBlank { null }))
+        invoke.resolve()
+      } catch (err: Exception) {
+        invoke.reject(err.message ?: "Failed to open share sheet", err)
+      }
+    }
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    handleOpenIntent(intent)
+  }
+
+  private fun handleOpenIntent(intent: Intent?) {
+    if (intent == null || intent.action != Intent.ACTION_VIEW) return
+    val data = intent.dataString ?: return
+    val uri = try { Uri.parse(data) } catch (_: Exception) { null } ?: return
+    val scheme = uri.scheme?.lowercase()
+    val host = uri.host?.lowercase()
+    val isAddme = scheme == "https" && (host == "addme.dev" || host == "www.addme.dev")
+    if (scheme != "koonapin" && !isAddme) {
+      return
+    }
+    intent.data = null
+    if (isAddme) {
+      val path = uri.path ?: ""
+      val badAuthority = uri.port != -1 || uri.userInfo != null
+      val fragment = uri.fragment
+      val hasFragment = !fragment.isNullOrEmpty() || data.contains('#')
+      val isPinOpen = path == "/pin/open" || path == "/pin/open/"
+      val hasQueryUrl = !uri.getQueryParameter("url").isNullOrEmpty() && !hasFragment
+      val hasHashPack = uri.query.isNullOrEmpty() && fragment?.startsWith("pack=") == true && fragment.length > 5
+      val isSingleShortSlug = path.startsWith("/p/") && path.removePrefix("/p/").let { it.isNotEmpty() && !it.contains('/') }
+      val validPinOpen = isPinOpen && (hasQueryUrl || hasHashPack)
+      val validShortSlug = !isPinOpen && isSingleShortSlug && !hasFragment
+      if (badAuthority || (!validPinOpen && !validShortSlug)) {
+        openExternalBrowser(uri)
+        return
+      }
+    }
+    pendingOpenUrl.set(data)
+    flushingOpenUrl = null
+    flushPendingOpenUrl(webView)
+  }
+
+  private fun openExternalBrowser(uri: Uri) {
+    val host = currentActivity
+    if (host.isFinishing || host.isDestroyed) return
+    val base = Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
+    val pm = host.packageManager
+    val target = pm.queryIntentActivities(base, PackageManager.MATCH_DEFAULT_ONLY)
+      .firstOrNull { it.activityInfo?.packageName != null && it.activityInfo.packageName != host.packageName }
+    if (target != null) {
+      try {
+        host.startActivity(Intent(base).setClassName(target.activityInfo.packageName, target.activityInfo.name))
+        return
+      } catch (_: Exception) {
+      }
+    }
+    val genericBrowser = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE)
+    val browser = pm.queryIntentActivities(genericBrowser, PackageManager.MATCH_DEFAULT_ONLY)
+      .firstOrNull { it.activityInfo?.packageName != null && it.activityInfo.packageName != host.packageName }
+    if (browser != null) {
+      try {
+        host.startActivity(Intent(base).setClassName(browser.activityInfo.packageName, browser.activityInfo.name))
+      } catch (_: Exception) {
+      }
+    }
+  }
+
+  private fun flushPendingOpenUrl(view: WebView?) {
+    val target = view ?: return
+    target.post {
+      if (!pageLoaded || this.webView !== target) return@post
+      val url = pendingOpenUrl.get() ?: return@post
+      if (flushingOpenUrl == url) return@post
+      flushingOpenUrl = url
+      val quoted = JSONObject.quote(url)
+      target.evaluateJavascript(
+        "(function(){var m=window.__KOONA_MOBILE__;return !!(m&&m.openedUrl($quoted));})()",
+      ) { result ->
+        if (flushingOpenUrl == url) flushingOpenUrl = null
+        if (result == "true") {
+          pendingOpenUrl.compareAndSet(url, null)
+        }
+      }
+    }
   }
 
   override fun onResume(activity: AppCompatActivity) {
@@ -308,7 +602,12 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
       webView.post { showWebViewTooOld(found) }
       return
     }
+    this.pageLoaded = false
+    this.flushingOpenUrl = null
     this.webView = webView
+    ioExecutor.execute {
+      File(owner.cacheDir, "import").deleteRecursively()
+    }
     webView.setBackgroundColor(if (darkBar ?: isSystemNight(owner)) COLOR_CANVAS_DARK else COLOR_CANVAS_LIGHT)
     webView.overScrollMode = View.OVER_SCROLL_NEVER
     webView.isVerticalScrollBarEnabled = false
@@ -359,6 +658,7 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
 
     // wry sets its WebViewClient after the plugins load: wrap it once that has happened.
     webView.post { watchRenderer(webView) }
+    handleOpenIntent(owner.intent)
 
     registerSystemReceivers(owner)
   }
@@ -392,6 +692,8 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
     insetsSendId++
     insetsInFlight = false
     pendingInsets = false
+    pageLoaded = false
+    flushingOpenUrl = null
     webView = null
     if (!activity.isChangingConfigurations) {
       val appCtx = activity.applicationContext
@@ -538,6 +840,13 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
       darkBar = dark
       applyBarTheme(dark)
     }
+
+    /** Consumes any cold-start open URL synchronously once the bridge initializes. */
+    @JavascriptInterface
+    fun takeOpenedUrl(): String? {
+      pageLoaded = true
+      return pendingOpenUrl.getAndSet(null)
+    }
   }
 
   /**
@@ -613,7 +922,10 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
   private fun watchRenderer(webView: WebView) {
     val client = webView.webViewClient
     if (client is RendererWatch) return
-    webView.webViewClient = RendererWatch(client, onLoaded = {
+    webView.webViewClient = RendererWatch(client, onStarted = {
+      pageLoaded = false
+    }, onLoaded = {
+      pageLoaded = true
       // A new document: a call still in flight went with the old one, so its answer may never come.
       webView.removeCallbacks(insetsWatchdog)
       insetsSendId++
@@ -621,6 +933,7 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
       sendInsets(webView)
       sendSignals(webView)
       darkBar?.let { applyBarTheme(it) }
+      flushPendingOpenUrl(webView)
     }, onGone = { restart(webView) })
   }
 
@@ -674,6 +987,7 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
  */
 private class RendererWatch(
   private val inner: WebViewClient,
+  private val onStarted: () -> Unit,
   private val onLoaded: () -> Unit,
   private val onGone: () -> Unit,
 ) : WebViewClient() {
@@ -702,7 +1016,10 @@ private class RendererWatch(
   override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
     @Suppress("DEPRECATION") inner.shouldOverrideUrlLoading(view, url)
 
-  override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = inner.onPageStarted(view, url, favicon)
+  override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+    onStarted()
+    inner.onPageStarted(view, url, favicon)
+  }
   override fun onLoadResource(view: WebView, url: String?) = inner.onLoadResource(view, url)
   override fun onPageCommitVisible(view: WebView, url: String?) {
     inner.onPageCommitVisible(view, url)

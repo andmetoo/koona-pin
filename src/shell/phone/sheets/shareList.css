@@ -1,0 +1,236 @@
+/* Share list sheet (`ShareListSheet.tsx`): Paper & Glass controls over sheet glass (`docs/mobile-design.md`). */
+
+.phone .sl-sheet {
+  overflow: hidden;
+}
+
+.phone .sl-sheet .ph-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.phone .sl-sheet .ph-sheet-body > * {
+  flex: 0 0 auto;
+}
+
+.phone .sl-sheet .ph-shelf-section {
+  margin: 0;
+}
+
+.phone .sl-sheet .ph-shelf {
+  margin: 0;
+  box-shadow:
+    inset 0 0 0 1px var(--ph-hairline),
+    var(--ph-e1);
+}
+
+.phone .sl-sheet .ph-shelf-row {
+  padding: 8px 20px;
+}
+
+/* Align disclosure pill and multiline inputs to the same 20px left/right gutter as single-line Field. */
+.phone .sl-disclosure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ph-paper);
+  box-shadow: inset 0 0 0 1px var(--ph-hairline);
+  color: var(--ph-body);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.phone .sl-disclosure:active {
+  background: var(--ph-well);
+}
+
+.phone .sl-disclosure svg {
+  flex: none;
+  color: var(--ph-icon);
+  transition: transform 200ms ease-out;
+}
+
+.phone .sl-disclosure > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.phone .sl-disclosure[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.phone .sl-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.phone .sl-details .ph-field {
+  min-height: 48px;
+  padding: 5px 20px;
+}
+
+.phone .sl-details .ph-field[data-multiline] {
+  min-height: 48px;
+  padding: 8px 20px 10px;
+}
+
+.phone .sl-details .ph-field[data-multiline] textarea {
+  min-height: 24px;
+}
+
+.phone .sl-vis {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.phone .sl-vis .ph-segmented {
+  width: 100%;
+}
+
+.phone .sl-vis .ph-segment {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+.phone .sl-vis-hint {
+  margin: 0;
+  padding: 0 6px;
+}
+
+.phone .sl-created {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--ph-r-shelf);
+  background: var(--ph-paper);
+  box-shadow:
+    inset 0 0 0 1px var(--ph-accent-halo),
+    var(--ph-e1);
+}
+
+.phone .sl-created-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.phone .sl-created-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--ph-accent-soft);
+  color: var(--ph-on-accent-soft);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.phone .sl-created-url {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--ph-well);
+  color: var(--ph-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.phone .sl-created-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.phone .sl-created-actions .ph-button {
+  flex: 1 1 0;
+  min-width: min-content;
+  padding: 4px 10px;
+  gap: 5px;
+  font-size: 14px;
+}
+
+.phone[data-text-large] .sl-created-actions .ph-button {
+  flex: 1 1 100%;
+}
+
+.phone .sl-sheet .ph-sheet-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 20px 18px;
+  border-top: 1px solid var(--ph-line);
+}
+
+.phone .sl-secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.phone .sl-secondary-actions .ph-button {
+  flex: 1 1 145px;
+  min-width: min-content;
+  padding: 6px 12px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.phone[data-text-large] .sl-secondary-actions .ph-button {
+  flex: 1 1 100%;
+}
+
+.phone .sl-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--ph-r-field);
+  background: var(--ph-danger-soft);
+  color: var(--ph-danger);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.phone .sl-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.phone .sl-empty {
+  padding: 20px;
+  border-radius: var(--ph-r-shelf);
+  background: var(--ph-paper);
+  box-shadow:
+    inset 0 0 0 1px var(--ph-hairline),
+    var(--ph-e1);
+  color: var(--ph-meta);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone .sl-disclosure svg {
+    transition-duration: 1ms;
+  }
+}

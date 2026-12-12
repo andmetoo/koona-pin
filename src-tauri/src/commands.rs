@@ -836,7 +836,7 @@ pub fn open_url_external(app: AppHandle, url: String) -> Result<(), CommandError
 #[cfg(any(test, appstore))]
 fn app_store_link(url: &str) -> String {
     let Ok(mut parsed) = url::Url::parse(url) else { return url.to_string() };
-    let ours = parsed.scheme() == "https" && matches!(parsed.host_str(), Some("koona.app" | "www.koona.app"));
+    let ours = parsed.scheme() == "https" && matches!(parsed.host_str(), Some("koona.app" | "www.koona.app" | "addme.dev" | "www.addme.dev"));
     if !ours || parsed.query_pairs().any(|(k, _)| k == "from") {
         return url.to_string();
     }
@@ -1336,9 +1336,26 @@ pub const IMPORT_FILE_CAP: u64 = 256 * 1024 * 1024;
 /// How much of a picked file the page sniffs before it reads the rest (`importFile.ts` HEAD).
 pub const IMPORT_HEAD: u64 = 64 * 1024;
 
-/// The file «Import a file…» picked: `read_picked_import` reads only this path, once.
+/// A picked import target: a filesystem path on desktop/iOS, or a content URI on Android.
+#[cfg(target_os = "android")]
+pub struct TempImportFile(pub std::path::PathBuf);
+
+#[cfg(target_os = "android")]
+impl Drop for TempImportFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+pub enum PickedSource {
+    Path(std::path::PathBuf),
+    #[cfg(target_os = "android")]
+    TempFile(TempImportFile),
+}
+
+/// The file «Import a file…» picked: `read_picked_import` reads only this source, once.
 #[derive(Default)]
-pub struct PickedImportFile(pub std::sync::Mutex<Option<std::path::PathBuf>>);
+pub struct PickedImportFile(pub std::sync::Mutex<Option<PickedSource>>);
 
 #[derive(Serialize, TS)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
@@ -1388,6 +1405,15 @@ pub fn read_capped(path: &std::path::Path, cap: u64) -> std::io::Result<Option<(
     Ok(Some((read, lossy(bytes))))
 }
 
+/// Builds a `PickedImport` header preview from bytes read off disk or an Android `content://` stream.
+fn pick_from_bytes(name: String, total_size: u64, head: Vec<u8>) -> PickedImport {
+    if total_size > IMPORT_FILE_CAP {
+        PickedImport::TooBig { name }
+    } else {
+        PickedImport::Picked { name, bytes: total_size as u32, head: lossy(head) }
+    }
+}
+
 /// A picked file's name, size and head, its path kept in `slot` for the one read that follows.
 /// Over `IMPORT_FILE_CAP` nothing is read and nothing is kept.
 fn pick_into(slot: &PickedImportFile, path: std::path::PathBuf) -> Result<PickedImport, CommandError> {
@@ -1400,25 +1426,58 @@ fn pick_into(slot: &PickedImportFile, path: std::path::PathBuf) -> Result<Picked
     }
     let mut head = Vec::with_capacity(size.min(IMPORT_HEAD) as usize);
     file.take(IMPORT_HEAD).read_to_end(&mut head).map_err(CommandError::internal)?;
-    *slot.0.lock().map_err(CommandError::internal)? = Some(path);
-    // Under `IMPORT_FILE_CAP`, so the size fits.
-    Ok(PickedImport::Picked { name, bytes: size as u32, head: lossy(head) })
+    *slot.0.lock().map_err(CommandError::internal)? = Some(PickedSource::Path(path));
+    Ok(pick_from_bytes(name, size, head))
 }
 
-/// The whole of the file in `slot`, under `cap`; the slot is emptied whatever comes of it.
-fn read_from(slot: &PickedImportFile, cap: u64) -> Result<PickedImportText, CommandError> {
-    let path = slot.0.lock().map_err(CommandError::internal)?.take().ok_or_else(|| CommandError::invalid("No file is picked"))?;
-    Ok(match read_capped(&path, cap.min(IMPORT_FILE_CAP)).map_err(CommandError::internal)? {
-        Some((_, text)) => PickedImportText::Read { text },
-        None => PickedImportText::TooBig,
-    })
+#[cfg(target_os = "android")]
+fn read_head(path: &std::path::Path, head_cap: u64) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+    let file = std::fs::File::open(path)?;
+    let mut buf = Vec::with_capacity(head_cap.min(64 * 1024) as usize);
+    file.take(head_cap).read_to_end(&mut buf)?;
+    Ok(buf)
+}
+
+#[cfg(target_os = "android")]
+fn pick_content_uri(app: &AppHandle, slot: &PickedImportFile, uri: String) -> Result<PickedImport, CommandError> {
+    let data = tauri_plugin_koona_mobile::read_content_uri(app, &uri, IMPORT_FILE_CAP)
+        .map_err(CommandError::internal)?;
+    let temp = data.temp_path.map(std::path::PathBuf::from).map(TempImportFile);
+    if data.too_big || data.size > IMPORT_FILE_CAP {
+        return Ok(PickedImport::TooBig { name: data.name });
+    }
+    let temp = temp.ok_or_else(|| CommandError::internal("Missing temporary file for picked import"))?;
+    let head = read_head(&temp.0, IMPORT_HEAD).map_err(CommandError::internal)?;
+    let name = data.name;
+    let size = data.size;
+    *slot.0.lock().map_err(CommandError::internal)? = Some(PickedSource::TempFile(temp));
+    Ok(pick_from_bytes(name, size, head))
+}
+
+/// The whole of the picked file, once the page knows its kind: `cap` is that kind's.
+fn read_from(app: &AppHandle, slot: &PickedImportFile, cap: u64) -> Result<PickedImportText, CommandError> {
+    let _ = app;
+    let source = slot.0.lock().map_err(CommandError::internal)?.take().ok_or_else(|| CommandError::invalid("No file is picked"))?;
+    let effective_cap = cap.min(IMPORT_FILE_CAP);
+    match source {
+        PickedSource::Path(path) => Ok(match read_capped(&path, effective_cap).map_err(CommandError::internal)? {
+            Some((_, text)) => PickedImportText::Read { text },
+            None => PickedImportText::TooBig,
+        }),
+        #[cfg(target_os = "android")]
+        PickedSource::TempFile(temp) => Ok(match read_capped(&temp.0, effective_cap).map_err(CommandError::internal)? {
+            Some((_, text)) => PickedImportText::Read { text },
+            None => PickedImportText::TooBig,
+        }),
+    }
 }
 
 /// «Import a file…» in the ⋯ menu: the system Open dialog for any file, then only its head; what
 /// it is is the page's sniffer's call, as for a drop. Nothing is imported here.
 #[tauri::command]
 pub async fn pick_import_file(app: AppHandle, picked: State<'_, PickedImportFile>) -> Result<PickedImport, CommandError> {
-    use tauri_plugin_dialog::DialogExt;
+    use tauri_plugin_dialog::{DialogExt, FilePath};
     // A new pick forgets the last one, read or not.
     *picked.0.lock().map_err(CommandError::internal)? = None;
     let dialog = over_main_window(&app, app.dialog().file());
@@ -1428,10 +1487,25 @@ pub async fn pick_import_file(app: AppHandle, picked: State<'_, PickedImportFile
     let Some(chosen) = chosen else {
         return Ok(PickedImport::Cancelled);
     };
-    let path = chosen.into_path().map_err(CommandError::internal)?;
-    tauri::async_runtime::spawn_blocking(move || pick_into(&app.state::<PickedImportFile>(), path))
-        .await
-        .map_err(CommandError::internal)?
+    match chosen {
+        FilePath::Path(path) => tauri::async_runtime::spawn_blocking(move || pick_into(&app.state::<PickedImportFile>(), path))
+            .await
+            .map_err(CommandError::internal)?,
+        FilePath::Url(url) => {
+            #[cfg(target_os = "android")]
+            if url.scheme().eq_ignore_ascii_case("content") {
+                let uri = url.to_string();
+                let handle = app.clone();
+                return tauri::async_runtime::spawn_blocking(move || pick_content_uri(&handle, &handle.state::<PickedImportFile>(), uri))
+                    .await
+                    .map_err(CommandError::internal)?;
+            }
+            let path = url.to_file_path().map_err(|_| CommandError::invalid("Unsupported file URL"))?;
+            tauri::async_runtime::spawn_blocking(move || pick_into(&app.state::<PickedImportFile>(), path))
+                .await
+                .map_err(CommandError::internal)?
+        }
+    }
 }
 
 /// The picked file forgotten unread: the page refused it by its head, or the head was all of it.
@@ -1444,7 +1518,8 @@ pub fn forget_picked_import(picked: State<'_, PickedImportFile>) -> Result<(), C
 /// The picked file in full, once the page knows its kind: `cap` is that kind's.
 #[tauri::command]
 pub async fn read_picked_import(app: AppHandle, cap: u64) -> Result<PickedImportText, CommandError> {
-    tauri::async_runtime::spawn_blocking(move || read_from(&app.state::<PickedImportFile>(), cap))
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || read_from(&handle, &handle.state::<PickedImportFile>(), cap))
         .await
         .map_err(CommandError::internal)?
 }
@@ -1589,6 +1664,9 @@ mod tests {
         assert_eq!(app_store_link("https://koona.app/pin/help/sync#manage"), "https://koona.app/pin/help/sync?from=appstore#manage");
         assert_eq!(app_store_link("https://koona.app/pin/?lang=de"), "https://koona.app/pin/?lang=de&from=appstore");
         assert_eq!(app_store_link("https://koona.app/?from=appstore"), "https://koona.app/?from=appstore", "marked once");
+        assert_eq!(app_store_link("https://addme.dev/pin"), "https://addme.dev/pin?from=appstore");
+        assert_eq!(app_store_link("https://www.addme.dev/p/abc?lang=ru"), "https://www.addme.dev/p/abc?lang=ru&from=appstore");
+        assert_eq!(app_store_link("https://addme.dev/pin?from=appstore"), "https://addme.dev/pin?from=appstore");
         assert_eq!(app_store_link("https://example.com/pin/"), "https://example.com/pin/");
         assert_eq!(app_store_link("http://koona.app/"), "http://koona.app/");
         assert_eq!(app_store_link("https://koona.app.example.com/"), "https://koona.app.example.com/");
@@ -1621,19 +1699,38 @@ mod tests {
         let body = format!("<DL>\u{00e9}{}", "x".repeat(IMPORT_HEAD as usize));
         std::fs::write(&path, &body).unwrap();
         let slot = PickedImportFile::default();
+        let read_path_only = |s: &PickedImportFile, cap: u64| -> Result<PickedImportText, CommandError> {
+            let source = s.0.lock().unwrap().take().ok_or_else(|| CommandError::invalid("No file is picked"))?;
+            let p = match source {
+                PickedSource::Path(p) => p,
+                #[cfg(target_os = "android")]
+                PickedSource::TempFile(_) => panic!("expected path"),
+            };
+            Ok(match read_capped(&p, cap.min(IMPORT_FILE_CAP)).unwrap() {
+                Some((_, text)) => PickedImportText::Read { text },
+                None => PickedImportText::TooBig,
+            })
+        };
         let PickedImport::Picked { name, bytes, head } = pick_into(&slot, path.clone()).unwrap() else { panic!("not picked") };
         assert_eq!((name.as_str(), bytes as usize), ("bookmarks.html", body.len()));
         // Only the first 64 KB; here the cut falls among the x.
         assert_eq!(head.len(), IMPORT_HEAD as usize);
         assert!(head.starts_with("<DL>\u{00e9}x"));
         // The whole file under the kind's cap, once: the slot is empty after.
-        assert!(matches!(read_from(&slot, 1024 * 1024).unwrap(), PickedImportText::Read { text } if text == body));
+        assert!(matches!(read_path_only(&slot, 1024 * 1024).unwrap(), PickedImportText::Read { text } if text == body));
         assert!(slot.0.lock().unwrap().is_none());
-        assert!(read_from(&slot, 1024 * 1024).is_err());
+        assert!(read_path_only(&slot, 1024 * 1024).is_err());
         // Over the kind's cap: not read, and the slot is emptied all the same.
         pick_into(&slot, path.clone()).unwrap();
-        assert!(matches!(read_from(&slot, 10).unwrap(), PickedImportText::TooBig));
+        assert!(matches!(read_path_only(&slot, 10).unwrap(), PickedImportText::TooBig));
         assert!(slot.0.lock().unwrap().is_none());
+        // Streamed import helpers used by Android content:// URIs enforce identical caps.
+        assert!(matches!(pick_from_bytes("shared.kpin".into(), IMPORT_FILE_CAP + 1, vec![]), PickedImport::TooBig { .. }));
+        let capped_path = dir.join("capped.kpin");
+        std::fs::write(&capped_path, vec![b'a'; 11]).unwrap();
+        assert_eq!(read_capped(&capped_path, 10).unwrap(), None);
+        std::fs::write(&capped_path, br#"{"a":1}"#).unwrap();
+        assert_eq!(read_capped(&capped_path, 10).unwrap(), Some((7, "{\"a\":1}".to_string())));
         // A head cut inside a character is replaced, not refused.
         std::fs::write(&path, format!("{}\u{0401}", "x".repeat(IMPORT_HEAD as usize - 1))).unwrap();
         let PickedImport::Picked { head, .. } = pick_into(&slot, path.clone()).unwrap() else { panic!("not picked") };

@@ -534,6 +534,48 @@
 .phone .nl-feed-text .ph-meta[data-tone="warn"] {
   color: var(--ph-danger);
 }
+.phone .nl-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 68px;
+  padding: 12px 14px;
+  border-radius: var(--ph-r-card);
+  background: var(--ph-paper);
+  box-shadow: inset 0 0 0 1px var(--ph-hairline);
+}
+.phone .nl-list-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--ph-accent-soft);
+  color: var(--ph-accent);
+}
+.phone .nl-list-text {
+  display: flex;
+  flex: 1 1 120px;
+  min-width: 0;
+  flex-direction: column;
+}
+.phone .nl-list .ph-button {
+  padding: 4px 14px;
+}
+.phone .nl-list-text b {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.phone .nl-list-text .ph-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* "Save to" and its switch, the switch under it when a language makes the two too wide. */
 .phone .nl-saveto {
   display: flex;

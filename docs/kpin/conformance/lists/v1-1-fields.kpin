@@ -1,0 +1,52 @@
+{
+  "format": "koona",
+  "app": "pin",
+  "kind": "list",
+  "version": "1.1",
+  "title": "Curated 1.1 bundle",
+  "description": "Tests every new 1.1 field.",
+  "icon": "\uD83D\uDC69\u200D\uD83D\uDCBB",
+  "author": {
+    "name": "Alice Curator",
+    "url": "https://alice.example/",
+    "bio": "Design systems & local-first web.",
+    "links": [
+      { "label": "GitHub", "url": "https://github.com/alice-example" },
+      { "url": "https://alice.example/notes" }
+    ]
+  },
+  "authors": [
+    { "name": "Bob Helper", "url": "https://bob.example/", "bio": "Typography notes." }
+  ],
+  "origin": {
+    "title": "Original Reading Thread",
+    "url": "https://alice.example/posts/reading"
+  },
+  "self_url": "https://addme.dev/p/ds-2026.kpin",
+  "sections": [
+    {
+      "name": "Specs",
+      "description": "Core specs and guidelines.",
+      "icon": "\uD83D\uDCD0",
+      "items": [
+        {
+          "type": "link",
+          "url": "https://tr.designtokens.org/format/",
+          "title": "W3C Design Tokens",
+          "description": "Format specification for tokens.",
+          "note": "Use this schema for color aliases.",
+          "site_name": "Design Tokens W3C",
+          "tags": ["tokens"]
+        },
+        {
+          "type": "feed",
+          "url": "https://bradfrost.com/feed/",
+          "site": "https://bradfrost.com/",
+          "title": "Brad Frost",
+          "description": "Design system articles.",
+          "tags": ["Design", "CSS"]
+        }
+      ]
+    }
+  ]
+}

@@ -311,7 +311,9 @@
     "feedSaveFollow": "保存并关注",
     "feedFollowTitle": "关注 {{title}}",
     "feedFollow": "关注",
-    "feedFollowing": "正在关注…"
+    "feedFollowing": "正在关注…",
+    "listDetected": "Koona 列表链接",
+    "importList": "导入列表"
   },
   "import": {
     "title": "导入书签",
@@ -434,7 +436,11 @@
     "accept": "接受",
     "countNew_other": "{{count, number}} 个新的",
     "countSaved_other": "{{count, number}} 个已保存",
-    "showRows_other": "再显示 {{count, number}} 个"
+    "showRows_other": "再显示 {{count, number}} 个",
+    "sectionsAsSubcollections": "将分区设为子合集",
+    "homepage": "网站",
+    "origin": "来自 {{title}}",
+    "openLink": "在浏览器中打开 {{title}}"
   },
   "export": {
     "saved_other": "已将 {{count, number}} 个书签保存到 {{name}}",
@@ -1355,7 +1361,10 @@
       "bucket_bad_endpoint": "端点不是有效的地址",
       "wrong_passphrase": "口令不正确",
       "archive_damaged": "归档已损坏",
-      "archive_other_key": "归档的密钥不在此存储桶中"
+      "archive_other_key": "归档的密钥不在此存储桶中",
+      "publish_too_large": "列表太大，无法生成短链接",
+      "publish_rate_limited": "近期创建的链接过多",
+      "publish_rejected": "短链接服务未接受该列表"
     },
     "code": {
       "not_found": "它已不存在 — 可能在此期间被删除了。",
@@ -1410,7 +1419,10 @@
       "bucket_bad_endpoint": "端点不是有效的地址。它应类似 https://s3.example.com。",
       "wrong_passphrase": "口令不正确。",
       "archive_damaged": "归档已损坏，无法恢复。没有更改任何内容。",
-      "archive_other_key": "无法打开此归档：它的密钥不在此存储桶中，或它是用另一个密钥加密的。"
+      "archive_other_key": "无法打开此归档：它的密钥不在此存储桶中，或它是用另一个密钥加密的。",
+      "publish_too_large": "此列表太大，无法生成短链接（上限 512 KB）。请改存为 .kpin 文件。",
+      "publish_rate_limited": "近期通过此网络创建的链接过多。请稍后再试。",
+      "publish_rejected": "短链接服务未接受此列表。请检查标题和链接，或改存为 .kpin 文件。"
     }
   },
   "tray": {
@@ -2085,7 +2097,20 @@
     "copied_other": "已将 {{count, number}} 个链接复制为 Markdown",
     "items_other": "{{count, number}} 项",
     "addedBookmarks_other": "已将 {{count, number}} 个书签加入合集，{{items}}",
-    "addedFeeds_other": "已将 {{count, number}} 个订阅源加入合集，{{items}}"
+    "addedFeeds_other": "已将 {{count, number}} 个订阅源加入合集，{{items}}",
+    "authorUrl": "作者网址",
+    "authorBio": "作者简介",
+    "homepage": "列表网站",
+    "includeAllNotes": "包含所有笔记",
+    "shareMenu": "分享",
+    "shareLink": "创建链接 (addme.dev)",
+    "shareCommunity": "发布到社区",
+    "copyJson": "复制 .kpin JSON",
+    "copiedJson": "已复制 .kpin JSON",
+    "linkCreated": "已创建并复制链接：{{url}}",
+    "openLink": "打开链接",
+    "linkCreatedNoCopy": "已创建链接：{{url}}",
+    "nothingToShare": "没有可分享的有效网页链接或订阅源。"
   },
   "phone": {
     "stub": "此界面正在制作中。",
@@ -2439,6 +2464,29 @@
       "empty": "选择一个链接即可在这里查看。",
       "emptyFeeds": "选择一篇文章即可在这里阅读。",
       "emptyInbox": "轻点卡片即可在这里查看完整链接。"
+    },
+    "shareList": {
+      "title": "分享列表",
+      "open": "作为列表分享",
+      "unlisted": "仅限链接",
+      "unlistedHint": "仅持有链接的人可以打开并导入此列表。",
+      "community": "公开目录",
+      "communityHint": "将收录到 addme.dev 公开目录中，供他人浏览和导入。",
+      "createLink": "生成 addme.dev 链接",
+      "createLinkSub": "可在任意浏览器中预览和导入",
+      "sendFile": "发送 .kpin 文件",
+      "sendFileSub": "通过系统分享菜单发送便携文件",
+      "copyMarkdown": "复制为 Markdown",
+      "copyMarkdownSub": "可直接粘贴的排版链接与订阅源",
+      "empty": "此视图中暂无可分享的内容。",
+      "authorDetails": "简介与作者",
+      "createdTitle": "分享链接已生成",
+      "shareLink": "分享",
+      "copied": "已复制为 Markdown",
+      "fileShared": "列表文件已分享",
+      "fileDownloaded": "列表文件已下载",
+      "allBookmarks": "全部书签",
+      "includeNotes": "包含我的笔记"
     }
   },
   "thanks": {

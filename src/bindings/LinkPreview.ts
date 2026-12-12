@@ -17,4 +17,8 @@ is_feed: boolean,
 /**
  * Already followed: the subscription of the first candidate (or of the address).
  */
-subscribed_uid: string | null, };
+subscribed_uid: string | null, 
+/**
+ * Detected shareable `.kpin` list address (`addme.dev/p/...`, `/pin/open?url=...`, `.kpin`).
+ */
+list_url: string | null, };

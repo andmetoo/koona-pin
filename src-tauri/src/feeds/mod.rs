@@ -225,6 +225,9 @@ pub struct LinkPreview {
     pub is_feed: bool,
     /// Already followed: the subscription of the first candidate (or of the address).
     pub subscribed_uid: Option<String>,
+    /// Detected shareable `.kpin` list address (`addme.dev/p/...`, `/pin/open?url=...`, `.kpin`).
+    #[serde(default)]
+    pub list_url: Option<String>,
 }
 
 /// The feed fetched once the «Follow» toggle is on.

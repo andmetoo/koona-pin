@@ -311,7 +311,9 @@
     "feedSaveFollow": "저장하고 팔로우",
     "feedFollowTitle": "{{title}} 팔로우",
     "feedFollow": "팔로우",
-    "feedFollowing": "팔로우하는 중…"
+    "feedFollowing": "팔로우하는 중…",
+    "listDetected": "Koona 목록 링크",
+    "importList": "목록 가져오기"
   },
   "import": {
     "title": "북마크 가져오기",
@@ -434,7 +436,11 @@
     "accept": "수락",
     "countNew_other": "새 항목 {{count, number}}개",
     "countSaved_other": "저장됨 {{count, number}}개",
-    "showRows_other": "{{count, number}}개 더 보기"
+    "showRows_other": "{{count, number}}개 더 보기",
+    "sectionsAsSubcollections": "섹션을 하위 컬렉션으로",
+    "homepage": "웹사이트",
+    "origin": "출처: {{title}}",
+    "openLink": "브라우저에서 열기: {{title}}"
   },
   "export": {
     "saved_other": "북마크 {{count, number}}개를 {{name}}에 저장했어요",
@@ -1355,7 +1361,10 @@
       "bucket_bad_endpoint": "엔드포인트가 주소 형식이 아니에요",
       "wrong_passphrase": "암호문이 맞지 않아요",
       "archive_damaged": "아카이브가 손상되었어요",
-      "archive_other_key": "아카이브 키가 이 버킷에 없어요"
+      "archive_other_key": "아카이브 키가 이 버킷에 없어요",
+      "publish_too_large": "목록이 너무 커서 짧은 링크로 만들 수 없습니다",
+      "publish_rate_limited": "최근 너무 많은 링크를 만들었습니다",
+      "publish_rejected": "링크 서비스에서 목록을 수락하지 않았습니다"
     },
     "code": {
       "not_found": "더 이상 존재하지 않아요. 그사이 삭제되었을 수 있어요.",
@@ -1410,7 +1419,10 @@
       "bucket_bad_endpoint": "엔드포인트가 주소 형식이 아니에요. https://s3.example.com 같은 형태예요.",
       "wrong_passphrase": "암호문이 맞지 않아요.",
       "archive_damaged": "아카이브가 손상되어 복원할 수 없어요. 바뀐 것은 없어요.",
-      "archive_other_key": "이 아카이브를 열 수 없어요. 키가 이 버킷에 없거나 다른 키로 암호화되었어요."
+      "archive_other_key": "이 아카이브를 열 수 없어요. 키가 이 버킷에 없거나 다른 키로 암호화되었어요.",
+      "publish_too_large": "목록이 너무 커서 짧은 링크로 만들 수 없습니다(최대 512 KB). 대신 .kpin 파일로 저장하세요.",
+      "publish_rate_limited": "최근 이 네트워크에서 너무 많은 링크를 만들었습니다. 나중에 다시 시도하세요.",
+      "publish_rejected": "링크 서비스에서 이 목록을 수락하지 않았습니다. 제목과 링크를 확인하거나 대신 .kpin 파일로 저장하세요."
     }
   },
   "tray": {
@@ -2085,7 +2097,20 @@
     "copied_other": "링크 {{count, number}}개를 Markdown으로 복사했어요",
     "items_other": "{{count, number}}개 항목",
     "addedBookmarks_other": "북마크 {{count, number}}개를 번들에 추가했어요, {{items}}",
-    "addedFeeds_other": "피드 {{count, number}}개를 번들에 추가했어요, {{items}}"
+    "addedFeeds_other": "피드 {{count, number}}개를 번들에 추가했어요, {{items}}",
+    "authorUrl": "작성자 URL",
+    "authorBio": "작성자 소개",
+    "homepage": "목록 웹사이트",
+    "includeAllNotes": "모든 메모 포함",
+    "shareMenu": "공유",
+    "shareLink": "링크 만들기 (addme.dev)",
+    "shareCommunity": "커뮤니티에 게시",
+    "copyJson": ".kpin JSON 복사",
+    "copiedJson": ".kpin JSON을 복사했어요",
+    "linkCreated": "링크를 만들어 복사했어요: {{url}}",
+    "openLink": "링크 열기",
+    "linkCreatedNoCopy": "링크를 만들었어요: {{url}}",
+    "nothingToShare": "공유할 수 있는 유효한 웹 링크나 피드가 남아 있지 않습니다."
   },
   "phone": {
     "stub": "이 화면은 준비 중이에요.",
@@ -2439,6 +2464,29 @@
       "empty": "링크를 고르면 여기에 표시돼요.",
       "emptyFeeds": "글을 고르면 여기서 읽을 수 있어요.",
       "emptyInbox": "카드를 탭하면 링크 전체가 여기에 표시돼요."
+    },
+    "shareList": {
+      "title": "목록 공유",
+      "open": "목록으로 공유",
+      "unlisted": "링크 공개",
+      "unlistedHint": "링크가 있는 사람만 이 목록을 열고 가져올 수 있어요.",
+      "community": "공개 카탈로그",
+      "communityHint": "addme.dev 공개 디렉터리에 등록되어 누구나 찾아보고 가져올 수 있어요.",
+      "createLink": "addme.dev 링크 만들기",
+      "createLinkSub": "모든 브라우저에서 미리 보고 가져오기",
+      "sendFile": ".kpin 파일 보내기",
+      "sendFileSub": "시스템 공유 시트로 휴대용 파일을 보냅니다",
+      "copyMarkdown": "Markdown으로 복사",
+      "copyMarkdownSub": "바로 붙여넣기 좋은 서식의 링크와 피드",
+      "empty": "이 보기에는 아직 공유할 항목이 없어요.",
+      "authorDetails": "설명 및 작성자",
+      "createdTitle": "공유 링크가 준비되었어요",
+      "shareLink": "공유",
+      "copied": "Markdown으로 복사했어요",
+      "fileShared": "목록 파일을 공유했어요",
+      "fileDownloaded": "목록 파일을 다운로드했어요",
+      "allBookmarks": "모든 북마크",
+      "includeNotes": "내 메모 포함"
     }
   },
   "thanks": {

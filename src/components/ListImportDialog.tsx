@@ -1,6 +1,6 @@
-import { ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
+import { ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ChevronDown, CircleAlert, CircleArrowDown, CircleCheck, FileText, Info, Link2, RefreshCw, Rss, Tag, Trash2 } from "lucide-react";
+import { ChevronDown, CircleAlert, CircleArrowDown, CircleCheck, ExternalLink, FileText, Info, Link2, RefreshCw, Rss, Tag, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Collection } from "../types";
 import type { ListCheck } from "../bindings/ListCheck";
@@ -55,9 +55,11 @@ type Phase =
 
 const STATES = ["reading", "ask", "downloading", "failed", "newer", "otherApp", "notList", "preview", "importing", "report"] as const;
 
-/** The heights of the preview's rows (K10); the MINOR notice is measured. */
+/** The heights of the preview's rows (K10); rows with notes/descriptions measure dynamically. */
 const ROW_HEIGHT = 32;
+const NOTE_ROW_HEIGHT = 50;
 const GROUP_HEIGHT = 36;
+const GROUP_DESC_HEIGHT = 56;
 const NOTICE_HEIGHT = 64;
 
 /**
@@ -89,6 +91,7 @@ export function ListImportDialog({
   onBusy: (busy: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const listId = useId();
   const url = request.kind === "kpin-url" ? request.url : null;
   const [phase, setPhase] = useState<Phase>(url ? { state: "ask" } : { state: "reading" });
   const [list, setList] = useState<Loaded | null>(null);
@@ -118,7 +121,7 @@ export function ListImportDialog({
 
   // A dropped or picked file is read already; a file the system opened is read by Rust.
   useEffect(() => {
-    if (request.kind === "kpin") void preview(request.text, request.name);
+    if (request.kind === "kpin" || request.kind === "kpin-pack") void preview(request.text, request.kind === "kpin" ? request.name : "koonapin://import");
     else if (request.kind === "kpin-path")
       void api.readListFile(request.path).then(
         (file) => {
@@ -160,7 +163,7 @@ export function ListImportDialog({
           .then(
             (result) => {
               if (!alive.current || result.outcome === "cancelled") return;
-              if (result.outcome === "done") return void preview(result.text, hostOf(result.url));
+              if (result.outcome === "done") return preview(result.text, hostOf(result.url));
               if (result.outcome === "not_a_list") return setPhase({ state: "notList", reason: "not_a_list" });
               setPhase({ state: "failed", ...(downloadFailure(result) ?? { key: "unreachable" }) });
             },
@@ -278,7 +281,19 @@ export function ListImportDialog({
     const others = collections.filter((c) => c.id !== p.existing_collection?.id);
     // Collections inside others are indented under them (2.19.0).
     const levels = depths(collections);
-    const meta = [p.meta.author_name && t("lists.by", { name: p.meta.author_name }), p.meta.updated && formatDay(p.meta.updated, i18n.language), p.source].filter(Boolean);
+    const coAuthors = p.meta.authors
+      .filter((a) => !p.meta.author_name || !a.name || a.name.toLocaleLowerCase() !== p.meta.author_name.toLocaleLowerCase())
+      .map((a) => ({
+        href: a.url ?? a.links[0]?.url ?? null,
+        label: a.name || (a.url ? hostOf(a.url) : a.links[0]?.label || (a.links[0]?.url ? hostOf(a.links[0].url) : a.bio || "")),
+      }))
+      .filter((a) => a.label !== "");
+    const hasAttribution = Boolean(p.meta.author_bio || p.meta.author_links.length > 0 || coAuthors.length > 0 || p.meta.origin);
+    const tailMeta = [p.meta.updated && formatDay(p.meta.updated, i18n.language), p.source].filter(Boolean);
+    const metaTitle = [p.meta.author_name && t("lists.by", { name: p.meta.author_name }), ...tailMeta, p.meta.homepage && t("lists.homepage")]
+      .filter(Boolean)
+      .join(" · ");
+    const subcollections = choices.sectionsAsSubcollections && (choices.destination.kind === "list" || choices.destination.kind === "existing") && p.sections > 0;
     const nothing = nothingNew(p);
     const { links, feeds } = importCounts(p, choices);
     const adding =
@@ -291,25 +306,121 @@ export function ListImportDialog({
             : "";
     return (
       <div data-list-preview className="flex min-h-0 flex-1 flex-col">
-        <div data-list-head className="flex shrink-0 flex-col gap-0.5 border-b border-divider pb-2">
+        <div data-list-head className="flex shrink-0 flex-col gap-0.5 border-b border-divider pb-2.5">
           <h3 className="truncate text-xl leading-[26px] font-semibold tracking-[-0.012em]" title={p.meta.title}>
+            {p.meta.icon && (
+              <span aria-hidden className="mr-2">
+                {p.meta.icon}
+              </span>
+            )}
             {p.meta.title}
           </h3>
-          {meta.length > 0 && (
-            <p className="truncate text-xs text-muted" title={meta.join(" · ")}>
-              {meta.join(" · ")}
+          {(p.meta.author_name || tailMeta.length > 0 || p.meta.homepage) && (
+            <p className="text-xs text-muted [overflow-wrap:anywhere]" title={metaTitle}>
+              {p.meta.author_name && p.meta.author_url ? (
+                <button
+                  type="button"
+                  onClick={() => onOpen(p.meta.author_url!)}
+                  title={p.meta.author_url}
+                  data-user-text
+                  className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                >
+                  {t("lists.by", { name: p.meta.author_name })}
+                  <Icon icon={ExternalLink} size={10} />
+                </button>
+              ) : (
+                p.meta.author_name && <span>{t("lists.by", { name: p.meta.author_name })}</span>
+              )}
+              {tailMeta.length > 0 ? `${p.meta.author_name ? " · " : ""}${tailMeta.join(" · ")}` : ""}
+              {p.meta.homepage && (
+                <>
+                  {(p.meta.author_name || tailMeta.length > 0) && " · "}
+                  <button
+                    type="button"
+                    onClick={() => onOpen(p.meta.homepage!)}
+                    title={p.meta.homepage}
+                    className="inline-flex items-center gap-1 text-ink/85 underline decoration-border underline-offset-2 hover:text-accent hover:decoration-accent"
+                  >
+                    {t("lists.homepage")}
+                    <Icon icon={ExternalLink} size={10} />
+                  </button>
+                </>
+              )}
             </p>
           )}
           {p.meta.description && <Description text={p.meta.description} />}
           {counts(p)}
+          {hasAttribution && (
+            <div data-list-attribution className="mt-1 flex flex-col gap-0.5 border-t border-divider pt-1.5 text-xs text-muted">
+              {p.meta.author_bio && (
+                <p className="truncate text-muted" title={p.meta.author_bio} data-user-text>
+                  {p.meta.author_bio}
+                </p>
+              )}
+              {(coAuthors.length > 0 || p.meta.author_links.length > 0 || p.meta.origin) && (
+                <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  {[
+                    ...coAuthors.map((a, idx) =>
+                      a.href ? (
+                        <button
+                          key={`co-${a.label}-${idx}`}
+                          type="button"
+                          onClick={() => onOpen(a.href!)}
+                          title={a.href}
+                          data-user-text
+                          className="inline-flex items-center gap-1 text-ink/85 underline decoration-border underline-offset-2 hover:text-accent hover:decoration-accent"
+                        >
+                          {a.label}
+                          <Icon icon={ExternalLink} size={10} />
+                        </button>
+                      ) : (
+                        <span key={`co-${a.label}-${idx}`} data-user-text>
+                          {a.label}
+                        </span>
+                      ),
+                    ),
+                    ...p.meta.author_links.map((link) => (
+                      <button
+                        key={`link-${link.url}`}
+                        type="button"
+                        onClick={() => onOpen(link.url)}
+                        title={link.url}
+                        data-user-text
+                        className="inline-flex items-center gap-1 text-ink/85 underline decoration-border underline-offset-2 hover:text-accent hover:decoration-accent"
+                      >
+                        {link.label || hostOf(link.url)}
+                        <Icon icon={ExternalLink} size={10} />
+                      </button>
+                    )),
+                    ...(p.meta.origin
+                      ? [
+                          <button
+                            key="origin"
+                            type="button"
+                            onClick={() => onOpen(p.meta.origin!.url)}
+                            title={p.meta.origin.url}
+                            data-user-text
+                            className="inline-flex items-center gap-1 text-ink/85 underline decoration-border underline-offset-2 hover:text-accent hover:decoration-accent"
+                          >
+                            {t("lists.origin", { title: p.meta.origin.title || hostOf(p.meta.origin.url) })}
+                            <Icon icon={ExternalLink} size={10} />
+                          </button>,
+                        ]
+                      : []),
+                  ].flatMap((node, idx) => (idx === 0 ? [node] : [<span key={`sep-${idx}`} aria-hidden className="text-subtle">·</span>, node]))}
+                </p>
+              )}
+            </div>
+          )}
         </div>
         <Rows
           preview={p}
           rows={rows}
           choices={choices}
-          tags={choices.destination.kind !== "bare"}
+          tags={choices.destination.kind !== "bare" && !subcollections}
           onChoose={set}
           onOpen={(group) => setOpen(new Set([...open, group]))}
+          onOpenLink={onOpen}
         />
         {error && (
           <p role="alert" className="mt-2.5 shrink-0 rounded-xl bg-danger-soft px-3 py-2.5 text-sm text-on-danger-soft">
@@ -319,11 +430,11 @@ export function ListImportDialog({
         {!nothing && (
           <div data-list-choices className="flex shrink-0 flex-col gap-2.5 border-t border-divider pt-2.5">
             <div className="field relative flex items-center gap-2 p-0 pl-[11px] has-[select:focus-visible]:border-accent has-[select:focus-visible]:shadow-[inset_0_0_0_0.5px_var(--np-accent),0_0_0_3px_color-mix(in_srgb,var(--np-accent)_25%,transparent)]">
-              <label htmlFor="list-destination" className="shrink-0 text-muted">
+              <label htmlFor={`${listId}-destination`} className="shrink-0 text-muted">
                 {t("lists.putInto")}
               </label>
               <select
-                id="list-destination"
+                id={`${listId}-destination`}
                 value={destinationValue(choices.destination)}
                 onChange={(e) => {
                   const v = e.target.value;
@@ -347,10 +458,24 @@ export function ListImportDialog({
               </select>
               <Icon icon={ChevronDown} size={14} className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-icon" />
             </div>
-            <label className="flex items-center gap-2 self-start text-sm">
-              <input type="checkbox" checked={choices.toInbox} onChange={(e) => set({ toInbox: e.target.checked })} className="size-4 shrink-0 accent-accent" />
-              {t("lists.toInbox")}
-            </label>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <label className="flex items-center gap-2 self-start text-sm">
+                <input type="checkbox" checked={choices.toInbox} onChange={(e) => set({ toInbox: e.target.checked })} className="size-4 shrink-0 accent-accent" />
+                {t("lists.toInbox")}
+              </label>
+              {p.sections > 0 && (choices.destination.kind === "list" || choices.destination.kind === "existing") && (
+                <label className="flex items-center gap-2 self-start text-sm">
+                  <input
+                    type="checkbox"
+                    data-list-subcollections
+                    checked={choices.sectionsAsSubcollections}
+                    onChange={(e) => set({ sectionsAsSubcollections: e.target.checked })}
+                    className="size-4 shrink-0 accent-accent"
+                  />
+                  {t("lists.sectionsAsSubcollections")}
+                </label>
+              )}
+            </div>
           </div>
         )}
         <Footer>
@@ -599,6 +724,7 @@ function Rows({
   tags,
   onChoose,
   onOpen,
+  onOpenLink,
 }: {
   preview: ListPreview;
   rows: PreviewRow[];
@@ -608,13 +734,22 @@ function Rows({
   tags: boolean;
   onChoose: (change: Partial<Pick<ListChoices, "feeds" | "leaveOut">>) => void;
   onOpen: (group: number) => void;
+  onOpenLink: (url: string) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const listId = useId();
   const scrollRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (index) => (rows[index]?.kind === "notice" ? NOTICE_HEIGHT : rows[index]?.kind === "group" ? GROUP_HEIGHT : ROW_HEIGHT),
+    estimateSize: (index) => {
+      const r = rows[index];
+      if (!r) return ROW_HEIGHT;
+      if (r.kind === "notice") return NOTICE_HEIGHT;
+      if (r.kind === "group") return r.description ? GROUP_DESC_HEIGHT : GROUP_HEIGHT;
+      if (r.kind === "item" && r.item.note) return NOTE_ROW_HEIGHT;
+      return ROW_HEIGHT;
+    },
     getItemKey: (index) => keyOf(rows[index]),
     overscan: 8,
   });
@@ -638,7 +773,10 @@ function Rows({
     let tries = 0;
     const focus = () => {
       const shown = scrollRef.current?.querySelector<HTMLElement>(`[data-index="${index}"]`);
-      const target = shown?.querySelector<HTMLElement>("input, button") ?? (shown?.firstElementChild as HTMLElement | null);
+      const target =
+        shown?.querySelector<HTMLElement>("input") ??
+        shown?.querySelector<HTMLElement>("button") ??
+        (shown?.firstElementChild as HTMLElement | null);
       if (target) target.focus({ preventScroll: true });
       else if (tries++ < 5) frame = requestAnimationFrame(focus);
     };
@@ -670,29 +808,42 @@ function Rows({
     const name = row.name ?? t(row.feedsOnly ? "lists.groupFeeds" : "lists.groupLinks");
     const all = groupChoice(row, choices);
     return (
-      <div data-list-group={name} className="flex h-9 items-end gap-2 pb-2 text-2xs">
-        <Icon icon={row.feedsOnly ? Rss : row.name === null ? Link2 : Tag} size={12} className="mb-px shrink-0 text-icon" />
-        <span className="min-w-0 truncate font-semibold tracking-[0.06em] text-icon uppercase">{name}</span>
-        <span className="shrink-0 text-meta tabular-nums">{number(row.count)}</span>
-        <span className="ml-auto" />
-        {tags && row.tag && (
-          <span data-list-tag className="min-w-0 shrink truncate text-xs text-meta">
-            {t("lists.toTag", { tag: row.tag })}
-          </span>
-        )}
-        {all && (
-          <label className="flex shrink-0 items-center gap-2 text-xs text-muted">
-            {t(row.feedsOnly ? "lists.followAll" : "lists.importAll")}
-            <input
-              type="checkbox"
-              checked={all === "on"}
-              ref={(box) => {
-                if (box) box.indeterminate = all === "mixed";
-              }}
-              onChange={() => onChoose(toggleGroup(row, choices))}
-              className="size-4 shrink-0 accent-accent"
-            />
-          </label>
+      <div data-list-group={name} className={row.description ? "pb-1.5" : undefined}>
+        <div className={`flex items-center gap-2 text-2xs ${row.description ? "pt-2 pb-0.5" : "h-9"}`}>
+          {row.icon ? (
+            <span aria-hidden className="shrink-0 text-xs leading-none">
+              {row.icon}
+            </span>
+          ) : (
+            <Icon icon={row.feedsOnly ? Rss : row.name === null ? Link2 : Tag} size={12} className="shrink-0 text-icon" />
+          )}
+          <span className="min-w-0 truncate font-semibold tracking-[0.06em] text-icon uppercase">{name}</span>
+          <span className="shrink-0 text-meta tabular-nums">{number(row.count)}</span>
+          <span className="ml-auto" />
+          {tags && row.tag && (
+            <span data-list-tag className="min-w-0 shrink truncate text-xs text-meta">
+              {t("lists.toTag", { tag: row.tag })}
+            </span>
+          )}
+          {all && (
+            <label className="flex shrink-0 items-center gap-2 text-xs text-muted">
+              {t(row.feedsOnly ? "lists.followAll" : "lists.importAll")}
+              <input
+                type="checkbox"
+                checked={all === "on"}
+                ref={(box) => {
+                  if (box) box.indeterminate = all === "mixed";
+                }}
+                onChange={() => onChoose(toggleGroup(row, choices))}
+                className="size-4 shrink-0 accent-accent"
+              />
+            </label>
+          )}
+        </div>
+        {row.description && (
+          <p data-list-group-desc className="truncate pt-0.5 text-xs text-muted" title={row.description} data-user-text>
+            {row.description}
+          </p>
         )}
       </div>
     );
@@ -705,45 +856,65 @@ function Rows({
     </span>
   );
 
-  const item = (it: ListPreviewItem) => {
+  const item = (it: ListPreviewItem, index: number) => {
+    const inputId = `${listId}-row-${index}`;
+    const secondary = it.site_name || it.host;
+    const titleText = it.title || it.host;
     const words = (
       <>
         <RowIcon item={it} />
-        <span className="min-w-0 truncate">{it.title || it.host}</span>
-        {it.title && <span className="min-w-0 shrink-[4] truncate text-xs text-meta">{it.host}</span>}
-        <span className="ml-auto" />
+        <span className="flex min-w-0 items-baseline gap-2.5">
+          <span className="min-w-0 truncate">{titleText}</span>
+          {it.title && <span className="min-w-0 shrink-[4] truncate text-xs text-meta">{secondary}</span>}
+        </span>
       </>
     );
-    const shape = "flex h-8 items-center gap-2.5 text-sm";
-    if (it.kind === "feed" && it.status === "new") {
-      const checked = checkedSet.has(it.url);
+    const openBtn = (
+      <button
+        type="button"
+        data-list-open-link
+        aria-label={t("lists.openLink", { title: titleText })}
+        title={it.url}
+        onClick={() => onOpenLink(it.url)}
+        className="flex size-6 shrink-0 items-center justify-center rounded-md text-icon opacity-75 transition-[opacity,background-color,color] hover:bg-hover hover:text-ink hover:opacity-100 focus-visible:opacity-100"
+      >
+        <Icon icon={ExternalLink} size={12} />
+      </button>
+    );
+    const noteRow = it.note ? (
+      <p data-list-item-note className="truncate pb-1 pl-[26px] text-xs text-muted italic" title={it.note} data-user-text>
+        {it.note}
+      </p>
+    ) : null;
+    if ((it.kind === "feed" || it.kind === "link") && it.status === "new") {
+      const checked = it.kind === "feed" ? checkedSet.has(it.url) : !leftOut.has(it.url);
+      const toggle = () =>
+        it.kind === "feed"
+          ? onChoose({ feeds: checked ? chosen.filter((url) => url !== it.url) : [...chosen, it.url] })
+          : onChoose({ leaveOut: toggleLink(it.url, choices) });
       return (
-        <label data-list-row="new" title={it.url} className={shape}>
-          {words}
-          <input
-            type="checkbox"
-            checked={checked}
-            onChange={() => onChoose({ feeds: checked ? chosen.filter((url) => url !== it.url) : [...chosen, it.url] })}
-            className="size-4 shrink-0 accent-accent"
-          />
-        </label>
-      );
-    }
-    if (it.kind === "link" && it.status === "new") {
-      const checked = !leftOut.has(it.url);
-      return (
-        <label data-list-row="new" title={it.url} className={shape}>
-          {words}
-          <input type="checkbox" checked={checked} onChange={() => onChoose({ leaveOut: toggleLink(it.url, choices) })} className="size-4 shrink-0 accent-accent" />
-        </label>
+        <div data-list-row="new" title={it.url} className={it.note ? "pb-0.5" : undefined}>
+          <div className="flex h-8 items-center gap-2 text-sm">
+            <label htmlFor={inputId} className="flex min-w-0 flex-1 items-center gap-2.5">
+              {words}
+            </label>
+            {openBtn}
+            <input id={inputId} type="checkbox" checked={checked} onChange={toggle} className="size-4 shrink-0 accent-accent" />
+          </div>
+          {noteRow}
+        </div>
       );
     }
     return (
-      <div data-list-row={it.status} title={it.url} tabIndex={-1} className={`${shape} outline-none`}>
-        {words}
-        {it.status === "saved" && badge(t("lists.badgeSaved"))}
-        {it.status === "in_trash" && badge(t("lists.badgeTrash"), Trash2)}
-        {it.status === "followed" && badge(t("lists.following"))}
+      <div data-list-row={it.status} title={it.url} tabIndex={-1} className={`outline-none ${it.note ? "pb-0.5" : ""}`}>
+        <div className="flex h-8 items-center gap-2 text-sm">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">{words}</div>
+          {openBtn}
+          {it.status === "saved" && badge(t("lists.badgeSaved"))}
+          {it.status === "in_trash" && badge(t("lists.badgeTrash"), Trash2)}
+          {it.status === "followed" && badge(t("lists.following"))}
+        </div>
+        {noteRow}
       </div>
     );
   };
@@ -755,7 +926,7 @@ function Rows({
       case "group":
         return group(r);
       case "item":
-        return item(r.item);
+        return item(r.item, index);
       case "more":
         return (
           <button type="button" onClick={() => more(r.group, index)} className="h-8 pl-[26px] text-xs font-medium text-accent hover:underline">
@@ -766,7 +937,7 @@ function Rows({
   };
 
   return (
-    <div ref={scrollRef} data-list-rows className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-2">
+    <div ref={scrollRef} data-list-rows className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pt-1 pb-2">
       <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((v) => (
           <div key={v.key} data-index={v.index} ref={virtualizer.measureElement} className="absolute top-0 left-0 w-full" style={{ transform: `translateY(${v.start}px)` }}>

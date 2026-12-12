@@ -1,5 +1,5 @@
 import { type CSSProperties, type MutableRefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BookCheck, BookOpen, CornerDownRight, Heart, LayoutGrid, List, Plus, RefreshCw, Search, TriangleAlert } from "lucide-react";
+import { BookCheck, BookOpen, CornerDownRight, Heart, LayoutGrid, List, Plus, RefreshCw, Search, Share2, TriangleAlert } from "lucide-react";
 import { selection } from "../../../platform/haptics";
 import { buildTree } from "../../../services/collectionTree";
 import { collectionTint } from "../../../services/collections";
@@ -15,7 +15,8 @@ import { usePullToRefresh } from "../library/usePullToRefresh";
 import { useTextScale } from "../library/useTextScale";
 import "../library/library.css";
 import { usePhone } from "../PhoneContext";
-import { Button } from "../ui/buttons";
+import { Button, CircleButton } from "../ui/buttons";
+import type { ShareListScope } from "../sheets/ShareListSheet";
 import { Chip, Segmented } from "../ui/controls";
 import { CollectionGlyph } from "../ui/CollectionGlyph";
 import { PhIcon } from "../ui/icons";
@@ -160,6 +161,15 @@ export function LibraryScreen({ section, hidden }: { section: "all" | "reading";
   const refreshing = usePullToRefresh(scroller, indicator, refresh, !hidden);
 
   const empty = !library.loading && library.bookmarks.length === 0;
+  const shareScope: ShareListScope | null = useMemo(() => {
+    if (reading || empty || rows.length === 0) return null;
+    if (typeof chip === "number") {
+      const collection = collections.get(chip);
+      return collection ? { kind: "collection", collection, only: !!filters.onlyCollection } : null;
+    }
+    if (chip === "favorites") return { kind: "favorites" };
+    return { kind: "all" };
+  }, [reading, empty, rows.length, chip, collections, filters.onlyCollection]);
   return (
     <Screen label={title} hidden={hidden} scrollRef={setScroller} className="lib-screen">
       <div className="lib-pull" aria-hidden={!refreshing}>
@@ -171,7 +181,19 @@ export function LibraryScreen({ section, hidden }: { section: "all" | "reading";
         Ag
       </span>
       {/* Reading counts the page it shows, as its switch does. */}
-      <Header title={title} meta={t("phone.library.count", { count: reading ? (page === "read" ? done : unread) : app.sectionCount })} />
+      <Header
+        title={title}
+        meta={t("phone.library.count", { count: reading ? (page === "read" ? done : unread) : app.sectionCount })}
+        actions={
+          shareScope ? (
+            <CircleButton
+              icon={Share2}
+              label={t("phone.shareList.open")}
+              onClick={() => sheets.open({ kind: "shareList", props: { scope: shareScope } })}
+            />
+          ) : undefined
+        }
+      />
       <div className="lib-tools">
         <button type="button" className="ph-search ph-hit lib-search" onClick={() => stack.push({ name: "search" })}>
           <PhIcon icon={Search} at="field" />

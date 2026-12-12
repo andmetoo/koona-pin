@@ -356,7 +356,9 @@
     "feedSaveFollow": "Зберегти й підписатися",
     "feedFollowTitle": "Підписатися на {{title}}",
     "feedFollow": "Підписатися",
-    "feedFollowing": "Підписуємося…"
+    "feedFollowing": "Підписуємося…",
+    "listDetected": "Посилання на список Koona",
+    "importList": "Імпортувати список"
   },
   "import": {
     "title": "Імпорт закладок",
@@ -533,7 +535,11 @@
     "showRows_one": "Показати ще {{count, number}}",
     "showRows_few": "Показати ще {{count, number}}",
     "showRows_many": "Показати ще {{count, number}}",
-    "showRows_other": "Показати ще {{count, number}}"
+    "showRows_other": "Показати ще {{count, number}}",
+    "sectionsAsSubcollections": "Розділи як підколекції",
+    "homepage": "Сайт",
+    "origin": "Джерело: {{title}}",
+    "openLink": "Відкрити {{title}} у браузері"
   },
   "export": {
     "saved_one": "{{count, number}} закладку збережено в {{name}}",
@@ -1601,7 +1607,10 @@
       "bucket_bad_endpoint": "це не адреса",
       "wrong_passphrase": "парольна фраза хибна",
       "archive_damaged": "архів пошкоджено",
-      "archive_other_key": "ключа архіву немає в цьому бакеті"
+      "archive_other_key": "ключа архіву немає в цьому бакеті",
+      "publish_too_large": "список завеликий для короткого посилання",
+      "publish_rate_limited": "нещодавно було створено забагато посилань",
+      "publish_rejected": "сервіс посилань не прийняв список"
     },
     "code": {
       "not_found": "Цього вже немає — можливо, його тим часом видалили.",
@@ -1656,7 +1665,10 @@
       "bucket_bad_endpoint": "Це не адреса. Вона виглядає так: https://s3.example.com.",
       "wrong_passphrase": "Парольна фраза хибна.",
       "archive_damaged": "Архів пошкоджено, його не можна відновити. Нічого не змінено.",
-      "archive_other_key": "Архів не відкрити: його ключа немає в цьому бакеті, або його зашифровано іншим ключем."
+      "archive_other_key": "Архів не відкрити: його ключа немає в цьому бакеті, або його зашифровано іншим ключем.",
+      "publish_too_large": "Цей список завеликий для короткого посилання (макс. 512 КБ). Краще збережіть його як файл .kpin.",
+      "publish_rate_limited": "Останнім часом із цієї мережі створено забагато посилань. Спробуйте пізніше.",
+      "publish_rejected": "Сервіс посилань не прийняв цей список. Перевірте назву та посилання або збережіть файл .kpin."
     }
   },
   "tray": {
@@ -2454,7 +2466,20 @@
     "addedFeeds_one": "{{count, number}} стрічку додано в набір, {{items}}",
     "addedFeeds_few": "{{count, number}} стрічки додано в набір, {{items}}",
     "addedFeeds_many": "{{count, number}} стрічок додано в набір, {{items}}",
-    "addedFeeds_other": "{{count, number}} стрічки додано в набір, {{items}}"
+    "addedFeeds_other": "{{count, number}} стрічки додано в набір, {{items}}",
+    "authorUrl": "Сайт автора",
+    "authorBio": "Про автора",
+    "homepage": "Сайт списку",
+    "includeAllNotes": "Додати всі нотатки",
+    "shareMenu": "Поділитися",
+    "shareLink": "Створити посилання (addme.dev)",
+    "shareCommunity": "Опублікувати у спільноті",
+    "copyJson": "Копіювати .kpin JSON",
+    "copiedJson": "JSON .kpin скопійовано",
+    "linkCreated": "Посилання створено й скопійовано: {{url}}",
+    "openLink": "Відкрити посилання",
+    "linkCreatedNoCopy": "Посилання створено: {{url}}",
+    "nothingToShare": "Не залишилося дійсних вебпосилань або стрічок для поширення."
   },
   "phone": {
     "stub": "Цей екран ще в роботі.",
@@ -2847,6 +2872,29 @@
       "empty": "Виберіть посилання, щоб побачити його тут.",
       "emptyFeeds": "Виберіть допис, щоб прочитати його тут.",
       "emptyInbox": "Натисніть на картку, щоб побачити посилання повністю."
+    },
+    "shareList": {
+      "title": "Поділитися списком",
+      "open": "Поділитися як список",
+      "unlisted": "За посиланням",
+      "unlistedHint": "Відкрити й імпортувати список зможуть лише ті, хто має посилання.",
+      "community": "До каталогу",
+      "communityHint": "З'явиться у відкритому каталозі addme.dev, щоб інші могли знайти й імпортувати список.",
+      "createLink": "Створити посилання на addme.dev",
+      "createLinkSub": "Перегляд та імпорт у будь-якому браузері",
+      "sendFile": "Надіслати файл .kpin",
+      "sendFileSub": "Передати файл добірки через меню «Поділитися»",
+      "copyMarkdown": "Копіювати як Markdown",
+      "copyMarkdownSub": "Готовий список посилань і стрічок для вставки",
+      "empty": "У цьому розділі поки нема чим поділитися.",
+      "authorDetails": "Опис і автор",
+      "createdTitle": "Посилання готове",
+      "shareLink": "Поділитися",
+      "copied": "Скопійовано як Markdown",
+      "fileShared": "Файл списку надіслано",
+      "fileDownloaded": "Файл списку завантажено",
+      "allBookmarks": "Усі закладки",
+      "includeNotes": "Додати мої нотатки"
     }
   },
   "thanks": {

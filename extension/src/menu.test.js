@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { MENU_ID, READING_LINK_ID, READING_PAGE_ID, SEARCH_ID, onMenuClicked, readingTarget, registerMenu } from "./menu.js";
+import { EXPORT_TABS_ID, MENU_ID, READING_LINK_ID, READING_PAGE_ID, SEARCH_ID, onMenuClicked, readingTarget, registerMenu } from "./menu.js";
 
 const menus = () => ({ removeAll: vi.fn(async () => {}), create: vi.fn() });
 const WEB = ["http://*/*", "https://*/*"];
@@ -15,6 +15,7 @@ describe("toolbar button menu", () => {
     expect(firefox.removeAll).toHaveBeenCalledBefore(firefox.create);
     expect(firefox.create.mock.calls).toEqual([
       [{ id: SEARCH_ID, title: "menuSearch (Alt+Shift+D)", contexts: ["action"] }],
+      [{ id: EXPORT_TABS_ID, title: "menuExportTabs", contexts: ["action"] }],
       [{ id: MENU_ID, title: "menuOptions", contexts: ["action"] }],
       ...readingItems("Alt+Shift+R"),
     ]);
@@ -25,6 +26,7 @@ describe("toolbar button menu", () => {
     await registerMenu(chrome, { shortcut: "" });
     expect(chrome.create.mock.calls).toEqual([
       [{ id: SEARCH_ID, title: "menuSearch", contexts: ["action"] }],
+      [{ id: EXPORT_TABS_ID, title: "menuExportTabs", contexts: ["action"] }],
       ...readingItems(""),
     ]);
     expect(await registerMenu(undefined)).toBe(false);
@@ -32,7 +34,8 @@ describe("toolbar button menu", () => {
 
   it("names the app in Safari, which shows the items without the extension's icon (#319)", async () => {
     const safari = menus();
-    await registerMenu(safari, { settings: true, named: true, shortcut: "⌥⇧D", readingShortcut: "⌥⇧R" });
+    await registerMenu(safari, { settings: true, named: true, exportTabs: false, shortcut: "⌥⇧D", readingShortcut: "⌥⇧R" });
+    expect(safari.create.mock.calls.map(([item]) => item.id)).not.toContain(EXPORT_TABS_ID);
     expect(safari.create.mock.calls.slice(2)).toEqual([
       [{ id: READING_PAGE_ID, title: "commandReading (⌥⇧R)", contexts: ["page", "selection"], documentUrlPatterns: WEB }],
       [{ id: READING_LINK_ID, title: "menuReadingLinkNamed", contexts: ["link"], targetUrlPatterns: WEB }],
@@ -43,15 +46,20 @@ describe("toolbar button menu", () => {
     const openOptions = vi.fn();
     const openSearch = vi.fn();
     const saveToReading = vi.fn();
-    const actions = { openOptions, openSearch, saveToReading };
-    onMenuClicked({ menuItemId: "other" }, undefined, actions);
+    const exportTabs = vi.fn();
+    const actions = { openOptions, openSearch, saveToReading, exportTabs };
+    const tab = { id: 3, windowId: 9 };
+    onMenuClicked({ menuItemId: "other" }, tab, actions);
     expect(openOptions).not.toHaveBeenCalled();
     expect(openSearch).not.toHaveBeenCalled();
     expect(saveToReading).not.toHaveBeenCalled();
-    onMenuClicked({ menuItemId: MENU_ID }, undefined, actions);
-    onMenuClicked({ menuItemId: SEARCH_ID }, undefined, actions);
+    expect(exportTabs).not.toHaveBeenCalled();
+    onMenuClicked({ menuItemId: MENU_ID }, tab, actions);
+    onMenuClicked({ menuItemId: SEARCH_ID }, tab, actions);
+    onMenuClicked({ menuItemId: EXPORT_TABS_ID }, tab, actions);
     expect(openOptions).toHaveBeenCalledOnce();
     expect(openSearch).toHaveBeenCalledOnce();
+    expect(exportTabs).toHaveBeenCalledWith(tab);
     expect(saveToReading).not.toHaveBeenCalled();
   });
 });

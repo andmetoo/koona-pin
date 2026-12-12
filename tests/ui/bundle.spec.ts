@@ -150,7 +150,8 @@ test("Save writes the built list under the title's name; Copy gives Markdown; Cl
   // The contents stay after a save.
   await expect(rows(page)).toHaveCount(2);
 
-  await panel(page).getByRole("button", { name: "Copy as Markdown" }).click();
+  await panel(page).getByRole("button", { name: "Share" }).click();
+  await page.getByRole("menuitem", { name: "Copy as Markdown" }).click();
   await expect(panel(page).getByRole("status")).toHaveText(/^Copied 2 links as Markdown/);
   if (browserName === "chromium")
     expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toMatch(/^# Design\n\nTwo good reads\.\n\n## Design\n\n- \[/);
@@ -158,7 +159,7 @@ test("Save writes the built list under the title's name; Copy gives Markdown; Cl
   await panel(page).getByRole("button", { name: "Clear", exact: true }).click();
   await expect(panel(page).locator("[data-bundle-empty]")).toBeVisible();
   await expect(panel(page).getByRole("button", { name: "Save .kpin…" })).toBeDisabled();
-  await expect(panel(page).getByRole("button", { name: "Copy as Markdown" })).toBeDisabled();
+  await expect(panel(page).getByRole("button", { name: "Share" })).toBeDisabled();
   await panel(page).getByRole("button", { name: "Undo" }).click();
   await expect(rows(page)).toHaveCount(2);
 });
@@ -198,10 +199,10 @@ test("a double click on Save opens one dialog; a title in Cyrillic names the fil
   await expect(panel(page).getByRole("status")).toContainText("Saved мои-ссылки.kpin");
   const calls = await saveCalls(page);
   expect(calls).toHaveLength(1);
-  expect(calls[0]).toMatchObject({ id: "", name: "мои-ссылки.kpin" });
+  expect(calls[0]).toMatchObject({ id: "moi-ssylki", name: "мои-ссылки.kpin" });
   const file = JSON.parse(calls[0].text);
   expect(file.title).toBe("Мои ссылки");
-  expect(file).not.toHaveProperty("id");
+  expect(file.id).toBe("moi-ssylki");
 });
 
 test("× hides the resting capsule; a drag brings it back and a drop on it adds", async ({ page }) => {
@@ -278,4 +279,66 @@ test("a bookmark trashed while the panel is open leaves the bundle, and Save nev
   await expect(panel(page).getByRole("status")).toContainText("Saved");
   const [call] = await saveCalls(page);
   expect(JSON.parse(call.text).items.map((i: { title: string }) => i.title)).toEqual(["Notes on attention"]);
+});
+
+test("Collection menu “Share as list…”, bulk notes, 1.1 author details, Copy .kpin JSON, and Create link (addme.dev)", async ({ page, context, browserName }) => {
+  if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  // Give the first Design bookmark a personal note, reload so the collection reads fresh, then mock publish.
+  await page.evaluate(async () => {
+    const { api } = await import("/src/services/api.ts");
+    const { items } = await api.getBookmarks({ collectionId: 1 });
+    await api.updateBookmark(items[0].id, { description: "First description.", notes: "Personal curator note." });
+  });
+  await page.reload();
+  await expect(page.locator("[data-bookmark-id]").first()).toBeVisible();
+  await page.evaluate(async () => {
+    const { bundleApi } = await import("/src/services/bundleApi.ts");
+    const published: { visibility: string; text: string }[] = [];
+    (window as unknown as { publishCalls: typeof published }).publishCalls = published;
+    bundleApi.publish = async (text, visibility = "unlisted") => {
+      published.push({ text, visibility });
+      return { id: "design-1", url: "https://addme.dev/p/design-1", kpin_url: "https://addme.dev/p/design-1.kpin", visibility, delete_token: "tok" };
+    };
+  });
+
+  const designRow = sidebar(page).locator("[data-collection-row]").first();
+  await designRow.hover();
+  await designRow.locator("[data-collection-menu]").click();
+  await page.getByRole("menuitem", { name: /^Share as list…/ }).click();
+  await expect(panel(page)).toBeVisible();
+  await expect(rows(page)).toHaveCount(2);
+
+  // Include all notes checks all noted items and keeps description + note separate.
+  const allNotes = panel(page).locator("[data-bundle-all-notes]");
+  await expect(allNotes).toBeVisible();
+  await allNotes.check();
+  await rows(page).first().click();
+  await expect(panel(page).locator("[data-bundle-note]")).toHaveText("Personal curator note.");
+
+  // Expanded .kpin 1.1 details feed into copied JSON.
+  await panel(page).getByRole("button", { name: "Add description and author" }).click();
+  await panel(page).getByRole("textbox", { name: "Author", exact: true }).fill("Alexey Volkov");
+  await panel(page).getByRole("textbox", { name: "Author URL" }).fill("https://volkov.example/");
+  await panel(page).getByRole("textbox", { name: "List website" }).fill("https://lists.example/design");
+  await panel(page).getByRole("textbox", { name: "Author bio" }).fill("Interface designer.");
+
+  await panel(page).getByRole("button", { name: "Share" }).click();
+  await page.getByRole("menuitem", { name: "Copy .kpin JSON" }).click();
+  await expect(panel(page).getByRole("status")).toHaveText("Copied .kpin JSON");
+  if (browserName === "chromium") {
+    const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+    expect(copied).toMatchObject({
+      version: "1.1",
+      homepage: "https://lists.example/design",
+      author: { name: "Alexey Volkov", url: "https://volkov.example/", bio: "Interface designer." },
+    });
+    expect(copied.sections[0].items[0]).toMatchObject({ description: "First description.", note: "Personal curator note." });
+  }
+
+  await panel(page).getByRole("button", { name: "Share" }).click();
+  await page.getByRole("menuitem", { name: "Create link (addme.dev)" }).click();
+  await expect(panel(page).getByRole("status")).toContainText("Link created and copied: https://addme.dev/p/design-1");
+  await expect(panel(page).getByRole("button", { name: "Open link" })).toBeVisible();
+  const calls = await page.evaluate(() => (window as unknown as { publishCalls: { visibility: string }[] }).publishCalls);
+  expect(calls.map((c) => c.visibility)).toEqual(["unlisted"]);
 });

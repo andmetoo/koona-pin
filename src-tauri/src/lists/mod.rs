@@ -91,21 +91,54 @@ pub fn read_file(path: &std::path::Path) -> Result<String, ListError> {
     String::from_utf8(bytes).map_err(|_| ListError::NotAList)
 }
 
+/// A link under `author.links` or `authors[*].links` (`.kpin 1.1`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct ListAuthorLink {
+    pub label: Option<String>,
+    pub url: String,
+}
+
+/// An additional author of the list under `authors` (`.kpin 1.1`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct ListAuthor {
+    pub name: Option<String>,
+    pub url: Option<String>,
+    pub bio: Option<String>,
+    pub links: Vec<ListAuthorLink>,
+}
+
+/// Where a curated list originated (`origin`, `.kpin 1.1`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct ListOrigin {
+    pub title: Option<String>,
+    pub url: String,
+}
+
 /// The list's own description of itself, cleaned and capped.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
 pub struct ListMeta {
     pub title: String,
     pub description: Option<String>,
+    pub icon: Option<String>,
     pub author_name: Option<String>,
     /// http(s) only; anything else is dropped.
     pub author_url: Option<String>,
+    pub author_bio: Option<String>,
+    pub author_links: Vec<ListAuthorLink>,
+    pub authors: Vec<ListAuthor>,
     /// An SPDX id as the file gives it, e.g. `CC0-1.0`.
     pub license: Option<String>,
     pub language: Option<String>,
     /// `YYYY-MM-DD`.
     pub updated: Option<String>,
     pub homepage: Option<String>,
+    pub origin: Option<ListOrigin>,
+    /// `https` canonical link where updates of this list can be fetched.
+    pub self_url: Option<String>,
     /// The slug that marks the same list across updates.
     pub id: Option<String>,
     /// What wrote the file, for diagnostics only.
@@ -153,6 +186,10 @@ pub struct ListPreviewItem {
     pub kind: ListPreviewKind,
     pub url: String,
     pub title: Option<String>,
+    /// Curator note from `.kpin 1.1`, kept separate from the page description.
+    pub note: Option<String>,
+    /// Optional site display name from `.kpin 1.1`.
+    pub site_name: Option<String>,
     /// The address's host without `www.`, as bookmarks show it.
     pub host: String,
     /// A feed's site, as the list gives it; a link has none.
@@ -169,6 +206,10 @@ pub struct ListPreviewItem {
 #[ts(export)]
 pub struct ListPreviewGroup {
     pub name: Option<String>,
+    /// Section description from `.kpin 1.1`.
+    pub description: Option<String>,
+    /// Section single emoji icon from `.kpin 1.1`.
+    pub icon: Option<String>,
     /// The tag the section becomes on import; none at the top level or for feeds only.
     pub tag: Option<String>,
     pub items: Vec<ListPreviewItem>,
@@ -276,6 +317,9 @@ pub struct ListImportOptions {
     pub to_inbox: bool,
     /// Sections become tags.
     pub sections_as_tags: bool,
+    /// Sections become child collections inside the target collection.
+    #[serde(default)]
+    pub sections_as_subcollections: bool,
     pub existing_links: ExistingLinks,
     /// The feeds to follow, from `ListPreview::new_feeds`; an address not in the list is ignored.
     pub follow_feeds: Vec<String>,

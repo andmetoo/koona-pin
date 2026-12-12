@@ -7,6 +7,14 @@ import type { ListPreviewStatus } from "./ListPreviewStatus";
  */
 export type ListPreviewItem = { kind: ListPreviewKind, url: string, title: string | null, 
 /**
+ * Curator note from `.kpin 1.1`, kept separate from the page description.
+ */
+note: string | null, 
+/**
+ * Optional site display name from `.kpin 1.1`.
+ */
+site_name: string | null, 
+/**
  * The address's host without `www.`, as bookmarks show it.
  */
 host: string, 

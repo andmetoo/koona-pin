@@ -1,93 +1,219 @@
 {
-  "extensionName": { "message": "Koona Pin — guardar enlace" },
+  "extensionName": {
+    "message": "Koona Pin — guardar enlace"
+  },
   "extensionDescription": {
     "message": "Guarda cualquier página en la app Koona Pin de tu ordenador con un clic, envía artículos a Para leer y busca tus enlaces guardados."
   },
-  "menuOptions": { "message": "Configuración y cola" },
-  "menuSearch": { "message": "Buscar un enlace" },
-  "commandSearch": { "message": "Buscar un enlace en Koona Pin" },
-  "searchPlaceholder": { "message": "Busca en tus enlaces" },
-  "searchFilters": { "message": "Dónde buscar" },
-  "searchKeys": { "message": "↑↓ · ↵ abrir · Shift ↵ aquí · Ctrl C copiar" },
-  "searchKeysMac": { "message": "↑↓ · ↵ abrir · ⇧↵ aquí · ⌘C copiar" },
-  "searchOpenApp": { "message": "Abrir Koona Pin" },
-  "searchAll": { "message": "Todo" },
-  "searchInbox": { "message": "Bandeja de entrada" },
-  "searchFavorites": { "message": "Favoritos" },
-  "searchOpen": { "message": "Abrir" },
-  "searchToday": { "message": "Hoy" },
-  "searchRecent": { "message": "Guardados recientemente" },
+  "menuOptions": {
+    "message": "Configuración y cola"
+  },
+  "menuSearch": {
+    "message": "Buscar un enlace"
+  },
+  "commandSearch": {
+    "message": "Buscar un enlace en Koona Pin"
+  },
+  "searchPlaceholder": {
+    "message": "Busca en tus enlaces"
+  },
+  "searchFilters": {
+    "message": "Dónde buscar"
+  },
+  "searchKeys": {
+    "message": "↑↓ · ↵ abrir · Shift ↵ aquí · Ctrl C copiar"
+  },
+  "searchKeysMac": {
+    "message": "↑↓ · ↵ abrir · ⇧↵ aquí · ⌘C copiar"
+  },
+  "searchOpenApp": {
+    "message": "Abrir Koona Pin"
+  },
+  "searchAll": {
+    "message": "Todo"
+  },
+  "searchInbox": {
+    "message": "Bandeja de entrada"
+  },
+  "searchFavorites": {
+    "message": "Favoritos"
+  },
+  "searchOpen": {
+    "message": "Abrir"
+  },
+  "searchToday": {
+    "message": "Hoy"
+  },
+  "searchRecent": {
+    "message": "Guardados recientemente"
+  },
   "searchMore": {
     "message": "Se muestran los primeros $COUNT$. Añade una palabra para afinar la búsqueda.",
-    "placeholders": { "count": { "content": "$1", "example": "50" } }
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
   },
-  "searchEmptyLibrary": { "message": "Aún no hay nada guardado" },
-  "searchEmptyLibraryText": { "message": "Haz clic en el botón de Koona Pin en una página para guardarla." },
+  "searchEmptyLibrary": {
+    "message": "Aún no hay nada guardado"
+  },
+  "searchEmptyLibraryText": {
+    "message": "Haz clic en el botón de Koona Pin en una página para guardarla."
+  },
   "searchNothing": {
     "message": "No se encontró nada para «$QUERY$»",
-    "placeholders": { "query": { "content": "$1", "example": "rustacean" } }
+    "placeholders": {
+      "query": {
+        "content": "$1",
+        "example": "rustacean"
+      }
+    }
   },
   "searchNothingIn": {
     "message": "No se encontró nada para «$QUERY$» en $PLACE$",
     "placeholders": {
-      "query": { "content": "$1", "example": "rustacean" },
-      "place": { "content": "$2", "example": "Dev" }
+      "query": {
+        "content": "$1",
+        "example": "rustacean"
+      },
+      "place": {
+        "content": "$2",
+        "example": "Dev"
+      }
     }
   },
   "searchNothingHere": {
     "message": "Aún no hay nada en $PLACE$",
-    "placeholders": { "place": { "content": "$1", "example": "Favoritos" } }
+    "placeholders": {
+      "place": {
+        "content": "$1",
+        "example": "Favoritos"
+      }
+    }
   },
-  "searchNothingText": { "message": "Prueba otra palabra o busca en toda la biblioteca. La Papelera nunca se incluye en la búsqueda." },
-  "searchEverywhere": { "message": "Buscar en todo" },
-  "searchStarting": { "message": "Iniciando Koona Pin…" },
+  "searchNothingText": {
+    "message": "Prueba otra palabra o busca en toda la biblioteca. La Papelera nunca se incluye en la búsqueda."
+  },
+  "searchEverywhere": {
+    "message": "Buscar en todo"
+  },
+  "searchStarting": {
+    "message": "Iniciando Koona Pin…"
+  },
   "searchMissingText": {
     "message": "La búsqueda va a la biblioteca de Koona Pin en este ordenador. Instala la aplicación; hasta entonces, los enlaces que guardes esperan aquí."
   },
-  "searchUpdateApp": { "message": "Actualiza Koona Pin para buscar" },
-  "searchUpdateAppText": { "message": "Este Koona Pin guarda enlaces, pero aún no puede buscar desde el navegador. Guardar sigue funcionando." },
-  "searchUpdateButton": { "message": "Descargar actualización" },
+  "searchUpdateApp": {
+    "message": "Actualiza Koona Pin para buscar"
+  },
+  "searchUpdateAppText": {
+    "message": "Este Koona Pin guarda enlaces, pero aún no puede buscar desde el navegador. Guardar sigue funcionando."
+  },
+  "searchUpdateButton": {
+    "message": "Descargar actualización"
+  },
   "searchUpdateExtensionText": {
     "message": "Esta extensión no corresponde a Koona Pin. Actualízala en la página de extensiones del navegador; guardar sigue funcionando."
   },
-  "searchLibrary": { "message": "La biblioteca no se abrió" },
-  "searchLibraryText": { "message": "Abre Koona Pin para ver por qué. Hasta entonces, los enlaces que guardes esperan aquí." },
-  "searchUnavailable": { "message": "Koona Pin no respondió" },
-  "searchUnavailableText": { "message": "Vuelve a intentarlo en un momento." },
-  "searchCopied": { "message": "Enlace copiado" },
-  "shortcutHeading": { "message": "Atajo de teclado" },
-  "shortcutText": { "message": "Abre la búsqueda en tu biblioteca." },
-  "readingShortcutText": { "message": "Guarda la página abierta en Para leer." },
-  "shortcutNone": { "message": "Sin atajo" },
+  "searchLibrary": {
+    "message": "La biblioteca no se abrió"
+  },
+  "searchLibraryText": {
+    "message": "Abre Koona Pin para ver por qué. Hasta entonces, los enlaces que guardes esperan aquí."
+  },
+  "searchUnavailable": {
+    "message": "Koona Pin no respondió"
+  },
+  "searchUnavailableText": {
+    "message": "Vuelve a intentarlo en un momento."
+  },
+  "searchCopied": {
+    "message": "Enlace copiado"
+  },
+  "shortcutHeading": {
+    "message": "Atajo de teclado"
+  },
+  "shortcutText": {
+    "message": "Abre la búsqueda en tu biblioteca."
+  },
+  "readingShortcutText": {
+    "message": "Guarda la página abierta en Para leer."
+  },
+  "shortcutNone": {
+    "message": "Sin atajo"
+  },
   "shortcutChangeIn": {
     "message": "Cambiar en $BROWSER$",
-    "placeholders": { "browser": { "content": "$1", "example": "Chrome" } }
+    "placeholders": {
+      "browser": {
+        "content": "$1",
+        "example": "Chrome"
+      }
+    }
   },
   "shortcutNote": {
     "message": "$BROWSER$ solo cambia los atajos de las extensiones en su propia página, $PAGE$: el botón la abre.",
     "placeholders": {
-      "browser": { "content": "$1", "example": "Chrome" },
-      "page": { "content": "$2", "example": "chrome://extensions/shortcuts" }
+      "browser": {
+        "content": "$1",
+        "example": "Chrome"
+      },
+      "page": {
+        "content": "$2",
+        "example": "chrome://extensions/shortcuts"
+      }
     }
   },
-  "shortcutChange": { "message": "Cambiar" },
-  "shortcutPress": { "message": "Pulsa el nuevo atajo…" },
-  "shortcutCancel": { "message": "Esc para cancelar. Un atajo necesita Ctrl o Alt, no ambos." },
-  "shortcutInvalid": { "message": "Esta tecla no puede ser un atajo. Usa Ctrl o Alt con una letra, un dígito o F1–F12." },
-  "shortcutSaved": { "message": "Guardado." },
+  "shortcutChange": {
+    "message": "Cambiar"
+  },
+  "shortcutPress": {
+    "message": "Pulsa el nuevo atajo…"
+  },
+  "shortcutCancel": {
+    "message": "Esc para cancelar. Un atajo necesita Ctrl o Alt, no ambos."
+  },
+  "shortcutInvalid": {
+    "message": "Esta tecla no puede ser un atajo. Usa Ctrl o Alt con una letra, un dígito o F1–F12."
+  },
+  "shortcutSaved": {
+    "message": "Guardado."
+  },
   "shortcutRefused": {
     "message": "Firefox no aceptó $SHORTCUT$. Prueba otro.",
-    "placeholders": { "shortcut": { "content": "$1", "example": "Alt+Shift+D" } }
+    "placeholders": {
+      "shortcut": {
+        "content": "$1",
+        "example": "Alt+Shift+D"
+      }
+    }
   },
-  "actionTitle": { "message": "Guardar la página en Koona Pin" },
+  "actionTitle": {
+    "message": "Guardar la página en Koona Pin"
+  },
   "queueWaiting": {
     "message": "Koona Pin: $COUNT$ esperando para enviarse. Abre la configuración para ver la cola.",
-    "placeholders": { "count": { "content": "$1", "example": "3" } }
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
-  "badgeSaving": { "message": "Guardando en Koona Pin" },
-  "badgeWaiting": { "message": "El enlace espera para enviarse a Koona Pin" },
-  "badgeSaved": { "message": "Guardado en Koona Pin" },
-  "badgeExisting": { "message": "Este enlace ya está en Koona Pin" },
+  "badgeSaving": {
+    "message": "Guardando en Koona Pin"
+  },
+  "badgeWaiting": {
+    "message": "El enlace espera para enviarse a Koona Pin"
+  },
+  "badgeSaved": {
+    "message": "Guardado en Koona Pin"
+  },
+  "badgeExisting": {
+    "message": "Este enlace ya está en Koona Pin"
+  },
   "errorInvalidUrl": {
     "message": "Esta página no se puede guardar. Abre una página con una dirección HTTP/HTTPS."
   },
@@ -109,119 +235,239 @@
   "errorIncompatibleApp": {
     "message": "Koona Pin es más antiguo que la extensión. Actualiza Koona Pin; el enlace espera aquí."
   },
-  "errorInvalidRequest": { "message": "Koona Pin no puede guardar este enlace." },
+  "errorInvalidRequest": {
+    "message": "Koona Pin no puede guardar este enlace."
+  },
   "errorConflict": {
     "message": "Esta petición ya se usó para otro enlace. Quítala de la cola."
   },
   "errorDatabase": {
     "message": "Koona Pin no pudo guardar el enlace. Se volverá a enviar."
   },
-  "errorNoConfirmation": { "message": "No hay confirmación de que el enlace se guardara" },
-  "errorSaveFailed": { "message": "No se pudo guardar el enlace" },
-  "errorUnknownAction": { "message": "Acción desconocida" },
-  "messageSavedTitle": { "message": "Guardado en Koona Pin" },
-  "messageSavedText": { "message": "Añadido a la Bandeja de entrada" },
-  "messageExistingTitle": { "message": "Ya está en Koona Pin" },
-  "messageExistingText": { "message": "Tus etiquetas y notas no cambian" },
-  "messageQueuedTitle": { "message": "Esperando a Koona Pin" },
-  "messageQueuedText": { "message": "Se enviará cuando se abra la aplicación" },
-  "messageFailedTitle": { "message": "No se pudo guardar el enlace" },
-  "messageFailedText": { "message": "Consulta la configuración de la extensión" },
-  "menuReadingPage": { "message": "Guardar página en Para leer" },
-  "menuReadingLink": { "message": "Guardar enlace en Para leer" },
-  "menuReadingLinkNamed": { "message": "Guardar enlace en Para leer de Koona Pin" },
-  "commandReading": { "message": "Guardar página en Para leer de Koona Pin" },
-  "badgeReading": { "message": "En Para leer de Koona Pin" },
-  "messageReadingTitle": { "message": "Guardado en Para leer" },
-  "messageReadingText": { "message": "También espera en la Bandeja de entrada" },
-  "messageReadingExistingTitle": { "message": "Añadido a Para leer" },
-  "messageReadingQueuedText": { "message": "Irá a Para leer cuando se abra la app" },
-  "feedbackHeading": { "message": "Después de guardar" },
-  "settingMessage": { "message": "Mostrar un mensaje en la página" },
+  "errorNoConfirmation": {
+    "message": "No hay confirmación de que el enlace se guardara"
+  },
+  "errorSaveFailed": {
+    "message": "No se pudo guardar el enlace"
+  },
+  "errorUnknownAction": {
+    "message": "Acción desconocida"
+  },
+  "messageSavedTitle": {
+    "message": "Guardado en Koona Pin"
+  },
+  "messageSavedText": {
+    "message": "Añadido a la Bandeja de entrada"
+  },
+  "messageExistingTitle": {
+    "message": "Ya está en Koona Pin"
+  },
+  "messageExistingText": {
+    "message": "Tus etiquetas y notas no cambian"
+  },
+  "messageQueuedTitle": {
+    "message": "Esperando a Koona Pin"
+  },
+  "messageQueuedText": {
+    "message": "Se enviará cuando se abra la aplicación"
+  },
+  "messageFailedTitle": {
+    "message": "No se pudo guardar el enlace"
+  },
+  "messageFailedText": {
+    "message": "Consulta la configuración de la extensión"
+  },
+  "menuReadingPage": {
+    "message": "Guardar página en Para leer"
+  },
+  "menuReadingLink": {
+    "message": "Guardar enlace en Para leer"
+  },
+  "menuReadingLinkNamed": {
+    "message": "Guardar enlace en Para leer de Koona Pin"
+  },
+  "commandReading": {
+    "message": "Guardar página en Para leer de Koona Pin"
+  },
+  "badgeReading": {
+    "message": "En Para leer de Koona Pin"
+  },
+  "messageReadingTitle": {
+    "message": "Guardado en Para leer"
+  },
+  "messageReadingText": {
+    "message": "También espera en la Bandeja de entrada"
+  },
+  "messageReadingExistingTitle": {
+    "message": "Añadido a Para leer"
+  },
+  "messageReadingQueuedText": {
+    "message": "Irá a Para leer cuando se abra la app"
+  },
+  "feedbackHeading": {
+    "message": "Después de guardar"
+  },
+  "settingMessage": {
+    "message": "Mostrar un mensaje en la página"
+  },
   "settingMessageText": {
     "message": "Una nota breve en la esquina después de hacer clic en el botón. Se va sola a los 3 segundos."
   },
-  "settingKnown": { "message": "Mostrar que una página ya está guardada" },
+  "settingKnown": {
+    "message": "Mostrar que una página ya está guardada"
+  },
   "settingKnownText": {
     "message": "El botón compara cada página que abres con tu biblioteca en este ordenador mientras Koona Pin está abierto. El navegador pide acceso a tus pestañas una vez; las direcciones solo van a la aplicación."
   },
-  "settingAnimate": { "message": "Animar el botón" },
+  "settingAnimate": {
+    "message": "Animar el botón"
+  },
   "settingAnimateText": {
     "message": "El icono de Koona Pin da un salto al guardar una página. Se queda quieto si el sistema pide menos movimiento."
   },
-  "optionsTitle": { "message": "Koona Pin — configuración de la extensión" },
-  "optionsHeading": { "message": "Extensión Koona Pin" },
+  "optionsTitle": {
+    "message": "Koona Pin — configuración de la extensión"
+  },
+  "optionsHeading": {
+    "message": "Extensión Koona Pin"
+  },
   "optionsLead": {
     "message": "Las páginas que guardas van a la biblioteca de Koona Pin en este ordenador."
   },
   "extensionVersion": {
     "message": "Extensión $VERSION$",
-    "placeholders": { "version": { "content": "$1", "example": "0.5.0" } }
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.5.0"
+      }
+    }
   },
   "appVersion": {
     "message": "Koona Pin $VERSION$",
-    "placeholders": { "version": { "content": "$1", "example": "0.9.0" } }
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.9.0"
+      }
+    }
   },
   "lastSavedToday": {
     "message": "último guardado hoy a las $TIME$",
-    "placeholders": { "time": { "content": "$1", "example": "11:48" } }
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "11:48"
+      }
+    }
   },
   "lastSavedOn": {
     "message": "último guardado el $DATE$ a las $TIME$",
     "placeholders": {
-      "date": { "content": "$1", "example": "3 de octubre" },
-      "time": { "content": "$2", "example": "11:48" }
+      "date": {
+        "content": "$1",
+        "example": "3 de octubre"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11:48"
+      }
     }
   },
-  "connectionHeading": { "message": "Conexión" },
-  "connectionChecking": { "message": "Comprobando la aplicación…" },
-  "statusConnected": { "message": "Conectado a Koona Pin" },
-  "checkAgain": { "message": "Comprobar de nuevo" },
-  "statusClosed": { "message": "Koona Pin está cerrado" },
+  "connectionHeading": {
+    "message": "Conexión"
+  },
+  "connectionChecking": {
+    "message": "Comprobando la aplicación…"
+  },
+  "statusConnected": {
+    "message": "Conectado a Koona Pin"
+  },
+  "checkAgain": {
+    "message": "Comprobar de nuevo"
+  },
+  "statusClosed": {
+    "message": "Koona Pin está cerrado"
+  },
   "statusClosedText": {
     "message": "Se inicia en la bandeja del sistema cuando guardas una página. Hasta entonces, los enlaces esperan aquí."
   },
   "statusClosedTextMac": {
     "message": "Se inicia en la barra de menús cuando guardas una página. Hasta entonces, los enlaces esperan aquí."
   },
-  "statusUpdate": { "message": "Actualiza la extensión" },
+  "statusUpdate": {
+    "message": "Actualiza la extensión"
+  },
   "statusUpdateText": {
     "message": "Esta extensión ($MINE$) no corresponde a Koona Pin $APP$. Actualízala en la página de extensiones del navegador; hasta entonces, los enlaces esperan aquí.",
     "placeholders": {
-      "mine": { "content": "$1", "example": "0.4.0" },
-      "app": { "content": "$2", "example": "0.9.0" }
+      "mine": {
+        "content": "$1",
+        "example": "0.4.0"
+      },
+      "app": {
+        "content": "$2",
+        "example": "0.9.0"
+      }
     }
   },
-  "statusUpdateApp": { "message": "Actualiza Koona Pin" },
+  "statusUpdateApp": {
+    "message": "Actualiza Koona Pin"
+  },
   "statusUpdateAppText": {
     "message": "Koona Pin $APP$ es más antiguo que esta extensión ($MINE$). Actualiza Koona Pin; hasta entonces, los enlaces esperan aquí.",
     "placeholders": {
-      "app": { "content": "$1", "example": "0.9.0" },
-      "mine": { "content": "$2", "example": "0.5.0" }
+      "app": {
+        "content": "$1",
+        "example": "0.9.0"
+      },
+      "mine": {
+        "content": "$2",
+        "example": "0.5.0"
+      }
     }
   },
-  "statusMissing": { "message": "Koona Pin no está instalado" },
+  "statusMissing": {
+    "message": "Koona Pin no está instalado"
+  },
   "statusMissingText": {
     "message": "La extensión no encuentra la aplicación en este ordenador. Instala Koona Pin o reinstálalo si ya está."
   },
-  "statusForbidden": { "message": "Koona Pin no acepta esta extensión" },
+  "statusForbidden": {
+    "message": "Koona Pin no acepta esta extensión"
+  },
   "statusForbiddenText": {
     "message": "Koona Pin está instalado, pero no reconoce esta copia de la extensión. Instala la extensión desde la página de descarga de Koona Pin; una versión de desarrollo solo funciona con una versión de desarrollo de la aplicación. Los enlaces que guardes esperan aquí."
   },
-  "statusSandbox": { "message": "Guardar no está disponible en este navegador" },
+  "statusSandbox": {
+    "message": "Guardar no está disponible en este navegador"
+  },
   "statusSandboxText": {
     "message": "La extensión no puede comunicarse con Koona Pin. Instala Koona Pin si aún no lo has hecho. Si ya está instalado, este navegador se ejecuta en un entorno aislado que bloquea la aplicación (Flatpak o Chromium de Snap): usa el navegador de los paquetes de tu distribución. Los enlaces que guardes esperan aquí."
   },
-  "download": { "message": "Descargar Koona Pin" },
-  "queueHeading": { "message": "Esperando para enviarse" },
-  "sendNow": { "message": "Enviar ahora" },
+  "download": {
+    "message": "Descargar Koona Pin"
+  },
+  "queueHeading": {
+    "message": "Esperando para enviarse"
+  },
+  "sendNow": {
+    "message": "Enviar ahora"
+  },
   "queueEmpty": {
     "message": "No hay nada en espera. Haz clic en el icono de Koona Pin en una página para guardarla."
   },
-  "removeButton": { "message": "Quitar" },
+  "removeButton": {
+    "message": "Quitar"
+  },
   "removeLabel": {
     "message": "Quitar de la cola: $TITLE$",
-    "placeholders": { "title": { "content": "$1", "example": "Título de la página" } }
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Título de la página"
+      }
+    }
   },
   "optionsFooter": {
     "message": "Los enlaces se quedan en el navegador hasta que Koona Pin los confirma. Si la aplicación está cerrada, guardar una página la inicia en la bandeja del sistema."
@@ -229,6 +475,67 @@
   "optionsFooterMac": {
     "message": "Los enlaces se quedan en el navegador hasta que Koona Pin los confirma. Si la aplicación está cerrada, guardar una página la inicia en la barra de menús."
   },
-  "languageCode": { "message": "es" },
-  "siteUrl": { "message": "https://koona.app/pin/es/" }
+  "languageCode": {
+    "message": "es"
+  },
+  "siteUrl": {
+    "message": "https://koona.app/pin/es/"
+  },
+  "menuExportTabs": {
+    "message": "Compartir pestañas como lista .kpin"
+  },
+  "exportTabsHeading": {
+    "message": "Lista de pestañas abiertas"
+  },
+  "exportTabsTitle": {
+    "message": "Compartir pestañas de esta ventana"
+  },
+  "exportTabsText": {
+    "message": "Empaqueta todas las pestañas web abiertas en una lista .kpin 1.1 compartible. Las direcciones no salen de tu equipo hasta que compartas el archivo."
+  },
+  "exportTabsDownload": {
+    "message": "Descargar .kpin"
+  },
+  "exportTabsCopy": {
+    "message": "Copiar JSON"
+  },
+  "exportTabsViewer": {
+    "message": "Abrir en el visor"
+  },
+  "exportTabsListTitle": {
+    "message": "Pestañas abiertas"
+  },
+  "exportTabsEmpty": {
+    "message": "No hay pestañas HTTP o HTTPS abiertas en esta ventana."
+  },
+  "exportTabsDenied": {
+    "message": "Se necesita acceso a las pestañas para leer sus direcciones."
+  },
+  "exportTabsDone": {
+    "message": "Lista .kpin preparada con $COUNT$ enlaces.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "exportTabsCopied": {
+    "message": "Lista .kpin copiada con $COUNT$ enlaces.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "exportTabsTooBig": {
+    "message": "Hay demasiadas pestañas para un enlace del visor; descarga el archivo .kpin."
+  },
+  "exportTabsFileTooBig": {
+    "message": "Esta lista supera el límite de 2 MB para .kpin: prueba a exportar menos pestañas."
+  },
+  "exportTabsFailed": {
+    "message": "No se pudo completar la exportación. Inténtalo de nuevo."
+  }
 }

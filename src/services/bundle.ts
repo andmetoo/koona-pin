@@ -33,6 +33,9 @@ export interface BundleState {
   titleEdited: boolean;
   description: string;
   author: string;
+  authorUrl: string;
+  authorBio: string;
+  homepage: string;
   /** × on the resting capsule: hidden for the session; the contents stay. */
   hidden: boolean;
   /** The panel is open. */
@@ -56,6 +59,9 @@ const initial = (): BundleState => ({
   titleEdited: false,
   description: "",
   author: "",
+  authorUrl: "",
+  authorBio: "",
+  homepage: "",
   hidden: false,
   open: false,
   left: 0,
@@ -94,6 +100,9 @@ export function toModel(state: BundleState, t: TFunction): BundleModel {
     title: titleOf(state, t).trim() || t("bundle.untitled"),
     description: state.description,
     author_name: state.author,
+    ...(state.authorUrl.trim() ? { author_url: state.authorUrl } : {}),
+    ...(state.authorBio.trim() ? { author_bio: state.authorBio } : {}),
+    ...(state.homepage.trim() ? { homepage: state.homepage } : {}),
     feeds_section: t("bundle.feeds"),
     links_word: t("bundle.linksWord"),
     sections: state.sections.map((s) => ({
@@ -105,7 +114,7 @@ export function toModel(state: BundleState, t: TFunction): BundleModel {
 }
 
 /** A copy of what Clear takes away, for Undo. */
-export type BundleSnapshot = Pick<BundleState, "sections" | "title" | "titleEdited" | "description" | "author">;
+export type BundleSnapshot = Pick<BundleState, "sections" | "title" | "titleEdited" | "description" | "author" | "authorUrl" | "authorBio" | "homepage">;
 
 /** The store, in the style of `createOpenRequests`: plain state, `subscribe`, no storage of any kind. */
 export function createBundle() {
@@ -156,7 +165,7 @@ export function createBundle() {
       return { kind: "already", name };
     }
     const entries = fresh(bookmarks.map((bookmark) => ({ kind: "bookmark", bookmark, useNote: false })));
-    into(origin, name, entries);
+    if (entries.length) into(origin, name, entries);
     return { kind: "section", name, added: entries.length, total: itemCount(state) };
   };
   return {
@@ -198,17 +207,28 @@ export function createBundle() {
         })),
       });
     },
+    setAllUseNote(useNote: boolean) {
+      set({
+        sections: state.sections.map((s) => ({
+          ...s,
+          entries: s.entries.map((e) => (e.kind === "bookmark" && e.bookmark.notes?.trim() ? { ...e, useNote } : e)),
+        })),
+      });
+    },
     setTitle: (title: string) => set({ title: title.slice(0, TITLE_LEN), titleEdited: true }),
     setDescription: (description: string) => set({ description }),
     setAuthor: (author: string) => set({ author }),
+    setAuthorUrl: (authorUrl: string) => set({ authorUrl }),
+    setAuthorBio: (authorBio: string) => set({ authorBio }),
+    setHomepage: (homepage: string) => set({ homepage }),
     setHidden: (hidden: boolean) => set({ hidden }),
     setOpen: (open: boolean) => set({ open }),
     /** Clear: everything goes; the snapshot brings it back with Undo. */
     clear(): BundleSnapshot {
-      const { sections, title, titleEdited, description, author } = state;
+      const { sections, title, titleEdited, description, author, authorUrl, authorBio, homepage } = state;
       addedAt.clear();
-      set({ sections: [], title: "", titleEdited: false, description: "", left: 0 });
-      return { sections, title, titleEdited, description, author };
+      set({ sections: [], title: "", titleEdited: false, description: "", homepage: "", left: 0 });
+      return { sections, title, titleEdited, description, author, authorUrl, authorBio, homepage };
     },
     /**
      * Undo of Clear: the entries come back as added now, so a prune whose ids were read before

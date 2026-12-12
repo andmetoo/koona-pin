@@ -129,12 +129,26 @@ pub async fn link(raw: &str, limits: &Limits) -> Result<LinkPreview, FetchError>
     let client = metadata::client(limits).map_err(|_| FetchError::Failed)?;
     let mut page = metadata::fetch_head(&client, &start, limits).await?;
     if !page.is_success() || page.body.is_empty() {
+        // Static hosts (e.g. GitHub Raw / Gist) often serve `.kpin` as `text/plain` or
+        // `application/octet-stream`, which `fetch_head` skips reading; still recognize the list URL.
+        if page.is_success() && page.body.is_empty() && start.fragment().is_none() && page.url.fragment().is_none() {
+            if let Some(list_url) = detect_list_url(&page.url).or_else(|| detect_list_url(&start)) {
+                return Ok(LinkPreview {
+                    url: page.url.to_string(),
+                    metadata: metadata::base_metadata(start.as_str()),
+                    feeds: Vec::new(),
+                    is_feed: false,
+                    subscribed_uid: None,
+                    list_url: Some(list_url),
+                });
+            }
+        }
         // A feed's address that does not open: the feed the site's home page names, followed instead.
         if feed_like(&start) {
             if let Some(feed) = home_feeds(&client, &start, limits).await.into_iter().next() {
                 let mut meta = metadata::base_metadata(&feed.url);
                 meta.title = feed.title.clone();
-                return Ok(LinkPreview { url: feed.url.clone(), metadata: meta, feeds: vec![feed], is_feed: true, subscribed_uid: None });
+                return Ok(LinkPreview { url: feed.url.clone(), metadata: meta, feeds: vec![feed], is_feed: true, subscribed_uid: None, list_url: None });
             }
         }
         return Err(FetchError::Failed);
@@ -143,6 +157,44 @@ pub async fn link(raw: &str, limits: &Limits) -> Result<LinkPreview, FetchError>
 
     if !page.html || parse::looks_like_feed(&page.body) {
         if !parse::looks_like_feed(&page.body) {
+            if let Ok(text) = std::str::from_utf8(&page.body) {
+                if let Ok(parsed) = crate::lists::format::parse(text) {
+                    meta.title = Some(parsed.meta.title);
+                    meta.description = parsed.meta.description;
+                    let list_url = (start.fragment().is_none() && page.url.fragment().is_none())
+                        .then(|| crate::open_requests::normalize_list_url(&page.url))
+                        .flatten();
+                    return Ok(LinkPreview {
+                        url: page.url.to_string(),
+                        metadata: meta,
+                        feeds: Vec::new(),
+                        is_feed: false,
+                        subscribed_uid: None,
+                        list_url,
+                    });
+                }
+            }
+            let is_kpin_ct = page
+                .content_type
+                .as_deref()
+                .is_some_and(|ct| ct.to_ascii_lowercase().contains("application/vnd.koona.list+json"));
+            if (page.truncated || is_kpin_ct) && start.fragment().is_none() && page.url.fragment().is_none() {
+                let candidate = if is_kpin_ct {
+                    crate::open_requests::normalize_list_url(&page.url).or_else(|| detect_list_url(&start))
+                } else {
+                    detect_list_url(&page.url).or_else(|| detect_list_url(&start))
+                };
+                if let Some(list_url) = candidate {
+                    return Ok(LinkPreview {
+                        url: page.url.to_string(),
+                        metadata: meta,
+                        feeds: Vec::new(),
+                        is_feed: false,
+                        subscribed_uid: None,
+                        list_url: Some(list_url),
+                    });
+                }
+            }
             return Err(FetchError::Failed);
         }
         // The title from the same bytes; a feed cut at 512 KB may not parse, and is still one.
@@ -154,7 +206,7 @@ pub async fn link(raw: &str, limits: &Limits) -> Result<LinkPreview, FetchError>
             title: meta.title.clone(),
             kind: own_kind(&page.body, page.content_type.as_deref()).to_string(),
         };
-        return Ok(LinkPreview { url: page.url.to_string(), metadata: meta, feeds: vec![candidate], is_feed: true, subscribed_uid: None });
+        return Ok(LinkPreview { url: page.url.to_string(), metadata: meta, feeds: vec![candidate], is_feed: true, subscribed_uid: None, list_url: None });
     }
 
     let (mut html, _) = charset::decode(&page.body, page.content_type.as_deref());
@@ -174,7 +226,30 @@ pub async fn link(raw: &str, limits: &Limits) -> Result<LinkPreview, FetchError>
     if feeds.is_empty() && home_of(&start).is_some() {
         feeds = home_feeds(&client, &page.url, limits).await;
     }
-    Ok(LinkPreview { url: page.url.to_string(), metadata: meta, feeds, is_feed: false, subscribed_uid: None })
+    let list_url = (start.fragment().is_none() && page.url.fragment().is_none())
+        .then(|| detect_list_url(&page.url).or_else(|| detect_list_url(&start)))
+        .flatten();
+    Ok(LinkPreview { url: page.url.to_string(), metadata: meta, feeds, is_feed: false, subscribed_uid: None, list_url })
+}
+
+/// Recognizes shareable `.kpin` list URLs from `addme.dev/p/<slug>`, `addme.dev/pin/open?url=...`, or `.kpin` paths.
+fn detect_list_url(url: &Url) -> Option<String> {
+    if url.scheme() != "https" || url.fragment().is_some() {
+        return None;
+    }
+    let host = url.host_str()?.to_ascii_lowercase();
+    if matches!(host.as_str(), "addme.dev" | "www.addme.dev") {
+        if url.path().strip_prefix("/p/").is_some_and(|slug| !slug.is_empty() && !slug.contains('/'))
+            || matches!(url.path(), "/pin/open" | "/pin/open/")
+        {
+            return crate::open_requests::normalize_list_url(url);
+        }
+        return None;
+    }
+    if url.path().to_ascii_lowercase().ends_with(".kpin") {
+        return crate::open_requests::normalize_list_url(url);
+    }
+    None
 }
 
 /// The last part of the path names a feed: `/rss`, `/feed/`, `/atom.xml`, `/posts.rss`…
@@ -295,6 +370,7 @@ mod tests {
             feeds: Vec::new(),
             is_feed: false,
             subscribed_uid: None,
+            list_url: None,
         }
     }
 
@@ -428,5 +504,43 @@ mod tests {
         assert!(got.posts_per_day.unwrap() > 0.2 && got.posts_per_day.unwrap() < 0.4, "{:?}", got.posts_per_day);
         let (page, _) = server(|_, _| answer("200 OK", "Content-Type: text/html\r\n", b"<html><head><title>x</title></head></html>"));
         assert_eq!(feed(&Url::parse(&format!("http://127.0.0.1:{page}/")).unwrap(), &TEST).await.err(), Some(Failure::Parse));
+    }
+
+    #[tokio::test]
+    async fn pasted_kpin_lists_and_addme_urls_are_discovered() {
+        assert_eq!(
+            detect_list_url(&Url::parse("https://addme.dev/p/rust-starter").unwrap()).as_deref(),
+            Some("https://addme.dev/p/rust-starter.kpin")
+        );
+        assert_eq!(
+            detect_list_url(&Url::parse("https://www.addme.dev/pin/open?url=https%3A%2F%2Fexample.org%2Flist.kpin").unwrap()).as_deref(),
+            Some("https://example.org/list.kpin")
+        );
+        assert_eq!(
+            detect_list_url(&Url::parse("https://example.org/files/my.kpin").unwrap()).as_deref(),
+            Some("https://example.org/files/my.kpin")
+        );
+        assert_eq!(detect_list_url(&Url::parse("https://example.org/blog/").unwrap()), None);
+        assert_eq!(detect_list_url(&Url::parse("https://addme.dev/p/rust-starter#k=secret").unwrap()), None);
+        assert_eq!(detect_list_url(&Url::parse("https://addme.dev/p/").unwrap()), None);
+        assert_eq!(detect_list_url(&Url::parse("https://addme.dev/p/a/b").unwrap()), None);
+
+        let kpin_body = br#"{"format":"koona","app":"pin","kind":"list","version":"1.0","title":"Discovered List","description":"Bundle","items":[{"type":"link","url":"https://example.org/"}]}"#;
+        let (port, _) = server(move |_, _| answer("200 OK", "Content-Type: application/vnd.koona.list+json\r\n", kpin_body));
+        let got = link(&format!("http://127.0.0.1:{port}/p/discovered.kpin"), &TEST).await.unwrap();
+        assert!(!got.is_feed);
+        assert_eq!(got.metadata.title.as_deref(), Some("Discovered List"));
+        assert_eq!(got.metadata.description.as_deref(), Some("Bundle"));
+        assert_eq!(got.list_url, None);
+
+        // A `.kpin` served as `text/plain` has an empty `fetch_head` body; link() still succeeds when
+        // detect_list_url recognizes an https `.kpin` URL (and rejects non-https local test URLs).
+        let (plain_port, _) = server(move |_, _| answer("200 OK", "Content-Type: text/plain\r\n", kpin_body));
+        assert!(link(&format!("http://127.0.0.1:{plain_port}/raw/list.kpin"), &TEST).await.is_err());
+
+        // `application/vnd.koona.list+json` at a URL without `.kpin` suffix normalizes via `normalize_list_url`
+        // when the head could not be parsed as JSON (e.g. truncated >512 KB list).
+        let (ct_port, _) = server(|_, _| answer("200 OK", "Content-Type: application/vnd.koona.list+json\r\n", b"{\"format\":\"koona\""));
+        assert!(link(&format!("http://127.0.0.1:{ct_port}/lists/42"), &TEST).await.is_err());
     }
 }

@@ -4,8 +4,10 @@ import { CollectionPicker } from "./CollectionPicker";
 import { EditSheet } from "./EditSheet";
 import { FeedMenuSheet } from "./FeedMenuSheet";
 import { FinishSheet } from "./FinishSheet";
+import { ListImportSheet } from "./ListImportSheet";
 import { NewLinkSheet } from "./NewLinkSheet";
 import { ReaderLookSheet } from "./ReaderLookSheet";
+import { ShareListSheet } from "./ShareListSheet";
 import { ThanksSheet } from "./ThanksSheet";
 import { YouSheet } from "./YouSheet";
 import { DeleteAccountSheet } from "../supporter/DeleteAccountSheet";
@@ -31,6 +33,10 @@ export const SHEETS = {
   bookmarkMenu: BookmarkMenu,
   /** "Aa" of the reader and the post view. */
   readerLook: ReaderLookSheet,
+  /** `.kpin` list download, preview, and transactional import. */
+  listImport: ListImportSheet,
+  /** Export/publish the current collection, Favorites, All bookmarks, or feed as `.kpin` / addme.dev link. */
+  shareList: ShareListSheet,
   /** "Mark as finished?": a tap on the reader's progress. */
   finishReading: FinishSheet,
   /** A feed chip's long-press menu. */
