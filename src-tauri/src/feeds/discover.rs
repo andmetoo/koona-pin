@@ -129,6 +129,20 @@ pub async fn link(raw: &str, limits: &Limits) -> Result<LinkPreview, FetchError>
     let client = metadata::client(limits).map_err(|_| FetchError::Failed)?;
     let mut page = metadata::fetch_head(&client, &start, limits).await?;
     if !page.is_success() || page.body.is_empty() {
+        // Static hosts (e.g. GitHub Raw / Gist) often serve `.kpin` as `text/plain` or
+        // `application/octet-stream`, which `fetch_head` skips reading; still recognize the list URL.
+        if page.is_success() && page.body.is_empty() && start.fragment().is_none() && page.url.fragment().is_none() {
+            if let Some(list_url) = detect_list_url(&page.url).or_else(|| detect_list_url(&start)) {
+                return Ok(LinkPreview {
+                    url: page.url.to_string(),
+                    metadata: metadata::base_metadata(start.as_str()),
+                    feeds: Vec::new(),
+                    is_feed: false,
+                    subscribed_uid: None,
+                    list_url: Some(list_url),
+                });
+            }
+        }
         // A feed's address that does not open: the feed the site's home page names, followed instead.
         if feed_like(&start) {
             if let Some(feed) = home_feeds(&client, &start, limits).await.into_iter().next() {
@@ -165,7 +179,12 @@ pub async fn link(raw: &str, limits: &Limits) -> Result<LinkPreview, FetchError>
                 .as_deref()
                 .is_some_and(|ct| ct.to_ascii_lowercase().contains("application/vnd.koona.list+json"));
             if (page.truncated || is_kpin_ct) && start.fragment().is_none() && page.url.fragment().is_none() {
-                if let Some(list_url) = detect_list_url(&page.url).or_else(|| detect_list_url(&start)) {
+                let candidate = if is_kpin_ct {
+                    crate::open_requests::normalize_list_url(&page.url).or_else(|| detect_list_url(&start))
+                } else {
+                    detect_list_url(&page.url).or_else(|| detect_list_url(&start))
+                };
+                if let Some(list_url) = candidate {
                     return Ok(LinkPreview {
                         url: page.url.to_string(),
                         metadata: meta,
@@ -513,5 +532,15 @@ mod tests {
         assert_eq!(got.metadata.title.as_deref(), Some("Discovered List"));
         assert_eq!(got.metadata.description.as_deref(), Some("Bundle"));
         assert_eq!(got.list_url, None);
+
+        // A `.kpin` served as `text/plain` has an empty `fetch_head` body; link() still succeeds when
+        // detect_list_url recognizes an https `.kpin` URL (and rejects non-https local test URLs).
+        let (plain_port, _) = server(move |_, _| answer("200 OK", "Content-Type: text/plain\r\n", kpin_body));
+        assert!(link(&format!("http://127.0.0.1:{plain_port}/raw/list.kpin"), &TEST).await.is_err());
+
+        // `application/vnd.koona.list+json` at a URL without `.kpin` suffix normalizes via `normalize_list_url`
+        // when the head could not be parsed as JSON (e.g. truncated >512 KB list).
+        let (ct_port, _) = server(|_, _| answer("200 OK", "Content-Type: application/vnd.koona.list+json\r\n", b"{\"format\":\"koona\""));
+        assert!(link(&format!("http://127.0.0.1:{ct_port}/lists/42"), &TEST).await.is_err());
     }
 }

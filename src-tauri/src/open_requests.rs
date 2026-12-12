@@ -198,8 +198,19 @@ pub(crate) fn normalize_list_url(target: &Url) -> Option<String> {
         if target.port().is_some() {
             return None;
         }
-        let inner = target.query_pairs().find(|(k, _)| k == "url").map(|(_, v)| v.into_owned())?;
-        let parsed = Url::parse(inner.trim()).ok()?;
+        let mut urls = Vec::new();
+        let mut packs = Vec::new();
+        for (k, v) in target.query_pairs() {
+            if k == "url" {
+                urls.push(v.into_owned());
+            } else if k == "pack" {
+                packs.push(v.into_owned());
+            }
+        }
+        if urls.len() != 1 || !packs.is_empty() {
+            return None;
+        }
+        let parsed = Url::parse(urls[0].trim()).ok()?;
         if !direct_valid(&parsed) {
             return None;
         }
@@ -590,6 +601,14 @@ mod tests {
         assert_eq!(parse("https://addme.dev/p/a/b", Path::new("/")), None);
         assert_eq!(parse("https://addme.dev/p/rust-101#frag", Path::new("/")), None);
         assert_eq!(parse("https://example.org/x.kpin", Path::new("/")), None);
+        assert_eq!(
+            normalize_list_url(&Url::parse("https://addme.dev/pin/open?url=https%3A%2F%2Fexample.org%2Fa.kpin&url=https%3A%2F%2Fexample.org%2Fb.kpin").unwrap()),
+            None
+        );
+        assert_eq!(
+            normalize_list_url(&Url::parse("https://addme.dev/pin/open?url=https%3A%2F%2Fexample.org%2Fa.kpin&pack=1.abc").unwrap()),
+            None
+        );
 
         use base64::Engine;
         use std::io::Write;

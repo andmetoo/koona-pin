@@ -212,9 +212,9 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       say(t("phone.shareList.copied"));
     });
 
-  const shareCreatedLink = async () => {
-    if (!created) return;
-    try {
+  const shareCreatedLink = () =>
+    runAction(async () => {
+      if (!created) return;
       const outcome = await shareListLink(created.url, effectiveTitle);
       if (!alive.current || outcome === "cancelled") return;
       if (outcome === "copied") {
@@ -223,10 +223,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       } else {
         void selection();
       }
-    } catch (err) {
-      if (alive.current) setError(describeError(err));
-    }
-  };
+    });
 
   const copyCreatedLink = async () => {
     if (!created) return;
@@ -305,6 +302,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
                 label={t("bundle.description")}
                 multiline
                 rows={1}
+                maxLength={2000}
                 value={description}
                 onChange={(value) => {
                   invalidate();
@@ -313,6 +311,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
               />
               <Field
                 label={t("bundle.author")}
+                maxLength={120}
                 value={authorName}
                 onChange={(value) => {
                   invalidate();
@@ -323,6 +322,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
               <Field
                 label={t("bundle.authorUrl")}
                 type="url"
+                maxLength={500}
                 value={authorUrl}
                 onChange={(value) => {
                   invalidate();
@@ -332,6 +332,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
               />
               <Field
                 label={t("bundle.authorBio")}
+                maxLength={200}
                 value={authorBio}
                 onChange={(value) => {
                   invalidate();
@@ -342,6 +343,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
               <Field
                 label={t("bundle.homepage")}
                 type="url"
+                maxLength={500}
                 value={homepage}
                 onChange={(value) => {
                   invalidate();

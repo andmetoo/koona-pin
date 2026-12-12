@@ -63,7 +63,7 @@ export function Panel({
   const emptyButton = useRef<HTMLButtonElement>(null);
   const shareButton = useRef<HTMLButtonElement>(null);
   const footerActions = useRef<HTMLDivElement>(null);
-  const [details, setDetails] = useState(() => !!(state.description || state.author || state.authorUrl || state.authorBio || state.homepage));
+  const [details, setDetails] = useState(() => !!(state.description || state.homepage));
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [shareMenu, setShareMenu] = useState<DOMRect | null>(null);
@@ -76,9 +76,12 @@ export function Panel({
   // Remembered author identity fields seed an empty draft.
   useEffect(() => {
     const current = bundle.get();
-    if (!current.author) bundle.setAuthor(storedValue(AUTHOR_NAME) ?? "");
-    if (!current.authorUrl) bundle.setAuthorUrl(storedValue(AUTHOR_URL) ?? "");
-    if (!current.authorBio) bundle.setAuthorBio(storedValue(AUTHOR_BIO) ?? "");
+    const savedName = storedValue(AUTHOR_NAME);
+    const savedUrl = storedValue(AUTHOR_URL);
+    const savedBio = storedValue(AUTHOR_BIO);
+    if (!current.author && savedName) bundle.setAuthor(savedName);
+    if (!current.authorUrl && savedUrl) bundle.setAuthorUrl(savedUrl);
+    if (!current.authorBio && savedBio) bundle.setAuthorBio(savedBio);
   }, []);
   // Opening focuses the first row, or the empty state's button.
   useLayoutEffect(() => {
@@ -104,9 +107,12 @@ export function Panel({
   useEffect(() => {
     if (empty) return setBuilt(null);
     const run = ++runs.current;
-    const timer = window.setTimeout(() => void build(model).then((next) => run === runs.current && setBuilt(next)), BUILD_DELAY);
+    const timer = window.setTimeout(() => void build(model).then((next) => alive.current && run === runs.current && setBuilt(next)), BUILD_DELAY);
     pending.current = timer;
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      runs.current++;
+    };
   }, [model, empty]);
   /** Builds the list; items gone from the library leave the bundle with their meta line. */
   const build = async (next: BundleModel): Promise<Built> => {
@@ -146,7 +152,7 @@ export function Panel({
     window.clearTimeout(pending.current);
     const run = ++runs.current;
     const result = await build(model);
-    if (run === runs.current) setBuilt(result);
+    if (alive.current && run === runs.current) setBuilt(result);
     return "text" in result && !result.over ? result.text : null;
   };
   // A second click before the first one's dialog is up would open another: the guard is a ref,

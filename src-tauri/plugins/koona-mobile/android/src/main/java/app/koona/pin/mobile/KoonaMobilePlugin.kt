@@ -436,11 +436,15 @@ class KoonaMobilePlugin(activity: Activity) : Plugin(activity) {
     if (isAddme) {
       val path = uri.path ?: ""
       val badAuthority = uri.port != -1 || uri.userInfo != null
-      val hasFragment = !uri.fragment.isNullOrEmpty() || data.contains('#')
+      val fragment = uri.fragment
+      val hasFragment = !fragment.isNullOrEmpty() || data.contains('#')
       val isPinOpen = path == "/pin/open" || path == "/pin/open/"
-      val hasImportParam = !uri.getQueryParameter("pack").isNullOrEmpty() || !uri.getQueryParameter("url").isNullOrEmpty()
+      val hasQueryUrl = !uri.getQueryParameter("url").isNullOrEmpty() && !hasFragment
+      val hasHashPack = uri.query.isNullOrEmpty() && fragment?.startsWith("pack=") == true && fragment.length > 5
       val isSingleShortSlug = path.startsWith("/p/") && path.removePrefix("/p/").let { it.isNotEmpty() && !it.contains('/') }
-      if (badAuthority || hasFragment || (isPinOpen && !hasImportParam) || (!isPinOpen && !isSingleShortSlug)) {
+      val validPinOpen = isPinOpen && (hasQueryUrl || hasHashPack)
+      val validShortSlug = !isPinOpen && isSingleShortSlug && !hasFragment
+      if (badAuthority || (!validPinOpen && !validShortSlug)) {
         openExternalBrowser(uri)
         return
       }

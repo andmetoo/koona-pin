@@ -205,8 +205,11 @@ export function listMarkdown(draft: ListDraft, feedWord: string): string {
             : `- [${title}](${markdownUrl(item.url)})`,
         );
       } else {
-        const description = item.description ? ` — ${escapeProse(oneLine(item.description))}` : "";
-        lines.push(`- [${title}](${markdownUrl(item.url)})${description}`);
+        const extra = [item.description, item.note]
+          .filter((part): part is string => Boolean(part && part.trim()))
+          .map((part) => escapeProse(oneLine(part)))
+          .join(" · ");
+        lines.push(`- [${title}](${markdownUrl(item.url)})${extra ? ` — ${extra}` : ""}`);
       }
     }
     lines.push("");

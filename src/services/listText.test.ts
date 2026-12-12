@@ -80,6 +80,29 @@ describe("Copy as Markdown", () => {
       ].join("\n"),
     );
   });
+
+  it("includes curator item notes in Copy as Markdown", () => {
+    const withNotes = JSON.stringify({
+      format: "koona",
+      app: "pin",
+      kind: "list",
+      version: "1.1",
+      title: "Curated",
+      items: [
+        { type: "link", url: "https://example.org/a", title: "A", note: "Must read!" },
+        { type: "link", url: "https://example.org/b", title: "B", description: "Summary", note: "Curator note" },
+      ],
+    });
+    expect(listMarkdown(readDraft(withNotes), "feed")).toBe(
+      [
+        "# Curated",
+        "",
+        "- [A](https://example.org/a) — Must read!",
+        "- [B](https://example.org/b) — Summary · Curator note",
+        "",
+      ].join("\n"),
+    );
+  });
 });
 
 describe("the preview of a built list", () => {

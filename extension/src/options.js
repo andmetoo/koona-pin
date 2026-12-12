@@ -256,11 +256,34 @@ async function shortcutRow(command, keys, change, note) {
 }
 
 function setupExportTabs() {
+  const section = get("export-tabs");
   const status = get("export-tabs-status");
   const downloadBtn = get("export-tabs-download");
   const copyBtn = get("export-tabs-copy");
   const viewerBtn = get("export-tabs-viewer");
   if (!downloadBtn || !copyBtn || !viewerBtn || !status) return;
+  // Safari withholds `tab.url` for sites without per-site access even with `tabs` permission (NP-119).
+  if (browserName() === "safari") {
+    section?.remove();
+    return;
+  }
+  const copyTextWithFallback = async (value) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      return;
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = value;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.append(area);
+      area.select();
+      const copied = document.execCommand("copy");
+      area.remove();
+      if (!copied) throw new Error("copy_failed");
+    }
+  };
   const tabsPermission = { permissions: ["tabs"] };
   let hasTabsPermission = false;
   let inFlight = false;
@@ -324,7 +347,7 @@ function setupExportTabs() {
         return;
       }
       if (mode === "copy") {
-        await navigator.clipboard.writeText(built.json);
+        await copyTextWithFallback(built.json);
         status.textContent = t("exportTabsCopied", built.count);
         return;
       }

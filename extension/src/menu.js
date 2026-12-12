@@ -23,11 +23,11 @@ const WEB = ["http://*/*", "https://*/*"];
 const titled = (title, shortcut) => (shortcut ? `${title} (${shortcut})` : title);
 
 /** Menus outlive an event page, not an update: build the items afresh. */
-export async function registerMenu(menus, { settings = false, named = false, shortcut = "", readingShortcut = "" } = {}) {
+export async function registerMenu(menus, { settings = false, named = false, exportTabs = true, shortcut = "", readingShortcut = "" } = {}) {
   if (!menus) return false;
   await menus.removeAll();
   menus.create({ id: SEARCH_ID, title: titled(t("menuSearch"), shortcut), contexts: ["action"] });
-  menus.create({ id: EXPORT_TABS_ID, title: t("menuExportTabs"), contexts: ["action"] });
+  if (exportTabs) menus.create({ id: EXPORT_TABS_ID, title: t("menuExportTabs"), contexts: ["action"] });
   if (settings) menus.create({ id: MENU_ID, title: t("menuOptions"), contexts: ["action"] });
   menus.create({
     id: READING_PAGE_ID,

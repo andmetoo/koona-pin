@@ -120,7 +120,7 @@ rusty-s3 = { version = "0.12", default-features = false, features = ["rustcrypto
 md-5 = "0.11"
 
 # Desktop only (NP-151): a phone has no second instance, no start at sign-in, no self-update (the
-# stores update it) and no `koonapin://` links or `.kpin` files yet.
+# stores update it), and handles `koonapin://` links and `.kpin` files natively without `tauri-plugin-deep-link`.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"
 tauri-plugin-autostart = "2"

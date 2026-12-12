@@ -1,4 +1,4 @@
-import { type ReactNode, type SyntheticEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, type SyntheticEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -54,7 +54,7 @@ import { usePhone } from "../PhoneContext";
 import { Button, CircleButton } from "../ui/buttons";
 import { Checkbox, Toggle } from "../ui/controls";
 import { PhIcon } from "../ui/icons";
-import { Sheet, SheetBar, useCloseSheet } from "../ui/Sheet";
+import { Sheet, SheetBar, useCloseSheet, useSheetLeaving } from "../ui/Sheet";
 import { Shelf, ShelfRow } from "../ui/Shelf";
 import "./listImport.css";
 
@@ -89,13 +89,14 @@ export type ListImportSheetProps = {
  * for `.kpin 1.1` attribution and section preview.
  */
 export function ListImportSheet({ props: { request, requestId } }: { props: ListImportSheetProps }) {
-  return <ListImportSheetBody key={requestId} request={request} />;
+  return <ListImportSheetBody key={requestId} request={request} requestId={requestId} />;
 }
 
-function ListImportSheetBody({ request }: { request: OpenRequest }) {
+function ListImportSheetBody({ request, requestId }: { request: OpenRequest; requestId: number }) {
   const { app, stack } = usePhone();
   const { t, i18n, say, library, navigate } = app;
   const closeSheet = useCloseSheet();
+  const leaving = useSheetLeaving();
   const listId = useId();
   const openUrl = opener(say);
 
@@ -108,6 +109,9 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
   const rows = useMemo(() => (list ? previewRows(list.preview, openGroups) : []), [list, openGroups]);
 
   const alive = useRef(true);
+  const closedRef = useRef(false);
+  if (leaving) closedRef.current = true;
+  const active = () => alive.current && !closedRef.current;
   useEffect(() => {
     alive.current = true;
     return () => void (alive.current = false);
@@ -116,7 +120,7 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
   const number = (n: number) => n.toLocaleString(i18n.language);
 
   const show = (check: ListCheck, text: string) => {
-    if (!alive.current) return;
+    if (!active()) return;
     if (check.outcome !== "ready") return setPhase(refusalOf(check));
     setList({ text, preview: check.preview });
     setChoices(defaultChoices(check.preview));
@@ -127,7 +131,7 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
   const preview = (text: string, source: string) =>
     api.previewList(text, source).then(
       (check) => show(check, text),
-      () => alive.current && setPhase({ state: "notList", reason: "unreadable" }),
+      () => active() && setPhase({ state: "notList", reason: "unreadable" }),
     );
 
   useEffect(() => {
@@ -136,11 +140,11 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
     } else if (request.kind === "kpin-path") {
       void api.readListFile(request.path).then(
         (file) => {
-          if (!alive.current) return;
+          if (!active()) return;
           if (file.outcome === "read") return void preview(file.text, file.name);
           setPhase({ state: "notList", reason: file.outcome });
         },
-        () => alive.current && setPhase({ state: "notList", reason: "unreadable" }),
+        () => active() && setPhase({ state: "notList", reason: "unreadable" }),
       );
     }
     // Each request mounts a keyed body for its full lifetime.
@@ -150,18 +154,18 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
   const inFlight = useRef(false);
   const ticket = useRef(0);
   const download = () => {
-    if (!url || inFlight.current) return;
+    if (!url || inFlight.current || !active()) return;
     inFlight.current = true;
     setPhase({ state: "downloading", received: 0, total: null });
-    const failed = () => alive.current && setPhase({ state: "failed", key: "unreachable" });
+    const failed = () => active() && setPhase({ state: "failed", key: "unreachable" });
     void api
       .nextListTicket()
       .then((mine) => {
         ticket.current = mine;
-        if (!alive.current) return;
+        if (!active()) return;
         const off = api.onListDownloadProgress(
           (p) =>
-            alive.current &&
+            active() &&
             p.ticket === mine &&
             setPhase((now) => (now.state === "downloading" ? { state: "downloading", received: p.received, total: p.total } : now)),
         );
@@ -169,7 +173,7 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
           .downloadList(url, mine)
           .then(
             (result) => {
-              if (!alive.current || result.outcome === "cancelled") return;
+              if (!active() || result.outcome === "cancelled") return;
               if (result.outcome === "done") return preview(result.text, hostOf(result.url));
               if (result.outcome === "not_a_list") return setPhase({ state: "notList", reason: "not_a_list" });
               setPhase({ state: "failed", ...(downloadFailure(result) ?? { key: "unreachable" }) });
@@ -187,45 +191,55 @@ function ListImportSheetBody({ request }: { request: OpenRequest }) {
   useEffect(() => {
     if (!importing) return;
     return api.onImportProgress(
-      (p) => alive.current && setPhase((now) => (now.state === "importing" ? { state: "importing", done: p.done, total: p.total } : now)),
+      (p) => active() && setPhase((now) => (now.state === "importing" ? { state: "importing", done: p.done, total: p.total } : now)),
     );
   }, [importing]);
 
   const busy = phase.state === "downloading" || importing;
   useEffect(() => {
-    openRequests.setBusy(busy);
-  }, [busy]);
+    if (!closedRef.current && openRequests.id() === requestId) openRequests.setBusy(busy);
+  }, [busy, requestId]);
 
   const downloading = useRef(false);
   downloading.current = phase.state === "downloading";
+  useEffect(() => {
+    if (!leaving) return;
+    closedRef.current = true;
+    if (downloading.current) {
+      downloading.current = false;
+      if (ticket.current) void api.cancelListDownload(ticket.current).catch(console.error);
+    }
+    if (openRequests.id() === requestId) openRequests.setBusy(false);
+  }, [leaving, requestId]);
   useEffect(
     () => () => {
-      if (downloading.current) void api.cancelListDownload(ticket.current).catch(console.error);
-      openRequests.setBusy(false);
+      if (downloading.current && ticket.current) void api.cancelListDownload(ticket.current).catch(console.error);
+      if (openRequests.id() === requestId) openRequests.setBusy(false);
     },
-    [],
+    [requestId],
   );
 
   const close = () => {
     if (phase.state === "importing") return;
+    closedRef.current = true;
     if (phase.state === "downloading") {
       downloading.current = false;
-      void api.cancelListDownload(ticket.current).catch(console.error);
+      if (ticket.current) void api.cancelListDownload(ticket.current).catch(console.error);
     }
-    openRequests.setBusy(false);
+    if (openRequests.id() === requestId) openRequests.setBusy(false);
     closeSheet();
   };
 
   const start = async () => {
-    if (!list || !choices || inFlight.current) return;
+    if (!list || !choices || inFlight.current || !active()) return;
     inFlight.current = true;
     setPhase({ state: "importing", done: 0, total: list.preview.links });
     try {
       const report = await api.importList(list.text, importOptions(list.preview, choices));
       await Promise.all([library.refresh(), library.refreshCatalog()]).catch(console.error);
-      if (alive.current) setPhase({ state: "report", report });
+      if (active()) setPhase({ state: "report", report });
     } catch (err) {
-      if (alive.current) setPhase({ state: "preview", error: describeError(err) });
+      if (active()) setPhase({ state: "preview", error: describeError(err) });
     } finally {
       inFlight.current = false;
     }
@@ -917,12 +931,26 @@ function GroupCheckbox({
 function PhoneDescription({ text }: { text: string }) {
   const { app } = usePhone();
   const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  const paraRef = useRef<HTMLParagraphElement>(null);
+
+  useLayoutEffect(() => {
+    const el = paraRef.current;
+    if (!el || expanded) return;
+    const measure = () => setOverflows(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text, expanded]);
+
   return (
     <div data-list-description className="li-desc">
-      <p className={expanded ? undefined : "li-desc-clamp"} data-user-text>
+      <p ref={paraRef} className={expanded ? undefined : "li-desc-clamp"} data-user-text>
         {text}
       </p>
-      {text.length > 90 && (
+      {(overflows || expanded) && (
         <button type="button" className="li-desc-toggle ph-hit" onClick={() => setExpanded((v) => !v)}>
           {app.t(expanded ? "lists.less" : "lists.more")}
         </button>

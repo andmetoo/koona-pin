@@ -313,10 +313,57 @@ struct PublishEnvelope<'a> {
     kpin: &'a serde_json::Value,
 }
 
+fn value_has_url_credentials(value: &serde_json::Value) -> bool {
+    let check_str = |s: &str| {
+        Url::parse(s.trim()).ok().is_some_and(|u| !u.username().is_empty() || u.password().is_some())
+    };
+    let check_field = |obj: &serde_json::Map<String, serde_json::Value>, key: &str| {
+        obj.get(key).and_then(serde_json::Value::as_str).is_some_and(check_str)
+    };
+    let check_author = |v: &serde_json::Value| {
+        let Some(obj) = v.as_object() else { return false };
+        if check_field(obj, "url") {
+            return true;
+        }
+        obj.get("links")
+            .and_then(serde_json::Value::as_array)
+            .is_some_and(|links| links.iter().any(|l| l.as_object().is_some_and(|o| check_field(o, "url"))))
+    };
+    let check_items = |v: Option<&serde_json::Value>| {
+        v.and_then(serde_json::Value::as_array)
+            .is_some_and(|items| items.iter().any(|item| item.as_object().is_some_and(|o| check_field(o, "url") || check_field(o, "site"))))
+    };
+    let Some(root) = value.as_object() else { return false };
+    if check_field(root, "homepage") || check_field(root, "self_url") {
+        return true;
+    }
+    if root.get("origin").and_then(serde_json::Value::as_object).is_some_and(|o| check_field(o, "url")) {
+        return true;
+    }
+    if root.get("author").is_some_and(check_author) {
+        return true;
+    }
+    if root.get("authors").and_then(serde_json::Value::as_array).is_some_and(|a| a.iter().any(check_author)) {
+        return true;
+    }
+    if check_items(root.get("items")) {
+        return true;
+    }
+    root.get("sections")
+        .and_then(serde_json::Value::as_array)
+        .is_some_and(|secs| secs.iter().any(|sec| sec.as_object().is_some_and(|o| check_items(o.get("items")))))
+}
+
 fn prepare_publish_body(text: &str, visibility: PublishVisibility) -> Result<String, CommandError> {
-    format::parse(text)?;
+    let parsed = format::parse(text)?;
+    if parsed.not_web > 0 || parsed.invalid > 0 || parsed.skipped_items > 0 {
+        return Err(CommandError::invalid("List contains invalid or unsupported items"));
+    }
     let trimmed = text.strip_prefix('\u{feff}').unwrap_or(text);
     let value: serde_json::Value = serde_json::from_str(trimmed).map_err(|_| CommandError::invalid("Invalid .kpin JSON"))?;
+    if value_has_url_credentials(&value) {
+        return Err(CommandError::invalid("List URLs may not contain embedded credentials"));
+    }
     let compact_kpin = serde_json::to_string(&value).map_err(CommandError::internal)?;
     if compact_kpin.len() > PUBLISH_MAX_BYTES {
         return Err(CommandError::detailed(
@@ -349,9 +396,14 @@ async fn publish_prepared_to_endpoint(
     json_body: String,
     allow: fn(IpAddr) -> bool,
 ) -> Result<PublishedList, CommandError> {
-    crate::metadata::check_address(endpoint, allow)
-        .await
-        .map_err(|_| CommandError::new(ErrorCode::Network, "Publish endpoint address was refused"))?;
+    crate::metadata::check_address(endpoint, allow).await.map_err(|err| {
+        let message = match err {
+            crate::metadata::FetchError::Refused => "Publish endpoint address was refused",
+            crate::metadata::FetchError::Timeout => "Publish endpoint timed out",
+            crate::metadata::FetchError::Failed => "Publish endpoint could not be reached",
+        };
+        CommandError::new(ErrorCode::Network, message)
+    })?;
     let response = client
         .post(endpoint.clone())
         .header(reqwest::header::ACCEPT, "application/json")
@@ -882,6 +934,12 @@ mod tests {
         // Invalid kpin is rejected before touching the network.
         let bad = publish_to_endpoint(&client, &Url::parse("http://127.0.0.1:9/pin/api/lists").unwrap(), "not json", PublishVisibility::Unlisted, allow_all).await;
         assert!(bad.is_err());
+
+        // Raw JSON carrying embedded URL credentials or skipped items is rejected before publish.
+        let with_creds = r#"{"format":"koona","app":"pin","kind":"list","version":"1.0","title":"Creds","items":[{"type":"link","url":"https://user:pass@example.org/secret"}]}"#;
+        assert!(prepare_publish_body(with_creds, PublishVisibility::Unlisted).is_err());
+        let with_skipped = r#"{"format":"koona","app":"pin","kind":"list","version":"1.0","title":"Mixed","items":[{"type":"link","url":"https://example.org/ok"},{"type":"link","url":"javascript:alert(1)"}]}"#;
+        assert!(prepare_publish_body(with_skipped, PublishVisibility::Unlisted).is_err());
 
         // 201 Created success.
         let (port, req_task) = mock_server(

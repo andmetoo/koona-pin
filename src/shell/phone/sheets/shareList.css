@@ -163,10 +163,14 @@
 
 .phone .sl-created-actions .ph-button {
   flex: 1 1 0;
-  min-width: max-content;
+  min-width: min-content;
   padding: 4px 10px;
   gap: 5px;
   font-size: 14px;
+}
+
+.phone[data-text-large] .sl-created-actions .ph-button {
+  flex: 1 1 100%;
 }
 
 .phone .sl-sheet .ph-sheet-footer {

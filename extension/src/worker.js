@@ -281,7 +281,7 @@ const ownSettings = ["firefox", "safari"].includes(browserName());
 // Only Safari shows the items without the extension's name (#319).
 const named = browserName() === "safari";
 async function refreshMenu() {
-  await registerMenu(menus, { settings: ownSettings, named, ...(await shortcuts()) }).catch(console.error);
+  await registerMenu(menus, { settings: ownSettings, named, exportTabs: !named, ...(await shortcuts()) }).catch(console.error);
 }
 ext.action.onClicked.addListener(captureTab);
 ext.commands?.onCommand.addListener((name, tab) => {

@@ -34,8 +34,9 @@ describe("toolbar button menu", () => {
 
   it("names the app in Safari, which shows the items without the extension's icon (#319)", async () => {
     const safari = menus();
-    await registerMenu(safari, { settings: true, named: true, shortcut: "⌥⇧D", readingShortcut: "⌥⇧R" });
-    expect(safari.create.mock.calls.slice(3)).toEqual([
+    await registerMenu(safari, { settings: true, named: true, exportTabs: false, shortcut: "⌥⇧D", readingShortcut: "⌥⇧R" });
+    expect(safari.create.mock.calls.map(([item]) => item.id)).not.toContain(EXPORT_TABS_ID);
+    expect(safari.create.mock.calls.slice(2)).toEqual([
       [{ id: READING_PAGE_ID, title: "commandReading (⌥⇧R)", contexts: ["page", "selection"], documentUrlPatterns: WEB }],
       [{ id: READING_LINK_ID, title: "menuReadingLinkNamed", contexts: ["link"], targetUrlPatterns: WEB }],
     ]);
