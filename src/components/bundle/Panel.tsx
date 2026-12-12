@@ -1,7 +1,7 @@
 import { KeyboardEvent, ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Code2, FileText, Globe, Link2, Pencil, Plus, X } from "lucide-react";
+import { ChevronDown, Code2, ExternalLink, FileText, Globe, Link2, Pencil, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { bundle, BundleSnapshot, BundleState, itemCount, TITLE_LEN, titleOf, toModel } from "../../services/bundle";
+import { ADDME_TERMS_URL, bundle, BUNDLE_PREFS, bundleLicenseShort, BundleSnapshot, BundleState, isBundleLicense, itemCount, TITLE_LEN, titleOf, toModel } from "../../services/bundle";
 import { bundleApi, type BundleModel, type PublishVisibility } from "../../services/bundleApi";
 import { capabilities } from "../../platform/capabilities";
 import { describeError } from "../../services/errors";
@@ -19,10 +19,9 @@ const BUILD_DELAY = 250;
 /** Above this the footer shows the size, in ochre; over `MAX_BYTES` it is an error. */
 const SIZE_SHOWN = 1.6 * 1024 * 1024;
 const NOTICE_MS = 8000;
-/** Author identity fields remembered across lists as preferences, not bundle content. */
-const AUTHOR_NAME = "share.authorName";
-const AUTHOR_URL = "share.authorUrl";
-const AUTHOR_BIO = "share.authorBio";
+
+/** Track whether remembered author/license preferences have been seeded into the live bundle store this session. */
+let prefsSeeded = false;
 
 type Notice = { text: string; actions: { label: string; run: () => void }[]; alert?: boolean; persist?: boolean };
 /** The last build: its text and size, or, past a limit, the size it would have and no text; or why it failed. */
@@ -73,15 +72,19 @@ export function Panel({
   const count = itemCount(state);
   const empty = count === 0;
 
-  // Remembered author identity fields seed an empty draft.
-  useEffect(() => {
+  // Seed remembered author identity and license once before first paint (never overwriting later edits/Undo).
+  useLayoutEffect(() => {
+    if (prefsSeeded) return;
+    prefsSeeded = true;
     const current = bundle.get();
-    const savedName = storedValue(AUTHOR_NAME);
-    const savedUrl = storedValue(AUTHOR_URL);
-    const savedBio = storedValue(AUTHOR_BIO);
+    const savedName = storedValue(BUNDLE_PREFS.authorName);
+    const savedUrl = storedValue(BUNDLE_PREFS.authorUrl);
+    const savedBio = storedValue(BUNDLE_PREFS.authorBio);
+    const savedLicense = storedValue(BUNDLE_PREFS.license);
     if (!current.author && savedName) bundle.setAuthor(savedName);
     if (!current.authorUrl && savedUrl) bundle.setAuthorUrl(savedUrl);
     if (!current.authorBio && savedBio) bundle.setAuthorBio(savedBio);
+    if (isBundleLicense(savedLicense) && savedLicense !== current.license) bundle.setLicense(savedLicense);
   }, []);
   // Opening focuses the first row, or the empty state's button.
   useLayoutEffect(() => {
@@ -98,7 +101,7 @@ export function Panel({
   const model = useMemo(
     () => toModel(state, t),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.sections, state.title, state.titleEdited, state.description, state.author, state.authorUrl, state.authorBio, state.homepage, t],
+    [state.sections, state.title, state.titleEdited, state.description, state.author, state.authorUrl, state.authorBio, state.homepage, state.license, t],
   );
   // The background build drives the size line; `BUILD_DELAY` waits out typing. Save and Copy
   // always build anew.
@@ -259,6 +262,20 @@ export function Panel({
           );
         }
       };
+      const removePublished = async () => {
+        if (inFlight.current) return;
+        inFlight.current = true;
+        setBusy(true);
+        try {
+          await bundleApi.deletePublished(published.id, published.delete_token);
+          if (alive.current) setNotice({ text: t("bundle.linkDeleted"), actions: [] });
+        } catch (err) {
+          if (alive.current) setNotice({ text: describeError(err), actions: [], alert: true });
+        } finally {
+          inFlight.current = false;
+          if (alive.current) setBusy(false);
+        }
+      };
       const copied = (await navigator.clipboard?.writeText(published.url).then(() => true, () => false)) ?? false;
       if (!alive.current) return;
       setNotice({
@@ -267,6 +284,7 @@ export function Panel({
         actions: [
           { label: t("common.copy"), run: () => void copyPublished() },
           ...(onOpen ? [{ label: t("bundle.openLink"), run: () => onOpen(published.url) }] : []),
+          ...(published.delete_token ? [{ label: t("bundle.deleteLink"), run: () => void removePublished() }] : []),
           { label: t("bundle.clear"), run: clear },
         ],
       });
@@ -316,7 +334,8 @@ export function Panel({
   };
 
   const onlyLinks = state.sections.length === 1 && state.sections[0].origin.kind === "links";
-  const meta = empty ? t("bundle.metaEmpty") : t("bundle.meta", { count });
+  const licenseShort = bundleLicenseShort(state.license, t);
+  const meta = empty ? licenseShort : `${t("bundle.items", { count })} · ${licenseShort}`;
   return (
     <div
       ref={root}
@@ -368,7 +387,7 @@ export function Panel({
             <Icon icon={X} size={15} />
           </button>
         </div>
-        <p data-bundle-meta className="truncate text-xs text-muted">
+        <p data-bundle-meta className="text-xs leading-snug text-muted">
           {meta}
           {state.left > 0 && <span className="text-ochre"> · {t("bundle.left", { count: state.left })}</span>}
         </p>
@@ -414,7 +433,7 @@ export function Panel({
                 value={state.author}
                 onChange={(e) => {
                   bundle.setAuthor(e.target.value);
-                  savePreference(AUTHOR_NAME, e.target.value);
+                  savePreference(BUNDLE_PREFS.authorName, e.target.value);
                 }}
                 className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-subtle"
               />
@@ -429,7 +448,7 @@ export function Panel({
                 value={state.authorUrl}
                 onChange={(e) => {
                   bundle.setAuthorUrl(e.target.value);
-                  savePreference(AUTHOR_URL, e.target.value);
+                  savePreference(BUNDLE_PREFS.authorUrl, e.target.value);
                 }}
                 className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-subtle"
               />
@@ -455,10 +474,31 @@ export function Panel({
                 value={state.authorBio}
                 onChange={(e) => {
                   bundle.setAuthorBio(e.target.value);
-                  savePreference(AUTHOR_BIO, e.target.value);
+                  savePreference(BUNDLE_PREFS.authorBio, e.target.value);
                 }}
                 className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-subtle"
               />
+            </label>
+            <label className="field flex items-center gap-2 text-sm has-[select:focus-visible]:border-accent has-[select:focus-visible]:shadow-[inset_0_0_0_0.5px_var(--np-accent),0_0_0_3px_color-mix(in_srgb,var(--np-accent)_25%,transparent)]">
+              <span className="max-w-[115px] shrink-0 truncate text-xs text-muted">{t("bundle.license")}</span>
+              <span className="relative flex min-w-0 flex-1 items-center">
+                <select
+                  aria-label={t("bundle.license")}
+                  value={state.license}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    if (!isBundleLicense(next)) return;
+                    bundle.setLicense(next);
+                    savePreference(BUNDLE_PREFS.license, next);
+                  }}
+                  className="w-full min-w-0 appearance-none bg-transparent pr-5 text-ink outline-none [&_option]:bg-card [&_option]:text-ink"
+                >
+                  <option value="CC-BY-4.0">{t("bundle.licenseCcBy")}</option>
+                  <option value="CC0-1.0">{t("bundle.licenseCc0")}</option>
+                  <option value="">{t("bundle.licenseNone")}</option>
+                </select>
+                <Icon icon={ChevronDown} size={13} className="pointer-events-none absolute right-0 text-subtle" />
+              </span>
             </label>
           </div>
         )}
@@ -541,12 +581,16 @@ export function Panel({
             label={t("bundle.shareMenu")}
             anchor={shareMenu}
             align="end"
-            width={260}
+            width={300}
             trigger={shareButton.current}
             onClose={() => setShareMenu(null)}
             entries={[
               { id: "share-link", icon: Link2, label: t("bundle.shareLink"), onSelect: () => void publish("unlisted") },
               { id: "share-community", icon: Globe, label: t("bundle.shareCommunity"), onSelect: () => void publish("community") },
+              { hint: <span className="block leading-snug">{t("bundle.publishTerms")}</span> },
+              ...(onOpen
+                ? [{ id: "publish-terms", icon: ExternalLink, label: t("bundle.publishTermsLink"), onSelect: () => onOpen(ADDME_TERMS_URL) }]
+                : []),
               "separator",
               { id: "copy-markdown", icon: FileText, label: t("bundle.copy"), onSelect: () => void copy() },
               { id: "copy-json", icon: Code2, label: t("bundle.copyJson"), onSelect: () => void copyJson() },

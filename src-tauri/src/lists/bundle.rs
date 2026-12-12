@@ -7,7 +7,7 @@
 
 use super::export::{self, Author, FeedRow, Item, ListFile, Section};
 use super::format::{
-    self, AUTHOR_LEN, BIO_LEN, DESCRIPTION_LEN, ITEM_TITLE_LEN, MAX_BYTES, MAX_ITEMS, MAX_SECTIONS, SECTION_LEN, SITE_NAME_LEN, TAGS_PER_ITEM, TITLE_LEN,
+    self, AUTHOR_LEN, BIO_LEN, DESCRIPTION_LEN, ITEM_TITLE_LEN, LICENSE_LEN, MAX_BYTES, MAX_ITEMS, MAX_SECTIONS, SECTION_LEN, SITE_NAME_LEN, TAGS_PER_ITEM, TITLE_LEN,
 };
 use crate::{commands::blocking, db::DbState, error::{CommandError, ErrorCode, ErrorDetail}};
 use rusqlite::{Connection, OptionalExtension};
@@ -98,6 +98,10 @@ pub struct BundleModel {
     #[serde(default)]
     #[ts(optional)]
     pub homepage: Option<String>,
+    /// SPDX license id (`CC-BY-4.0`, `CC0-1.0`, or `""` for no reuse license). Omitted defaults to `CC-BY-4.0`.
+    #[serde(default)]
+    #[ts(optional)]
+    pub license: Option<String>,
     /// The name of the feeds' section, in the interface's language.
     pub feeds_section: String,
     /// The word after a section of links named as the feeds' one: «Feeds · links».
@@ -274,6 +278,10 @@ pub fn build(
         bio: author_bio,
         links: Vec::new(),
     });
+    let license = match model.license.as_deref() {
+        None => Some("CC-BY-4.0".to_owned()),
+        Some(raw) => format::line(raw, LICENSE_LEN),
+    };
     let mut file = ListFile {
         format: "koona",
         app: "pin",
@@ -286,7 +294,7 @@ pub fn build(
         title,
         author,
         authors: Vec::new(),
-        license: Some("CC0-1.0"),
+        license,
         language: format::language(language.trim()),
         updated: format::date(today),
         homepage: model.homepage.as_deref().and_then(|h| format::link_url(h).ok()),
@@ -473,6 +481,90 @@ pub async fn publish_bundle_link(text: String, visibility: PublishVisibility) ->
     publish_prepared_to_endpoint(&client, &endpoint, json_body, crate::net_guard::public_ip).await
 }
 
+fn valid_published_id(id: &str) -> bool {
+    (2..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+fn valid_delete_token(token: &str) -> bool {
+    (1..=256).contains(&token.len()) && token.bytes().all(|b| b.is_ascii_graphic())
+}
+
+/// Deletes a previously published shortlink via `DELETE <endpoint>/<id>` with `X-Delete-Token`.
+pub async fn delete_from_endpoint(
+    client: &reqwest::Client,
+    endpoint: &Url,
+    id: &str,
+    delete_token: &str,
+    allow: fn(IpAddr) -> bool,
+) -> Result<(), CommandError> {
+    if !valid_published_id(id) || !valid_delete_token(delete_token) {
+        return Err(CommandError::new(ErrorCode::InvalidRequest, "Invalid published list id or delete token"));
+    }
+    let mut target = endpoint.clone();
+    {
+        let mut segments = target.path_segments_mut().map_err(|_| CommandError::new(ErrorCode::InvalidRequest, "Invalid delete endpoint"))?;
+        segments.pop_if_empty();
+        segments.push(id);
+    }
+    crate::metadata::check_address(&target, allow).await.map_err(|err| {
+        let message = match err {
+            crate::metadata::FetchError::Refused => "Delete endpoint address was refused",
+            crate::metadata::FetchError::Timeout => "Delete endpoint timed out",
+            crate::metadata::FetchError::Failed => "Delete endpoint could not be reached",
+        };
+        CommandError::new(ErrorCode::Network, message)
+    })?;
+    let response = client
+        .delete(target)
+        .header("X-Delete-Token", delete_token)
+        .header(reqwest::header::ACCEPT, "application/json")
+        .send()
+        .await
+        .map_err(|e| CommandError::new(ErrorCode::Network, format!("Delete request failed: {e}")))?;
+    let status = response.status();
+    let bytes = read_bounded_response(response, PUBLISH_RESPONSE_MAX_BYTES).await?;
+    if status.is_success() || status.as_u16() == 404 {
+        return Ok(());
+    }
+    let body = String::from_utf8_lossy(&bytes);
+    let msg = serde_json::from_str::<serde_json::Value>(&body)
+        .ok()
+        .and_then(|v| {
+            v.get("message")
+                .or_else(|| v.get("error"))
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned)
+        })
+        .unwrap_or_else(|| format!("Delete failed with HTTP {}", status.as_u16()));
+    match status.as_u16() {
+        429 => Err(CommandError::detailed(ErrorCode::InvalidRequest, ErrorDetail::PublishRateLimited, msg)),
+        400 | 403 => Err(CommandError::new(ErrorCode::InvalidRequest, msg)),
+        _ => Err(CommandError::new(ErrorCode::Network, msg)),
+    }
+}
+
+/// Deletes a published `.kpin` shortlink on `addme.dev` using its secret `delete_token`.
+#[tauri::command]
+pub async fn delete_bundle_link(id: String, delete_token: String) -> Result<(), CommandError> {
+    let endpoint = Url::parse(DEFAULT_PUBLISH_ENDPOINT).map_err(CommandError::internal)?;
+    if endpoint.scheme() != "https" {
+        return Err(CommandError::new(ErrorCode::InvalidRequest, "Publish endpoint must use HTTPS"));
+    }
+    let limits = crate::metadata::Limits {
+        allow: crate::net_guard::public_ip,
+        connect_timeout: Duration::from_secs(6),
+        timeout: Duration::from_secs(15),
+        max_body: PUBLISH_RESPONSE_MAX_BYTES,
+        max_redirects: 0,
+    };
+    let client = crate::metadata::guarded(&limits)
+        .redirect(reqwest::redirect::Policy::none())
+        .user_agent(crate::metadata::FEED_USER_AGENT)
+        .build()
+        .map_err(CommandError::internal)?;
+    delete_from_endpoint(&client, &endpoint, &id, &delete_token, crate::net_guard::public_ip).await
+}
+
 /// The bundle's list: what the panel checks its limits by and Save and Copy use.
 #[tauri::command]
 pub async fn build_bundle_list(app: AppHandle, state: State<'_, Arc<DbState>>, model: BundleModel) -> Result<BundleBuild, CommandError> {
@@ -541,6 +633,7 @@ mod tests {
             author_url: None,
             author_bio: None,
             homepage: None,
+            license: None,
             feeds_section: "Feeds".into(),
             links_word: "links".into(),
             sections,
@@ -592,16 +685,31 @@ mod tests {
     }
 
     #[test]
-    fn the_file_is_cc0_named_after_its_title_and_dated() {
+    fn the_file_defaults_to_cc_by_supports_cc0_and_omitted_license_and_is_dated() {
         let (c, rust) = library();
         let value = json(&built(&c, &everything(&c, rust)).text);
         assert_eq!((&value["format"], &value["app"], &value["kind"], &value["version"]), (&"koona".into(), &"pin".into(), &"list".into(), &"1.0".into()));
-        assert_eq!(value["license"], "CC0-1.0");
+        assert_eq!(value["license"], "CC-BY-4.0");
         assert_eq!(value["id"], "rust-reading");
         assert_eq!(value["title"], "Rust reading");
         assert_eq!(value["description"], "Blogs and books.");
         assert_eq!(value["author"], serde_json::json!({ "name": "Koona" }));
         assert_eq!((&value["language"], &value["updated"], &value["generator"]), (&"en".into(), &"2026-10-18".into(), &GENERATOR.into()));
+        // Explicit CC0-1.0, empty/whitespace string (all rights reserved), control cleanup, and 64-char cap.
+        let mut cc0 = everything(&c, rust);
+        cc0.license = Some("CC0-1.0".into());
+        assert_eq!(json(&built(&c, &cc0).text)["license"], "CC0-1.0");
+        let mut none = everything(&c, rust);
+        none.license = Some("".into());
+        assert!(json(&built(&c, &none).text).get("license").is_none());
+        let mut blank = everything(&c, rust);
+        blank.license = Some(" \t\n ".into());
+        assert!(json(&built(&c, &blank).text).get("license").is_none());
+        let mut dirty = everything(&c, rust);
+        dirty.license = Some(format!("CC-BY\n-4.0\t{}", "x".repeat(80)));
+        let cleaned = json(&built(&c, &dirty).text)["license"].as_str().unwrap().to_owned();
+        assert!(!cleaned.contains('\n') && !cleaned.contains('\t'));
+        assert_eq!(cleaned.chars().count(), LICENSE_LEN);
         // Non-Latin titles without transliteration (e.g. CJK) have no `id`; unknown languages are dropped.
         let mut m = everything(&c, rust);
         m.title = "Блоги".into();
@@ -613,7 +721,7 @@ mod tests {
         for key in ["id", "language", "author"] {
             assert!(value.get(key).is_none(), "{key}");
         }
-        assert_eq!(value["license"], "CC0-1.0");
+        assert_eq!(value["license"], "CC-BY-4.0");
     }
 
     /// A list made from a parent (2.19.0): the interface adds the links a
@@ -981,5 +1089,23 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(err422.detail, Some(ErrorDetail::PublishRejected));
+
+        // delete_from_endpoint rejects malformed id/token before touching network, sends X-Delete-Token, and handles 200/403.
+        assert!(delete_from_endpoint(&client, &Url::parse("http://127.0.0.1:9/pin/api/lists").unwrap(), "../bad", "tok123", allow_all).await.is_err());
+        assert!(delete_from_endpoint(&client, &Url::parse("http://127.0.0.1:9/pin/api/lists").unwrap(), "abc123", "bad\r\ntok", allow_all).await.is_err());
+
+        let (port, del_task) = mock_server("200 OK", r#"{"ok":true}"#).await;
+        delete_from_endpoint(&client, &Url::parse(&format!("http://127.0.0.1:{port}/pin/api/lists")).unwrap(), "abc123", "tok123", allow_all)
+            .await
+            .unwrap();
+        let del_req = del_task.await.unwrap();
+        assert!(del_req.starts_with("DELETE /pin/api/lists/abc123 "));
+        assert!(del_req.to_ascii_lowercase().contains("x-delete-token: tok123"));
+
+        let (port, _) = mock_server("403 Forbidden", r#"{"error":"forbidden"}"#).await;
+        let del_err = delete_from_endpoint(&client, &Url::parse(&format!("http://127.0.0.1:{port}/pin/api/lists")).unwrap(), "abc123", "wrong", allow_all)
+            .await
+            .unwrap_err();
+        assert_eq!(del_err.code, ErrorCode::InvalidRequest);
     }
 }

@@ -25,6 +25,26 @@ export interface BundleSection {
   entries: BundleEntry[];
 }
 
+export type BundleLicense = "CC-BY-4.0" | "CC0-1.0" | "";
+
+/** Shared author/license preference keys and hosting terms link used by desktop and phone bundle UIs. */
+export const BUNDLE_PREFS = {
+  authorName: "share.authorName",
+  authorUrl: "share.authorUrl",
+  authorBio: "share.authorBio",
+  license: "share.license",
+} as const;
+export const ADDME_TERMS_URL = "https://addme.dev/pin/terms";
+
+export const isBundleLicense = (value: string | null): value is BundleLicense => value === "CC-BY-4.0" || value === "CC0-1.0" || value === "";
+
+export const bundleLicenseShort = (license: BundleLicense, t: TFunction): string =>
+  license === "CC-BY-4.0"
+    ? t("bundle.licenseShortCcBy")
+    : license === "CC0-1.0"
+      ? t("bundle.licenseShortCc0")
+      : t("bundle.licenseShortNone");
+
 export interface BundleState {
   /** Links first, named sections in the order added, Feeds last. */
   sections: BundleSection[];
@@ -36,6 +56,7 @@ export interface BundleState {
   authorUrl: string;
   authorBio: string;
   homepage: string;
+  license: BundleLicense;
   /** × on the resting capsule: hidden for the session; the contents stay. */
   hidden: boolean;
   /** The panel is open. */
@@ -62,6 +83,7 @@ const initial = (): BundleState => ({
   authorUrl: "",
   authorBio: "",
   homepage: "",
+  license: "CC-BY-4.0",
   hidden: false,
   open: false,
   left: 0,
@@ -103,6 +125,7 @@ export function toModel(state: BundleState, t: TFunction): BundleModel {
     ...(state.authorUrl.trim() ? { author_url: state.authorUrl } : {}),
     ...(state.authorBio.trim() ? { author_bio: state.authorBio } : {}),
     ...(state.homepage.trim() ? { homepage: state.homepage } : {}),
+    license: state.license,
     feeds_section: t("bundle.feeds"),
     links_word: t("bundle.linksWord"),
     sections: state.sections.map((s) => ({
@@ -114,7 +137,7 @@ export function toModel(state: BundleState, t: TFunction): BundleModel {
 }
 
 /** A copy of what Clear takes away, for Undo. */
-export type BundleSnapshot = Pick<BundleState, "sections" | "title" | "titleEdited" | "description" | "author" | "authorUrl" | "authorBio" | "homepage">;
+export type BundleSnapshot = Pick<BundleState, "sections" | "title" | "titleEdited" | "description" | "author" | "authorUrl" | "authorBio" | "homepage" | "license">;
 
 /** The store, in the style of `createOpenRequests`: plain state, `subscribe`, no storage of any kind. */
 export function createBundle() {
@@ -221,14 +244,15 @@ export function createBundle() {
     setAuthorUrl: (authorUrl: string) => set({ authorUrl }),
     setAuthorBio: (authorBio: string) => set({ authorBio }),
     setHomepage: (homepage: string) => set({ homepage }),
+    setLicense: (license: BundleLicense) => set({ license }),
     setHidden: (hidden: boolean) => set({ hidden }),
     setOpen: (open: boolean) => set({ open }),
     /** Clear: everything goes; the snapshot brings it back with Undo. */
     clear(): BundleSnapshot {
-      const { sections, title, titleEdited, description, author, authorUrl, authorBio, homepage } = state;
+      const { sections, title, titleEdited, description, author, authorUrl, authorBio, homepage, license } = state;
       addedAt.clear();
       set({ sections: [], title: "", titleEdited: false, description: "", homepage: "", left: 0 });
-      return { sections, title, titleEdited, description, author, authorUrl, authorBio, homepage };
+      return { sections, title, titleEdited, description, author, authorUrl, authorBio, homepage, license };
     },
     /**
      * Undo of Clear: the entries come back as added now, so a prune whose ids were read before

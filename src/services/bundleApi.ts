@@ -103,6 +103,7 @@ async function demoBuild(model: BundleModel): Promise<BundleBuild> {
   const authorUrl = model.author_url && isWeb(publicUrl(model.author_url)) ? publicUrl(model.author_url) : "";
   const authorBio = oneLine(model.author_bio, 200);
   const homepage = model.homepage && isWeb(publicUrl(model.homepage)) ? publicUrl(model.homepage) : "";
+  const license = model.license == null ? "CC-BY-4.0" : oneLine(model.license, 64);
   const file = {
     format: "koona",
     app: "pin",
@@ -122,7 +123,7 @@ async function demoBuild(model: BundleModel): Promise<BundleBuild> {
           },
         }
       : {}),
-    license: "CC0-1.0",
+    ...(license ? { license } : {}),
     language: document.documentElement.lang || "en",
     updated: today(),
     ...(homepage ? { homepage } : {}),
@@ -169,6 +170,10 @@ export const bundleApi = {
       visibility,
       delete_token: "demo-delete-token",
     };
+  },
+  /** Deletes a published shortlink on addme.dev using its secret `delete_token`. */
+  deletePublished: async (id: string, deleteToken: string): Promise<void> => {
+    if (isTauri()) return call<void>("delete_bundle_link", { id, deleteToken });
   },
   /** «Show» after a save: the file in its folder, as after an export; offered only with `capabilities.file_manager`. */
   reveal: async (): Promise<void> => desktopOnly().revealExport(),

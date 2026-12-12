@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, ChevronDown, Copy, ExternalLink, FileText, Link2, Share2 } from "lucide-react";
+import { AlertCircle, ChevronDown, Copy, ExternalLink, FileText, Link2, Share2, Trash2 } from "lucide-react";
 import type { Bookmark, Collection, Feed } from "../../../types";
 import { viewBookmarks } from "../../../components/bundle/actions";
 import { selection, success } from "../../../platform/haptics";
 import { shareListFile, shareListLink } from "../../../platform/share";
-import { TITLE_LEN } from "../../../services/bundle";
+import { ADDME_TERMS_URL, BUNDLE_PREFS, type BundleLicense, bundleLicenseShort, isBundleLicense, TITLE_LEN } from "../../../services/bundle";
 import { bundleApi, type BundleModel, type PublishedList, type PublishVisibility } from "../../../services/bundleApi";
 import { describeError } from "../../../services/errors";
 import { listMarkdown, MAX_BYTES, readDraft, titleFileName } from "../../../services/listText";
@@ -17,10 +17,6 @@ import { PhIcon } from "../ui/icons";
 import { Sheet } from "../ui/Sheet";
 import { Shelf, ShelfRow } from "../ui/Shelf";
 import "./shareList.css";
-
-const AUTHOR_NAME = "share.authorName";
-const AUTHOR_URL = "share.authorUrl";
-const AUTHOR_BIO = "share.authorBio";
 
 export type ShareListScope =
   | { kind: "collection"; collection: Collection; only?: boolean }
@@ -51,10 +47,14 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
   const [loading, setLoading] = useState(scope.kind !== "feed");
   const [title, setTitle] = useState(defaultTitle);
   const [description, setDescription] = useState("");
-  const [authorName, setAuthorName] = useState(() => storedValue(AUTHOR_NAME) ?? "");
-  const [authorUrl, setAuthorUrl] = useState(() => storedValue(AUTHOR_URL) ?? "");
-  const [authorBio, setAuthorBio] = useState(() => storedValue(AUTHOR_BIO) ?? "");
+  const [authorName, setAuthorName] = useState(() => storedValue(BUNDLE_PREFS.authorName) ?? "");
+  const [authorUrl, setAuthorUrl] = useState(() => storedValue(BUNDLE_PREFS.authorUrl) ?? "");
+  const [authorBio, setAuthorBio] = useState(() => storedValue(BUNDLE_PREFS.authorBio) ?? "");
   const [homepage, setHomepage] = useState("");
+  const [license, setLicense] = useState<BundleLicense>(() => {
+    const saved = storedValue(BUNDLE_PREFS.license);
+    return isBundleLicense(saved) ? saved : "CC-BY-4.0";
+  });
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [includeNotes, setIncludeNotes] = useState(false);
   const [visibility, setVisibility] = useState<PublishVisibility>("unlisted");
@@ -132,6 +132,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       ...(authorUrl.trim() ? { author_url: authorUrl.trim() } : {}),
       ...(authorBio.trim() ? { author_bio: authorBio.trim() } : {}),
       ...(homepage.trim() ? { homepage: homepage.trim() } : {}),
+      license,
       feeds_section: t("bundle.feeds"),
       links_word: t("bundle.linksWord"),
       sections: items.length
@@ -144,7 +145,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
           ]
         : [],
     };
-  }, [scope, bookmarks, effectiveTitle, description, authorName, authorUrl, authorBio, homepage, includeNotes, t]);
+  }, [scope, bookmarks, effectiveTitle, description, authorName, authorUrl, authorBio, homepage, license, includeNotes, t]);
 
   const megabytes = (n: number) =>
     new Intl.NumberFormat(i18n.language, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }).format(n / 1024 / 1024);
@@ -237,6 +238,16 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
     }
   };
 
+  const deleteCreatedLink = () =>
+    runAction(async () => {
+      if (!created?.delete_token) return;
+      await bundleApi.deletePublished(created.id, created.delete_token);
+      if (!alive.current) return;
+      setCreated(null);
+      void success();
+      say(t("bundle.linkDeleted"));
+    });
+
   const footer =
     !loading && itemCount > 0 ? (
       <>
@@ -256,12 +267,14 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       </>
     ) : null;
 
+  const licenseShort = bundleLicenseShort(license, t);
+
   return (
     <Sheet
       variant="detached"
       label={t("phone.shareList.title")}
       title={t("phone.shareList.title")}
-      subtitle={itemCount > 0 ? t("bundle.meta", { count: itemCount }) : undefined}
+      subtitle={itemCount > 0 ? `${t("bundle.items", { count: itemCount })} · ${licenseShort}` : undefined}
       footer={footer}
       className="sl-sheet"
     >
@@ -316,7 +329,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
                 onChange={(value) => {
                   invalidate();
                   setAuthorName(value);
-                  void savePreference(AUTHOR_NAME, value);
+                  void savePreference(BUNDLE_PREFS.authorName, value);
                 }}
               />
               <Field
@@ -327,7 +340,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
                 onChange={(value) => {
                   invalidate();
                   setAuthorUrl(value);
-                  void savePreference(AUTHOR_URL, value);
+                  void savePreference(BUNDLE_PREFS.authorUrl, value);
                 }}
               />
               <Field
@@ -337,7 +350,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
                 onChange={(value) => {
                   invalidate();
                   setAuthorBio(value);
-                  void savePreference(AUTHOR_BIO, value);
+                  void savePreference(BUNDLE_PREFS.authorBio, value);
                 }}
               />
               <Field
@@ -350,6 +363,27 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
                   setHomepage(value);
                 }}
               />
+              <label className="ph-field sl-select-field">
+                <span className="ph-field-label">{t("bundle.license")}</span>
+                <span className="sl-select-wrap">
+                  <select
+                    aria-label={t("bundle.license")}
+                    value={license}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      if (!isBundleLicense(next)) return;
+                      invalidate();
+                      setLicense(next);
+                      void savePreference(BUNDLE_PREFS.license, next);
+                    }}
+                  >
+                    <option value="CC-BY-4.0">{t("bundle.licenseCcBy")}</option>
+                    <option value="CC0-1.0">{t("bundle.licenseCc0")}</option>
+                    <option value="">{t("bundle.licenseNone")}</option>
+                  </select>
+                  <PhIcon icon={ChevronDown} at="field" />
+                </span>
+              </label>
             </div>
           )}
 
@@ -389,6 +423,13 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
             <p className="ph-meta sl-vis-hint">
               {t(visibility === "community" ? "phone.shareList.communityHint" : "phone.shareList.unlistedHint")}
             </p>
+            <div className="sl-terms-box">
+              <p className="ph-meta sl-terms-hint">{t("bundle.publishTerms")}</p>
+              <button type="button" className="sl-terms-link ph-hit" onClick={() => openUrl(ADDME_TERMS_URL)}>
+                <span>{t("bundle.publishTermsLink")}</span>
+                <PhIcon icon={ExternalLink} at="field" />
+              </button>
+            </div>
           </div>
 
           {error && (
@@ -419,6 +460,11 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
                 <Button compact kind="clear" icon={ExternalLink} onClick={() => openUrl(created.url)}>
                   {t("common.open")}
                 </Button>
+                {created.delete_token && (
+                  <Button compact kind="clear" icon={Trash2} disabled={busy} onClick={deleteCreatedLink}>
+                    {t("bundle.deleteLink")}
+                  </Button>
+                )}
               </div>
             </div>
           )}

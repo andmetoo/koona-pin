@@ -1,6 +1,6 @@
 import { CSSProperties, memo, MouseEvent, ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, BookCheck, BookOpen, Check, CircleArrowDown, Copy, ExternalLink, MoreHorizontal, Pencil, RefreshCw, RotateCcw, Heart, Tag as TagIcon, Trash2, Folder } from "lucide-react";
+import { ArrowUpRight, BookCheck, BookOpen, Check, CircleArrowDown, Copy, ExternalLink, Layers, MoreHorizontal, Pencil, RefreshCw, RotateCcw, Heart, Tag as TagIcon, Trash2, Folder } from "lucide-react";
 import { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Bookmark, Collection } from "../../types";
@@ -39,6 +39,10 @@ export interface BookmarkActions {
   tag: (name: string) => void;
   /** Show only this site: the filter chip of the search row (NP-013). */
   domain: (domain: string) => void;
+  /** Adds this bookmark — or the whole multi-selection when it belongs to one — to the share bundle. */
+  addToBundle?: (bookmark: Bookmark) => void;
+  /** Number of selected bookmarks `addToBundle` will add when > 1, else 0. */
+  bundleSelectionCount?: (bookmark: Bookmark) => number;
   /** «Обновить превью»: the page read again for its picture and icon (NP-087). */
   refresh: (bookmark: Bookmark) => void;
   /**
@@ -151,6 +155,19 @@ export function menuEntries(b: Bookmark, collections: Collection[], actions: Boo
     },
     { id: "move", icon: Folder, label: t("card.moveTo"), submenu: moveEntries(b, collections, actions, t), submenuWidth: 264 },
     { id: "tag", icon: TagIcon, label: t("card.addTag"), onSelect: () => actions.edit(b, "tags") },
+    ...(actions.addToBundle
+      ? (() => {
+          const selectedCount = actions.bundleSelectionCount?.(b) ?? 0;
+          return [
+            {
+              id: "bundle",
+              icon: Layers,
+              label: selectedCount > 1 ? t("bundle.addSelectedToBundle", { count: selectedCount }) : t("bundle.addToBundle"),
+              onSelect: () => actions.addToBundle!(b),
+            },
+          ];
+        })()
+      : []),
     "separator",
     { id: "refresh", icon: RefreshCw, label: t("card.refresh"), onSelect: () => actions.refresh(b) },
     "separator",

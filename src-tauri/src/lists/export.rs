@@ -59,7 +59,7 @@ pub(super) struct ListFile {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(super) authors: Vec<Author>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) license: Option<&'static str>,
+    pub(super) license: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) language: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

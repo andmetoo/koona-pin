@@ -6,6 +6,10 @@ import type { BundleSection } from "./BundleSection";
  */
 export type BundleModel = { title: string, description: string, icon?: string, author_name: string, author_url?: string, author_bio?: string, homepage?: string, 
 /**
+ * SPDX license id (`CC-BY-4.0`, `CC0-1.0`, or `""` for no reuse license). Omitted defaults to `CC-BY-4.0`.
+ */
+license?: string, 
+/**
  * The name of the feeds' section, in the interface's language.
  */
 feeds_section: string, 

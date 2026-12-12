@@ -274,6 +274,9 @@ pub struct BuildKpinListArgs {
     /// Optional curator profile address (`http` or `https`).
     #[serde(default)]
     pub author_url: Option<String>,
+    /// Optional SPDX reuse license (e.g. "CC-BY-4.0", "CC0-1.0", or "" for no license; defaults to "CC-BY-4.0").
+    #[serde(default)]
+    pub license: Option<String>,
     /// Only bookmarks in this collection: its id from list_collections.
     #[serde(default)]
     pub collection_id: Option<i64>,

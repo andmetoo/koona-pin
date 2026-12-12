@@ -93,7 +93,7 @@ test("“Add {view}” adds a collection, a tag, Bookmarks and a feed, each as i
   await sidebar(page).getByRole("button", { name: /^The Verge \d/ }).click();
   await panel(page).getByRole("button", { name: /^Add The Verge · 1$/ }).click();
   await expect(panel(page).locator("[data-bundle-section]").last()).toHaveAttribute("data-bundle-section", "feeds");
-  await expect(panel(page).locator("[data-bundle-meta]")).toHaveText("7 items · CC0, anyone may reuse it");
+  await expect(panel(page).locator("[data-bundle-meta]")).toHaveText("7 items · CC-BY-4.0, attribution required");
   await expect(capsule(page)).toHaveAccessibleName("Bundle, 7 items");
 });
 
@@ -145,7 +145,7 @@ test("Save writes the built list under the title's name; Copy gives Markdown; Cl
   const [call] = await saveCalls(page);
   expect(call.id).toBe("design");
   const file = JSON.parse(call.text);
-  expect(file).toMatchObject({ format: "koona", title: "Design", description: "Two good reads.", license: "CC0-1.0" });
+  expect(file).toMatchObject({ format: "koona", title: "Design", description: "Two good reads.", license: "CC-BY-4.0" });
   expect(file.sections).toEqual([expect.objectContaining({ name: "Design" })]);
   // The contents stay after a save.
   await expect(rows(page)).toHaveCount(2);
@@ -274,7 +274,7 @@ test("a bookmark trashed while the panel is open leaves the bundle, and Save nev
   await page.keyboard.press("Delete");
   await expect(card(page, "Ten principles for good design")).toHaveCount(0);
   await expect(rows(page)).toHaveCount(1);
-  await expect(panel(page).locator("[data-bundle-meta]")).toHaveText("1 item · CC0, anyone may reuse it · 1 item left the bundle");
+  await expect(panel(page).locator("[data-bundle-meta]")).toHaveText("1 item · CC-BY-4.0, attribution required · 1 item left the bundle");
   await panel(page).getByRole("button", { name: "Save .kpin…" }).click();
   await expect(panel(page).getByRole("status")).toContainText("Saved");
   const [call] = await saveCalls(page);
@@ -294,10 +294,15 @@ test("Collection menu “Share as list…”, bulk notes, 1.1 author details, Co
   await page.evaluate(async () => {
     const { bundleApi } = await import("/src/services/bundleApi.ts");
     const published: { visibility: string; text: string }[] = [];
-    (window as unknown as { publishCalls: typeof published }).publishCalls = published;
+    const deleted: { id: string; deleteToken: string }[] = [];
+    (window as unknown as { publishCalls: typeof published; deleteCalls: typeof deleted }).publishCalls = published;
+    (window as unknown as { publishCalls: typeof published; deleteCalls: typeof deleted }).deleteCalls = deleted;
     bundleApi.publish = async (text, visibility = "unlisted") => {
       published.push({ text, visibility });
       return { id: "design-1", url: "https://addme.dev/p/design-1", kpin_url: "https://addme.dev/p/design-1.kpin", visibility, delete_token: "tok" };
+    };
+    bundleApi.deletePublished = async (id, deleteToken) => {
+      deleted.push({ id, deleteToken });
     };
   });
 
@@ -323,22 +328,93 @@ test("Collection menu “Share as list…”, bulk notes, 1.1 author details, Co
   await panel(page).getByRole("textbox", { name: "Author bio" }).fill("Interface designer.");
 
   await panel(page).getByRole("button", { name: "Share" }).click();
+  // Terms & privacy is a keyboard-reachable menuitem inside Share.
+  const termsItem = page.getByRole("menuitem", { name: "Terms & privacy (addme.dev)" });
+  await expect(termsItem).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(termsItem).toBeFocused();
   await page.getByRole("menuitem", { name: "Copy .kpin JSON" }).click();
   await expect(panel(page).getByRole("status")).toHaveText("Copied .kpin JSON");
   if (browserName === "chromium") {
     const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
     expect(copied).toMatchObject({
       version: "1.1",
+      license: "CC-BY-4.0",
       homepage: "https://lists.example/design",
       author: { name: "Alexey Volkov", url: "https://volkov.example/", bio: "Interface designer." },
     });
     expect(copied.sections[0].items[0]).toMatchObject({ description: "First description.", note: "Personal curator note." });
   }
 
+  // Switching license updates the meta line, omits `license` when set to None, and persists on reopen.
+  const licenseSelect = panel(page).getByRole("combobox", { name: "License" });
+  await licenseSelect.selectOption("CC0-1.0");
+  await expect(panel(page).locator("[data-bundle-meta]")).toHaveText("2 items · CC0, anyone may reuse it");
+  await licenseSelect.selectOption("");
+  await expect(panel(page).locator("[data-bundle-meta]")).toHaveText("2 items · All rights reserved");
+  await panel(page).getByRole("button", { name: "Close the bundle" }).click();
+  await capsule(page).click();
+  await expect(panel(page).locator("[data-bundle-meta]")).toHaveText("2 items · All rights reserved");
+  await panel(page).getByRole("button", { name: "Share" }).click();
+  await page.getByRole("menuitem", { name: "Copy .kpin JSON" }).click();
+  if (browserName === "chromium") {
+    const copiedNone = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+    expect(copiedNone.license).toBeUndefined();
+  }
+
   await panel(page).getByRole("button", { name: "Share" }).click();
   await page.getByRole("menuitem", { name: "Create link (addme.dev)" }).click();
   await expect(panel(page).getByRole("status")).toContainText("Link created and copied: https://addme.dev/p/design-1");
   await expect(panel(page).getByRole("button", { name: "Open link" })).toBeVisible();
-  const calls = await page.evaluate(() => (window as unknown as { publishCalls: { visibility: string }[] }).publishCalls);
-  expect(calls.map((c) => c.visibility)).toEqual(["unlisted"]);
+  await panel(page).getByRole("button", { name: "Delete link" }).click();
+  await expect(panel(page).getByRole("status")).toHaveText("Link deleted");
+  const calls = await page.evaluate(() => ({
+    publish: (window as unknown as { publishCalls: { visibility: string }[] }).publishCalls,
+    del: (window as unknown as { deleteCalls: { id: string; deleteToken: string }[] }).deleteCalls,
+  }));
+  expect(calls.publish.map((c) => c.visibility)).toEqual(["unlisted"]);
+  expect(calls.del).toEqual([{ id: "design-1", deleteToken: "tok" }]);
+});
+
+test("Right-click context menu adds single or multi-selected bookmarks in Grid & List views, and is absent in Trash", async ({ page }) => {
+  // Single bookmark right-click in Grid view.
+  await card(page, "The architecture of silence").click({ button: "right" });
+  const singleItem = page.getByRole("menuitem", { name: "Add to bundle", exact: true });
+  await expect(singleItem).toBeVisible();
+  await singleItem.click();
+  await expect(capsule(page)).toHaveAccessibleName("Bundle, 1 item");
+
+  // Multi-select two other bookmarks, right-click one of them: explicit plural label adds both.
+  await select(page, ["Typography is a voice", "Notes on attention"]);
+  await card(page, "Typography is a voice").click({ button: "right" });
+  const multiItem = page.getByRole("menuitem", { name: "Add 2 selected to bundle", exact: true });
+  await expect(multiItem).toBeVisible();
+  await multiItem.click();
+  await expect(capsule(page)).toHaveAccessibleName("Bundle, 3 items");
+
+  // Right-click an unselected card while multi-selection is active: adds only that single card.
+  await card(page, "Ten principles for good design").click({ button: "right" });
+  const unselectedItem = page.getByRole("menuitem", { name: "Add to bundle", exact: true });
+  await expect(unselectedItem).toBeVisible();
+  await unselectedItem.click();
+  await expect(capsule(page)).toHaveAccessibleName("Bundle, 4 items");
+
+  // Switch to List view (BookmarkRow) and verify right-click Add to bundle works there too.
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  const listRow = card(page, "Interfaces that stay out of the way");
+  await listRow.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Add to bundle", exact: true }).click();
+  await expect(capsule(page)).toHaveAccessibleName("Bundle, 5 items");
+
+  // Trash a bookmark, navigate to Trash, and verify Add to bundle is not offered there.
+  await listRow.click({ modifiers: ["ControlOrMeta"] });
+  await page.keyboard.press("Delete");
+  await sidebar(page).getByRole("button", { name: /^Trash/ }).click();
+  const trashedRow = page.locator("article[data-bookmark-id]").first();
+  await expect(trashedRow).toBeVisible();
+  await trashedRow.click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: "Restore" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /bundle/i })).toHaveCount(0);
 });

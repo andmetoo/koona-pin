@@ -218,12 +218,27 @@ describe("the bundle store", () => {
     bundle.setAllUseNote(true);
     bundle.setHidden(true);
     bundle.setOpen(true);
+    bundle.setLicense("CC0-1.0");
     bundle.prune(new Set([1]));
     bundle.restore(bundle.clear());
     for (const call of calls) expect(call).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
     // A new store, as after a restart, is empty.
     expect(itemCount(createBundle().get())).toBe(0);
+  });
+
+  it("defaults license to CC-BY-4.0, passes chosen license to the model, preserves it across Clear, and restores prior license on Undo", () => {
+    const bundle = createBundle();
+    expect(bundle.get().license).toBe("CC-BY-4.0");
+    expect(toModel(bundle.get(), t).license).toBe("CC-BY-4.0");
+    bundle.setLicense("CC0-1.0");
+    expect(toModel(bundle.get(), t).license).toBe("CC0-1.0");
+    const snap = bundle.clear();
+    expect(bundle.get().license).toBe("CC0-1.0");
+    bundle.setLicense("");
+    expect(toModel(bundle.get(), t).license).toBe("");
+    bundle.restore(snap);
+    expect(bundle.get().license).toBe("CC0-1.0");
   });
 });
 
