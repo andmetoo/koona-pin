@@ -554,6 +554,7 @@ test("Desktop inline addme.dev OTP flow on publish_auth_required, Escape dismiss
   await page.keyboard.press("Escape");
   await expect(otpBox).toHaveCount(0);
   await expect(panel(page)).toBeVisible();
+  await expect(panel(page).getByRole("button", { name: "Share" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);
   await capsule(page).click();

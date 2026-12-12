@@ -239,10 +239,14 @@ export function Panel({
     authOpRef.current += 1;
     authBusyRef.current = false;
     pendingAuthActionRef.current = null;
-    setAuthPrompt(null);
     if (wasInAuth) {
-      requestAnimationFrame(() => (shareButton.current ?? root.current?.querySelector<HTMLElement>("button:not([disabled]):not([tabindex='-1'])"))?.focus());
+      const target =
+        shareButton.current && !shareButton.current.disabled
+          ? shareButton.current
+          : root.current?.querySelector<HTMLElement>("button:not([disabled]):not([tabindex='-1'])");
+      target?.focus();
     }
+    setAuthPrompt(null);
   };
   useEffect(() => {
     alive.current = true;
