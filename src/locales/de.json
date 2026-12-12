@@ -2281,7 +2281,26 @@
     "addmeSignedInAs": "addme.dev: {{email}}",
     "addmeSignOut": "Abmelden",
     "authorLinkUrl": "URL des Autoren-Links",
-    "addmeChangeEmail": "E-Mail ändern"
+    "addmeChangeEmail": "E-Mail ändern",
+    "editingPublished": "Veröffentlichten Link bearbeiten",
+    "editingUnlistedHint": "Nicht gelistete Links können nicht direkt aktualisiert werden. Veröffentliche einen neuen Link oder lösche diesen.",
+    "stopEditing": "Neue Kopie",
+    "updateLink": "Link aktualisieren",
+    "linkUpdated": "Link aktualisiert: {{url}}",
+    "reopenPublished": "Bearbeiten",
+    "deleteFromAddme": "Von addme.dev löschen",
+    "tierUnlisted": "Nicht gelistet",
+    "tierCommunity": "Community",
+    "tierAuthor": "Autor",
+    "tabEditor": "Editor",
+    "tabMyLists": "Listen",
+    "draftsHeading": "Entwürfe",
+    "publishedHeading": "Veröffentlicht",
+    "newDraft": "Neue Liste",
+    "deleteDraft": "Entwurf löschen",
+    "openDraft": "Öffnen",
+    "activeDraft": "Aktiv",
+    "noSavedLists": "Noch keine Entwürfe oder veröffentlichten Listen."
   },
   "phone": {
     "stub": "Dieser Bildschirm entsteht gerade.",
@@ -2679,7 +2698,8 @@
       "customizeLinks": "Links & Kommentare anpassen",
       "excludeLink": "{{title}} einschließen",
       "noneSelected": "Wähle mindestens einen Link zum Teilen aus.",
-      "linkEmailHint": "Dein Apple Account hat Supporter. Melde dich mit deiner E-Mail an, um Autorenlisten zu veröffentlichen."
+      "linkEmailHint": "Dein Apple Account hat Supporter. Melde dich mit deiner E-Mail an, um Autorenlisten zu veröffentlichen.",
+      "tabShare": "Teilen"
     }
   },
   "thanks": {

@@ -1,10 +1,24 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BookmarkChange, Collection } from "../../types";
 import { api } from "../../services/api";
+import { bundleApi, type PublishVisibility } from "../../services/bundleApi";
 import { describeError } from "../../services/errors";
-import { bundle, BundleView, entryKey, itemCount, sectionKey, viewLabel } from "../../services/bundle";
-import { addedText, addView, pruneBundle, useBundle } from "./actions";
+import {
+  bundle,
+  BundleState,
+  BundleView,
+  EditingPublished,
+  entryKey,
+  hydrateDraft,
+  itemCount,
+  parseSavedDraft,
+  sectionKey,
+  serializeDraft,
+  titleOf,
+  viewLabel,
+} from "../../services/bundle";
+import { addedText, addView, pruneBundle, useBundle, viewBookmarks } from "./actions";
 import { rowDropLabel } from "../../services/drag";
 import { useSidebarDrag } from "../../hooks/useRowDrag";
 import { Capsule, Landing, landingMs, onLanding } from "./Capsule";
@@ -17,6 +31,8 @@ const EDGE = 24;
 const OVER_BAR = EDGE + 52 + 12;
 /** The view's ids are fetched again this long after the last change to the library. */
 const IDS_DELAY = 200;
+/** Local draft autosave debounce window. */
+const DRAFT_SAVE_DELAY = 400;
 /**
  * The panel's bottom is 12 px above the capsule's top, its top at least 12 px under the toolbar;
  * it is at most 600 px high (M2).
@@ -34,7 +50,7 @@ export function openBundle(from: HTMLElement | null = null) {
   bundle.setOpen(true);
 }
 
-const focusable = "button:not([disabled]), [href], input, textarea, select, [tabindex]:not([tabindex='-1'])";
+const focusable = "button:not([disabled]):not([tabindex='-1']), [href], input, textarea, select, [tabindex]:not([tabindex='-1'])";
 
 /**
  * The bundle in the main area (share-bundle.md, piece B): the capsule at rest bottom right and the
@@ -77,18 +93,14 @@ export function Bundle({
   const state = useBundle();
   // A collection, a tag, a feed or All feeds dragged out of the sidebar (piece C).
   const sidebar = useSidebarDrag();
-  // A drop that added something: the capsule plays it, and stays on screen until it has, even when
-  // hidden by × or when the add came in after the drag had ended.
+  // A drop that added something: the capsule plays it once.
   const [lastLanding, setLastLanding] = useState<Landing | null>(null);
-  const [landing, setLanding] = useState(false);
   useEffect(() => {
     let timer = 0;
     const stop = onLanding((next) => {
       setLastLanding(next);
-      setLanding(true);
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        setLanding(false);
         // Played: a capsule that comes back later does not play it again.
         setLastLanding(null);
       }, landingMs(next.added));
@@ -113,6 +125,162 @@ export function Bundle({
   }, []);
   // A collection's section follows its renames.
   useEffect(() => bundle.follow(collections), [collections]);
+
+  // Phase 3: hydrate the active local draft once on mount (if the bundle is still untouched),
+  // then debounce-autosave edits into `bundle_drafts` through a serialized queue with per-id epochs.
+  const [hydrated, setHydrated] = useState(false);
+  const savedDraftIdsRef = useRef<Set<string>>(new Set());
+  const draftEpochRef = useRef<Map<string, number>>(new Map());
+  const draftQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const saveTimerRef = useRef(0);
+  const tRef = useRef(t);
+  tRef.current = t;
+
+  const bumpEpoch = useCallback((id: string) => {
+    const next = (draftEpochRef.current.get(id) ?? 0) + 1;
+    draftEpochRef.current.set(id, next);
+    return next;
+  }, []);
+
+  const persistCurrentDraft = useCallback(
+    async (current: BundleState = bundle.get()) => {
+      window.clearTimeout(saveTimerRef.current);
+      const id = current.draftId;
+      const epoch = bumpEpoch(id);
+      const countNow = itemCount(current);
+      const hasContent =
+        countNow > 0 ||
+        (current.titleEdited && current.title.trim().length > 0) ||
+        current.description.trim().length > 0 ||
+        current.editing !== null;
+      const payload = hasContent
+        ? {
+            id,
+            title: titleOf(current, tRef.current),
+            item_count: countNow,
+            model_json: JSON.stringify(serializeDraft(current)),
+            editing_id: current.editing?.id ?? null,
+            is_active: true,
+            updated_at: "",
+          }
+        : null;
+      const run = draftQueueRef.current.then(async () => {
+        if ((draftEpochRef.current.get(id) ?? 0) !== epoch) return;
+        if (payload) {
+          try {
+            await bundleApi.saveDraft(payload);
+            if ((draftEpochRef.current.get(id) ?? 0) === epoch) savedDraftIdsRef.current.add(id);
+          } catch {
+            // Ignore transient local storage errors during background autosave.
+          }
+        } else if (savedDraftIdsRef.current.has(id)) {
+          try {
+            await bundleApi.deleteDraft(id);
+            if ((draftEpochRef.current.get(id) ?? 0) === epoch) savedDraftIdsRef.current.delete(id);
+          } catch {
+            // Ignore transient delete errors.
+          }
+        }
+      });
+      draftQueueRef.current = run.catch(() => {});
+      await run;
+    },
+    [bumpEpoch],
+  );
+
+  const deleteDraft = useCallback(
+    async (id: string) => {
+      const epoch = bumpEpoch(id);
+      if (bundle.get().draftId === id) window.clearTimeout(saveTimerRef.current);
+      savedDraftIdsRef.current.delete(id);
+      const run = draftQueueRef.current.then(async () => {
+        if ((draftEpochRef.current.get(id) ?? 0) !== epoch) return;
+        await bundleApi.deleteDraft(id);
+        if ((draftEpochRef.current.get(id) ?? 0) === epoch) savedDraftIdsRef.current.delete(id);
+      });
+      draftQueueRef.current = run.catch(() => {});
+      await run;
+    },
+    [bumpEpoch],
+  );
+
+  useEffect(() => {
+    const initialGen = bundle.generation();
+    let live = true;
+    void Promise.all([bundleApi.listDrafts(), bundleApi.listPublished()])
+      .then(async ([drafts, published]) => {
+        if (!live) return;
+        for (const d of drafts) savedDraftIdsRef.current.add(d.id);
+        const active = drafts.find((d) => d.is_active) ?? drafts[0];
+        if (!active) return;
+        const parsed = parseSavedDraft(active.model_json);
+        if (!parsed) return;
+        const [allBookmarks, cols, feeds] = await Promise.all([viewBookmarks({}), api.getCollections(), api.listFeeds()]);
+        if (!live) return;
+        const cur = bundle.get();
+        if (bundle.generation() !== initialGen || itemCount(cur) > 0 || cur.titleEdited || cur.description || cur.editing) return;
+        const bookmarksById = new Map(allBookmarks.map((b) => [b.id, b]));
+        const collectionsById = new Map(cols.map((c) => [c.id, c]));
+        const feedsByUid = new Map(feeds.map((f) => [f.uid, f]));
+        const matched = active.editing_id ? published.find((p) => p.id === active.editing_id) : undefined;
+        const editing: EditingPublished | null = matched
+          ? {
+              id: matched.id,
+              url: matched.url,
+              visibility: (matched.visibility === "author" || matched.visibility === "community" ? matched.visibility : "unlisted") as PublishVisibility,
+              tier: matched.tier,
+              deleteToken: matched.delete_token ?? "",
+              publishedAt: matched.published_at,
+            }
+          : null;
+        const { snapshot, left } = hydrateDraft(parsed, bookmarksById, collectionsById, feedsByUid, editing);
+        if (snapshot.sections.length > 0 || snapshot.titleEdited || snapshot.description || editing) {
+          bundle.loadDraft(snapshot, left, active.id);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (live) setHydrated(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => {
+      void persistCurrentDraft(bundle.get());
+    }, DRAFT_SAVE_DELAY);
+    return () => window.clearTimeout(saveTimerRef.current);
+  }, [
+    hydrated,
+    persistCurrentDraft,
+    state.draftId,
+    state.sections,
+    state.title,
+    state.titleEdited,
+    state.description,
+    state.icon,
+    state.author,
+    state.authorUrl,
+    state.authorBio,
+    state.authorLinks,
+    state.homepage,
+    state.license,
+    state.editing,
+  ]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const flush = () => {
+      void persistCurrentDraft(bundle.get());
+    };
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+  }, [hydrated, persistCurrentDraft]);
+
   const open = state.open && !blocked;
   const openNow = useRef(open);
   openNow.current = open;
@@ -243,33 +411,25 @@ export function Bundle({
 
   const probeElement = <span ref={probe} hidden />;
   if (blocked) return probeElement;
-  // At rest it shows while it holds something and was not hidden; any drag brings it, a drag from the
-  // sidebar once the pointer has left the sidebar (S13). A landing keeps it until it has played.
+  // Always visible when not blocked (hidden automatically in Reading Mode, Triage, and modal dialogs).
   const dragging = !!drag || !!sidebar?.shown;
-  const shown = (count > 0 && !state.hidden) || dragging || landing;
   const overLabel = drag?.over ? t("drag.bundle", { count: drag.count }) : sidebar?.shown && sidebar.over ? rowDropLabel(t, sidebar.item) : null;
   const over = !!overLabel;
   return (
     <>
       {probeElement}
-      {shown && (
-        <Capsule
-          ref={capsule}
-          count={count}
-          entries={state.sections.flatMap((s) => s.entries).slice(0, 3)}
-          bottom={capsuleBottom}
-          dragging={dragging}
-          over={overLabel}
-          expanded={open}
-          panelId={panelId}
-          landing={lastLanding}
-          onClick={() => (open ? close() : openBundle(null))}
-          onHide={() => {
-            bundle.setHidden(true);
-            if (open) bundle.setOpen(false);
-          }}
-        />
-      )}
+      <Capsule
+        ref={capsule}
+        count={count}
+        entries={state.sections.flatMap((s) => s.entries).slice(0, 3)}
+        bottom={capsuleBottom}
+        dragging={dragging}
+        over={overLabel}
+        expanded={open}
+        panelId={panelId}
+        landing={lastLanding}
+        onClick={() => (open ? close() : openBundle(null))}
+      />
       {open && (
         <Panel
           id={panelId}
@@ -282,6 +442,8 @@ export function Bundle({
           isSupporter={isSupporter}
           onOpenSupporter={onOpenSupporter}
           onOpen={onOpen}
+          onFlushDraft={persistCurrentDraft}
+          onDeleteDraft={deleteDraft}
           onClose={close}
         />
       )}

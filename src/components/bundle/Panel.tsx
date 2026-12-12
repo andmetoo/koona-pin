@@ -1,6 +1,7 @@
-import { KeyboardEvent, ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Code2, ExternalLink, FileText, Globe, Link2, Pencil, Plus, Sparkles, X } from "lucide-react";
+import { KeyboardEvent, ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, Code2, Copy, Download, ExternalLink, FileText, Globe, Link2, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { api } from "../../services/api";
 import {
   ADDME_TERMS_URL,
   AUTHOR_LINKS_MAX,
@@ -9,14 +10,26 @@ import {
   bundleLicenseShort,
   BundleSnapshot,
   BundleState,
+  EditingPublished,
+  hydrateDraft,
   isBundleLicense,
   itemCount,
+  nextDraftId,
+  parseSavedDraft,
   parseStoredAuthorLinks,
+  serializeDraft,
   TITLE_LEN,
   titleOf,
   toModel,
 } from "../../services/bundle";
-import { bundleApi, type AddmeAuthStatus, type BundleModel, type PublishVisibility } from "../../services/bundleApi";
+import {
+  bundleApi,
+  type AddmeAuthStatus,
+  type BundleDraftRecord,
+  type BundleModel,
+  type PublishedListRecord,
+  type PublishVisibility,
+} from "../../services/bundleApi";
 import { capabilities } from "../../platform/capabilities";
 import { describeError, toCommandError } from "../../services/errors";
 import { composing } from "../../services/ime";
@@ -25,7 +38,7 @@ import { savePreference, storedValue } from "../../services/preferences";
 import { Icon } from "../icons";
 import { Button } from "../ui/Button";
 import { Menu } from "../ui/Menu";
-import { pruneBundle } from "./actions";
+import { pruneBundle, viewBookmarks } from "./actions";
 import { EmptyState } from "./EmptyState";
 import { Section } from "./Section";
 
@@ -41,6 +54,10 @@ let prefsSeeded = false;
 type Notice = { text: string; actions: { label: string; run: () => void }[]; alert?: boolean; persist?: boolean };
 /** The last build: its text and size, or, past a limit, the size it would have and no text; or why it failed. */
 type Built = { text: string; bytes: number; over: boolean } | { error: string };
+type PendingAuthAction =
+  | { kind: "publish"; visibility: PublishVisibility }
+  | { kind: "update" }
+  | { kind: "delete"; record: PublishedListRecord };
 
 /**
  * The bundle panel (K7a, K7b): 380 px, non-modal, its bottom 12 px above the capsule in every
@@ -59,6 +76,8 @@ export function Panel({
   isSupporter = false,
   onOpenSupporter,
   onOpen,
+  onFlushDraft,
+  onDeleteDraft,
   onClose,
 }: {
   id: string;
@@ -73,16 +92,27 @@ export function Panel({
   onOpenSupporter?: () => void;
   /** Opens a created shortlink in the browser. */
   onOpen?: (url: string) => void;
+  onFlushDraft?: (current?: BundleState) => Promise<void>;
+  onDeleteDraft?: (id: string) => Promise<void>;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
+  const editorTabId = useId();
+  const listsTabId = useId();
+  const panelBodyId = useId();
   const root = useRef<HTMLDivElement>(null);
+  const editorTabRef = useRef<HTMLButtonElement>(null);
+  const listsTabRef = useRef<HTMLButtonElement>(null);
   const emptyButton = useRef<HTMLButtonElement>(null);
   const shareButton = useRef<HTMLButtonElement>(null);
   const footerActions = useRef<HTMLDivElement>(null);
   const authInputRef = useRef<HTMLInputElement>(null);
-  const [details, setDetails] = useState(() => !!(state.description || state.homepage || state.icon));
+  const [tab, setTab] = useState<"editor" | "lists">("editor");
+  const tabIntentRef = useRef<"editor" | "lists">("editor");
+  const [drafts, setDrafts] = useState<BundleDraftRecord[]>([]);
+  const [publishedLists, setPublishedLists] = useState<PublishedListRecord[]>([]);
+  const [details, setDetails] = useState(false);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [shareMenu, setShareMenu] = useState<DOMRect | null>(null);
@@ -90,15 +120,20 @@ export function Panel({
   const [built, setBuilt] = useState<Built | null>(null);
   const [addmeAuth, setAddmeAuth] = useState<AddmeAuthStatus | null>(null);
   const [authPrompt, setAuthPrompt] = useState<{ step: "email" | "code"; email: string; code: string; busy: boolean; error: string } | null>(null);
+  const pendingAuthActionRef = useRef<PendingAuthAction | null>(null);
   const title = titleOf(state, t);
   const count = itemCount(state);
   const empty = count === 0;
+  const savedCount = drafts.length + publishedLists.length;
+  const canUpdateInPlace = Boolean(state.editing && state.editing.visibility !== "unlisted");
 
-  // Seed remembered author identity and license once before first paint (never overwriting later edits/Undo).
+  // Seed remembered author identity and license once before first paint for fresh empty drafts
+  // (never overwriting hydrated saved drafts or later edits/Undo).
   useLayoutEffect(() => {
     if (prefsSeeded) return;
     prefsSeeded = true;
     const current = bundle.get();
+    if (itemCount(current) > 0 || current.titleEdited || current.description || current.editing !== null) return;
     const savedName = storedValue(BUNDLE_PREFS.authorName);
     const savedUrl = storedValue(BUNDLE_PREFS.authorUrl);
     const savedBio = storedValue(BUNDLE_PREFS.authorBio);
@@ -200,8 +235,17 @@ export function Panel({
   const authBusyRef = useRef(false);
   const alive = useRef(true);
   const dismissAuthPrompt = () => {
+    const wasInAuth = Boolean(document.activeElement?.closest("[data-bundle-addme-auth]"));
     authOpRef.current += 1;
     authBusyRef.current = false;
+    pendingAuthActionRef.current = null;
+    if (wasInAuth) {
+      const target =
+        shareButton.current && !shareButton.current.disabled
+          ? shareButton.current
+          : root.current?.querySelector<HTMLElement>("button:not([disabled]):not([tabindex='-1'])");
+      target?.focus();
+    }
     setAuthPrompt(null);
   };
   useEffect(() => {
@@ -210,6 +254,217 @@ export function Panel({
       alive.current = false;
     };
   }, []);
+  const refreshSaved = useCallback(async () => {
+    try {
+      const [nextDrafts, nextPublished] = await Promise.all([bundleApi.listDrafts(), bundleApi.listPublished()]);
+      if (!alive.current) return;
+      setDrafts(nextDrafts);
+      setPublishedLists(nextPublished);
+    } catch {
+      // Ignore transient local DB errors.
+    }
+  }, []);
+  useEffect(() => {
+    void refreshSaved();
+  }, [refreshSaved]);
+
+  const hydrateLibrary = async () => {
+    const [allBookmarks, cols, feeds] = await Promise.all([viewBookmarks({}), api.getCollections(), api.listFeeds()]);
+    return {
+      bookmarksById: new Map(allBookmarks.map((b) => [b.id, b])),
+      collectionsById: new Map(cols.map((c) => [c.id, c])),
+      feedsByUid: new Map(feeds.map((f) => [f.uid, f])),
+    };
+  };
+
+  const openEditorTab = () => {
+    tabIntentRef.current = "editor";
+    setTab("editor");
+  };
+
+  const openListsTab = async () => {
+    tabIntentRef.current = "lists";
+    setShareMenu(null);
+    await onFlushDraft?.();
+    await refreshSaved();
+    if (alive.current && tabIntentRef.current === "lists") setTab("lists");
+  };
+
+  const onTabKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      const next: "editor" | "lists" =
+        e.key === "Home" ? "editor" : e.key === "End" ? "lists" : tabIntentRef.current === "editor" ? "lists" : "editor";
+      if (next === "editor") {
+        openEditorTab();
+        editorTabRef.current?.focus();
+      } else {
+        void openListsTab();
+        listsTabRef.current?.focus();
+      }
+    }
+  };
+
+  const createNewDraft = async () => {
+    if (inFlight.current || authBusyRef.current) return;
+    dismissAuthPrompt();
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      await onFlushDraft?.();
+      if (!alive.current) return;
+      bundle.newDraft();
+      setOpenRow(null);
+      setNotice(null);
+      await refreshSaved();
+      if (alive.current) {
+        openEditorTab();
+        requestAnimationFrame(() => (emptyButton.current ?? root.current?.querySelector<HTMLElement>("input"))?.focus());
+      }
+    } finally {
+      inFlight.current = false;
+      if (alive.current) setBusy(false);
+    }
+  };
+
+  const openDraftRecord = async (rec: BundleDraftRecord) => {
+    if (inFlight.current || authBusyRef.current) return;
+    dismissAuthPrompt();
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      await onFlushDraft?.();
+      const parsed = parseSavedDraft(rec.model_json);
+      if (!parsed) {
+        if (alive.current) setNotice({ text: t("lists.notList"), actions: [], alert: true });
+        return;
+      }
+      const { bookmarksById, collectionsById, feedsByUid } = await hydrateLibrary();
+      if (!alive.current) return;
+      const matched = rec.editing_id ? publishedLists.find((p) => p.id === rec.editing_id) : undefined;
+      const editing: EditingPublished | null = matched
+        ? {
+            id: matched.id,
+            url: matched.url,
+            visibility: (matched.visibility === "author" || matched.visibility === "community" ? matched.visibility : "unlisted") as PublishVisibility,
+            tier: matched.tier,
+            deleteToken: matched.delete_token ?? "",
+            publishedAt: matched.published_at,
+          }
+        : null;
+      const { snapshot, left } = hydrateDraft(parsed, bookmarksById, collectionsById, feedsByUid, editing);
+      bundle.loadDraft(snapshot, left, rec.id);
+      await onFlushDraft?.(bundle.get());
+      await refreshSaved();
+      if (alive.current) {
+        setOpenRow(null);
+        setNotice(null);
+        openEditorTab();
+      }
+    } catch (err) {
+      if (alive.current) setNotice({ text: describeError(err), actions: [], alert: true });
+    } finally {
+      inFlight.current = false;
+      if (alive.current) setBusy(false);
+    }
+  };
+
+  const deleteDraftRecord = async (id: string) => {
+    if (inFlight.current || authBusyRef.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      await (onDeleteDraft ? onDeleteDraft(id) : bundleApi.deleteDraft(id));
+      if (!alive.current) return;
+      if (bundle.get().draftId === id) {
+        bundle.newDraft();
+      }
+      await refreshSaved();
+    } catch (err) {
+      if (alive.current) setNotice({ text: describeError(err), actions: [], alert: true });
+    } finally {
+      inFlight.current = false;
+      if (alive.current) setBusy(false);
+    }
+  };
+
+  const reopenPublishedRecord = async (rec: PublishedListRecord) => {
+    if (inFlight.current || authBusyRef.current) return;
+    dismissAuthPrompt();
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      await onFlushDraft?.();
+      const parsed = parseSavedDraft(rec.model_json);
+      if (!parsed) {
+        if (alive.current) setNotice({ text: t("lists.notList"), actions: [], alert: true });
+        return;
+      }
+      const { bookmarksById, collectionsById, feedsByUid } = await hydrateLibrary();
+      if (!alive.current) return;
+      const editing: EditingPublished = {
+        id: rec.id,
+        url: rec.url,
+        visibility: (rec.visibility === "author" || rec.visibility === "community" ? rec.visibility : "unlisted") as PublishVisibility,
+        tier: rec.tier,
+        deleteToken: rec.delete_token ?? "",
+        publishedAt: rec.published_at,
+      };
+      const { snapshot, left } = hydrateDraft(parsed, bookmarksById, collectionsById, feedsByUid, editing);
+      const editDraftId = `edit-${rec.id}`;
+      bundle.loadDraft(snapshot, left, editDraftId);
+      await onFlushDraft?.(bundle.get());
+      await refreshSaved();
+      if (alive.current) {
+        setOpenRow(null);
+        setNotice(null);
+        openEditorTab();
+      }
+    } catch (err) {
+      if (alive.current) setNotice({ text: describeError(err), actions: [], alert: true });
+    } finally {
+      inFlight.current = false;
+      if (alive.current) setBusy(false);
+    }
+  };
+
+  const deletePublishedRecord = async (rec: PublishedListRecord) => {
+    if (inFlight.current || authBusyRef.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await bundleApi.deletePublished(rec.id, rec.delete_token ?? "");
+      if (!alive.current) return;
+      if (bundle.get().editing?.id === rec.id) {
+        bundle.setEditing(null);
+      }
+      await refreshSaved();
+      if (alive.current) setNotice({ text: t("bundle.linkDeleted"), actions: [] });
+    } catch (err) {
+      if (!alive.current) return;
+      const cmdErr = toCommandError(err);
+      if (cmdErr.detail === "publish_auth_required") {
+        pendingAuthActionRef.current = { kind: "delete", record: rec };
+        setAddmeAuth({ signed_in: false, email: null, source: "none", is_supporter: isSupporter });
+        setAuthPrompt({ step: "email", email: addmeAuth?.email ?? "", code: "", busy: false, error: "" });
+        return;
+      }
+      setNotice({ text: describeError(err), actions: [], alert: true });
+    } finally {
+      inFlight.current = false;
+      if (alive.current) setBusy(false);
+    }
+  };
+
+  const copyPublishedUrl = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      if (alive.current) setNotice({ text: t("bundle.linkCreated", { url }), actions: [] });
+    } catch {
+      if (alive.current) setNotice({ text: t("notice.copyFailed"), actions: [], alert: true });
+    }
+  };
   const save = async () => {
     if (blocked || inFlight.current || authBusyRef.current) return;
     inFlight.current = true;
@@ -285,11 +540,31 @@ export function Panel({
     inFlight.current = true;
     setBusy(true);
     setNotice(null);
+    const snapshotDraft = serializeDraft(bundle.get());
+    const snapshotTitle = titleOf(bundle.get(), t);
     try {
       const text = await fresh();
       if (!text || !alive.current) return;
       const published = await bundleApi.publish(text, visibility);
       if (!alive.current) return;
+      if (bundle.get().editing?.visibility === "unlisted") {
+        bundle.setEditing(null);
+      }
+      await bundleApi
+        .savePublished({
+          id: published.id,
+          url: published.url,
+          kpin_url: published.kpin_url,
+          visibility: published.visibility,
+          tier: published.tier ?? (published.visibility === "author" ? "author" : "community"),
+          title: snapshotTitle,
+          delete_token: published.delete_token || null,
+          model_json: JSON.stringify(snapshotDraft),
+          published_at: "",
+          updated_at: "",
+        })
+        .catch(() => {});
+      void refreshSaved();
       const copyPublished = async () => {
         try {
           await navigator.clipboard.writeText(published.url);
@@ -310,7 +585,11 @@ export function Panel({
         setBusy(true);
         try {
           await bundleApi.deletePublished(published.id, published.delete_token);
-          if (alive.current) setNotice({ text: t("bundle.linkDeleted"), actions: [] });
+          if (alive.current) {
+            if (bundle.get().editing?.id === published.id) bundle.setEditing(null);
+            void refreshSaved();
+            setNotice({ text: t("bundle.linkDeleted"), actions: [] });
+          }
         } catch (err) {
           if (alive.current) setNotice({ text: describeError(err), actions: [], alert: true });
         } finally {
@@ -334,6 +613,7 @@ export function Panel({
       if (!alive.current) return;
       const cmdErr = toCommandError(err);
       if (cmdErr.detail === "publish_auth_required" && visibility === "community") {
+        pendingAuthActionRef.current = { kind: "publish", visibility: "community" };
         setAddmeAuth({ signed_in: false, email: null, source: "none", is_supporter: isSupporter });
         setAuthPrompt({ step: "email", email: addmeAuth?.email ?? "", code: "", busy: false, error: "" });
         return;
@@ -351,8 +631,66 @@ export function Panel({
       if (alive.current) setBusy(false);
     }
   };
-  const publishRef = useRef(publish);
-  publishRef.current = publish;
+  const updatePublished = async () => {
+    const editing = bundle.get().editing;
+    if (!editing || editing.visibility === "unlisted" || blocked || inFlight.current || authBusyRef.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setNotice(null);
+    const snapshotDraft = serializeDraft(bundle.get());
+    const snapshotTitle = titleOf(bundle.get(), t);
+    try {
+      const text = await fresh();
+      if (!text || !alive.current) return;
+      const updated = await bundleApi.update(editing.id, text, editing.visibility);
+      if (!alive.current) return;
+      await bundleApi
+        .savePublished({
+          id: updated.id,
+          url: updated.url,
+          kpin_url: updated.kpin_url,
+          visibility: updated.visibility,
+          tier: updated.tier ?? editing.tier,
+          title: snapshotTitle,
+          delete_token: updated.delete_token || editing.deleteToken || null,
+          model_json: JSON.stringify(snapshotDraft),
+          published_at: editing.publishedAt,
+          updated_at: "",
+        })
+        .catch(() => {});
+      void refreshSaved();
+      void navigator.clipboard?.writeText(updated.url).catch(() => {});
+      if (!alive.current) return;
+      setNotice({
+        text: t("bundle.linkUpdated", { url: updated.url }),
+        persist: true,
+        actions: [
+          { label: t("common.copy"), run: () => void copyPublishedUrl(updated.url) },
+          ...(onOpen ? [{ label: t("bundle.openLink"), run: () => onOpen(updated.url) }] : []),
+        ],
+      });
+    } catch (err) {
+      if (!alive.current) return;
+      const cmdErr = toCommandError(err);
+      if (cmdErr.detail === "publish_auth_required") {
+        pendingAuthActionRef.current = { kind: "update" };
+        setAddmeAuth({ signed_in: false, email: null, source: "none", is_supporter: isSupporter });
+        setAuthPrompt({ step: "email", email: addmeAuth?.email ?? "", code: "", busy: false, error: "" });
+        return;
+      }
+      if (cmdErr.detail === "publish_supporter_required" && onOpenSupporter) {
+        setNotice({
+          text: t("bundle.supporterHint"),
+          actions: [{ label: t("bundle.openSupporter"), run: onOpenSupporter }],
+        });
+        return;
+      }
+      setNotice({ text: describeError(err), actions: [], alert: true });
+    } finally {
+      inFlight.current = false;
+      if (alive.current) setBusy(false);
+    }
+  };
   const sendAddmeCode = async () => {
     if (!authPrompt || authBusyRef.current || inFlight.current || !authPrompt.email.trim()) return;
     const op = ++authOpRef.current;
@@ -369,7 +707,10 @@ export function Panel({
       if (authOpRef.current === op) authBusyRef.current = false;
     }
   };
-  const verifyAddmeAndPublish = async () => {
+  const latestActionsRef = useRef({ publish, updatePublished, deletePublishedRecord });
+  latestActionsRef.current = { publish, updatePublished, deletePublishedRecord };
+
+  const verifyAddmeAndResume = async () => {
     if (!authPrompt || authBusyRef.current || inFlight.current || !authPrompt.code.trim()) return;
     const op = ++authOpRef.current;
     authBusyRef.current = true;
@@ -380,9 +721,15 @@ export function Panel({
       if (!alive.current || authOpRef.current !== op) return;
       setAddmeAuth(status);
       authBusyRef.current = false;
+      const resume = pendingAuthActionRef.current;
+      pendingAuthActionRef.current = null;
       setAuthPrompt(null);
       window.setTimeout(() => {
-        if (alive.current && authOpRef.current === op) void publishRef.current("community");
+        if (!alive.current || authOpRef.current !== op) return;
+        const actions = latestActionsRef.current;
+        if (resume?.kind === "update") void actions.updatePublished();
+        else if (resume?.kind === "delete") void actions.deletePublishedRecord(resume.record);
+        else void actions.publish(resume?.visibility ?? "community");
       }, 0);
     } catch (err) {
       if (alive.current && authOpRef.current === op) setAuthPrompt((p) => (p ? { ...p, busy: false, error: describeError(err) } : null));
@@ -402,8 +749,12 @@ export function Panel({
   const notedOn = noted.filter((e) => e.useNote).length;
   const allNotesState: "on" | "off" | "mixed" | null = noted.length === 0 ? null : notedOn === 0 ? "off" : notedOn === noted.length ? "on" : "mixed";
   const clear = () => {
+    if (inFlight.current || authBusyRef.current) return;
     dismissAuthPrompt();
     const snapshot: BundleSnapshot = bundle.clear();
+    if (snapshot.draftId !== bundle.get().draftId) {
+      void (onDeleteDraft ? onDeleteDraft(snapshot.draftId) : bundleApi.deleteDraft(snapshot.draftId)).then(() => refreshSaved(), () => {});
+    }
     setOpenRow(null);
     setNotice({
       text: t("bundle.cleared"),
@@ -458,30 +809,51 @@ export function Panel({
       style={{ bottom, height }}
       className={`bundle-panel absolute right-6 z-40 flex w-[380px] max-w-[calc(100%-48px)] animate-appear flex-col overflow-hidden rounded-3xl text-ink ${over ? "outline-2 outline-accent" : ""}`}
     >
-      <header className="flex shrink-0 flex-col gap-0.5 border-b border-divider px-4 pt-3 pb-2">
-        <div className="flex items-center gap-1">
-          <h2 id={titleId} className="sr-only">
-            {title}
-          </h2>
-          <label className="group/title flex min-w-0 flex-1 items-center gap-1.5">
-            <span className="sr-only">{t("bundle.titleLabel")}</span>
-            {/* As wide as its text, so the pencil follows the title: the input over a hidden copy of it. */}
-            <span className="-ml-1 grid min-w-0 text-md font-semibold">
-              <span aria-hidden className="invisible col-start-1 row-start-1 truncate px-1 py-0.5 whitespace-pre">
-                {title || " "}
-              </span>
-              <input
-                value={title}
-                maxLength={TITLE_LEN}
-                onChange={(e) => bundle.setTitle(e.target.value)}
-                size={1}
-                className={`peer col-start-1 row-start-1 w-full min-w-0 truncate rounded-md bg-transparent px-1 py-0.5 outline-none hover:bg-hover focus:bg-hover focus-visible:ring-1 focus-visible:ring-border ${empty && !state.titleEdited ? "text-muted" : ""}`}
-              />
-            </span>
-            <Icon icon={Pencil} size={13} className="shrink-0 text-subtle opacity-60 group-hover/title:opacity-100 group-focus-within/title:opacity-100" />
-          </label>
-          {!empty && (
-            <button type="button" onClick={clear} className="h-7 shrink-0 rounded-md px-2 text-sm text-icon hover:bg-hover hover:text-ink">
+      <header className="flex shrink-0 flex-col gap-1 border-b border-divider px-4 pt-2.5 pb-2">
+        <div className="flex items-center gap-1.5">
+          <div role="tablist" aria-label={t("bundle.name")} onKeyDown={onTabKeyDown} className="flex items-center gap-0.5 rounded-lg bg-hover p-0.5">
+            <button
+              ref={editorTabRef}
+              id={editorTabId}
+              type="button"
+              role="tab"
+              aria-selected={tab === "editor"}
+              aria-controls={panelBodyId}
+              tabIndex={tab === "editor" ? 0 : -1}
+              data-bundle-tab="editor"
+              onClick={openEditorTab}
+              className={`h-6.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${tab === "editor" ? "bg-card text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-muted hover:text-ink"}`}
+            >
+              {t("bundle.tabEditor")}
+            </button>
+            <button
+              ref={listsTabRef}
+              id={listsTabId}
+              type="button"
+              role="tab"
+              aria-selected={tab === "lists"}
+              aria-controls={panelBodyId}
+              tabIndex={tab === "lists" ? 0 : -1}
+              data-bundle-tab="lists"
+              onClick={() => void openListsTab()}
+              className={`flex h-6.5 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${tab === "lists" ? "bg-card text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-muted hover:text-ink"}`}
+            >
+              <span>{t("bundle.tabMyLists")}</span>
+              {savedCount > 0 && (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-soft px-1 text-[10px] font-semibold text-on-accent-soft tabular-nums">
+                  {savedCount}
+                </span>
+              )}
+            </button>
+          </div>
+          <span className="flex-1" />
+          {tab === "editor" && !empty && (
+            <button
+              type="button"
+              disabled={busy || Boolean(authPrompt?.busy)}
+              onClick={clear}
+              className="h-7 shrink-0 rounded-md px-2 text-sm text-icon hover:bg-hover hover:text-ink disabled:opacity-50"
+            >
               {t("bundle.clear")}
             </button>
           )}
@@ -495,33 +867,238 @@ export function Panel({
             <Icon icon={X} size={15} />
           </button>
         </div>
-        <p data-bundle-meta className="text-xs leading-snug text-muted">
-          {meta}
-          {state.left > 0 && <span className="text-ochre"> · {t("bundle.left", { count: state.left })}</span>}
-        </p>
-        <button
-          type="button"
-          aria-expanded={details}
-          onClick={() => setDetails(!details)}
-          className="inline-flex items-center gap-1 self-start text-xs font-medium text-accent hover:underline"
-        >
-          {t("bundle.addDetails")}
-          <Icon icon={ChevronDown} size={12} className={`transition-transform duration-150 ${details ? "rotate-180" : ""}`} />
-        </button>
-        {!empty && add && (
-          <button
-            type="button"
-            data-bundle-add
-            onClick={add.onAdd}
-            className="mt-1 -ml-1.5 flex h-8 items-center gap-1.5 self-start rounded-md px-1.5 text-sm font-medium text-ink hover:bg-hover"
-          >
-            <Icon icon={Plus} size={15} className="text-accent" />
-            {add.label}
-          </button>
+        {tab === "editor" ? (
+          <>
+            <div className="flex items-center gap-1">
+              <h2 id={titleId} className="sr-only">
+                {title}
+              </h2>
+              <label className="group/title flex min-w-0 flex-1 items-center gap-1.5">
+                <span className="sr-only">{t("bundle.titleLabel")}</span>
+                {/* As wide as its text, so the pencil follows the title: the input over a hidden copy of it. */}
+                <span className="-ml-1 grid min-w-0 text-md font-semibold">
+                  <span aria-hidden className="invisible col-start-1 row-start-1 truncate px-1 py-0.5 whitespace-pre">
+                    {title || " "}
+                  </span>
+                  <input
+                    value={title}
+                    maxLength={TITLE_LEN}
+                    onChange={(e) => bundle.setTitle(e.target.value)}
+                    size={1}
+                    className={`peer col-start-1 row-start-1 w-full min-w-0 truncate rounded-md bg-transparent px-1 py-0.5 outline-none hover:bg-hover focus:bg-hover focus-visible:ring-1 focus-visible:ring-border ${empty && !state.titleEdited ? "text-muted" : ""}`}
+                  />
+                </span>
+                <Icon icon={Pencil} size={13} className="shrink-0 text-subtle opacity-60 group-hover/title:opacity-100 group-focus-within/title:opacity-100" />
+              </label>
+            </div>
+            <p data-bundle-meta className="text-xs leading-snug text-muted">
+              {meta}
+              {state.left > 0 && <span className="text-ochre"> · {t("bundle.left", { count: state.left })}</span>}
+            </p>
+            <button
+              type="button"
+              aria-expanded={details}
+              onClick={() => setDetails(!details)}
+              className="inline-flex items-center gap-1 self-start text-xs font-medium text-accent hover:underline"
+            >
+              {t("bundle.addDetails")}
+              <Icon icon={ChevronDown} size={12} className={`transition-transform duration-150 ${details ? "rotate-180" : ""}`} />
+            </button>
+            {!empty && add && (
+              <button
+                type="button"
+                data-bundle-add
+                onClick={add.onAdd}
+                className="mt-0.5 -ml-1.5 flex h-8 items-center gap-1.5 self-start rounded-md px-1.5 text-sm font-medium text-ink hover:bg-hover"
+              >
+                <Icon icon={Plus} size={15} className="text-accent" />
+                {add.label}
+              </button>
+            )}
+          </>
+        ) : (
+          <h2 id={titleId} className="sr-only">
+            {t("bundle.tabMyLists")}
+          </h2>
         )}
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-1.5" data-bundle-list>
-        {details && (
+      <div
+        id={panelBodyId}
+        role="tabpanel"
+        aria-labelledby={tab === "editor" ? editorTabId : listsTabId}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-1.5"
+        data-bundle-list
+      >
+        {tab === "lists" ? (
+          <div data-bundle-my-lists className="flex flex-col gap-3 px-1.5 py-1">
+            <section className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-2xs font-semibold tracking-wider text-subtle uppercase">{t("bundle.draftsHeading")}</h3>
+                <button
+                  type="button"
+                  data-bundle-new-draft
+                  disabled={busy || Boolean(authPrompt?.busy)}
+                  onClick={() => void createNewDraft()}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent hover:bg-hover disabled:opacity-50"
+                >
+                  <Icon icon={Plus} size={13} />
+                  {t("bundle.newDraft")}
+                </button>
+              </div>
+              {drafts.map((d) => {
+                const active = d.id === state.draftId;
+                return (
+                  <div
+                    key={d.id}
+                    data-bundle-draft-id={d.id}
+                    className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 transition-colors ${active ? "border-accent/40 bg-accent-soft/30" : "border-divider bg-card hover:bg-hover"}`}
+                  >
+                    <button
+                      type="button"
+                      disabled={busy || Boolean(authPrompt?.busy)}
+                      onClick={() => void openDraftRecord(d)}
+                      className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left disabled:opacity-50"
+                    >
+                      <span className="flex w-full items-center gap-1.5 text-sm font-medium text-ink">
+                        <span className="truncate" data-user-text>
+                          {d.title || t("bundle.untitled")}
+                        </span>
+                        {active && (
+                          <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-on-accent-soft">
+                            {t("bundle.activeDraft")}
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-2xs text-muted">{t("bundle.items", { count: d.item_count })}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || Boolean(authPrompt?.busy)}
+                      aria-label={t("bundle.deleteDraft")}
+                      title={t("bundle.deleteDraft")}
+                      onClick={() => void deleteDraftRecord(d.id)}
+                      className="flex size-7 shrink-0 items-center justify-center rounded-md text-subtle hover:bg-hover hover:text-danger disabled:opacity-50"
+                    >
+                      <Icon icon={Trash2} size={13} />
+                    </button>
+                  </div>
+                );
+              })}
+            </section>
+            {publishedLists.length > 0 && (
+              <section className="flex flex-col gap-1.5">
+                <h3 className="text-2xs font-semibold tracking-wider text-subtle uppercase">{t("bundle.publishedHeading")}</h3>
+                {publishedLists.map((rec) => {
+                  const tierLabel =
+                    rec.visibility === "author" || rec.tier === "author"
+                      ? t("bundle.tierAuthor")
+                      : rec.visibility === "community"
+                        ? t("bundle.tierCommunity")
+                        : t("bundle.tierUnlisted");
+                  return (
+                    <div
+                      key={rec.id}
+                      data-bundle-published-id={rec.id}
+                      className="flex flex-col gap-1.5 rounded-xl border border-divider bg-card p-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink" data-user-text>
+                          {rec.title || rec.id}
+                        </span>
+                        <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-on-accent-soft">
+                          {tierLabel}
+                        </span>
+                      </div>
+                      <p className="truncate font-mono text-2xs text-muted" data-user-text>
+                        {rec.url.replace(/^https?:\/\//, "")}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                        <button
+                          type="button"
+                          disabled={busy || Boolean(authPrompt?.busy)}
+                          onClick={() => void reopenPublishedRecord(rec)}
+                          className="inline-flex h-7 items-center gap-1 rounded-md bg-hover px-2 text-xs font-medium text-ink hover:bg-accent-soft hover:text-on-accent-soft disabled:opacity-50"
+                        >
+                          <Icon icon={Pencil} size={12} />
+                          {t("bundle.reopenPublished")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void copyPublishedUrl(rec.url)}
+                          className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted hover:bg-hover hover:text-ink"
+                        >
+                          <Icon icon={Copy} size={12} />
+                          {t("common.copy")}
+                        </button>
+                        {onOpen && (
+                          <button
+                            type="button"
+                            onClick={() => onOpen(rec.url)}
+                            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted hover:bg-hover hover:text-ink"
+                          >
+                            <Icon icon={ExternalLink} size={12} />
+                            {t("bundle.openLink")}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busy || Boolean(authPrompt?.busy)}
+                          aria-label={t("bundle.deleteFromAddme")}
+                          title={t("bundle.deleteFromAddme")}
+                          onClick={() => void deletePublishedRecord(rec)}
+                          className="ml-auto inline-flex size-7 items-center justify-center rounded-md text-subtle hover:bg-hover hover:text-danger disabled:opacity-50"
+                        >
+                          <Icon icon={Trash2} size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
+            )}
+            {drafts.length === 0 && publishedLists.length === 0 && (
+              <p className="px-1 py-4 text-center text-xs text-muted">{t("bundle.noSavedLists")}</p>
+            )}
+          </div>
+        ) : (
+          <>
+            {state.editing && (
+              <div
+                data-bundle-editing
+                className={`mx-1 mb-2 flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs ${
+                  state.editing.visibility === "unlisted" ? "bg-hover text-muted" : "bg-accent-soft text-on-accent-soft"
+                }`}
+              >
+                {state.editing.visibility === "unlisted" ? (
+                  <span className="min-w-0 flex-1 leading-snug">{t("bundle.editingUnlistedHint")}</span>
+                ) : (
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="font-medium leading-tight">{t("bundle.editingPublished")}</span>
+                    <span className="truncate font-mono text-2xs opacity-80" data-user-text>
+                      {state.editing.url.replace(/^https?:\/\//, "")}
+                    </span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={busy || Boolean(authPrompt?.busy)}
+                  onClick={() => {
+                    if (inFlight.current || authBusyRef.current) return;
+                    dismissAuthPrompt();
+                    const prevId = bundle.get().draftId;
+                    bundle.setEditing(null);
+                    bundle.setDraftId(nextDraftId());
+                    if (prevId.startsWith("edit-")) {
+                      void (onDeleteDraft ? onDeleteDraft(prevId) : bundleApi.deleteDraft(prevId)).then(() => refreshSaved(), () => {});
+                    }
+                  }}
+                  className="shrink-0 rounded-md border border-line/60 bg-card/85 px-2.5 py-1 text-xs font-medium text-ink shadow-[0_1px_1px_rgb(0_0_0/0.06)] hover:bg-card disabled:opacity-50"
+                >
+                  {t("bundle.stopEditing")}
+                </button>
+              </div>
+            )}
+            {details && (
           <div className="mx-1 mb-2 flex flex-col gap-1.5 border-b border-divider pb-2.5">
             <label className="field flex items-center gap-2 text-sm has-[input:focus-visible]:border-accent has-[input:focus-visible]:shadow-[inset_0_0_0_0.5px_var(--np-accent),0_0_0_3px_color-mix(in_srgb,var(--np-accent)_25%,transparent)]">
               <span className="max-w-[115px] shrink-0 truncate text-xs text-muted">{t("bundle.icon")}</span>
@@ -547,7 +1124,6 @@ export function Panel({
               <span className="max-w-[115px] shrink-0 truncate text-xs text-muted">{t("bundle.author")}</span>
               <input
                 aria-label={t("bundle.author")}
-                placeholder={t("bundle.author")}
                 maxLength={120}
                 value={state.author}
                 onChange={(e) => {
@@ -588,7 +1164,6 @@ export function Panel({
               <span className="max-w-[115px] shrink-0 truncate text-xs text-muted">{t("bundle.authorBio")}</span>
               <input
                 aria-label={t("bundle.authorBio")}
-                placeholder={t("bundle.authorBio")}
                 maxLength={200}
                 value={state.authorBio}
                 onChange={(e) => {
@@ -712,9 +1287,12 @@ export function Panel({
             );
           })
         )}
+          </>
+        )}
       </div>
+      {(tab === "editor" || authPrompt || notice || (addmeAuth?.signed_in && addmeAuth.source === "addme" && addmeAuth.email)) && (
       <footer className="flex shrink-0 flex-col gap-2 border-t border-divider px-4 py-3">
-        {allNotesState && (
+        {tab === "editor" && allNotesState && (
           <label className="flex items-center gap-2 self-start text-xs text-muted">
             <input
               type="checkbox"
@@ -773,10 +1351,10 @@ export function Panel({
                     maxLength={10}
                     value={authPrompt.code}
                     onChange={(e) => setAuthPrompt({ ...authPrompt, code: e.target.value })}
-                    onKeyDown={(e) => e.key === "Enter" && !composing(e) && void verifyAddmeAndPublish()}
+                    onKeyDown={(e) => e.key === "Enter" && !composing(e) && void verifyAddmeAndResume()}
                     className="field min-w-0 flex-1 py-1 text-xs"
                   />
-                  <Button size="md" variant="primary" disabled={authPrompt.busy || !authPrompt.code.trim()} onClick={() => void verifyAddmeAndPublish()}>
+                  <Button size="md" variant="primary" disabled={authPrompt.busy || !authPrompt.code.trim()} onClick={() => void verifyAddmeAndResume()}>
                     {t("bundle.addmeVerifyPublish")}
                   </Button>
                 </div>
@@ -820,33 +1398,41 @@ export function Panel({
             ))}
           </p>
         )}
-        {sizeLine && (
+        {tab === "editor" && sizeLine && (
           <p data-bundle-size role={tooBig ? "alert" : undefined} className={`text-xs [overflow-wrap:anywhere] ${tooBig || (built && "error" in built) ? "text-danger" : "text-ochre"}`}>
             {sizeLine}
           </p>
         )}
-        <div ref={footerActions} className="flex items-center justify-end gap-2">
-          <Button
-            ref={shareButton}
-            variant="outline"
-            size="lg"
-            disabled={blocked}
-            aria-haspopup="menu"
-            aria-expanded={!!shareMenu}
-            onClick={() => {
-              if (shareMenu) return setShareMenu(null);
-              const btn = shareButton.current?.getBoundingClientRect();
-              const row = footerActions.current?.getBoundingClientRect();
-              setShareMenu(btn && row ? new DOMRect(row.left, btn.top, row.width, btn.height) : (btn ?? null));
-            }}
-          >
-            {t("bundle.shareMenu")}
-            <Icon icon={ChevronDown} size={14} className="text-icon" />
-          </Button>
-          <Button variant="primary" size="lg" disabled={blocked} onClick={() => void save()}>
-            {t("bundle.save")}
-          </Button>
-        </div>
+        {tab === "editor" && (
+          <div ref={footerActions} className="flex items-center justify-end gap-2">
+            <Button
+              ref={shareButton}
+              variant="outline"
+              size="lg"
+              disabled={blocked}
+              aria-haspopup="menu"
+              aria-expanded={!!shareMenu}
+              onClick={() => {
+                if (shareMenu) return setShareMenu(null);
+                const btn = shareButton.current?.getBoundingClientRect();
+                const row = footerActions.current?.getBoundingClientRect();
+                setShareMenu(btn && row ? new DOMRect(row.left, btn.top, row.width, btn.height) : (btn ?? null));
+              }}
+            >
+              {t("bundle.shareMenu")}
+              <Icon icon={ChevronDown} size={14} className="text-icon" />
+            </Button>
+            {canUpdateInPlace ? (
+              <Button variant="primary" size="lg" disabled={blocked} onClick={() => void updatePublished()}>
+                {t("bundle.updateLink")}
+              </Button>
+            ) : (
+              <Button variant="primary" size="lg" disabled={blocked} onClick={() => void save()}>
+                {t("bundle.save")}
+              </Button>
+            )}
+          </div>
+        )}
         {shareMenu && (
           <Menu
             label={t("bundle.shareMenu")}
@@ -856,6 +1442,7 @@ export function Panel({
             trigger={shareButton.current}
             onClose={() => setShareMenu(null)}
             entries={[
+              ...(canUpdateInPlace ? [{ id: "save-kpin", icon: Download, label: t("bundle.save"), onSelect: () => void save() }] : []),
               { id: "share-link", icon: Link2, label: t("bundle.shareLink"), onSelect: () => void publish("unlisted") },
               { id: "share-community", icon: Globe, label: t("bundle.shareCommunity"), onSelect: () => void publish("community") },
               ...(isSupporter || addmeAuth?.is_supporter || onOpenSupporter
@@ -888,6 +1475,7 @@ export function Panel({
           />
         )}
       </footer>
+      )}
     </div>
   );
 }

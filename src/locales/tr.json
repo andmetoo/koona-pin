@@ -2281,7 +2281,26 @@
     "addmeSignedInAs": "addme.dev: {{email}}",
     "addmeSignOut": "Çıkış yap",
     "authorLinkUrl": "Yazar bağlantı URL'si",
-    "addmeChangeEmail": "E-postayı değiştir"
+    "addmeChangeEmail": "E-postayı değiştir",
+    "editingPublished": "Yayınlanan bağlantı düzenleniyor",
+    "editingUnlistedHint": "Liste dışı bağlantılar yerinde güncellenemez. Yeni bir bağlantı yayınlayın veya bunu silin.",
+    "stopEditing": "Yeni kopya",
+    "updateLink": "Bağlantıyı güncelle",
+    "linkUpdated": "Bağlantı güncellendi: {{url}}",
+    "reopenPublished": "Düzenle",
+    "deleteFromAddme": "addme.dev üzerinden sil",
+    "tierUnlisted": "Liste dışı",
+    "tierCommunity": "Topluluk",
+    "tierAuthor": "Yazar",
+    "tabEditor": "Düzenle",
+    "tabMyLists": "Listelerim",
+    "draftsHeading": "Taslaklar",
+    "publishedHeading": "Yayımlananlar",
+    "newDraft": "Yeni liste",
+    "deleteDraft": "Taslağı sil",
+    "openDraft": "Aç",
+    "activeDraft": "Etkin",
+    "noSavedLists": "Henüz taslak veya yayımlanan liste yok."
   },
   "phone": {
     "stub": "Bu ekran hâlâ yapım aşamasında.",
@@ -2679,7 +2698,8 @@
       "customizeLinks": "Bağlantıları ve yorumları düzenle",
       "excludeLink": "{{title}} dahil et",
       "noneSelected": "Paylaşmak için en az bir bağlantı seçin.",
-      "linkEmailHint": "Apple Hesabınızda Supporter var. Yazar listeleri yayınlamak için e-postanızla giriş yapın."
+      "linkEmailHint": "Apple Hesabınızda Supporter var. Yazar listeleri yayınlamak için e-postanızla giriş yapın.",
+      "tabShare": "Paylaş"
     }
   },
   "thanks": {

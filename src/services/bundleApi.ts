@@ -5,10 +5,12 @@ import { invoke } from "@tauri-apps/api/core";
 import type { AddmeAuthStatus } from "../bindings/AddmeAuthStatus";
 import type { AuthorLinkInput } from "../bindings/AuthorLinkInput";
 import type { BundleBuild } from "../bindings/BundleBuild";
+import type { BundleDraftRecord } from "../bindings/BundleDraftRecord";
 import type { BundleItem } from "../bindings/BundleItem";
 import type { BundleModel } from "../bindings/BundleModel";
 import type { BundleOrigin } from "../bindings/BundleOrigin";
 import type { PublishedList } from "../bindings/PublishedList";
+import type { PublishedListRecord } from "../bindings/PublishedListRecord";
 import type { PublishVisibility } from "../bindings/PublishVisibility";
 import type { ExportOutcome } from "../types";
 import { api, desktopOnly, isTauri } from "./api";
@@ -16,7 +18,18 @@ import { isEmoji } from "./collections";
 import { CommandError, toCommandError } from "./errors";
 import { DraftItem, MAX_BYTES, MAX_ITEMS, MAX_SECTIONS, draftProblem, fileName, publicUrl, readDraft, slugify } from "./listText";
 
-export type { AddmeAuthStatus, AuthorLinkInput, BundleBuild, BundleItem, BundleModel, BundleOrigin, PublishedList, PublishVisibility };
+export type {
+  AddmeAuthStatus,
+  AuthorLinkInput,
+  BundleBuild,
+  BundleDraftRecord,
+  BundleItem,
+  BundleModel,
+  BundleOrigin,
+  PublishedList,
+  PublishedListRecord,
+  PublishVisibility,
+};
 
 // The browser preview's stand-in for `lists::bundle`, which has no Rust behind it. It follows the
 // cheap rules (Links as top-level items, the Feeds name, an address once, notes when asked, the
@@ -218,6 +231,91 @@ const call = <T>(command: string, args: Record<string, unknown>) =>
 
 let demoAddmeAuth: AddmeAuthStatus = { signed_in: false, email: null, source: "none", is_supporter: false };
 
+const DEMO_PUBLISHED_KEY = "koonapin.demo.publishedLists";
+const DEMO_DRAFTS_KEY = "koonapin.demo.bundleDrafts";
+const isValidDraftId = (id: string) => /^[A-Za-z0-9_-]{1,80}$/.test(id);
+
+function demoReadPublished(): PublishedListRecord[] {
+  try {
+    const raw = window.localStorage.getItem(DEMO_PUBLISHED_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const now = new Date().toISOString();
+    return parsed
+      .filter(
+        (item): item is Partial<PublishedListRecord> =>
+          !!item &&
+          typeof item === "object" &&
+          typeof (item as Partial<PublishedListRecord>).id === "string" &&
+          (item as Partial<PublishedListRecord>).id!.length > 0 &&
+          typeof (item as Partial<PublishedListRecord>).url === "string" &&
+          typeof (item as Partial<PublishedListRecord>).model_json === "string",
+      )
+      .map((obj) => {
+        const visibility = obj.visibility === "author" || obj.visibility === "community" ? obj.visibility : "unlisted";
+        return {
+          id: obj.id!,
+          url: obj.url!,
+          kpin_url: typeof obj.kpin_url === "string" ? obj.kpin_url : null,
+          visibility,
+          tier: typeof obj.tier === "string" && obj.tier.trim() ? obj.tier : visibility === "author" ? "author" : "community",
+          title: typeof obj.title === "string" ? obj.title : "",
+          delete_token: typeof obj.delete_token === "string" && obj.delete_token.trim() ? obj.delete_token.trim() : null,
+          model_json: obj.model_json!,
+          published_at: typeof obj.published_at === "string" && obj.published_at ? obj.published_at : now,
+          updated_at: typeof obj.updated_at === "string" && obj.updated_at ? obj.updated_at : now,
+        };
+      });
+  } catch {
+    return [];
+  }
+}
+
+function demoWritePublished(items: PublishedListRecord[]) {
+  try {
+    window.localStorage.setItem(DEMO_PUBLISHED_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore restricted storage in browser preview.
+  }
+}
+
+function demoReadDrafts(): BundleDraftRecord[] {
+  try {
+    const raw = window.localStorage.getItem(DEMO_DRAFTS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is Partial<BundleDraftRecord> =>
+          !!item &&
+          typeof item === "object" &&
+          typeof (item as Partial<BundleDraftRecord>).id === "string" &&
+          typeof (item as Partial<BundleDraftRecord>).model_json === "string",
+      )
+      .map((obj) => ({
+        id: obj.id!,
+        title: typeof obj.title === "string" ? obj.title : "",
+        item_count: typeof obj.item_count === "number" && Number.isFinite(obj.item_count) && obj.item_count >= 0 ? Math.trunc(obj.item_count) : 0,
+        model_json: obj.model_json!,
+        editing_id: typeof obj.editing_id === "string" ? obj.editing_id : null,
+        is_active: Boolean(obj.is_active),
+        updated_at: typeof obj.updated_at === "string" ? obj.updated_at : new Date().toISOString(),
+      }));
+  } catch {
+    return [];
+  }
+}
+
+function demoWriteDrafts(items: BundleDraftRecord[]) {
+  try {
+    window.localStorage.setItem(DEMO_DRAFTS_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore restricted storage in browser preview.
+  }
+}
+
 /** The commands, replaceable in UI tests as `api`'s are. */
 export const bundleApi = {
   /** The list's text for what the bundle holds; past a limit, `too_big` gives its size and the text is empty. */
@@ -265,6 +363,63 @@ export const bundleApi = {
   /** Deletes a published shortlink on addme.dev using its `delete_token` or owner auth. */
   deletePublished: async (id: string, deleteToken: string): Promise<void> => {
     if (isTauri()) return call<void>("delete_bundle_link", { id, deleteToken });
+    demoWritePublished(demoReadPublished().filter((r) => r.id !== id));
+    demoWriteDrafts(demoReadDrafts().map((d) => (d.editing_id === id ? { ...d, editing_id: null } : d)));
+  },
+  /** Lists locally saved published `.kpin` lists (newest updated first). */
+  listPublished: async (): Promise<PublishedListRecord[]> => {
+    if (isTauri()) return call<PublishedListRecord[]>("list_published_lists", {});
+    return demoReadPublished().sort((a, b) => b.updated_at.localeCompare(a.updated_at) || b.published_at.localeCompare(a.published_at));
+  },
+  /** Saves or updates a local published `.kpin` list record (preserving stored `delete_token`). */
+  savePublished: async (record: PublishedListRecord): Promise<PublishedListRecord> => {
+    if (isTauri()) return call<PublishedListRecord>("save_published_list", { record });
+    const now = new Date().toISOString();
+    const list = demoReadPublished();
+    const existing = list.find((r) => r.id === record.id);
+    const saved: PublishedListRecord = {
+      ...record,
+      tier: record.tier?.trim() ? record.tier.trim() : record.visibility === "author" ? "author" : "community",
+      delete_token: record.delete_token?.trim() ? record.delete_token.trim() : (existing?.delete_token ?? null),
+      published_at: existing?.published_at || record.published_at || now,
+      updated_at: now,
+    };
+    demoWritePublished([saved, ...list.filter((r) => r.id !== record.id)]);
+    return saved;
+  },
+  /** Removes a local published list record without contacting addme.dev. */
+  removePublishedRecord: async (id: string): Promise<void> => {
+    if (isTauri()) return call<void>("remove_published_list", { id });
+    demoWritePublished(demoReadPublished().filter((r) => r.id !== id));
+    demoWriteDrafts(demoReadDrafts().map((d) => (d.editing_id === id ? { ...d, editing_id: null } : d)));
+  },
+  /** Lists locally saved bundle drafts (active first, then newest updated). */
+  listDrafts: async (): Promise<BundleDraftRecord[]> => {
+    if (isTauri()) return call<BundleDraftRecord[]>("list_bundle_drafts", {});
+    return demoReadDrafts().sort((a, b) => Number(b.is_active) - Number(a.is_active) || b.updated_at.localeCompare(a.updated_at));
+  },
+  /** Saves or updates a local bundle draft in SQLite (exclusively marking `is_active` when true). */
+  saveDraft: async (record: BundleDraftRecord): Promise<BundleDraftRecord> => {
+    if (isTauri()) return call<BundleDraftRecord>("save_bundle_draft", { record });
+    if (!isValidDraftId(record.id)) throw new CommandError("invalid_request", "Invalid bundle draft id");
+    const now = new Date().toISOString();
+    const saved: BundleDraftRecord = {
+      ...record,
+      item_count: Number.isFinite(record.item_count) && record.item_count >= 0 ? Math.trunc(record.item_count) : 0,
+      editing_id: record.editing_id?.trim() ? record.editing_id.trim() : null,
+      updated_at: now,
+    };
+    const others = demoReadDrafts()
+      .filter((d) => d.id !== saved.id)
+      .map((d) => (saved.is_active ? { ...d, is_active: false } : d));
+    demoWriteDrafts([saved, ...others]);
+    return saved;
+  },
+  /** Deletes a local bundle draft by id. */
+  deleteDraft: async (id: string): Promise<void> => {
+    if (isTauri()) return call<void>("delete_bundle_draft", { id });
+    if (!isValidDraftId(id)) throw new CommandError("invalid_request", "Invalid bundle draft id");
+    demoWriteDrafts(demoReadDrafts().filter((d) => d.id !== id));
   },
   /** Returns current `addme.dev` publishing auth status (Supporter credentials take precedence). */
   getAuthStatus: async (): Promise<AddmeAuthStatus> => {

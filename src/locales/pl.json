@@ -2527,7 +2527,26 @@
     "addmeSignedInAs": "addme.dev: {{email}}",
     "addmeSignOut": "Wyloguj",
     "authorLinkUrl": "URL linku autora",
-    "addmeChangeEmail": "Zmień e-mail"
+    "addmeChangeEmail": "Zmień e-mail",
+    "editingPublished": "Edycja opublikowanego linku",
+    "editingUnlistedHint": "Niepublicznych linków nie można aktualizować w miejscu. Opublikuj nowy link lub usuń ten.",
+    "stopEditing": "Nowa kopia",
+    "updateLink": "Zaktualizuj link",
+    "linkUpdated": "Zaktualizowano link: {{url}}",
+    "reopenPublished": "Edytuj",
+    "deleteFromAddme": "Usuń z addme.dev",
+    "tierUnlisted": "Niepubliczna",
+    "tierCommunity": "Społeczność",
+    "tierAuthor": "Autorska",
+    "tabEditor": "Edytor",
+    "tabMyLists": "Moje listy",
+    "draftsHeading": "Szkice",
+    "publishedHeading": "Opublikowane",
+    "newDraft": "Nowa lista",
+    "deleteDraft": "Usuń szkic",
+    "openDraft": "Otwórz",
+    "activeDraft": "Aktywny",
+    "noSavedLists": "Brak szkiców i opublikowanych list."
   },
   "phone": {
     "stub": "Ten ekran jest jeszcze w budowie.",
@@ -2951,7 +2970,8 @@
       "customizeLinks": "Dostosuj linki i komentarze",
       "excludeLink": "Dołącz {{title}}",
       "noneSelected": "Wybierz co najmniej jeden link do udostępnienia.",
-      "linkEmailHint": "Twoje konto Apple ma Supporter. Zaloguj się e-mailem, aby publikować listy autorskie."
+      "linkEmailHint": "Twoje konto Apple ma Supporter. Zaloguj się e-mailem, aby publikować listy autorskie.",
+      "tabShare": "Udostępnij"
     }
   },
   "thanks": {

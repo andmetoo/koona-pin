@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 /// The newest schema this build understands. A library with a larger
 /// `user_version` is not opened at all.
-pub const SCHEMA_VERSION: i64 = 15;
+pub const SCHEMA_VERSION: i64 = 16;
 /// "NPIN" in the database header; a file without it is not a library of
 /// this schema line (Р-10, point 11).
 pub const APPLICATION_ID: i32 = 0x4E50_494E;
@@ -479,6 +479,37 @@ fn nest_collections(tx: &Transaction) -> HookResult {
     Ok(())
 }
 
+/// Schema 16: local-only bundle drafts and published `.kpin` list history.
+/// Both tables stay strictly local to this device (excluded from `koona_sync`,
+/// JSON export, `.kpin` lists, and MCP) because `model_json` references local
+/// integer bookmark/collection IDs and `delete_token` is a device-local secret.
+pub(crate) const SCHEMA_16: &str = "
+CREATE TABLE published_lists (
+    id TEXT PRIMARY KEY,
+    url TEXT NOT NULL,
+    kpin_url TEXT,
+    visibility TEXT NOT NULL CHECK (visibility IN ('unlisted','community','author')),
+    tier TEXT NOT NULL DEFAULT 'community',
+    title TEXT NOT NULL,
+    delete_token TEXT,
+    model_json TEXT NOT NULL,
+    published_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX idx_published_lists_updated ON published_lists(updated_at DESC, published_at DESC);
+
+CREATE TABLE bundle_drafts (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL DEFAULT '',
+    item_count INTEGER NOT NULL DEFAULT 0 CHECK (item_count >= 0),
+    model_json TEXT NOT NULL,
+    editing_id TEXT,
+    is_active INTEGER NOT NULL DEFAULT 0 CHECK (is_active IN (0, 1)),
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX idx_bundle_drafts_updated ON bundle_drafts(is_active DESC, updated_at DESC);
+";
+
 /// The places of schema 7 as keys, in the sidebar's order: by place, then
 /// the collections never moved by name in the language of the sort keys.
 /// When none was ever moved, none gets a key: they keep following the
@@ -600,6 +631,7 @@ pub fn steps() -> Vec<M<'static>> {
         M::up_with_hook(SCHEMA_13, sync_site_name),
         M::up_with_hook(SCHEMA_14, sync_feeds),
         M::up_with_hook(SCHEMA_15, nest_collections),
+        M::up(SCHEMA_16),
     ]
 }
 
@@ -1260,7 +1292,8 @@ mod tests {
         let (objects_before, data_before, kept_before) = (objects(&conn), data(&conn), kept(&conn));
         assert_eq!(rows(&conn, "SELECT color FROM collections ORDER BY id"), ["\"#6366f1\"", "\"#ec4899\"", "\"#10b981\"", "\"green\"", "\"purple\""]);
 
-        migrate(&mut conn, Some(&folder.join("backups"))).unwrap();
+        let to_15 = Migrations::new(steps().into_iter().take(15).collect());
+        migrate_with(&to_15, 15, &mut conn, Some(&folder.join("backups"))).unwrap();
         assert_eq!(user_version(&conn).unwrap(), 15);
         assert!(folder.join("backups/koonapin.before-v15.db").exists());
         let check: String = conn.query_row("PRAGMA integrity_check", [], |r| r.get(0)).unwrap();
@@ -1576,5 +1609,100 @@ mod tests {
             .unwrap();
         migrate_with(&copying, 2, &mut conn, None).unwrap();
         assert_eq!(user_version(&conn).unwrap(), 2);
+    }
+
+    /// Schema 16: adds local-only `published_lists` and `bundle_drafts` tables
+    /// without touching existing library tables, triggers, or sync clocks.
+    #[test]
+    fn schema_16_adds_published_lists_and_bundle_drafts_and_keeps_everything_else() {
+        let folder = folder("schema-16");
+        let path = folder.join("koonapin.db");
+        let conn = fixtures::fresh_at(&path, 15);
+        fixtures::generated(&conn, 100, 15);
+        fixtures::finish(conn);
+        let mut conn = Connection::open(&path).unwrap();
+        library::configure(&conn).unwrap();
+        koona_sync::attach(&conn, uuid::Uuid::new_v4()).unwrap();
+        let objects = |conn: &Connection| {
+            rows(
+                conn,
+                "SELECT type, name, sql FROM sqlite_schema WHERE name NOT IN ('published_lists', 'idx_published_lists_updated', 'bundle_drafts', 'idx_bundle_drafts_updated') AND name NOT LIKE 'sqlite_autoindex_published_lists_%' AND name NOT LIKE 'sqlite_autoindex_bundle_drafts_%' ORDER BY name",
+            )
+        };
+        let data = |conn: &Connection| {
+            ["bookmarks", "collections", "tags", "bookmark_tags", "app_settings", "tombstones", "offline_copies", "feeds", "sync_vector"]
+                .iter()
+                .flat_map(|t| rows(conn, &format!("SELECT * FROM {t} ORDER BY rowid")))
+                .collect::<Vec<_>>()
+        };
+        let (objects_before, data_before) = (objects(&conn), data(&conn));
+
+        migrate(&mut conn, Some(&folder.join("backups"))).unwrap();
+        assert_eq!(user_version(&conn).unwrap(), 16);
+        assert!(folder.join("backups/koonapin.before-v16.db").exists());
+        let check: String = conn.query_row("PRAGMA integrity_check", [], |r| r.get(0)).unwrap();
+        assert_eq!(check, "ok");
+        assert!(rows(&conn, "PRAGMA foreign_key_check").is_empty());
+        assert_eq!(objects(&conn), objects_before, "no existing object changed");
+        assert_eq!(data(&conn), data_before, "no existing row changed");
+        assert_eq!(rows(&conn, "SELECT count(*) FROM sync_clock"), ["Integer(0)"]);
+
+        // `published_lists` enforces visibility CHECK and uses `idx_published_lists_updated`.
+        conn.execute(
+            "INSERT INTO published_lists (id, url, visibility, tier, title, model_json, published_at, updated_at)
+             VALUES ('abc123', 'https://addme.dev/p/abc123', 'community', 'community', 'Reads', '{}', '2026-12-12T00:00:00.000Z', '2026-12-12T00:00:00.000Z')",
+            [],
+        )
+        .unwrap();
+        assert!(
+            conn.execute(
+                "INSERT INTO published_lists (id, url, visibility, tier, title, model_json, published_at, updated_at)
+                 VALUES ('bad123', 'https://addme.dev/p/bad123', 'bad', 'community', 'Reads', '{}', 'x', 'x')",
+                [],
+            )
+            .is_err(),
+            "invalid visibility must be rejected"
+        );
+        let plan = rows(&conn, "EXPLAIN QUERY PLAN SELECT id FROM published_lists ORDER BY updated_at DESC, published_at DESC");
+        assert!(plan.iter().any(|p| p.contains("idx_published_lists_updated")), "{plan:?}");
+
+        // `bundle_drafts` supports multiple named drafts, enforces CHECK constraints, and uses `idx_bundle_drafts_updated`.
+        conn.execute(
+            "INSERT INTO bundle_drafts (id, title, item_count, model_json, editing_id, is_active, updated_at)
+             VALUES ('draft-1', 'Reading list', 3, '{}', NULL, 1, '2026-12-12T00:00:00.000Z')",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO bundle_drafts (id, title, item_count, model_json, editing_id, is_active, updated_at)
+             VALUES ('draft-2', 'Design links', 5, '{}', 'abc123', 0, '2026-12-12T01:00:00.000Z')",
+            [],
+        )
+        .unwrap();
+        assert!(
+            conn.execute(
+                "INSERT INTO bundle_drafts (id, title, item_count, model_json, editing_id, is_active, updated_at)
+                 VALUES ('bad-neg', 'Bad', -1, '{}', NULL, 0, 'x')",
+                [],
+            )
+            .is_err(),
+            "negative item_count must be rejected"
+        );
+        assert!(
+            conn.execute(
+                "INSERT INTO bundle_drafts (id, title, item_count, model_json, editing_id, is_active, updated_at)
+                 VALUES ('bad-act', 'Bad', 0, '{}', NULL, 2, 'x')",
+                [],
+            )
+            .is_err(),
+            "invalid is_active must be rejected"
+        );
+        let draft_plan = rows(&conn, "EXPLAIN QUERY PLAN SELECT id FROM bundle_drafts ORDER BY is_active DESC, updated_at DESC");
+        assert!(draft_plan.iter().any(|p| p.contains("idx_bundle_drafts_updated")), "{draft_plan:?}");
+
+        // Both tables remain completely excluded from `koona_sync` capture triggers after writes.
+        conn.execute("UPDATE published_lists SET title = 'Reads v2' WHERE id = 'abc123'", []).unwrap();
+        conn.execute("UPDATE bundle_drafts SET title = 'Reading list v2' WHERE id = 'draft-1'", []).unwrap();
+        assert_eq!(rows(&conn, "SELECT count(*) FROM sync_clock"), ["Integer(0)"]);
     }
 }

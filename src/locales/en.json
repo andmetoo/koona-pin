@@ -2281,7 +2281,26 @@
     "addmeSignedInAs": "addme.dev: {{email}}",
     "addmeSignOut": "Sign out",
     "authorLinkUrl": "Author link URL",
-    "addmeChangeEmail": "Change email"
+    "addmeChangeEmail": "Change email",
+    "editingPublished": "Editing published link",
+    "editingUnlistedHint": "Unlisted links can't be updated in place. Publish a new link or delete this one.",
+    "stopEditing": "New copy",
+    "updateLink": "Update link",
+    "linkUpdated": "Link updated: {{url}}",
+    "reopenPublished": "Edit",
+    "deleteFromAddme": "Delete from addme.dev",
+    "tierUnlisted": "Unlisted",
+    "tierCommunity": "Community",
+    "tierAuthor": "Author",
+    "tabEditor": "Editor",
+    "tabMyLists": "My lists",
+    "draftsHeading": "Drafts",
+    "publishedHeading": "Published",
+    "newDraft": "New list",
+    "deleteDraft": "Delete draft",
+    "openDraft": "Open",
+    "activeDraft": "Active",
+    "noSavedLists": "No drafts or published lists yet."
   },
   "phone": {
     "stub": "This screen is being built.",
@@ -2679,7 +2698,8 @@
       "customizeLinks": "Customize links & comments",
       "excludeLink": "Include {{title}}",
       "noneSelected": "Select at least one link to share.",
-      "linkEmailHint": "Your Apple Account has Supporter. Sign in with your email to publish Author lists."
+      "linkEmailHint": "Your Apple Account has Supporter. Sign in with your email to publish Author lists.",
+      "tabShare": "Share"
     }
   },
   "thanks": {

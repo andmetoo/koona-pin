@@ -44,7 +44,8 @@ const saveCalls = (page: Page) => page.evaluate(() => (window as unknown as { sa
 test.beforeEach(({ page }) => openApp(page, { viewport: { width: 1200, height: 800 }, settings: { view: "grid" }, cards: 6 }));
 
 test("Export → Add to bundle; the capsule sits above the bulk bar and comes down without it", async ({ page }) => {
-  await expect(page.locator("[data-bundle-capsule]")).toHaveCount(0);
+  await expect(capsule(page)).toHaveAccessibleName("Bundle");
+  await expect(page.locator("[data-bundle-count]")).toHaveCount(0);
   await select(page, ["The architecture of silence", "Typography is a voice"]);
   await addSelection(page);
   await expect(announcer(page)).toHaveText("Added 2 bookmarks to the bundle, 2 items");
@@ -205,17 +206,23 @@ test("a double click on Save opens one dialog; a title in Cyrillic names the fil
   expect(file.id).toBe("moi-ssylki");
 });
 
-test("× hides the resting capsule; a drag brings it back and a drop on it adds", async ({ page }) => {
+test("the resting capsule has no hide button, hides in Reading Mode, and accepts drag-and-drop", async ({ page }) => {
+  await expect(capsule(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hide the bundle" })).toHaveCount(0);
+
+  // Reading Mode hides the capsule and brings it back on exit.
+  await card(page, "Typography is a voice").locator("h2").first().click();
+  await page.keyboard.press("Space");
+  await expect(page.locator("[data-bundle-capsule]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(capsule(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(bar(page)).toHaveCount(0);
+
   await select(page, ["Typography is a voice"]);
   await addSelection(page);
   await page.keyboard.press("Escape");
-  await capsule(page).hover();
-  await page.getByRole("button", { name: "Hide the bundle" }).click();
-  await expect(page.locator("[data-bundle-capsule]")).toHaveCount(0);
-  // Still there: ⋯ says how many and opens it.
-  await page.getByRole("button", { name: "More", exact: true }).click();
-  await expect(page.getByRole("menuitem", { name: /^Share as list…/ })).toContainText("1");
-  await page.keyboard.press("Escape");
+  await expect(capsule(page)).toHaveAccessibleName("Bundle, 1 item");
 
   await select(page, ["The architecture of silence", "Noticing the everyday"]);
   const target = page.locator("[data-bundle-capsule]");
@@ -233,14 +240,13 @@ test("× hides the resting capsule; a drag brings it back and a drop on it adds"
   await expect(page.locator("[data-drop-hint]")).toHaveText("Add 2 bookmarks to bundle");
   await page.mouse.up();
   await expect(announcer(page)).toHaveText("Added 2 bookmarks to the bundle, 3 items");
-  // Hidden for the session: after the drop it rests hidden again.
   await page.keyboard.press("Escape");
-  await expect(page.locator("[data-bundle-capsule]")).toHaveCount(0);
-  await openFromMenu(page);
+  await expect(capsule(page)).toHaveAccessibleName("Bundle, 3 items");
+  await capsule(page).click();
   await expect(rows(page)).toHaveCount(3);
 });
 
-test("the sidebar has no right-click menus; a reload empties the bundle", async ({ page }) => {
+test("the sidebar has no right-click menus; a reload restores the saved draft and Clear removes it", async ({ page }) => {
   await sidebar(page).locator("[data-collection-row]").first().click({ button: "right" });
   await expect(page.locator("[role=menu]")).toHaveCount(0);
   // The feeds are in the Feeds mode (2.24.0).
@@ -255,12 +261,26 @@ test("the sidebar has no right-click menus; a reload empties the bundle", async 
   await page.getByRole("tab", { name: "Bookmarks" }).click();
   await select(page, ["Typography is a voice"]);
   await addSelection(page);
-  await expect(capsule(page)).toBeVisible();
+  await expect(capsule(page)).toHaveAccessibleName("Bundle, 1 item");
+  // Wait deterministically for the debounced draft save, then reload and verify restoration.
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("koonapin.demo.bundleDrafts") ?? "[]").length))
+    .toBe(1);
   await page.reload();
   await expect(page.locator("[data-bookmark-id]").first()).toBeVisible();
-  await expect(page.locator("[data-bundle-capsule]")).toHaveCount(0);
-  await openFromMenu(page);
+  await expect(capsule(page)).toHaveAccessibleName("Bundle, 1 item");
+  await capsule(page).click();
+  await expect(rows(page)).toHaveCount(1);
+  // Clearing removes the draft so the next reload starts empty.
+  await panel(page).getByRole("button", { name: "Clear", exact: true }).click();
   await expect(panel(page).locator("[data-bundle-empty]")).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("koonapin.demo.bundleDrafts") ?? "[]").length))
+    .toBe(0);
+  await page.reload();
+  await expect(page.locator("[data-bookmark-id]").first()).toBeVisible();
+  await expect(capsule(page)).toHaveAccessibleName("Bundle");
+  await expect(page.locator("[data-bundle-count]")).toHaveCount(0);
 });
 
 test("a bookmark trashed while the panel is open leaves the bundle, and Save never writes it", async ({ page }) => {
@@ -528,9 +548,16 @@ test("Desktop inline addme.dev OTP flow on publish_auth_required, Escape dismiss
   const otpBox = panel(page).locator("[data-bundle-addme-auth]");
   await expect(otpBox).toBeVisible();
 
-  // Escape dismisses only the OTP box, keeping the Bundle panel open.
+  // Escape inside OTP box dismisses only the OTP box and keeps focus inside the panel (2nd Escape closes panel).
+  const emailInputInitial = otpBox.getByRole("textbox", { name: "Email address" });
+  await expect(emailInputInitial).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(otpBox).toHaveCount(0);
+  await expect(panel(page)).toBeVisible();
+  await expect(panel(page).getByRole("button", { name: "Share" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toHaveCount(0);
+  await capsule(page).click();
   await expect(panel(page)).toBeVisible();
 
   // Re-trigger and complete email -> code -> auto-publish -> signed-in bar -> sign out.
@@ -553,4 +580,189 @@ test("Desktop inline addme.dev OTP flow on publish_auth_required, Escape dismiss
   await expect(panel(page)).toContainText("curator@example.com");
   await panel(page).getByRole("button", { name: "Sign out" }).click();
   await expect(panel(page)).not.toContainText("curator@example.com");
+});
+
+test("Phase 3: multi-drafts (+ New list, switch, reload, delete) and My lists published reopen, PUT update, and delete", async ({ page }) => {
+  await page.evaluate(async () => {
+    const { bundleApi } = await import("/src/services/bundleApi.ts");
+    const updateCalls: { id: string; visibility: string; title: string }[] = [];
+    const deleteCalls: { id: string; deleteToken: string }[] = [];
+    (window as unknown as { p3Updates: typeof updateCalls; p3Deletes: typeof deleteCalls }).p3Updates = updateCalls;
+    (window as unknown as { p3Updates: typeof updateCalls; p3Deletes: typeof deleteCalls }).p3Deletes = deleteCalls;
+    bundleApi.publish = async (_text, visibility = "unlisted") => ({
+      id: "phase3-comm",
+      url: "https://addme.dev/p/phase3-comm",
+      kpin_url: "https://addme.dev/p/phase3-comm.kpin",
+      visibility,
+      tier: visibility === "author" ? "author" : "community",
+      delete_token: "tok-p3",
+    });
+    bundleApi.update = async (id, text, visibility) => {
+      const parsed = JSON.parse(text) as { title?: string };
+      updateCalls.push({ id, visibility, title: parsed.title ?? "" });
+      return {
+        id,
+        url: `https://addme.dev/p/${id}`,
+        kpin_url: `https://addme.dev/p/${id}.kpin`,
+        visibility,
+        tier: visibility === "author" ? "author" : "community",
+        delete_token: "",
+      };
+    };
+    const origDelete = bundleApi.deletePublished.bind(bundleApi);
+    bundleApi.deletePublished = async (id, deleteToken) => {
+      deleteCalls.push({ id, deleteToken });
+      await origDelete(id, deleteToken);
+    };
+  });
+
+  // 1. Draft One: add a bookmark and name it.
+  await card(page, "Typography is a voice").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Add to bundle", exact: true }).click();
+  await capsule(page).click();
+  await expect(panel(page)).toBeVisible();
+  await panel(page).getByRole("textbox", { name: "Title" }).fill("Draft One");
+
+  // 2. Switch to My lists tab, create + New list (Draft Two), add a different bookmark.
+  await panel(page).locator("[data-bundle-tab='lists']").click();
+  await expect(panel(page).locator("[data-bundle-my-lists]")).toBeVisible();
+  await expect(panel(page).locator("[data-bundle-draft-id]")).toHaveCount(1);
+  await panel(page).locator("[data-bundle-new-draft]").click();
+  await expect(panel(page).locator("[data-bundle-empty]")).toBeVisible();
+  await card(page, "The architecture of silence").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Add to bundle", exact: true }).click();
+  await panel(page).getByRole("textbox", { name: "Title" }).fill("Draft Two");
+
+  // 3. Switch back to My lists: both drafts appear; open Draft One and delete Draft Two.
+  await panel(page).locator("[data-bundle-tab='lists']").click();
+  await expect(panel(page).locator("[data-bundle-draft-id]")).toHaveCount(2);
+  await panel(page).locator("[data-bundle-draft-id]").filter({ hasText: "Draft One" }).locator("button").first().click();
+  await expect(panel(page).getByRole("textbox", { name: "Title" })).toHaveValue("Draft One");
+  await panel(page).locator("[data-bundle-tab='lists']").click();
+  await panel(page).locator("[data-bundle-draft-id]").filter({ hasText: "Draft Two" }).getByRole("button", { name: "Delete draft" }).click();
+  await expect(panel(page).locator("[data-bundle-draft-id]")).toHaveCount(1);
+
+  // 4. Publish Draft One to community -> appears in Published -> Edit -> Update link -> New copy -> Delete from addme.dev.
+  await panel(page).locator("[data-bundle-tab='editor']").click();
+  await panel(page).getByRole("button", { name: "Share" }).click();
+  await page.getByRole("menuitem", { name: "Publish to community" }).click();
+  await expect(panel(page).getByRole("status")).toContainText("https://addme.dev/p/phase3-comm");
+
+  await panel(page).locator("[data-bundle-tab='lists']").click();
+  const pubCard = panel(page).locator("[data-bundle-published-id='phase3-comm']");
+  await expect(pubCard).toBeVisible();
+  await expect(pubCard).toContainText("Community");
+  await pubCard.getByRole("button", { name: "Edit" }).click();
+
+  await expect(panel(page).locator("[data-bundle-editing]")).toBeVisible();
+  await panel(page).getByRole("textbox", { name: "Title" }).fill("Draft One v2");
+  await panel(page).getByRole("button", { name: "Update link" }).click();
+  await expect(panel(page).getByRole("status")).toContainText("Link updated: https://addme.dev/p/phase3-comm");
+
+  // Detach via New copy -> returns to Save .kpin… primary button.
+  await panel(page).locator("[data-bundle-editing]").getByRole("button", { name: "New copy" }).click();
+  await expect(panel(page).locator("[data-bundle-editing]")).toHaveCount(0);
+  await expect(panel(page).getByRole("button", { name: "Save .kpin…" })).toBeVisible();
+
+  // Delete from addme.dev in My lists.
+  await panel(page).locator("[data-bundle-tab='lists']").click();
+  await expect(pubCard).toContainText("Draft One v2");
+  await pubCard.getByRole("button", { name: "Delete from addme.dev" }).click();
+  await expect(pubCard).toHaveCount(0);
+
+  const calls = await page.evaluate(() => ({
+    updates: (window as unknown as { p3Updates: { id: string; visibility: string; title: string }[] }).p3Updates,
+    deletes: (window as unknown as { p3Deletes: { id: string; deleteToken: string }[] }).p3Deletes,
+  }));
+  expect(calls.updates).toEqual([{ id: "phase3-comm", visibility: "community", title: "Draft One v2" }]);
+  expect(calls.deletes).toEqual([{ id: "phase3-comm", deleteToken: "tok-p3" }]);
+});
+
+test("Phase 3 edge cases: Update link OTP resume uses latest edited title (no stale closure) and Unlisted banner clears after publishing new link", async ({
+  page,
+}) => {
+  await page.evaluate(async () => {
+    const { api } = await import("/src/services/api.ts");
+    const { bundleApi } = await import("/src/services/bundleApi.ts");
+    const { CommandError } = await import("/src/services/errors.ts");
+    const items = (await api.getBookmarks({}, { limit: 10 })).items;
+    const mkModel = (title: string) =>
+      JSON.stringify({
+        v: 1,
+        title,
+        titleEdited: true,
+        description: "",
+        icon: "",
+        author: "",
+        authorUrl: "",
+        authorBio: "",
+        authorLinks: [],
+        homepage: "",
+        license: "CC-BY-4.0",
+        sections: [{ origin: { kind: "links" }, name: "Links", items: [{ kind: "bookmark", id: items[0].id, useNote: false }] }],
+      });
+    await bundleApi.savePublished({
+      id: "comm-otp",
+      url: "https://addme.dev/p/comm-otp",
+      kpin_url: "https://addme.dev/p/comm-otp.kpin",
+      visibility: "community",
+      tier: "community",
+      title: "Before OTP",
+      delete_token: null,
+      model_json: mkModel("Before OTP"),
+      published_at: "2026-12-12T10:00:00.000Z",
+      updated_at: "2026-12-12T10:00:00.000Z",
+    });
+    await bundleApi.savePublished({
+      id: "unlisted-old",
+      url: "https://addme.dev/p/unlisted-old",
+      kpin_url: "https://addme.dev/p/unlisted-old.kpin",
+      visibility: "unlisted",
+      tier: "community",
+      title: "Unlisted Snapshot",
+      delete_token: "tok-u",
+      model_json: mkModel("Unlisted Snapshot"),
+      published_at: "2026-12-12T09:00:00.000Z",
+      updated_at: "2026-12-12T09:00:00.000Z",
+    });
+    let authed = false;
+    const updatedTitles: string[] = [];
+    (window as unknown as { otpUpdatedTitles: string[] }).otpUpdatedTitles = updatedTitles;
+    bundleApi.sendAuthCode = async () => {};
+    bundleApi.verifyAuthCode = async (email) => {
+      authed = true;
+      return { signed_in: true, email, source: "addme", is_supporter: false };
+    };
+    bundleApi.update = async (id, text, visibility) => {
+      if (!authed) throw new CommandError("invalid_request", "Sign in required", "publish_auth_required");
+      updatedTitles.push((JSON.parse(text) as { title: string }).title);
+      return { id, url: `https://addme.dev/p/${id}`, kpin_url: `https://addme.dev/p/${id}.kpin`, visibility, tier: "community", delete_token: "" };
+    };
+  });
+
+  await capsule(page).click();
+  await expect(panel(page)).toBeVisible();
+  await panel(page).locator("[data-bundle-tab='lists']").click();
+  await panel(page).locator("[data-bundle-published-id='comm-otp']").getByRole("button", { name: "Edit" }).click();
+  await expect(panel(page).locator("[data-bundle-editing]")).toBeVisible();
+
+  // Trigger Update link -> OTP prompt appears; edit title WHILE OTP is open -> verify latest title is sent!
+  await panel(page).getByRole("button", { name: "Update link" }).click();
+  const otpBox = panel(page).locator("[data-bundle-addme-auth]");
+  await expect(otpBox).toBeVisible();
+  await panel(page).getByRole("textbox", { name: "Title" }).fill("Edited During OTP");
+  await otpBox.getByRole("textbox", { name: "Email address" }).fill("owner@example.com");
+  await otpBox.getByRole("textbox", { name: "Email address" }).press("Enter");
+  await otpBox.getByRole("textbox", { name: "6-digit code" }).fill("123456");
+  await otpBox.getByRole("textbox", { name: "6-digit code" }).press("Enter");
+  await expect(panel(page).getByRole("status")).toContainText("Link updated: https://addme.dev/p/comm-otp");
+  expect(await page.evaluate(() => (window as unknown as { otpUpdatedTitles: string[] }).otpUpdatedTitles)).toEqual(["Edited During OTP"]);
+
+  // Reopen Unlisted published list -> shows hint banner -> publishing a new link clears the stale banner.
+  await panel(page).locator("[data-bundle-tab='lists']").click();
+  await panel(page).locator("[data-bundle-published-id='unlisted-old']").getByRole("button", { name: "Edit" }).click();
+  await expect(panel(page).locator("[data-bundle-editing]")).toContainText("Unlisted links can't be updated in place");
+  await panel(page).getByRole("button", { name: "Share" }).click();
+  await page.getByRole("menuitem", { name: "Create link (addme.dev)" }).click();
+  await expect(panel(page).locator("[data-bundle-editing]")).toHaveCount(0);
 });

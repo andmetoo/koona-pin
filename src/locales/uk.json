@@ -2527,7 +2527,26 @@
     "addmeSignedInAs": "addme.dev: {{email}}",
     "addmeSignOut": "Вийти",
     "authorLinkUrl": "URL посилання автора",
-    "addmeChangeEmail": "Змінити пошту"
+    "addmeChangeEmail": "Змінити пошту",
+    "editingPublished": "Редагування опублікованого посилання",
+    "editingUnlistedHint": "Приховані посилання не можна оновити за тією самою адресою. Опублікуйте нове посилання або видаліть це.",
+    "stopEditing": "Нова копія",
+    "updateLink": "Оновити посилання",
+    "linkUpdated": "Посилання оновлено: {{url}}",
+    "reopenPublished": "Змінити",
+    "deleteFromAddme": "Видалити з addme.dev",
+    "tierUnlisted": "Прихована",
+    "tierCommunity": "Спільнота",
+    "tierAuthor": "Авторська",
+    "tabEditor": "Редактор",
+    "tabMyLists": "Мої списки",
+    "draftsHeading": "Чернетки",
+    "publishedHeading": "Опубліковані",
+    "newDraft": "Новий список",
+    "deleteDraft": "Видалити чернетку",
+    "openDraft": "Відкрити",
+    "activeDraft": "Активний",
+    "noSavedLists": "Чернеток і опублікованих списків поки немає."
   },
   "phone": {
     "stub": "Цей екран ще в роботі.",
@@ -2951,7 +2970,8 @@
       "customizeLinks": "Обрати посилання й коментарі",
       "excludeLink": "Включити {{title}}",
       "noneSelected": "Виберіть принаймні одне посилання, щоб поділитися.",
-      "linkEmailHint": "Ваш Apple Account має Supporter. Увійдіть за допомогою пошти, щоб публікувати авторські списки."
+      "linkEmailHint": "Ваш Apple Account має Supporter. Увійдіть за допомогою пошти, щоб публікувати авторські списки.",
+      "tabShare": "Поділитися"
     }
   },
   "thanks": {

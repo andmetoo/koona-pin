@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, ChevronDown, Copy, ExternalLink, FileText, Link2, Share2, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle, ChevronDown, Copy, ExternalLink, FileText, Link2, Pencil, Share2, Trash2, X } from "lucide-react";
 import type { Bookmark, Collection, Feed } from "../../../types";
+import { api } from "../../../services/api";
 import { viewBookmarks } from "../../../components/bundle/actions";
 import { selection, success } from "../../../platform/haptics";
 import { shareListFile, shareListLink } from "../../../platform/share";
@@ -11,11 +12,22 @@ import {
   BUNDLE_PREFS,
   type BundleLicense,
   bundleLicenseShort,
+  type EditingPublished,
   isBundleLicense,
+  parseSavedDraft,
   parseStoredAuthorLinks,
+  type SavedBundleDraft,
   TITLE_LEN,
 } from "../../../services/bundle";
-import { bundleApi, type AddmeAuthStatus, type BundleModel, type PublishedList, type PublishVisibility } from "../../../services/bundleApi";
+import {
+  bundleApi,
+  type AddmeAuthStatus,
+  type BundleDraftRecord,
+  type BundleModel,
+  type PublishedList,
+  type PublishedListRecord,
+  type PublishVisibility,
+} from "../../../services/bundleApi";
 import { describeError, toCommandError } from "../../../services/errors";
 import { composing } from "../../../services/ime";
 import { listMarkdown, MAX_BYTES, readDraft, titleFileName } from "../../../services/listText";
@@ -34,6 +46,11 @@ export type ShareListScope =
   | { kind: "favorites" }
   | { kind: "all" }
   | { kind: "feed"; feed: Feed };
+
+type PendingPhoneAuthAction =
+  | { kind: "create"; visibility: PublishVisibility }
+  | { kind: "update" }
+  | { kind: "delete"; record: PublishedListRecord };
 
 export type ShareListSheetProps = { scope: ShareListScope };
 
@@ -61,6 +78,14 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
         ? `feed:${scope.feed.uid}`
         : scope.kind;
 
+  const [activeTab, setActiveTab] = useState<"share" | "lists">("share");
+  const [drafts, setDrafts] = useState<BundleDraftRecord[]>([]);
+  const [publishedLists, setPublishedLists] = useState<PublishedListRecord[]>([]);
+  const [editingPublished, setEditingPublished] = useState<EditingPublished | null>(null);
+  const [reopenedDraft, setReopenedDraft] = useState<{
+    sections: SavedBundleDraft["sections"];
+    feedsByUid: Map<string, Feed>;
+  } | null>(null);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [loading, setLoading] = useState(scope.kind !== "feed");
   const [title, setTitle] = useState(defaultTitle);
@@ -81,9 +106,11 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
   const [excludedIds, setExcludedIds] = useState<Set<number>>(() => new Set());
   const [customNotes, setCustomNotes] = useState<Record<number, string>>({});
   const [includeNotes, setIncludeNotes] = useState(false);
+  const [includeNotesTouched, setIncludeNotesTouched] = useState(false);
   const [visibility, setVisibility] = useState<PublishVisibility>("unlisted");
   const [addmeAuth, setAddmeAuth] = useState<AddmeAuthStatus | null>(null);
   const [authPrompt, setAuthPrompt] = useState<{ step: "email" | "code"; email: string; code: string; busy: boolean; error: string } | null>(null);
+  const pendingAuthActionRef = useRef<PendingPhoneAuthAction | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState<PublishedList | null>(null);
@@ -93,11 +120,29 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
   const alive = useRef(true);
   const isSupporter = Boolean(app.supporter?.plan || addmeAuth?.is_supporter);
   const showAuthorTier = Boolean(app.supporter?.available || isSupporter);
+  const totalSaved = drafts.length + publishedLists.length;
+  const canUpdateInPlace = Boolean(editingPublished && editingPublished.visibility !== "unlisted");
   const dismissAuthPrompt = () => {
     authOpRef.current += 1;
     authBusyRef.current = false;
+    pendingAuthActionRef.current = null;
     setAuthPrompt(null);
   };
+
+  const refreshSaved = useCallback(async () => {
+    try {
+      const [nextDrafts, nextPublished] = await Promise.all([bundleApi.listDrafts(), bundleApi.listPublished()]);
+      if (!alive.current) return;
+      setDrafts(nextDrafts);
+      setPublishedLists(nextPublished);
+    } catch {
+      // Ignore transient local storage errors.
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshSaved();
+  }, [refreshSaved]);
 
   useEffect(() => {
     alive.current = true;
@@ -115,8 +160,8 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
   }, [app.supporter?.plan]);
 
   useEffect(() => {
-    if (!showAuthorTier && visibility === "author") setVisibility("unlisted");
-  }, [showAuthorTier, visibility]);
+    if (!showAuthorTier && visibility === "author") setVisibility(canUpdateInPlace ? "community" : "unlisted");
+  }, [showAuthorTier, visibility, canUpdateInPlace]);
 
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
@@ -132,8 +177,16 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
     const currentScope = scopeRef.current;
     setError("");
     setCreated(null);
+    setEditingPublished(null);
+    setReopenedDraft(null);
+    setActiveTab("share");
     setTitle(defaultTitleRef.current);
     setTitleEdited(false);
+    setDescription("");
+    setIcon("");
+    setHomepage("");
+    setIncludeNotes(false);
+    setIncludeNotesTouched(false);
     setExcludedIds(new Set());
     setCustomNotes({});
     setCustomizeOpen(false);
@@ -168,10 +221,20 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
     };
   }, [scopeKey]);
 
-  const viewEmpty = scope.kind !== "feed" && bookmarks.length === 0;
+  const viewEmpty = !reopenedDraft && scope.kind !== "feed" && bookmarks.length === 0;
   const includedBookmarks = useMemo(() => bookmarks.filter((b) => !excludedIds.has(b.id)), [bookmarks, excludedIds]);
-  const itemCount = scope.kind === "feed" ? 1 : includedBookmarks.length;
-  const hasNotes = scope.kind !== "feed" && includedBookmarks.some((b) => !!b.notes?.trim() && !customNotes[b.id]?.trim());
+  const reopenedFeedCount = useMemo(
+    () =>
+      reopenedDraft
+        ? reopenedDraft.sections.reduce(
+            (sum, sec) => sum + sec.items.filter((it) => it.kind === "feed" && reopenedDraft.feedsByUid.has(it.uid)).length,
+            0,
+          )
+        : 0,
+    [reopenedDraft],
+  );
+  const itemCount = reopenedDraft ? includedBookmarks.length + reopenedFeedCount : scope.kind === "feed" ? 1 : includedBookmarks.length;
+  const hasNotes = (reopenedDraft || scope.kind !== "feed") && includedBookmarks.some((b) => !!b.notes?.trim() && !customNotes[b.id]?.trim());
   const effectiveTitle = title.trim() || defaultTitle;
 
   const invalidate = () => {
@@ -179,29 +242,144 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
     setCreated(null);
   };
 
-  const model: BundleModel = useMemo(() => {
-    const items =
-      scope.kind === "feed"
-        ? [{ kind: "feed" as const, uid: scope.feed.uid }]
-        : includedBookmarks.map((b) => {
-            const custom = customNotes[b.id];
-            return {
-              kind: "bookmark" as const,
-              id: b.id,
-              use_note: includeNotes,
-              ...(custom?.trim() ? { custom_note: custom.trim() } : {}),
-            };
-          });
-    const cleanLinks = authorLinks
-      .map((l) => ({ ...(l.label.trim() ? { label: l.label.trim() } : {}), url: l.url.trim() }))
-      .filter((l) => l.url.length > 0)
-      .slice(0, AUTHOR_LINKS_MAX);
+  const serializePhoneDraft = (): SavedBundleDraft => {
+    const cleanLinks = authorLinks.slice(0, AUTHOR_LINKS_MAX).map((l) => ({ label: l.label, url: l.url }));
+    if (reopenedDraft) {
+      const liveIds = new Set(includedBookmarks.map((b) => b.id));
+      const sections = reopenedDraft.sections
+        .map((sec) => ({
+          ...sec,
+          items: sec.items
+            .filter((it) => (it.kind === "bookmark" ? liveIds.has(it.id) : reopenedDraft.feedsByUid.has(it.uid)))
+            .map((it) => {
+              if (it.kind !== "bookmark") return it;
+              const { customNote: _oldNote, ...rest } = it;
+              const trimmedNote = customNotes[it.id]?.trim();
+              return {
+                ...rest,
+                useNote: includeNotesTouched ? includeNotes : it.useNote,
+                ...(trimmedNote ? { customNote: trimmedNote } : {}),
+              };
+            }),
+        }))
+        .filter((sec) => sec.items.length > 0);
+      return {
+        v: 1,
+        title: effectiveTitle,
+        titleEdited: true,
+        description,
+        icon,
+        author: authorName,
+        authorUrl,
+        authorBio,
+        authorLinks: cleanLinks,
+        homepage,
+        license,
+        sections,
+      };
+    }
     const origin =
       scope.kind === "collection"
         ? { kind: "collection" as const, id: scope.collection.id }
         : scope.kind === "feed"
           ? { kind: "feeds" as const }
           : { kind: "links" as const };
+    const items =
+      scope.kind === "feed"
+        ? [{ kind: "feed" as const, uid: scope.feed.uid }]
+        : includedBookmarks.map((b) => ({
+            kind: "bookmark" as const,
+            id: b.id,
+            useNote: includeNotes,
+            ...(customNotes[b.id]?.trim() ? { customNote: customNotes[b.id].trim() } : {}),
+          }));
+    return {
+      v: 1,
+      title: effectiveTitle,
+      titleEdited: true,
+      description,
+      icon,
+      author: authorName,
+      authorUrl,
+      authorBio,
+      authorLinks: cleanLinks,
+      homepage,
+      license,
+      sections: items.length
+        ? [
+            {
+              origin,
+              name: scope.kind === "collection" ? scope.collection.name : scope.kind === "feed" ? t("bundle.feeds") : t("bundle.links"),
+              items,
+            },
+          ]
+        : [],
+    };
+  };
+
+  const model: BundleModel = useMemo(() => {
+    const cleanLinks = authorLinks
+      .map((l) => ({ ...(l.label.trim() ? { label: l.label.trim() } : {}), url: l.url.trim() }))
+      .filter((l) => l.url.length > 0)
+      .slice(0, AUTHOR_LINKS_MAX);
+
+    let sections: BundleModel["sections"];
+    if (reopenedDraft) {
+      const liveIds = new Set(includedBookmarks.map((b) => b.id));
+      sections = reopenedDraft.sections
+        .map((sec) => {
+          const items = sec.items
+            .filter((it) => (it.kind === "bookmark" ? liveIds.has(it.id) : reopenedDraft.feedsByUid.has(it.uid)))
+            .map((it) => {
+              if (it.kind === "feed") return { kind: "feed" as const, uid: it.uid };
+              const custom = customNotes[it.id];
+              return {
+                kind: "bookmark" as const,
+                id: it.id,
+                use_note: includeNotesTouched ? includeNotes : it.useNote,
+                ...(custom?.trim() ? { custom_note: custom.trim() } : {}),
+                ...(it.customDescription !== undefined ? { custom_description: it.customDescription } : {}),
+              };
+            });
+          return {
+            name: sec.name,
+            ...(sec.customName?.trim() ? { custom_name: sec.customName.trim() } : {}),
+            ...(sec.description?.trim() ? { description: sec.description.trim() } : {}),
+            ...(sec.icon?.trim() ? { icon: sec.icon.trim() } : {}),
+            origin: sec.origin,
+            items,
+          };
+        })
+        .filter((sec) => sec.items.length > 0);
+    } else {
+      const items =
+        scope.kind === "feed"
+          ? [{ kind: "feed" as const, uid: scope.feed.uid }]
+          : includedBookmarks.map((b) => {
+              const custom = customNotes[b.id];
+              return {
+                kind: "bookmark" as const,
+                id: b.id,
+                use_note: includeNotes,
+                ...(custom?.trim() ? { custom_note: custom.trim() } : {}),
+              };
+            });
+      const origin =
+        scope.kind === "collection"
+          ? { kind: "collection" as const, id: scope.collection.id }
+          : scope.kind === "feed"
+            ? { kind: "feeds" as const }
+            : { kind: "links" as const };
+      sections = items.length
+        ? [
+            {
+              name: scope.kind === "collection" ? scope.collection.name : scope.kind === "feed" ? t("bundle.feeds") : t("bundle.links"),
+              origin,
+              items,
+            },
+          ]
+        : [];
+    }
     return {
       title: effectiveTitle,
       description,
@@ -214,17 +392,9 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       license,
       feeds_section: t("bundle.feeds"),
       links_word: t("bundle.linksWord"),
-      sections: items.length
-        ? [
-            {
-              name: scope.kind === "collection" ? scope.collection.name : scope.kind === "feed" ? t("bundle.feeds") : t("bundle.links"),
-              origin,
-              items,
-            },
-          ]
-        : [],
+      sections,
     };
-  }, [scope, includedBookmarks, customNotes, effectiveTitle, description, icon, authorName, authorUrl, authorBio, authorLinks, homepage, license, includeNotes, t]);
+  }, [reopenedDraft, scope, includedBookmarks, customNotes, effectiveTitle, description, icon, authorName, authorUrl, authorBio, authorLinks, homepage, license, includeNotes, includeNotesTouched, t]);
 
   const megabytes = (n: number) =>
     new Intl.NumberFormat(i18n.language, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }).format(n / 1024 / 1024);
@@ -258,16 +428,153 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
     }
   };
 
+  const openSavedModel = async (modelJson: string, editing: EditingPublished | null, fallbackTitle = "") => {
+    if (inFlight.current || authBusyRef.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const parsed = parseSavedDraft(modelJson);
+      if (!parsed) {
+        if (alive.current) setError(t("lists.notList"));
+        return;
+      }
+      const [allBookmarks, feeds] = await Promise.all([viewBookmarks({}), api.listFeeds()]);
+      if (!alive.current) return;
+      const bookmarksById = new Map(allBookmarks.filter((b) => !b.deleted_at).map((b) => [b.id, b]));
+      const feedsByUid = new Map(feeds.map((f) => [f.uid, f]));
+      const seenBm = new Set<number>();
+      const loadedBookmarks: Bookmark[] = [];
+      const loadedNotes: Record<number, string> = {};
+      let anyUseNote = false;
+      for (const sec of parsed.sections) {
+        for (const it of sec.items) {
+          if (it.kind !== "bookmark") continue;
+          const bm = bookmarksById.get(it.id);
+          if (!bm || seenBm.has(bm.id)) continue;
+          seenBm.add(bm.id);
+          loadedBookmarks.push(bm);
+          if (it.customNote) loadedNotes[bm.id] = it.customNote;
+          if (it.useNote && Boolean(bm.notes?.trim())) anyUseNote = true;
+        }
+      }
+      setBookmarks(loadedBookmarks);
+      setReopenedDraft({ sections: parsed.sections, feedsByUid });
+      setTitle(parsed.title || fallbackTitle || defaultTitle);
+      setTitleEdited(true);
+      setDescription(parsed.description);
+      setIcon(parsed.icon);
+      setAuthorName(parsed.author);
+      setAuthorUrl(parsed.authorUrl);
+      setAuthorBio(parsed.authorBio);
+      setAuthorLinks(parsed.authorLinks);
+      setHomepage(parsed.homepage);
+      setLicense(parsed.license);
+      setExcludedIds(new Set());
+      setCustomNotes(loadedNotes);
+      setIncludeNotes(anyUseNote);
+      setIncludeNotesTouched(false);
+      setEditingPublished(editing);
+      if (editing) setVisibility(editing.visibility === "author" && !showAuthorTier ? "community" : editing.visibility);
+      setCreated(null);
+      dismissAuthPrompt();
+      setActiveTab("share");
+      void selection();
+    } catch (err) {
+      if (alive.current) setError(describeError(err));
+    } finally {
+      inFlight.current = false;
+      if (alive.current) setBusy(false);
+    }
+  };
+
+  const deleteSavedDraft = async (id: string) => {
+    if (inFlight.current || authBusyRef.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      await bundleApi.deleteDraft(id);
+      if (!alive.current) return;
+      await refreshSaved();
+      if (alive.current) void selection();
+    } catch (err) {
+      if (alive.current) setError(describeError(err));
+    } finally {
+      inFlight.current = false;
+      if (alive.current) setBusy(false);
+    }
+  };
+
+  const deleteSavedPublished = async (rec: PublishedListRecord) => {
+    if (inFlight.current || authBusyRef.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await bundleApi.deletePublished(rec.id, rec.delete_token ?? "");
+      if (!alive.current) return;
+      if (editingPublished?.id === rec.id) setEditingPublished(null);
+      if (created?.id === rec.id) setCreated(null);
+      await refreshSaved();
+      void success();
+      say(t("bundle.linkDeleted"));
+    } catch (err) {
+      if (!alive.current) return;
+      const cmdErr = toCommandError(err);
+      if (cmdErr.detail === "publish_auth_required") {
+        pendingAuthActionRef.current = { kind: "delete", record: rec };
+        setAddmeAuth({ signed_in: false, email: null, source: "none", is_supporter: Boolean(app.supporter?.plan) });
+        setAuthPrompt({ step: "email", email: addmeAuth?.email ?? "", code: "", busy: false, error: "" });
+        return;
+      }
+      setError(describeError(err));
+    } finally {
+      inFlight.current = false;
+      if (alive.current) setBusy(false);
+    }
+  };
+
+  const copySavedUrl = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      if (!alive.current) return;
+      void selection();
+      say(t("bundle.linkCreated", { url }));
+    } catch {
+      if (alive.current) setError(t("notice.copyFailed"));
+    }
+  };
+
   const createLink = (targetVisibility: PublishVisibility = visibility) =>
     runAction(async () => {
       if (targetVisibility === "author" && !isSupporter) {
         return;
       }
+      const draftJson = JSON.stringify(serializePhoneDraft());
+      const snapshotTitle = effectiveTitle;
       const text = await buildListText();
       if (!text) return;
       try {
         const published = await bundleApi.publish(text, targetVisibility);
         if (!alive.current) return;
+        if (editingPublished?.visibility === "unlisted") {
+          setEditingPublished(null);
+        }
+        await bundleApi
+          .savePublished({
+            id: published.id,
+            url: published.url,
+            kpin_url: published.kpin_url,
+            visibility: published.visibility,
+            tier: published.tier ?? (published.visibility === "author" ? "author" : "community"),
+            title: snapshotTitle,
+            delete_token: published.delete_token || null,
+            model_json: draftJson,
+            published_at: "",
+            updated_at: "",
+          })
+          .catch(() => {});
+        void refreshSaved();
         setCreated(published);
         const copied = (await navigator.clipboard?.writeText(published.url).then(() => true, () => false)) ?? false;
         if (!alive.current) return;
@@ -276,6 +583,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       } catch (err) {
         const cmdErr = toCommandError(err);
         if (cmdErr.detail === "publish_auth_required" && targetVisibility === "community") {
+          pendingAuthActionRef.current = { kind: "create", visibility: "community" };
           setAddmeAuth({ signed_in: false, email: null, source: "none", is_supporter: Boolean(app.supporter?.plan) });
           setAuthPrompt({ step: "email", email: addmeAuth?.email ?? "", code: "", busy: false, error: "" });
           return;
@@ -284,8 +592,56 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       }
     });
 
-  const createLinkRef = useRef(createLink);
-  createLinkRef.current = createLink;
+  const updateLink = (supporterOverride?: boolean) =>
+    runAction(async () => {
+      if (!editingPublished || editingPublished.visibility === "unlisted") return;
+      const supporterNow = supporterOverride ?? isSupporter;
+      const targetVisibility: PublishVisibility = visibility === "author" && supporterNow ? "author" : "community";
+      const draftJson = JSON.stringify(serializePhoneDraft());
+      const snapshotTitle = effectiveTitle;
+      const text = await buildListText();
+      if (!text) return;
+      try {
+        const updated = await bundleApi.update(editingPublished.id, text, targetVisibility);
+        if (!alive.current) return;
+        await bundleApi
+          .savePublished({
+            id: updated.id,
+            url: updated.url,
+            kpin_url: updated.kpin_url,
+            visibility: updated.visibility,
+            tier: updated.tier ?? editingPublished.tier,
+            title: snapshotTitle,
+            delete_token: updated.delete_token || editingPublished.deleteToken || null,
+            model_json: draftJson,
+            published_at: editingPublished.publishedAt,
+            updated_at: "",
+          })
+          .catch(() => {});
+        void refreshSaved();
+        setEditingPublished({
+          ...editingPublished,
+          visibility: updated.visibility === "author" || updated.visibility === "community" ? updated.visibility : targetVisibility,
+          tier: updated.tier ?? editingPublished.tier,
+        });
+        setCreated(updated);
+        void navigator.clipboard?.writeText(updated.url).catch(() => {});
+        void success();
+        say(t("bundle.linkUpdated", { url: updated.url }));
+      } catch (err) {
+        const cmdErr = toCommandError(err);
+        if (cmdErr.detail === "publish_auth_required") {
+          pendingAuthActionRef.current = { kind: "update" };
+          setAddmeAuth({ signed_in: false, email: null, source: "none", is_supporter: Boolean(app.supporter?.plan) });
+          setAuthPrompt({ step: "email", email: addmeAuth?.email ?? "", code: "", busy: false, error: "" });
+          return;
+        }
+        throw err;
+      }
+    });
+
+  const latestActionsRef = useRef({ createLink, updateLink, deleteSavedPublished });
+  latestActionsRef.current = { createLink, updateLink, deleteSavedPublished };
 
   const sendAddmeCode = async () => {
     if (!authPrompt || authBusyRef.current || inFlight.current || !authPrompt.email.trim()) return;
@@ -304,7 +660,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
     }
   };
 
-  const verifyAddmeAndCreate = async () => {
+  const verifyAddmeAndResume = async () => {
     if (!authPrompt || authBusyRef.current || inFlight.current || !authPrompt.code.trim()) return;
     const op = ++authOpRef.current;
     authBusyRef.current = true;
@@ -315,9 +671,15 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       if (!alive.current || authOpRef.current !== op) return;
       setAddmeAuth(st);
       authBusyRef.current = false;
+      const resume = pendingAuthActionRef.current;
+      pendingAuthActionRef.current = null;
       setAuthPrompt(null);
       window.setTimeout(() => {
-        if (alive.current && authOpRef.current === op) void createLinkRef.current("community");
+        if (!alive.current || authOpRef.current !== op) return;
+        const actions = latestActionsRef.current;
+        if (resume?.kind === "update") void actions.updateLink(Boolean(app.supporter?.plan || st.is_supporter));
+        else if (resume?.kind === "delete") void actions.deleteSavedPublished(resume.record);
+        else void actions.createLink(resume?.visibility ?? "community");
       }, 0);
     } catch (err) {
       if (alive.current && authOpRef.current === op) setAuthPrompt((p) => (p ? { ...p, busy: false, error: describeError(err) } : null));
@@ -385,7 +747,9 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       if (!created?.delete_token) return;
       await bundleApi.deletePublished(created.id, created.delete_token);
       if (!alive.current) return;
+      if (editingPublished?.id === created.id) setEditingPublished(null);
       setCreated(null);
+      void refreshSaved();
       void success();
       say(t("bundle.linkDeleted"));
     });
@@ -394,11 +758,17 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
   const createDisabled = actionsDisabled || (visibility === "author" && !isSupporter);
 
   const footer =
-    !loading && !viewEmpty ? (
+    activeTab === "share" && !loading && !viewEmpty ? (
       <>
         {!created && (
-          <Button kind="primary" block icon={Link2} disabled={createDisabled} onClick={() => void createLink()}>
-            {t("phone.shareList.createLink")}
+          <Button
+            kind="primary"
+            block
+            icon={Link2}
+            disabled={createDisabled}
+            onClick={() => void (canUpdateInPlace ? updateLink() : createLink())}
+          >
+            {canUpdateInPlace ? t("bundle.updateLink") : t("phone.shareList.createLink")}
           </Button>
         )}
         <div className="sl-secondary-actions">
@@ -414,20 +784,212 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
 
   const licenseShort = bundleLicenseShort(license, t);
 
+  const authBoxNode = authPrompt ? (
+    <div className="sl-auth-box" data-share-addme-auth>
+      <div className="sl-auth-head">
+        <p className="ph-meta">{t("bundle.addmeAuthLead")}</p>
+        <button type="button" className="sl-inline-action ph-hit" onClick={dismissAuthPrompt}>
+          {t("common.cancel")}
+        </button>
+      </div>
+      {authPrompt.step === "email" ? (
+        <>
+          <Field
+            key="email"
+            label={t("bundle.addmeEmailPlaceholder")}
+            type="email"
+            autoFocus
+            disabled={authPrompt.busy}
+            value={authPrompt.email}
+            onChange={(value) => setAuthPrompt({ ...authPrompt, email: value })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !composing(e)) void sendAddmeCode();
+            }}
+          />
+          <Button kind="primary" block disabled={authPrompt.busy || !authPrompt.email.trim()} onClick={() => void sendAddmeCode()}>
+            {t("bundle.addmeSendCode")}
+          </Button>
+        </>
+      ) : (
+        <>
+          <Field
+            key="code"
+            label={t("bundle.addmeCodePlaceholder")}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
+            disabled={authPrompt.busy}
+            maxLength={10}
+            value={authPrompt.code}
+            onChange={(value) => setAuthPrompt({ ...authPrompt, code: value })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !composing(e)) void verifyAddmeAndResume();
+            }}
+          />
+          <Button kind="primary" block disabled={authPrompt.busy || !authPrompt.code.trim()} onClick={() => void verifyAddmeAndResume()}>
+            {t("bundle.addmeVerifyPublish")}
+          </Button>
+          <button
+            type="button"
+            className="sl-inline-action ph-hit"
+            onClick={() => {
+              authOpRef.current += 1;
+              authBusyRef.current = false;
+              setAuthPrompt((p) => (p ? { ...p, step: "email", code: "", busy: false, error: "" } : null));
+            }}
+          >
+            {t("bundle.addmeChangeEmail")}
+          </button>
+        </>
+      )}
+      {authPrompt.error && (
+        <p role="alert" className="sl-error">
+          {authPrompt.error}
+        </p>
+      )}
+    </div>
+  ) : null;
+
   return (
     <Sheet
       variant="detached"
       label={t("phone.shareList.title")}
       title={t("phone.shareList.title")}
-      subtitle={!viewEmpty ? `${t("bundle.items", { count: itemCount })} · ${licenseShort}` : undefined}
+      subtitle={activeTab === "share" && !viewEmpty ? `${t("bundle.items", { count: itemCount })} · ${licenseShort}` : undefined}
       footer={footer}
       locked={busy || Boolean(authPrompt?.busy)}
       onRequestClose={authPrompt ? dismissAuthPrompt : undefined}
       className="sl-sheet"
     >
+      {!loading && (
+        <div className="sl-tabs">
+          <Segmented<"share" | "lists">
+            label={t("phone.shareList.title")}
+            value={activeTab}
+            onChange={(next) => {
+              void selection();
+              setActiveTab(next);
+              if (next === "lists") void refreshSaved();
+            }}
+            options={[
+              { value: "share", label: t("phone.shareList.tabShare") },
+              { value: "lists", label: totalSaved > 0 ? `${t("bundle.tabMyLists")} (${totalSaved})` : t("bundle.tabMyLists") },
+            ]}
+          />
+        </div>
+      )}
       {loading ? (
         <div className="sl-empty" aria-busy="true">
           {t("lists.reading")}
+        </div>
+      ) : activeTab === "lists" ? (
+        <div className="sl-saved-list" data-share-my-lists>
+          {authBoxNode}
+          {error && (
+            <div role="alert" className="sl-error">
+              <PhIcon icon={AlertCircle} at="field" />
+              <span>{error}</span>
+            </div>
+          )}
+          {drafts.length > 0 && (
+            <div className="sl-saved-group">
+              <p className="sl-saved-heading ph-meta">{t("bundle.draftsHeading")}</p>
+              {drafts.map((d) => {
+                const matchedPub = d.editing_id ? publishedLists.find((p) => p.id === d.editing_id) : undefined;
+                const draftEditing: EditingPublished | null = matchedPub
+                  ? {
+                      id: matchedPub.id,
+                      url: matchedPub.url,
+                      visibility: (matchedPub.visibility === "author" || matchedPub.visibility === "community" ? matchedPub.visibility : "unlisted") as PublishVisibility,
+                      tier: matchedPub.tier,
+                      deleteToken: matchedPub.delete_token ?? "",
+                      publishedAt: matchedPub.published_at,
+                    }
+                  : null;
+                return (
+                <div key={d.id} className="sl-saved-card" data-share-draft-id={d.id}>
+                  <div className="sl-saved-head">
+                    <span className="sl-saved-title" data-user-text>
+                      {d.title || t("bundle.untitled")}
+                    </span>
+                    <span className="ph-meta">{t("bundle.items", { count: d.item_count })}</span>
+                  </div>
+                  <div className="sl-saved-actions">
+                    <Button compact kind="soft" icon={Pencil} disabled={busy || Boolean(authPrompt?.busy)} onClick={() => void openSavedModel(d.model_json, draftEditing, d.title)}>
+                      {t("bundle.openDraft")}
+                    </Button>
+                    <button
+                      type="button"
+                      className="sl-icon-btn sl-saved-delete ph-hit"
+                      disabled={busy || Boolean(authPrompt?.busy)}
+                      aria-label={t("bundle.deleteDraft")}
+                      title={t("bundle.deleteDraft")}
+                      onClick={() => void deleteSavedDraft(d.id)}
+                    >
+                      <PhIcon icon={Trash2} at="field" />
+                    </button>
+                  </div>
+                </div>
+                );
+              })}
+            </div>
+          )}
+          {publishedLists.length > 0 && (
+            <div className="sl-saved-group">
+              <p className="sl-saved-heading ph-meta">{t("bundle.publishedHeading")}</p>
+              {publishedLists.map((rec) => {
+                const tierLabel =
+                  rec.visibility === "author" || rec.tier === "author"
+                    ? t("bundle.tierAuthor")
+                    : rec.visibility === "community"
+                      ? t("bundle.tierCommunity")
+                      : t("bundle.tierUnlisted");
+                const editing: EditingPublished = {
+                  id: rec.id,
+                  url: rec.url,
+                  visibility: (rec.visibility === "author" || rec.visibility === "community" ? rec.visibility : "unlisted") as PublishVisibility,
+                  tier: rec.tier,
+                  deleteToken: rec.delete_token ?? "",
+                  publishedAt: rec.published_at,
+                };
+                return (
+                  <div key={rec.id} className="sl-saved-card" data-share-published-id={rec.id}>
+                    <div className="sl-saved-head">
+                      <span className="sl-saved-title" data-user-text>
+                        {rec.title || rec.id}
+                      </span>
+                      <span className="sl-created-badge">{tierLabel}</span>
+                    </div>
+                    <p className="sl-saved-url" data-user-text>
+                      {rec.url.replace(/^https?:\/\//, "")}
+                    </p>
+                    <div className="sl-saved-actions">
+                      <Button compact kind="soft" icon={Pencil} disabled={busy || Boolean(authPrompt?.busy)} onClick={() => void openSavedModel(rec.model_json, editing, rec.title)}>
+                        {t("bundle.reopenPublished")}
+                      </Button>
+                      <Button compact kind="clear" icon={Copy} onClick={() => void copySavedUrl(rec.url)}>
+                        {t("common.copy")}
+                      </Button>
+                      <Button compact kind="clear" icon={ExternalLink} onClick={() => openUrl(rec.url)}>
+                        {t("common.open")}
+                      </Button>
+                      <button
+                        type="button"
+                        className="sl-icon-btn sl-saved-delete ph-hit"
+                        disabled={busy || Boolean(authPrompt?.busy)}
+                        aria-label={t("bundle.deleteLink")}
+                        title={t("bundle.deleteLink")}
+                        onClick={() => void deleteSavedPublished(rec)}
+                      >
+                        <PhIcon icon={Trash2} at="field" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {drafts.length === 0 && publishedLists.length === 0 && <div className="sl-empty">{t("bundle.noSavedLists")}</div>}
         </div>
       ) : viewEmpty ? (
         error ? (
@@ -440,6 +1002,31 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
         )
       ) : (
         <>
+          {editingPublished && (
+            <div className="sl-editing-banner" data-share-editing>
+              <div className="sl-editing-text">
+                <span className="ph-meta">
+                  {editingPublished.visibility === "unlisted"
+                    ? t("bundle.editingUnlistedHint")
+                    : `${t("bundle.editingPublished")} · ${editingPublished.url.replace(/^https?:\/\//, "")}`}
+                </span>
+              </div>
+              <Button
+                compact
+                kind="soft"
+                disabled={busy || Boolean(authPrompt?.busy)}
+                onClick={() => {
+                  if (inFlight.current || authBusyRef.current) return;
+                  void selection();
+                  dismissAuthPrompt();
+                  setEditingPublished(null);
+                  setCreated(null);
+                }}
+              >
+                {t("bundle.stopEditing")}
+              </Button>
+            </div>
+          )}
           <Field
             label={t("bundle.titleLabel")}
             maxLength={TITLE_LEN}
@@ -609,7 +1196,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
             </div>
           )}
 
-          {scope.kind !== "feed" && bookmarks.length > 0 && (
+          {(reopenedDraft || scope.kind !== "feed") && bookmarks.length > 0 && (
             <>
               <button
                 type="button"
@@ -669,6 +1256,10 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
             </>
           )}
 
+          {reopenedDraft && itemCount === 0 && bookmarks.length === 0 && (
+            <p className="ph-meta sl-vis-hint">{t("bundle.nothingToShare")}</p>
+          )}
+
           {hasNotes && (
             <Shelf>
               <ShelfRow
@@ -680,6 +1271,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
                       void selection();
                       invalidate();
                       setIncludeNotes(next);
+                      setIncludeNotesTouched(true);
                     }}
                     label={t("phone.shareList.includeNotes")}
                   />
@@ -689,21 +1281,27 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
           )}
 
           <div className="sl-vis">
-            <Segmented<PublishVisibility>
-              label={t("phone.shareList.createLink")}
-              value={visibility}
-              onChange={(next) => {
-                void selection();
-                invalidate();
-                dismissAuthPrompt();
-                setVisibility(next);
-              }}
-              options={[
-                { value: "unlisted", label: t("phone.shareList.unlisted") },
-                { value: "community", label: t("phone.shareList.community") },
-                ...(showAuthorTier ? [{ value: "author" as const, label: t("phone.shareList.author") }] : []),
-              ]}
-            />
+            {canUpdateInPlace && !showAuthorTier ? (
+              <div className="sl-vis-locked">
+                <span className="sl-created-badge">{t("phone.shareList.community")}</span>
+              </div>
+            ) : (
+              <Segmented<PublishVisibility>
+                label={t("phone.shareList.createLink")}
+                value={visibility}
+                onChange={(next) => {
+                  void selection();
+                  invalidate();
+                  dismissAuthPrompt();
+                  setVisibility(next);
+                }}
+                options={[
+                  ...(!canUpdateInPlace ? [{ value: "unlisted" as const, label: t("phone.shareList.unlisted") }] : []),
+                  { value: "community", label: t("phone.shareList.community") },
+                  ...(showAuthorTier ? [{ value: "author" as const, label: t("phone.shareList.author") }] : []),
+                ]}
+              />
+            )}
             {visibility === "author" && !isSupporter && showAuthorTier ? (
               <div className="sl-info" data-share-supporter-info>
                 <p className="ph-meta">
@@ -746,69 +1344,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
             </div>
           )}
 
-          {authPrompt && (
-            <div className="sl-auth-box" data-share-addme-auth>
-              <div className="sl-auth-head">
-                <p className="ph-meta">{t("bundle.addmeAuthLead")}</p>
-                <button type="button" className="sl-inline-action ph-hit" onClick={dismissAuthPrompt}>
-                  {t("common.cancel")}
-                </button>
-              </div>
-              {authPrompt.step === "email" ? (
-                <>
-                  <Field
-                    label={t("bundle.addmeEmailPlaceholder")}
-                    type="email"
-                    autoFocus
-                    disabled={authPrompt.busy}
-                    value={authPrompt.email}
-                    onChange={(value) => setAuthPrompt({ ...authPrompt, email: value })}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !composing(e)) void sendAddmeCode();
-                    }}
-                  />
-                  <Button kind="primary" block disabled={authPrompt.busy || !authPrompt.email.trim()} onClick={() => void sendAddmeCode()}>
-                    {t("bundle.addmeSendCode")}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Field
-                    label={t("bundle.addmeCodePlaceholder")}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    autoFocus
-                    disabled={authPrompt.busy}
-                    maxLength={10}
-                    value={authPrompt.code}
-                    onChange={(value) => setAuthPrompt({ ...authPrompt, code: value })}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !composing(e)) void verifyAddmeAndCreate();
-                    }}
-                  />
-                  <Button kind="primary" block disabled={authPrompt.busy || !authPrompt.code.trim()} onClick={() => void verifyAddmeAndCreate()}>
-                    {t("bundle.addmeVerifyPublish")}
-                  </Button>
-                  <button
-                    type="button"
-                    className="sl-inline-action ph-hit"
-                    onClick={() => {
-                      authOpRef.current += 1;
-                      authBusyRef.current = false;
-                      setAuthPrompt((p) => (p ? { ...p, step: "email", code: "", busy: false, error: "" } : null));
-                    }}
-                  >
-                    {t("bundle.addmeChangeEmail")}
-                  </button>
-                </>
-              )}
-              {authPrompt.error && (
-                <p role="alert" className="sl-error">
-                  {authPrompt.error}
-                </p>
-              )}
-            </div>
-          )}
+          {authBoxNode}
 
           {error && (
             <div role="alert" className="sl-error">

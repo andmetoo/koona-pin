@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
 import type { Bookmark, Collection, Feed, FilterState } from "../types";
-import { bundleView, createBundle, defaultTitle, itemCount, titleOf, toModel } from "./bundle";
+import { bundleView, createBundle, defaultTitle, hydrateDraft, itemCount, parseSavedDraft, serializeDraft, titleOf, toModel } from "./bundle";
 
 const t = i18n.getFixedT("en");
 const b = (id: number, extra: Partial<Bookmark> = {}) => ({ id, url: `https://example.com/${id}`, title: `Page ${id}`, deleted_at: null, notes: null, ...extra }) as Bookmark;
@@ -219,8 +219,20 @@ describe("the bundle store", () => {
     bundle.setHidden(true);
     bundle.setOpen(true);
     bundle.setLicense("CC0-1.0");
+    bundle.setDraftId("draft-test");
+    bundle.setEditing({
+      id: "pub-1",
+      url: "https://addme.dev/p/pub-1",
+      visibility: "community",
+      tier: "community",
+      deleteToken: "",
+      publishedAt: "2026-12-12T00:00:00.000Z",
+    });
     bundle.prune(new Set([1]));
-    bundle.restore(bundle.clear());
+    const snap = bundle.clear();
+    bundle.restore(snap);
+    bundle.loadDraft(snap, 0, "draft-loaded");
+    bundle.newDraft();
     for (const call of calls) expect(call).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
     // A new store, as after a restart, is empty.
@@ -238,6 +250,100 @@ describe("the bundle store", () => {
     bundle.setLicense("");
     expect(toModel(bundle.get(), t).license).toBe("");
     bundle.restore(snap);
+    expect(bundle.get().license).toBe("CC0-1.0");
+  });
+
+  it("serializes, parses, and hydrates multi-draft snapshots while counting missing/trashed items and preserving prefs on newDraft", () => {
+    const bundle = createBundle();
+    const initialDraftId = bundle.get().draftId;
+    bundle.addCollection(collection(10, "Reading"), [b(1, { notes: "Keep this" }), b(2)]);
+    bundle.addFeeds([feed("rss-1")]);
+    bundle.setTitle("Curated Picks");
+    bundle.setDescription("Hand-picked essays.");
+    bundle.setIcon("📚");
+    bundle.setAuthor("Curator");
+    bundle.setLicense("CC0-1.0");
+    bundle.setCustomNote("b:1", "Start with chapter 2.");
+    bundle.setCustomDescription("b:1", "");
+
+    const raw = JSON.stringify(serializeDraft(bundle.get()));
+    const parsed = parseSavedDraft(raw);
+    expect(parsed).not.toBeNull();
+    expect(parseSavedDraft("not json")).toBeNull();
+    expect(parseSavedDraft(JSON.stringify({ v: 2, sections: [] }))).toBeNull();
+    // Empty tag names and non-positive IDs are dropped during parsing.
+    const invalidDraft = parseSavedDraft(
+      JSON.stringify({
+        v: 1,
+        sections: [
+          { origin: { kind: "tag", name: "   " }, name: "", items: [{ kind: "bookmark", id: 1, useNote: false }] },
+          { origin: { kind: "links" }, name: "Links", items: [{ kind: "bookmark", id: 0, useNote: false }, { kind: "bookmark", id: -5, useNote: false }] },
+        ],
+      }),
+    );
+    expect(invalidDraft?.sections).toHaveLength(1);
+    expect(invalidDraft?.sections[0].items).toEqual([]);
+
+    // Hydrate with b(2) trashed and collection 10 renamed to "Essays", preserving customDescription: "".
+    const liveBookmarks = new Map([
+      [1, b(1, { notes: "Keep this" })],
+      [2, b(2, { deleted_at: "2026-12-12T00:00:00.000Z" })],
+    ]);
+    const liveCollections = new Map([[10, collection(10, "Essays")]]);
+    const liveFeeds = new Map([["rss-1", feed("rss-1")]]);
+    const editing = {
+      id: "curated-picks",
+      url: "https://addme.dev/p/curated-picks",
+      visibility: "community" as const,
+      tier: "community",
+      deleteToken: "tok",
+      publishedAt: "2026-12-12T00:00:00.000Z",
+    };
+
+    const { snapshot, left } = hydrateDraft(parsed!, liveBookmarks, liveCollections, liveFeeds, editing);
+    expect(left).toBe(1);
+    expect(snapshot.sections).toHaveLength(2);
+    expect(snapshot.sections[0].name).toBe("Essays");
+    expect(snapshot.sections[0].entries).toHaveLength(1);
+    expect(snapshot.editing).toEqual(editing);
+
+    bundle.loadDraft(snapshot, left, "edit-curated-picks");
+    expect(bundle.get().draftId).toBe("edit-curated-picks");
+    expect(bundle.get().left).toBe(1);
+    expect(bundle.get().editing?.id).toBe("curated-picks");
+    expect(toModel(bundle.get(), t).sections[0].items[0]).toMatchObject({ kind: "bookmark", id: 1, custom_description: "" });
+
+    // Clear on an editing draft allocates a fresh draftId; adding an item then Undo restores draftId & editing without leaking tracked().
+    const clearedSnap = bundle.clear();
+    expect(bundle.get().draftId).not.toBe("edit-curated-picks");
+    expect(bundle.get().editing).toBeNull();
+    bundle.addBookmarks([b(99)]);
+    bundle.restore(clearedSnap);
+    expect(bundle.get().draftId).toBe("edit-curated-picks");
+    expect(bundle.get().editing?.id).toBe("curated-picks");
+    expect(bundle.tracked()).toBe(2);
+
+    // Duplicate sections sharing the same origin are merged in hydrateDraft.
+    const dupDraft = parseSavedDraft(
+      JSON.stringify({
+        v: 1,
+        sections: [
+          { origin: { kind: "links" }, name: "Links", items: [{ kind: "bookmark", id: 1, useNote: false }] },
+          { origin: { kind: "links" }, name: "Links", items: [{ kind: "bookmark", id: 3, useNote: false }] },
+        ],
+      }),
+    )!;
+    const merged = hydrateDraft(dupDraft, new Map([[1, b(1)], [3, b(3)]]), new Map(), new Map());
+    expect(merged.snapshot.sections).toHaveLength(1);
+    expect(merged.snapshot.sections[0].entries).toHaveLength(2);
+
+    // newDraft allocates a fresh draftId, empties items/editing, and preserves author/license prefs.
+    bundle.newDraft();
+    expect(bundle.get().draftId).not.toBe("edit-curated-picks");
+    expect(bundle.get().draftId).not.toBe(initialDraftId);
+    expect(itemCount(bundle.get())).toBe(0);
+    expect(bundle.get().editing).toBeNull();
+    expect(bundle.get().author).toBe("Curator");
     expect(bundle.get().license).toBe("CC0-1.0");
   });
 });
