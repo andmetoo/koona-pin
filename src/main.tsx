@@ -13,7 +13,7 @@ import { capabilities } from "./platform/capabilities";
 import "./platform/back";
 import { blockBrowserChrome } from "./services/browserChrome";
 import { trackInputMode } from "./services/inputMode";
-import { trackScrollbarRoom } from "./services/scrollbarRoom";
+import { hasNativeOverlayScrollbars, trackScrollbarRoom } from "./services/scrollbarRoom";
 import { applyTheme, isDark, storedTheme } from "./services/preferences";
 import { applySeason } from "./services/season";
 // Supporter's reading themes and fonts (commercial, NP-124): the only import of them. Without this
@@ -27,9 +27,10 @@ applySeason();
 // Linux, before the first paint (2.1.1): WebKitGTK rendering in software at times leaves the whole
 // window blank under a backdrop blur or a mask, so the glass and fades stay off there (app.css).
 if (/\b(Linux|X11)\b/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) document.documentElement.dataset.linux = "";
-// A Mac: the system's overlay scrollbars, which show only while you scroll (app.css). WebKit draws
-// classic bars that never hide as soon as the page styles ::-webkit-scrollbar.
-if (!isMobile && /Mac/.test(navigator.userAgent)) document.documentElement.dataset.mac = "";
+// macOS WKWebView and Windows WebView2 >= 125 (`scrollBarStyle: "fluentOverlay"` in tauri.conf.json)
+// provide native thin overlay scrollbars that hide when idle and reserve 0 px. Any ::-webkit-scrollbar
+// rule disables native overlay bars, so app.css skips it whenever data-native-scroll is set.
+if (!isMobile && hasNativeOverlayScrollbars()) document.documentElement.dataset.nativeScroll = "";
 // A phone (NP-151): the page keeps clear of the system's bars and the keyboard (app.css).
 if (isMobile) document.documentElement.dataset.platform = platform;
 // The room a pane's scrollbar keeps, measured (2.25.3): the far insets take it off (PageTitle.tsx).

@@ -240,6 +240,8 @@ const LIGHT_ACCENT = {
   "--np-accent-soft": "#e2eee6",
   "--np-on-accent-soft": "#1f4a36",
   "--np-accent-muted": "#6e9c84",
+  "--np-thumb": "rgb(46 48 43 / 0.22)",
+  "--np-thumb-hover": "rgb(46 48 43 / 0.38)",
 };
 const DARK_ACCENT = {
   "--np-accent": "#8fd0ae",
@@ -247,6 +249,8 @@ const DARK_ACCENT = {
   "--np-accent-soft": "#25352c",
   "--np-on-accent-soft": "#8fd0ae",
   "--np-accent-muted": "#6fa58a",
+  "--np-thumb": "rgb(255 255 255 / 0.16)",
+  "--np-thumb-hover": "rgb(255 255 255 / 0.3)",
 };
 
 /** WCAG 2 relative luminance of `#rrggbb`. */

@@ -24,6 +24,8 @@
   --np-border: #e4e2da;
   --np-divider: #efede6;
   --np-hover: #ece9e2;
+  --np-thumb: rgb(46 48 43 / 0.22);
+  --np-thumb-hover: rgb(46 48 43 / 0.38);
   --np-secondary: #f2f1ec;
   --np-secondary-hover: #ece9e2;
   /* A trough (the view switch, the toolbar's search), what is raised in it or in the sidebar (the
@@ -127,7 +129,8 @@
   --np-border: rgb(255 255 255 / 0.08);
   --np-divider: rgb(255 255 255 / 0.06);
   --np-hover: rgb(255 255 255 / 0.05);
-  --np-thumb: rgb(255 255 255 / 0.12);
+  --np-thumb: rgb(255 255 255 / 0.16);
+  --np-thumb-hover: rgb(255 255 255 / 0.3);
   /* On the dark card --panel is darker than the page and looks like a hole. Opaque: a hover
      over it lightens it (Button), it does not replace it. */
   --np-secondary: #272725;
@@ -518,18 +521,29 @@
     background: var(--np-accent-soft);
     color: var(--np-on-accent-soft);
   }
-  /* Thin bars on Windows and Linux. Not on a Mac (data-mac, main.tsx): any ::-webkit-scrollbar rule
-     turns WebKit's overlay scrollbars, hidden until you scroll as in Finder, into bars always shown. */
-  :root:not([data-mac]) ::-webkit-scrollbar {
+  /* Slim CSS bars for Linux, older WebView2 (< 125), and browser/test runs. Skipped when native
+     overlay scrollbars are active (data-native-scroll on macOS and Windows WebView2 >= 125): any
+     ::-webkit-scrollbar rule disables native overlay scrollbars and forces permanent bars.
+     The scrollbar box stays 8 px wide (matching --scrollbar-room and scrollbar-gutter: stable) while
+     a transparent border keeps the resting thumb a sleek 4 px pill that expands to 6 px on hover
+     with zero layout shift. */
+  :root:not([data-native-scroll]) ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
-  :root:not([data-mac]) ::-webkit-scrollbar-thumb {
-    /* The dark border is white at 8 %: too faint for a thumb, which has its own. */
+  :root:not([data-native-scroll]) ::-webkit-scrollbar-thumb {
     background: var(--np-thumb, var(--np-border));
+    border: 2px solid transparent;
+    background-clip: padding-box;
     border-radius: 9999px;
   }
-  :root:not([data-mac]) ::-webkit-scrollbar-track {
+  :root:not([data-native-scroll]) ::-webkit-scrollbar-thumb:hover,
+  :root:not([data-native-scroll]) ::-webkit-scrollbar-thumb:active {
+    background: var(--np-thumb-hover, var(--np-thumb, var(--np-border)));
+    border-width: 1px;
+  }
+  :root:not([data-native-scroll]) ::-webkit-scrollbar-track,
+  :root:not([data-native-scroll]) ::-webkit-scrollbar-corner {
     background: transparent;
   }
   dialog::backdrop {
@@ -1790,7 +1804,7 @@
   :root {
     --scrollbar-room: 8px;
   }
-  :root[data-mac] {
+  :root[data-native-scroll] {
     --scrollbar-room: 0px;
   }
   /* J and K hand the focus to the article: no ring around the whole page for that. Tab onto it,
