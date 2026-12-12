@@ -83,9 +83,10 @@ targets:
         # The share extension's queue (koona-share): the only thing the two share. The library stays
         # in the app's own container (a locked SQLite file in a shared one gets the app killed).
         com.apple.security.application-groups: [group.app.koona.pin]
-        # Universal Links (`applinks:addme.dev`): enable Associated Domains on `app.koona.pin` in Apple Developer Portal
-        # and deploy `https://addme.dev/.well-known/apple-app-site-association` with the Team ID before enabling:
-        # com.apple.developer.associated-domains: [applinks:addme.dev, applinks:www.addme.dev]
+        # Universal Links (`applinks:addme.dev` only; `www.addme.dev` 308-redirects to `addme.dev`).
+        # Requires the Associated Domains capability on `app.koona.pin` in Apple Developer Portal
+        # and `https://addme.dev/.well-known/apple-app-site-association` deployed.
+        com.apple.developer.associated-domains: [applinks:addme.dev]
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full
