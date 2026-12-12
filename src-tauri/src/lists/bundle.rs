@@ -7,7 +7,7 @@
 
 use super::export::{self, Author, FeedRow, Item, ListFile, Section};
 use super::format::{
-    self, AUTHOR_LEN, BIO_LEN, DESCRIPTION_LEN, ITEM_TITLE_LEN, MAX_BYTES, MAX_ITEMS, MAX_SECTIONS, SECTION_LEN, SITE_NAME_LEN, TAGS_PER_ITEM, TITLE_LEN,
+    self, AUTHOR_LEN, BIO_LEN, DESCRIPTION_LEN, ITEM_TITLE_LEN, LICENSE_LEN, MAX_BYTES, MAX_ITEMS, MAX_SECTIONS, SECTION_LEN, SITE_NAME_LEN, TAGS_PER_ITEM, TITLE_LEN,
 };
 use crate::{commands::blocking, db::DbState, error::{CommandError, ErrorCode, ErrorDetail}};
 use rusqlite::{Connection, OptionalExtension};
@@ -98,6 +98,10 @@ pub struct BundleModel {
     #[serde(default)]
     #[ts(optional)]
     pub homepage: Option<String>,
+    /// SPDX license id (`CC-BY-4.0`, `CC0-1.0`, or `""` for no reuse license). Omitted defaults to `CC-BY-4.0`.
+    #[serde(default)]
+    #[ts(optional)]
+    pub license: Option<String>,
     /// The name of the feeds' section, in the interface's language.
     pub feeds_section: String,
     /// The word after a section of links named as the feeds' one: «Feeds · links».
@@ -274,6 +278,10 @@ pub fn build(
         bio: author_bio,
         links: Vec::new(),
     });
+    let license = match model.license.as_deref() {
+        None => Some("CC-BY-4.0".to_owned()),
+        Some(raw) => format::line(raw, LICENSE_LEN),
+    };
     let mut file = ListFile {
         format: "koona",
         app: "pin",
@@ -286,7 +294,7 @@ pub fn build(
         title,
         author,
         authors: Vec::new(),
-        license: Some("CC0-1.0"),
+        license,
         language: format::language(language.trim()),
         updated: format::date(today),
         homepage: model.homepage.as_deref().and_then(|h| format::link_url(h).ok()),
@@ -541,6 +549,7 @@ mod tests {
             author_url: None,
             author_bio: None,
             homepage: None,
+            license: None,
             feeds_section: "Feeds".into(),
             links_word: "links".into(),
             sections,
@@ -592,16 +601,23 @@ mod tests {
     }
 
     #[test]
-    fn the_file_is_cc0_named_after_its_title_and_dated() {
+    fn the_file_defaults_to_cc_by_supports_cc0_and_omitted_license_and_is_dated() {
         let (c, rust) = library();
         let value = json(&built(&c, &everything(&c, rust)).text);
         assert_eq!((&value["format"], &value["app"], &value["kind"], &value["version"]), (&"koona".into(), &"pin".into(), &"list".into(), &"1.0".into()));
-        assert_eq!(value["license"], "CC0-1.0");
+        assert_eq!(value["license"], "CC-BY-4.0");
         assert_eq!(value["id"], "rust-reading");
         assert_eq!(value["title"], "Rust reading");
         assert_eq!(value["description"], "Blogs and books.");
         assert_eq!(value["author"], serde_json::json!({ "name": "Koona" }));
         assert_eq!((&value["language"], &value["updated"], &value["generator"]), (&"en".into(), &"2026-10-18".into(), &GENERATOR.into()));
+        // Explicit CC0-1.0 and empty string (all rights reserved / no license field).
+        let mut cc0 = everything(&c, rust);
+        cc0.license = Some("CC0-1.0".into());
+        assert_eq!(json(&built(&c, &cc0).text)["license"], "CC0-1.0");
+        let mut none = everything(&c, rust);
+        none.license = Some("".into());
+        assert!(json(&built(&c, &none).text).get("license").is_none());
         // Non-Latin titles without transliteration (e.g. CJK) have no `id`; unknown languages are dropped.
         let mut m = everything(&c, rust);
         m.title = "Блоги".into();
@@ -613,7 +629,7 @@ mod tests {
         for key in ["id", "language", "author"] {
             assert!(value.get(key).is_none(), "{key}");
         }
-        assert_eq!(value["license"], "CC0-1.0");
+        assert_eq!(value["license"], "CC-BY-4.0");
     }
 
     /// A list made from a parent (2.19.0): the interface adds the links a

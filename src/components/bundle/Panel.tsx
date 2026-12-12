@@ -1,7 +1,7 @@
 import { KeyboardEvent, ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Code2, FileText, Globe, Link2, Pencil, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { bundle, BundleSnapshot, BundleState, itemCount, TITLE_LEN, titleOf, toModel } from "../../services/bundle";
+import { bundle, BundleLicense, BundleSnapshot, BundleState, itemCount, TITLE_LEN, titleOf, toModel } from "../../services/bundle";
 import { bundleApi, type BundleModel, type PublishVisibility } from "../../services/bundleApi";
 import { capabilities } from "../../platform/capabilities";
 import { describeError } from "../../services/errors";
@@ -23,6 +23,10 @@ const NOTICE_MS = 8000;
 const AUTHOR_NAME = "share.authorName";
 const AUTHOR_URL = "share.authorUrl";
 const AUTHOR_BIO = "share.authorBio";
+const SHARE_LICENSE = "share.license";
+const ADDME_TERMS_URL = "https://addme.dev/pin/terms";
+
+const isBundleLicense = (value: string | null): value is BundleLicense => value === "CC-BY-4.0" || value === "CC0-1.0" || value === "";
 
 type Notice = { text: string; actions: { label: string; run: () => void }[]; alert?: boolean; persist?: boolean };
 /** The last build: its text and size, or, past a limit, the size it would have and no text; or why it failed. */
@@ -79,9 +83,11 @@ export function Panel({
     const savedName = storedValue(AUTHOR_NAME);
     const savedUrl = storedValue(AUTHOR_URL);
     const savedBio = storedValue(AUTHOR_BIO);
+    const savedLicense = storedValue(SHARE_LICENSE);
     if (!current.author && savedName) bundle.setAuthor(savedName);
     if (!current.authorUrl && savedUrl) bundle.setAuthorUrl(savedUrl);
     if (!current.authorBio && savedBio) bundle.setAuthorBio(savedBio);
+    if (isBundleLicense(savedLicense)) bundle.setLicense(savedLicense);
   }, []);
   // Opening focuses the first row, or the empty state's button.
   useLayoutEffect(() => {
@@ -98,7 +104,7 @@ export function Panel({
   const model = useMemo(
     () => toModel(state, t),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.sections, state.title, state.titleEdited, state.description, state.author, state.authorUrl, state.authorBio, state.homepage, t],
+    [state.sections, state.title, state.titleEdited, state.description, state.author, state.authorUrl, state.authorBio, state.homepage, state.license, t],
   );
   // The background build drives the size line; `BUILD_DELAY` waits out typing. Save and Copy
   // always build anew.
@@ -316,7 +322,13 @@ export function Panel({
   };
 
   const onlyLinks = state.sections.length === 1 && state.sections[0].origin.kind === "links";
-  const meta = empty ? t("bundle.metaEmpty") : t("bundle.meta", { count });
+  const licenseShort =
+    state.license === "CC-BY-4.0"
+      ? t("bundle.licenseShortCcBy")
+      : state.license === "CC0-1.0"
+        ? t("bundle.licenseShortCc0")
+        : t("bundle.licenseShortNone");
+  const meta = empty ? licenseShort : `${t("bundle.items", { count })} · ${licenseShort}`;
   return (
     <div
       ref={root}
@@ -460,6 +472,24 @@ export function Panel({
                 className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-subtle"
               />
             </label>
+            <label className="field flex items-center gap-2 text-sm has-[select:focus-visible]:border-accent has-[select:focus-visible]:shadow-[inset_0_0_0_0.5px_var(--np-accent),0_0_0_3px_color-mix(in_srgb,var(--np-accent)_25%,transparent)]">
+              <span className="max-w-[115px] shrink-0 truncate text-xs text-muted">{t("bundle.license")}</span>
+              <select
+                aria-label={t("bundle.license")}
+                value={state.license}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (!isBundleLicense(next)) return;
+                  bundle.setLicense(next);
+                  savePreference(SHARE_LICENSE, next);
+                }}
+                className="min-w-0 flex-1 bg-transparent text-ink outline-none"
+              >
+                <option value="CC-BY-4.0">{t("bundle.licenseCcBy")}</option>
+                <option value="CC0-1.0">{t("bundle.licenseCc0")}</option>
+                <option value="">{t("bundle.licenseNone")}</option>
+              </select>
+            </label>
           </div>
         )}
         {empty ? (
@@ -547,6 +577,27 @@ export function Panel({
             entries={[
               { id: "share-link", icon: Link2, label: t("bundle.shareLink"), onSelect: () => void publish("unlisted") },
               { id: "share-community", icon: Globe, label: t("bundle.shareCommunity"), onSelect: () => void publish("community") },
+              {
+                hint: (
+                  <span className="block leading-snug">
+                    {t("bundle.publishTerms")}{" "}
+                    {onOpen ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShareMenu(null);
+                          onOpen(ADDME_TERMS_URL);
+                        }}
+                        className="text-muted underline underline-offset-2 hover:text-ink"
+                      >
+                        addme.dev/pin/terms
+                      </button>
+                    ) : (
+                      "addme.dev/pin/terms"
+                    )}
+                  </span>
+                ),
+              },
               "separator",
               { id: "copy-markdown", icon: FileText, label: t("bundle.copy"), onSelect: () => void copy() },
               { id: "copy-json", icon: Code2, label: t("bundle.copyJson"), onSelect: () => void copyJson() },

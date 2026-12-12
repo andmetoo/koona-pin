@@ -489,6 +489,7 @@ impl Call<'_> {
                 author_url: a.author_url.clone(),
                 author_bio: None,
                 homepage: None,
+                license: None,
                 feeds_section: "Feeds".to_owned(),
                 links_word: "links".to_owned(),
                 sections: vec![BundleSection {

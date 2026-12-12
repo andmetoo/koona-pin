@@ -82,7 +82,8 @@ test("ShareListSheet exports from Library (All & collection) and FeedMenuSheet",
   const sl = sheet(page, "shareList");
   await expect(sl).toBeVisible();
   await expect(sl.getByLabel("Title")).toHaveValue("All bookmarks");
-  await expect(sl.locator(".ph-sheet-head")).toContainText("CC0");
+  await expect(sl.locator(".ph-sheet-head")).toContainText("CC-BY-4.0");
+  await expect(sl.getByRole("button", { name: "addme.dev/pin/terms" })).toBeVisible();
 
   // Expand attribution fields and toggle visibility to Public catalog.
   const disclosure = sl.getByRole("button", { name: "Description and author" });

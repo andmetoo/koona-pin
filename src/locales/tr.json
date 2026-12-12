@@ -2173,7 +2173,6 @@
     "hide": "Paketi gizle",
     "untitled": "Başlıksız liste",
     "titleLabel": "Başlık",
-    "metaEmpty": "CC0, herkes yeniden kullanabilir",
     "addDetails": "Açıklama ve yazar ekle",
     "description": "Açıklama",
     "author": "Yazar",
@@ -2207,8 +2206,6 @@
     "label_other": "Paket, {{count, number}} öğe",
     "titleMore_one": "{{name}} ve {{count, number}} tane daha",
     "titleMore_other": "{{name}} ve {{count, number}} tane daha",
-    "meta_one": "{{count, number}} öğe · CC0, herkes yeniden kullanabilir",
-    "meta_other": "{{count, number}} öğe · CC0, herkes yeniden kullanabilir",
     "left_one": "{{count, number}} öğe paketten çıktı",
     "left_other": "{{count, number}} öğe paketten çıktı",
     "showMore_one": "{{count, number}} tane daha göster",
@@ -2233,7 +2230,15 @@
     "linkCreated": "Bağlantı oluşturuldu ve kopyalandı: {{url}}",
     "openLink": "Bağlantıyı aç",
     "linkCreatedNoCopy": "Bağlantı oluşturuldu: {{url}}",
-    "nothingToShare": "Paylaşılacak geçerli web bağlantısı veya akış kalmadı."
+    "nothingToShare": "Paylaşılacak geçerli web bağlantısı veya akış kalmadı.",
+    "license": "Lisans",
+    "licenseCcBy": "CC-BY-4.0 · Atıf",
+    "licenseCc0": "CC0-1.0 · Kamu malı",
+    "licenseNone": "Yok · Tüm hakları saklıdır",
+    "licenseShortCcBy": "CC-BY-4.0, atıf gerekli",
+    "licenseShortCc0": "CC0, herkes yeniden kullanabilir",
+    "licenseShortNone": "Tüm hakları saklıdır",
+    "publishTerms": "Haklarınız sizde kalır; barındırma koşulları:"
   },
   "phone": {
     "stub": "Bu ekran hâlâ yapım aşamasında.",

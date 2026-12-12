@@ -4,7 +4,7 @@ import type { Bookmark, Collection, Feed } from "../../../types";
 import { viewBookmarks } from "../../../components/bundle/actions";
 import { selection, success } from "../../../platform/haptics";
 import { shareListFile, shareListLink } from "../../../platform/share";
-import { TITLE_LEN } from "../../../services/bundle";
+import { type BundleLicense, TITLE_LEN } from "../../../services/bundle";
 import { bundleApi, type BundleModel, type PublishedList, type PublishVisibility } from "../../../services/bundleApi";
 import { describeError } from "../../../services/errors";
 import { listMarkdown, MAX_BYTES, readDraft, titleFileName } from "../../../services/listText";
@@ -21,6 +21,9 @@ import "./shareList.css";
 const AUTHOR_NAME = "share.authorName";
 const AUTHOR_URL = "share.authorUrl";
 const AUTHOR_BIO = "share.authorBio";
+const SHARE_LICENSE = "share.license";
+const ADDME_TERMS_URL = "https://addme.dev/pin/terms";
+const isBundleLicense = (value: string | null): value is BundleLicense => value === "CC-BY-4.0" || value === "CC0-1.0" || value === "";
 
 export type ShareListScope =
   | { kind: "collection"; collection: Collection; only?: boolean }
@@ -55,6 +58,10 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
   const [authorUrl, setAuthorUrl] = useState(() => storedValue(AUTHOR_URL) ?? "");
   const [authorBio, setAuthorBio] = useState(() => storedValue(AUTHOR_BIO) ?? "");
   const [homepage, setHomepage] = useState("");
+  const [license, setLicense] = useState<BundleLicense>(() => {
+    const saved = storedValue(SHARE_LICENSE);
+    return isBundleLicense(saved) ? saved : "CC-BY-4.0";
+  });
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [includeNotes, setIncludeNotes] = useState(false);
   const [visibility, setVisibility] = useState<PublishVisibility>("unlisted");
@@ -132,6 +139,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       ...(authorUrl.trim() ? { author_url: authorUrl.trim() } : {}),
       ...(authorBio.trim() ? { author_bio: authorBio.trim() } : {}),
       ...(homepage.trim() ? { homepage: homepage.trim() } : {}),
+      license,
       feeds_section: t("bundle.feeds"),
       links_word: t("bundle.linksWord"),
       sections: items.length
@@ -144,7 +152,7 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
           ]
         : [],
     };
-  }, [scope, bookmarks, effectiveTitle, description, authorName, authorUrl, authorBio, homepage, includeNotes, t]);
+  }, [scope, bookmarks, effectiveTitle, description, authorName, authorUrl, authorBio, homepage, license, includeNotes, t]);
 
   const megabytes = (n: number) =>
     new Intl.NumberFormat(i18n.language, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }).format(n / 1024 / 1024);
@@ -256,12 +264,19 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
       </>
     ) : null;
 
+  const licenseShort =
+    license === "CC-BY-4.0"
+      ? t("bundle.licenseShortCcBy")
+      : license === "CC0-1.0"
+        ? t("bundle.licenseShortCc0")
+        : t("bundle.licenseShortNone");
+
   return (
     <Sheet
       variant="detached"
       label={t("phone.shareList.title")}
       title={t("phone.shareList.title")}
-      subtitle={itemCount > 0 ? t("bundle.meta", { count: itemCount }) : undefined}
+      subtitle={itemCount > 0 ? `${t("bundle.items", { count: itemCount })} · ${licenseShort}` : undefined}
       footer={footer}
       className="sl-sheet"
     >
@@ -350,6 +365,24 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
                   setHomepage(value);
                 }}
               />
+              <label className="ph-field sl-select-field">
+                <span className="ph-field-label">{t("bundle.license")}</span>
+                <select
+                  aria-label={t("bundle.license")}
+                  value={license}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    if (!isBundleLicense(next)) return;
+                    invalidate();
+                    setLicense(next);
+                    void savePreference(SHARE_LICENSE, next);
+                  }}
+                >
+                  <option value="CC-BY-4.0">{t("bundle.licenseCcBy")}</option>
+                  <option value="CC0-1.0">{t("bundle.licenseCc0")}</option>
+                  <option value="">{t("bundle.licenseNone")}</option>
+                </select>
+              </label>
             </div>
           )}
 
@@ -388,6 +421,12 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
             />
             <p className="ph-meta sl-vis-hint">
               {t(visibility === "community" ? "phone.shareList.communityHint" : "phone.shareList.unlistedHint")}
+            </p>
+            <p className="ph-meta sl-terms-hint">
+              {t("bundle.publishTerms")}{" "}
+              <button type="button" className="sl-terms-link" onClick={() => openUrl(ADDME_TERMS_URL)}>
+                addme.dev/pin/terms
+              </button>
             </p>
           </div>
 

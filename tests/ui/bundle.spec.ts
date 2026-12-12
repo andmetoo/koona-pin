@@ -93,7 +93,7 @@ test("“Add {view}” adds a collection, a tag, Bookmarks and a feed, each as i
   await sidebar(page).getByRole("button", { name: /^The Verge \d/ }).click();
   await panel(page).getByRole("button", { name: /^Add The Verge · 1$/ }).click();
   await expect(panel(page).locator("[data-bundle-section]").last()).toHaveAttribute("data-bundle-section", "feeds");
-  await expect(panel(page).locator("[data-bundle-meta]")).toHaveText("7 items · CC0, anyone may reuse it");
+  await expect(panel(page).locator("[data-bundle-meta]")).toHaveText("7 items · CC-BY-4.0, attribution required");
   await expect(capsule(page)).toHaveAccessibleName("Bundle, 7 items");
 });
 
@@ -145,7 +145,7 @@ test("Save writes the built list under the title's name; Copy gives Markdown; Cl
   const [call] = await saveCalls(page);
   expect(call.id).toBe("design");
   const file = JSON.parse(call.text);
-  expect(file).toMatchObject({ format: "koona", title: "Design", description: "Two good reads.", license: "CC0-1.0" });
+  expect(file).toMatchObject({ format: "koona", title: "Design", description: "Two good reads.", license: "CC-BY-4.0" });
   expect(file.sections).toEqual([expect.objectContaining({ name: "Design" })]);
   // The contents stay after a save.
   await expect(rows(page)).toHaveCount(2);
@@ -274,7 +274,7 @@ test("a bookmark trashed while the panel is open leaves the bundle, and Save nev
   await page.keyboard.press("Delete");
   await expect(card(page, "Ten principles for good design")).toHaveCount(0);
   await expect(rows(page)).toHaveCount(1);
-  await expect(panel(page).locator("[data-bundle-meta]")).toHaveText("1 item · CC0, anyone may reuse it · 1 item left the bundle");
+  await expect(panel(page).locator("[data-bundle-meta]")).toHaveText("1 item · CC-BY-4.0, attribution required · 1 item left the bundle");
   await panel(page).getByRole("button", { name: "Save .kpin…" }).click();
   await expect(panel(page).getByRole("status")).toContainText("Saved");
   const [call] = await saveCalls(page);
@@ -323,16 +323,31 @@ test("Collection menu “Share as list…”, bulk notes, 1.1 author details, Co
   await panel(page).getByRole("textbox", { name: "Author bio" }).fill("Interface designer.");
 
   await panel(page).getByRole("button", { name: "Share" }).click();
+  await expect(page.getByRole("button", { name: "addme.dev/pin/terms" })).toBeVisible();
   await page.getByRole("menuitem", { name: "Copy .kpin JSON" }).click();
   await expect(panel(page).getByRole("status")).toHaveText("Copied .kpin JSON");
   if (browserName === "chromium") {
     const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
     expect(copied).toMatchObject({
       version: "1.1",
+      license: "CC-BY-4.0",
       homepage: "https://lists.example/design",
       author: { name: "Alexey Volkov", url: "https://volkov.example/", bio: "Interface designer." },
     });
     expect(copied.sections[0].items[0]).toMatchObject({ description: "First description.", note: "Personal curator note." });
+  }
+
+  // Switching license updates the meta line and omits `license` when set to None.
+  const licenseSelect = panel(page).getByRole("combobox", { name: "License" });
+  await licenseSelect.selectOption("CC0-1.0");
+  await expect(panel(page).locator("[data-bundle-meta]")).toHaveText("2 items · CC0, anyone may reuse it");
+  await licenseSelect.selectOption("");
+  await expect(panel(page).locator("[data-bundle-meta]")).toHaveText("2 items · All rights reserved");
+  await panel(page).getByRole("button", { name: "Share" }).click();
+  await page.getByRole("menuitem", { name: "Copy .kpin JSON" }).click();
+  if (browserName === "chromium") {
+    const copiedNone = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+    expect(copiedNone.license).toBeUndefined();
   }
 
   await panel(page).getByRole("button", { name: "Share" }).click();

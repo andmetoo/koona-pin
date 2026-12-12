@@ -2059,7 +2059,6 @@
     "hide": "バンドルを隠す",
     "untitled": "無題のリスト",
     "titleLabel": "タイトル",
-    "metaEmpty": "CC0、誰でも再利用できます",
     "addDetails": "説明と作成者を追加",
     "description": "説明",
     "author": "作成者",
@@ -2091,7 +2090,6 @@
     "nothingNew": "すでにバンドルにあります。{{items}}",
     "label_other": "バンドル、{{count, number}} 件",
     "titleMore_other": "{{name}} ほか {{count, number}} 件",
-    "meta_other": "{{count, number}} 件 · CC0、誰でも再利用できます",
     "left_other": "{{count, number}} 件がバンドルから外れました",
     "showMore_other": "さらに {{count, number}} 件を表示",
     "copied_other": "{{count, number}} 件のリンクを Markdown としてコピーしました",
@@ -2110,7 +2108,15 @@
     "linkCreated": "リンクを作成してコピーしました: {{url}}",
     "openLink": "リンクを開く",
     "linkCreatedNoCopy": "リンクを作成しました: {{url}}",
-    "nothingToShare": "共有できる有効なウェブリンクやフィードがありません。"
+    "nothingToShare": "共有できる有効なウェブリンクやフィードがありません。",
+    "license": "ライセンス",
+    "licenseCcBy": "CC-BY-4.0 · 表示",
+    "licenseCc0": "CC0-1.0 · パブリックドメイン",
+    "licenseNone": "なし · 無断転載を禁じます",
+    "licenseShortCcBy": "CC-BY-4.0・クレジット表記が必要",
+    "licenseShortCc0": "CC0・誰でも再利用可能",
+    "licenseShortNone": "すべての権利を留保",
+    "publishTerms": "権利は保持され、ホスティング条件が適用されます："
   },
   "phone": {
     "stub": "この画面は準備中です。",

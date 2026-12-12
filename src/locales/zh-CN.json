@@ -2059,7 +2059,6 @@
     "hide": "隐藏合集",
     "untitled": "无标题列表",
     "titleLabel": "标题",
-    "metaEmpty": "CC0，任何人都可重复使用",
     "addDetails": "添加描述和作者",
     "description": "描述",
     "author": "作者",
@@ -2091,7 +2090,6 @@
     "nothingNew": "已在合集中，{{items}}",
     "label_other": "合集，{{count, number}} 项",
     "titleMore_other": "{{name}} 等 {{count, number}} 项",
-    "meta_other": "{{count, number}} 项 · CC0，任何人都可重复使用",
     "left_other": "{{count, number}} 项已离开合集",
     "showMore_other": "再显示 {{count, number}} 项",
     "copied_other": "已将 {{count, number}} 个链接复制为 Markdown",
@@ -2110,7 +2108,15 @@
     "linkCreated": "已创建并复制链接：{{url}}",
     "openLink": "打开链接",
     "linkCreatedNoCopy": "已创建链接：{{url}}",
-    "nothingToShare": "没有可分享的有效网页链接或订阅源。"
+    "nothingToShare": "没有可分享的有效网页链接或订阅源。",
+    "license": "许可证",
+    "licenseCcBy": "CC-BY-4.0 · 署名",
+    "licenseCc0": "CC0-1.0 · 公共领域",
+    "licenseNone": "无 · 保留所有权利",
+    "licenseShortCcBy": "CC-BY-4.0，需署名",
+    "licenseShortCc0": "CC0，任何人均可复用",
+    "licenseShortNone": "保留所有权利",
+    "publishTerms": "发布保留你的权利，托管条款见"
   },
   "phone": {
     "stub": "此界面正在制作中。",

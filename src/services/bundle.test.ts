@@ -225,6 +225,18 @@ describe("the bundle store", () => {
     // A new store, as after a restart, is empty.
     expect(itemCount(createBundle().get())).toBe(0);
   });
+
+  it("defaults license to CC-BY-4.0, passes chosen license to the model, and preserves it across Clear", () => {
+    const bundle = createBundle();
+    expect(bundle.get().license).toBe("CC-BY-4.0");
+    expect(toModel(bundle.get(), t).license).toBe("CC-BY-4.0");
+    bundle.setLicense("CC0-1.0");
+    expect(toModel(bundle.get(), t).license).toBe("CC0-1.0");
+    bundle.setLicense("");
+    expect(toModel(bundle.get(), t).license).toBe("");
+    bundle.clear();
+    expect(bundle.get().license).toBe("");
+  });
 });
 
 describe("«Add {view}» (N6)", () => {

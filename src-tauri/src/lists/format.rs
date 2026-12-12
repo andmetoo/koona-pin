@@ -32,7 +32,7 @@ pub(crate) const SITE_NAME_LEN: usize = 80;
 pub(crate) const ICON_MAX_CP: usize = 16;
 pub(crate) const AUTHOR_LINKS_MAX: usize = 5;
 pub(crate) const MAX_AUTHORS: usize = 10;
-const LICENSE_LEN: usize = 64;
+pub(super) const LICENSE_LEN: usize = 64;
 const GENERATOR_LEN: usize = 80;
 pub(crate) const ID_LEN: usize = 64;
 /// The schema's `httpUrl`.

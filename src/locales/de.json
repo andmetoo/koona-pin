@@ -2173,7 +2173,6 @@
     "hide": "Bündel ausblenden",
     "untitled": "Liste ohne Titel",
     "titleLabel": "Titel",
-    "metaEmpty": "CC0, jeder darf sie weiterverwenden",
     "addDetails": "Beschreibung und Autor hinzufügen",
     "description": "Beschreibung",
     "author": "Autor",
@@ -2207,8 +2206,6 @@
     "label_other": "Bündel, {{count, number}} Einträge",
     "titleMore_one": "{{name}} und {{count, number}} weitere",
     "titleMore_other": "{{name}} und {{count, number}} weitere",
-    "meta_one": "{{count, number}} Eintrag · CC0, jeder darf sie weiterverwenden",
-    "meta_other": "{{count, number}} Einträge · CC0, jeder darf sie weiterverwenden",
     "left_one": "{{count, number}} Eintrag hat das Bündel verlassen",
     "left_other": "{{count, number}} Einträge haben das Bündel verlassen",
     "showMore_one": "{{count, number}} weiteren zeigen",
@@ -2233,7 +2230,15 @@
     "linkCreated": "Link erstellt und kopiert: {{url}}",
     "openLink": "Link öffnen",
     "linkCreatedNoCopy": "Link erstellt: {{url}}",
-    "nothingToShare": "Keine gültigen Weblinks oder Feeds zum Teilen übrig."
+    "nothingToShare": "Keine gültigen Weblinks oder Feeds zum Teilen übrig.",
+    "license": "Lizenz",
+    "licenseCcBy": "CC-BY-4.0 · Namensnennung",
+    "licenseCc0": "CC0-1.0 · Gemeinfrei",
+    "licenseNone": "Keine · Alle Rechte vorbehalten",
+    "licenseShortCcBy": "CC-BY-4.0, Namensnennung erforderlich",
+    "licenseShortCc0": "CC0, frei wiederverwendbar",
+    "licenseShortNone": "Alle Rechte vorbehalten",
+    "publishTerms": "Ihre Rechte bleiben erhalten; Hosting-Bedingungen:"
   },
   "phone": {
     "stub": "Dieser Bildschirm entsteht gerade.",

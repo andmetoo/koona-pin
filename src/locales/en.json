@@ -2173,7 +2173,6 @@
     "hide": "Hide the bundle",
     "untitled": "Untitled list",
     "titleLabel": "Title",
-    "metaEmpty": "CC0, anyone may reuse it",
     "addDetails": "Add description and author",
     "description": "Description",
     "author": "Author",
@@ -2207,8 +2206,6 @@
     "label_other": "Bundle, {{count, number}} items",
     "titleMore_one": "{{name}} and {{count, number}} more",
     "titleMore_other": "{{name}} and {{count, number}} more",
-    "meta_one": "{{count, number}} item · CC0, anyone may reuse it",
-    "meta_other": "{{count, number}} items · CC0, anyone may reuse it",
     "left_one": "{{count, number}} item left the bundle",
     "left_other": "{{count, number}} items left the bundle",
     "showMore_one": "Show {{count, number}} more",
@@ -2233,7 +2230,15 @@
     "linkCreated": "Link created and copied: {{url}}",
     "openLink": "Open link",
     "linkCreatedNoCopy": "Link created: {{url}}",
-    "nothingToShare": "No valid web links or feeds left to share."
+    "nothingToShare": "No valid web links or feeds left to share.",
+    "license": "License",
+    "licenseCcBy": "CC-BY-4.0 · Attribution",
+    "licenseCc0": "CC0-1.0 · Public domain",
+    "licenseNone": "None · All rights reserved",
+    "licenseShortCcBy": "CC-BY-4.0, attribution required",
+    "licenseShortCc0": "CC0, anyone may reuse it",
+    "licenseShortNone": "All rights reserved",
+    "publishTerms": "Publishing keeps your rights and grants hosting under"
   },
   "phone": {
     "stub": "This screen is being built.",
