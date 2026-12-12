@@ -311,7 +311,9 @@
     "feedSaveFollow": "저장하고 팔로우",
     "feedFollowTitle": "{{title}} 팔로우",
     "feedFollow": "팔로우",
-    "feedFollowing": "팔로우하는 중…"
+    "feedFollowing": "팔로우하는 중…",
+    "listDetected": "Koona 목록 링크",
+    "importList": "목록 가져오기"
   },
   "import": {
     "title": "북마크 가져오기",
@@ -434,7 +436,11 @@
     "accept": "수락",
     "countNew_other": "새 항목 {{count, number}}개",
     "countSaved_other": "저장됨 {{count, number}}개",
-    "showRows_other": "{{count, number}}개 더 보기"
+    "showRows_other": "{{count, number}}개 더 보기",
+    "sectionsAsSubcollections": "섹션을 하위 컬렉션으로",
+    "homepage": "웹사이트",
+    "origin": "출처: {{title}}",
+    "openLink": "브라우저에서 열기: {{title}}"
   },
   "export": {
     "saved_other": "북마크 {{count, number}}개를 {{name}}에 저장했어요",
@@ -2085,7 +2091,18 @@
     "copied_other": "링크 {{count, number}}개를 Markdown으로 복사했어요",
     "items_other": "{{count, number}}개 항목",
     "addedBookmarks_other": "북마크 {{count, number}}개를 번들에 추가했어요, {{items}}",
-    "addedFeeds_other": "피드 {{count, number}}개를 번들에 추가했어요, {{items}}"
+    "addedFeeds_other": "피드 {{count, number}}개를 번들에 추가했어요, {{items}}",
+    "authorUrl": "작성자 URL",
+    "authorBio": "작성자 소개",
+    "homepage": "목록 웹사이트",
+    "includeAllNotes": "모든 메모 포함",
+    "shareMenu": "공유",
+    "shareLink": "링크 만들기 (addme.dev)",
+    "shareCommunity": "커뮤니티에 게시",
+    "copyJson": ".kpin JSON 복사",
+    "copiedJson": ".kpin JSON을 복사했어요",
+    "linkCreated": "링크를 만들어 복사했어요: {{url}}",
+    "openLink": "링크 열기"
   },
   "phone": {
     "stub": "이 화면은 준비 중이에요.",

@@ -54,6 +54,7 @@ describe("the list dialog's choices", () => {
     expect(choices).toEqual({
       destination: { kind: "list" },
       toInbox: false,
+      sectionsAsSubcollections: false,
       feeds: ["https://blog.rust-lang.org/feed.xml", "https://without.boats/index.xml"],
       leaveOut: [],
     });
@@ -82,7 +83,12 @@ describe("the list dialog's choices", () => {
     expect(importOptions(p, { ...choices, destination: { kind: "existing", id: 3 } })).toMatchObject({ collection: { kind: "existing", id: 3 }, sections_as_tags: true });
     expect(importOptions(p, { ...choices, destination: { kind: "none" } })).toMatchObject({ collection: { kind: "none" }, sections_as_tags: true });
     // «No collection, no section tags».
-    expect(importOptions(p, { ...choices, destination: { kind: "bare" } })).toMatchObject({ collection: { kind: "none" }, sections_as_tags: false });
+    expect(importOptions(p, { ...choices, destination: { kind: "bare" } })).toMatchObject({ collection: { kind: "none" }, sections_as_tags: false, sections_as_subcollections: false });
+    // Sections as subcollections applies only when targeting a collection with sections.
+    expect(importOptions(p, { ...choices, sectionsAsSubcollections: true })).toMatchObject({ sections_as_tags: false, sections_as_subcollections: true });
+    expect(importOptions(p, { ...choices, destination: { kind: "existing", id: 3 }, sectionsAsSubcollections: true })).toMatchObject({ sections_as_tags: false, sections_as_subcollections: true });
+    expect(importOptions(p, { ...choices, destination: { kind: "none" }, sectionsAsSubcollections: true })).toMatchObject({ sections_as_tags: true, sections_as_subcollections: false });
+    expect(importOptions(preview({ sections: 0 }), { ...choices, sectionsAsSubcollections: true })).toMatchObject({ sections_as_tags: true, sections_as_subcollections: false });
     // Unchecked feeds are not followed; the list's order is kept.
     expect(importOptions(p, { ...choices, feeds: ["https://without.boats/index.xml", "https://blog.rust-lang.org/feed.xml"] }).follow_feeds).toEqual([
       "https://blog.rust-lang.org/feed.xml",
@@ -142,7 +148,7 @@ describe("the preview's rows", () => {
   it("put a header over each group, the top level's only when there are others", () => {
     const groups = [
       { name: null, description: null, icon: null, tag: null, items: links(2) },
-      { name: "Compiler and language", description: null, icon: null, tag: "compiler-and-language", items: links(1) },
+      { name: "Compiler and language", description: "Specs and articles", icon: "🦀", tag: "compiler-and-language", items: links(1) },
       {
         name: "Feeds",
         description: null,
@@ -153,7 +159,7 @@ describe("the preview's rows", () => {
     ];
     const rows = previewRows(preview({ groups }), new Set());
     expect(rows.map((r) => r.kind)).toEqual(["group", "item", "item", "group", "item", "group", "item", "item"]);
-    expect(rows[3]).toMatchObject({ name: "Compiler and language", tag: "compiler-and-language", count: 1, feedsOnly: false, feeds: [] });
+    expect(rows[3]).toMatchObject({ name: "Compiler and language", description: "Specs and articles", icon: "🦀", tag: "compiler-and-language", count: 1, feedsOnly: false, feeds: [] });
     // «Follow all» covers the new feeds only.
     expect(rows[5]).toMatchObject({ name: "Feeds", feedsOnly: true, feeds: ["https://a.example/feed"] });
     // The top level alone keeps a header for its checkbox while it has new links…

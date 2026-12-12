@@ -47,6 +47,7 @@ export function Bundle({
   blocked,
   drag,
   collections,
+  onOpen,
   announce,
 }: {
   /** The view on screen as «Add {view}» would add it; null where nothing can be added (Trash). */
@@ -61,6 +62,8 @@ export function Bundle({
   /** The selection is dragged: its count, and whether it is over the bundle. */
   drag: { count: number; over: boolean } | null;
   collections: Collection[];
+  /** Opens a link in the browser. */
+  onOpen?: (url: string) => void;
   /** The app's polite live region. */
   announce: (text: string) => void;
 }) {
@@ -270,6 +273,7 @@ export function Bundle({
           dragging={dragging}
           over={over}
           add={add}
+          onOpen={onOpen}
           onClose={close}
         />
       )}

@@ -39,9 +39,8 @@ export function Row({
   const key = holdsKey(entry);
   const b = entry.kind === "bookmark" ? entry.bookmark : null;
   const note = b?.notes?.trim() ?? "";
-  // The note takes the description's place once added, as the file will hold it.
-  const description =
-    entry.kind === "bookmark" ? (entry.useNote && note ? note : (entry.bookmark.description ?? "")) : hostOf(entry.feed.site_url ?? entry.feed.url);
+  // .kpin 1.1 carries the curator note in its own field alongside description.
+  const description = entry.kind === "bookmark" ? (entry.bookmark.description ?? "") : hostOf(entry.feed.site_url ?? entry.feed.url);
   const keys = (e: KeyboardEvent) => {
     if (!isDeleteKey(e)) return;
     e.preventDefault();
@@ -81,9 +80,14 @@ export function Row({
       </button>
       {open && (
         <div className="flex flex-col gap-1 px-2 pb-2 pl-8 text-xs">
-          {description && <p className="line-clamp-2 text-meta [overflow-wrap:anywhere]">{description}</p>}
+          {description && <p className="line-clamp-2 text-muted [overflow-wrap:anywhere]">{description}</p>}
+          {entry.kind === "bookmark" && entry.useNote && note && (
+            <p data-bundle-note className="line-clamp-2 border-l-2 border-accent/40 pl-2 text-muted italic [overflow-wrap:anywhere]">
+              {note}
+            </p>
+          )}
           <div className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-subtle">{b?.tags?.length ? b.tags.join(", ") : ""}</span>
+            <span className="min-w-0 flex-1 truncate text-muted">{b?.tags?.length ? b.tags.join(", ") : ""}</span>
             {entry.kind === "bookmark" && note && (
               <button type="button" onClick={() => onUseNote(!entry.useNote)} className="shrink-0 font-medium text-accent hover:underline">
                 {entry.useNote ? t("bundle.removeNote") : t("bundle.addNote")}

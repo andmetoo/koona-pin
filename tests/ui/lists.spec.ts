@@ -10,6 +10,7 @@ import { waitForAnimations } from "../phone/fixtures";
 // replace the download, which the preview cannot do.
 const here = path.dirname(fileURLToPath(import.meta.url));
 const kpin = (name: string) => readFileSync(path.join(here, "..", "..", "docs", "kpin", "conformance", "lists", name), "utf8");
+const example = (name: string) => readFileSync(path.join(here, "..", "..", "docs", "kpin", "examples", name), "utf8");
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Import list" });
 
 /** Hands the dialog a request, as a drop, a file the system opened or a link would; whether it was taken. */
@@ -435,5 +436,38 @@ test("new links can be left out one by one or a section at a time; the footer co
   expect((await imports(page)).at(-1)).toMatchObject({
     leave_out: ["https://tokio.rs/", "https://doc.rust-lang.org/nomicon/"],
     follow_feeds: ["https://without.boats/index.xml"],
+  });
+});
+
+test("a 1.1 curated list shows author bio, links, section description, item notes, open button, and subcollections toggle", async ({ page }) => {
+  await recordImports(page);
+  expect(await push(page, { kind: "kpin", name: "curated-1.1.kpin", text: example("curated-1.1.kpin") })).toBe(true);
+  const d = dialog(page);
+  await expect(d.locator("[data-list-head]")).toContainText("Design systems & contrast references");
+  await expect(d.locator("[data-list-head]")).toContainText("by Alexey Volkov");
+  await expect(d.locator("[data-list-head]").getByRole("button", { name: "Website" })).toBeVisible();
+  const attr = d.locator("[data-list-attribution]");
+  await expect(attr).toContainText("Interface designer working on local-first tools and typography.");
+  await expect(attr.getByRole("button", { name: "GitHub", exact: true })).toBeVisible();
+  await expect(attr.getByRole("button", { name: "Notes", exact: true })).toBeVisible();
+  await expect(attr.getByRole("button", { name: "Maria Sokolova", exact: true })).toBeVisible();
+  await expect(attr.getByRole("button", { name: "From Reading club notes #14" })).toBeVisible();
+
+  const group = d.locator("[data-list-group='Specifications']");
+  await expect(group).toBeVisible();
+  await expect(group.locator("[data-list-group-desc]")).toHaveText("Foundational specs for color tokens and contrast.");
+  await expect(group.locator("[data-list-tag]")).toContainText("→ tag specifications");
+
+  const firstRow = row(d, "Design Tokens Format Module");
+  await expect(firstRow).toContainText("Design Tokens W3C");
+  await expect(firstRow.locator("[data-list-item-note]")).toHaveText("Reference structure for light and dark theme aliases.");
+  await expect(firstRow.locator("[data-list-open-link]")).toHaveAttribute("aria-label", "Open Design Tokens Format Module in browser");
+
+  await d.locator("[data-list-subcollections]").check();
+  await expect(group.locator("[data-list-tag]")).toHaveCount(0);
+  await d.getByRole("button", { name: "Accept" }).click();
+  expect((await imports(page)).at(-1)).toMatchObject({
+    sections_as_subcollections: true,
+    sections_as_tags: false,
   });
 });

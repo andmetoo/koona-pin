@@ -356,7 +356,9 @@
     "feedSaveFollow": "Zapisz i obserwuj",
     "feedFollowTitle": "Obserwuj {{title}}",
     "feedFollow": "Obserwuj",
-    "feedFollowing": "Obserwowanie…"
+    "feedFollowing": "Obserwowanie…",
+    "listDetected": "Link do listy Koona",
+    "importList": "Importuj listę"
   },
   "import": {
     "title": "Import zakładek",
@@ -533,7 +535,11 @@
     "showRows_one": "Pokaż {{count, number}} więcej",
     "showRows_few": "Pokaż {{count, number}} więcej",
     "showRows_many": "Pokaż {{count, number}} więcej",
-    "showRows_other": "Pokaż {{count, number}} więcej"
+    "showRows_other": "Pokaż {{count, number}} więcej",
+    "sectionsAsSubcollections": "Sekcje jako podkolekcje",
+    "homepage": "Strona",
+    "origin": "Źródło: {{title}}",
+    "openLink": "Otwórz {{title}} w przeglądarce"
   },
   "export": {
     "saved_one": "Zapisano {{count, number}} zakładkę w {{name}}",
@@ -2454,7 +2460,18 @@
     "addedFeeds_one": "Dodano {{count, number}} kanał do zestawu, {{items}}",
     "addedFeeds_few": "Dodano {{count, number}} kanały do zestawu, {{items}}",
     "addedFeeds_many": "Dodano {{count, number}} kanałów do zestawu, {{items}}",
-    "addedFeeds_other": "Dodano {{count, number}} kanału do zestawu, {{items}}"
+    "addedFeeds_other": "Dodano {{count, number}} kanału do zestawu, {{items}}",
+    "authorUrl": "URL autora",
+    "authorBio": "O autorze",
+    "homepage": "Strona listy",
+    "includeAllNotes": "Dołącz wszystkie notatki",
+    "shareMenu": "Udostępnij",
+    "shareLink": "Utwórz link (addme.dev)",
+    "shareCommunity": "Opublikuj w społeczności",
+    "copyJson": "Kopiuj JSON .kpin",
+    "copiedJson": "Skopiowano JSON .kpin",
+    "linkCreated": "Utworzono i skopiowano link: {{url}}",
+    "openLink": "Otwórz link"
   },
   "phone": {
     "stub": "Ten ekran jest jeszcze w budowie.",

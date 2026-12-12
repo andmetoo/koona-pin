@@ -311,7 +311,9 @@
     "feedSaveFollow": "保存并关注",
     "feedFollowTitle": "关注 {{title}}",
     "feedFollow": "关注",
-    "feedFollowing": "正在关注…"
+    "feedFollowing": "正在关注…",
+    "listDetected": "Koona 列表链接",
+    "importList": "导入列表"
   },
   "import": {
     "title": "导入书签",
@@ -434,7 +436,11 @@
     "accept": "接受",
     "countNew_other": "{{count, number}} 个新的",
     "countSaved_other": "{{count, number}} 个已保存",
-    "showRows_other": "再显示 {{count, number}} 个"
+    "showRows_other": "再显示 {{count, number}} 个",
+    "sectionsAsSubcollections": "将分区设为子合集",
+    "homepage": "网站",
+    "origin": "来自 {{title}}",
+    "openLink": "在浏览器中打开 {{title}}"
   },
   "export": {
     "saved_other": "已将 {{count, number}} 个书签保存到 {{name}}",
@@ -2085,7 +2091,18 @@
     "copied_other": "已将 {{count, number}} 个链接复制为 Markdown",
     "items_other": "{{count, number}} 项",
     "addedBookmarks_other": "已将 {{count, number}} 个书签加入合集，{{items}}",
-    "addedFeeds_other": "已将 {{count, number}} 个订阅源加入合集，{{items}}"
+    "addedFeeds_other": "已将 {{count, number}} 个订阅源加入合集，{{items}}",
+    "authorUrl": "作者网址",
+    "authorBio": "作者简介",
+    "homepage": "列表网站",
+    "includeAllNotes": "包含所有笔记",
+    "shareMenu": "分享",
+    "shareLink": "创建链接 (addme.dev)",
+    "shareCommunity": "发布到社区",
+    "copyJson": "复制 .kpin JSON",
+    "copiedJson": "已复制 .kpin JSON",
+    "linkCreated": "已创建并复制链接：{{url}}",
+    "openLink": "打开链接"
   },
   "phone": {
     "stub": "此界面正在制作中。",

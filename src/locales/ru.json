@@ -356,7 +356,9 @@
     "feedSaveFollow": "Сохранить и подписаться",
     "feedFollowTitle": "Подписаться на {{title}}",
     "feedFollow": "Подписаться",
-    "feedFollowing": "Подписываемся…"
+    "feedFollowing": "Подписываемся…",
+    "listDetected": "Ссылка на список Koona",
+    "importList": "Импортировать список"
   },
   "import": {
     "title": "Импорт закладок",
@@ -533,7 +535,11 @@
     "showRows_one": "Показать ещё {{count, number}}",
     "showRows_few": "Показать ещё {{count, number}}",
     "showRows_many": "Показать ещё {{count, number}}",
-    "showRows_other": "Показать ещё {{count, number}}"
+    "showRows_other": "Показать ещё {{count, number}}",
+    "sectionsAsSubcollections": "Разделы как подколлекции",
+    "homepage": "Сайт",
+    "origin": "Источник: {{title}}",
+    "openLink": "Открыть {{title}} в браузере"
   },
   "export": {
     "saved_one": "{{count, number}} закладка сохранена в {{name}}",
@@ -2454,7 +2460,18 @@
     "addedFeeds_one": "{{count, number}} лента добавлена в набор, {{items}}",
     "addedFeeds_few": "{{count, number}} ленты добавлены в набор, {{items}}",
     "addedFeeds_many": "{{count, number}} лент добавлено в набор, {{items}}",
-    "addedFeeds_other": "{{count, number}} ленты добавлено в набор, {{items}}"
+    "addedFeeds_other": "{{count, number}} ленты добавлено в набор, {{items}}",
+    "authorUrl": "Сайт автора",
+    "authorBio": "Об авторе",
+    "homepage": "Сайт списка",
+    "includeAllNotes": "Добавить все заметки",
+    "shareMenu": "Поделиться",
+    "shareLink": "Создать ссылку (addme.dev)",
+    "shareCommunity": "Опубликовать в сообществе",
+    "copyJson": "Копировать .kpin JSON",
+    "copiedJson": "JSON .kpin скопирован",
+    "linkCreated": "Ссылка создана и скопирована: {{url}}",
+    "openLink": "Открыть ссылку"
   },
   "phone": {
     "stub": "Этот экран ещё в работе.",

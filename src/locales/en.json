@@ -326,7 +326,9 @@
     "feedSaveFollow": "Save and follow",
     "feedFollowTitle": "Follow {{title}}",
     "feedFollow": "Follow",
-    "feedFollowing": "Following…"
+    "feedFollowing": "Following…",
+    "listDetected": "Koona list link",
+    "importList": "Import list"
   },
   "import": {
     "title": "Import bookmarks",
@@ -467,7 +469,11 @@
     "countSaved_one": "{{count, number}} saved",
     "countSaved_other": "{{count, number}} saved",
     "showRows_one": "Show {{count, number}} more",
-    "showRows_other": "Show {{count, number}} more"
+    "showRows_other": "Show {{count, number}} more",
+    "sectionsAsSubcollections": "Sections as subcollections",
+    "homepage": "Website",
+    "origin": "From {{title}}",
+    "openLink": "Open {{title}} in browser"
   },
   "export": {
     "saved_one": "{{count, number}} bookmark saved to {{name}}",
@@ -2208,7 +2214,18 @@
     "addedBookmarks_one": "Added {{count, number}} bookmark to the bundle, {{items}}",
     "addedBookmarks_other": "Added {{count, number}} bookmarks to the bundle, {{items}}",
     "addedFeeds_one": "Added {{count, number}} feed to the bundle, {{items}}",
-    "addedFeeds_other": "Added {{count, number}} feeds to the bundle, {{items}}"
+    "addedFeeds_other": "Added {{count, number}} feeds to the bundle, {{items}}",
+    "authorUrl": "Author URL",
+    "authorBio": "Author bio",
+    "homepage": "List website",
+    "includeAllNotes": "Include all notes",
+    "shareMenu": "Share",
+    "shareLink": "Create link (addme.dev)",
+    "shareCommunity": "Publish to community",
+    "copyJson": "Copy .kpin JSON",
+    "copiedJson": "Copied .kpin JSON",
+    "linkCreated": "Link created and copied: {{url}}",
+    "openLink": "Open link"
   },
   "phone": {
     "stub": "This screen is being built.",

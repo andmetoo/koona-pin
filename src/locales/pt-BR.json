@@ -341,7 +341,9 @@
     "feedSaveFollow": "Salvar e seguir",
     "feedFollowTitle": "Seguir {{title}}",
     "feedFollow": "Seguir",
-    "feedFollowing": "Seguindo…"
+    "feedFollowing": "Seguindo…",
+    "listDetected": "Link de lista Koona",
+    "importList": "Importar lista"
   },
   "import": {
     "title": "Importar marcadores",
@@ -500,7 +502,11 @@
     "countSaved_other": "{{count, number}} salvos",
     "showRows_one": "Mostrar mais {{count, number}}",
     "showRows_many": "Mostrar mais {{count, number}}",
-    "showRows_other": "Mostrar mais {{count, number}}"
+    "showRows_other": "Mostrar mais {{count, number}}",
+    "sectionsAsSubcollections": "Seções como subcoleções",
+    "homepage": "Site",
+    "origin": "De {{title}}",
+    "openLink": "Abrir {{title}} no navegador"
   },
   "export": {
     "saved_one": "{{count, number}} marcador salvo em {{name}}",
@@ -2331,7 +2337,18 @@
     "addedBookmarks_other": "{{count, number}} marcadores adicionados ao pacote, {{items}}",
     "addedFeeds_one": "{{count, number}} feed adicionado ao pacote, {{items}}",
     "addedFeeds_many": "{{count, number}} de feeds adicionados ao pacote, {{items}}",
-    "addedFeeds_other": "{{count, number}} feeds adicionados ao pacote, {{items}}"
+    "addedFeeds_other": "{{count, number}} feeds adicionados ao pacote, {{items}}",
+    "authorUrl": "URL do autor",
+    "authorBio": "Bio do autor",
+    "homepage": "Site da lista",
+    "includeAllNotes": "Incluir todas as notas",
+    "shareMenu": "Compartilhar",
+    "shareLink": "Criar link (addme.dev)",
+    "shareCommunity": "Publicar na comunidade",
+    "copyJson": "Copiar JSON .kpin",
+    "copiedJson": "JSON .kpin copiado",
+    "linkCreated": "Link criado e copiado: {{url}}",
+    "openLink": "Abrir link"
   },
   "phone": {
     "stub": "Esta tela ainda está sendo feita.",

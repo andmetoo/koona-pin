@@ -18,6 +18,7 @@ import { openRequests } from "../../services/openRequests";
 import { savePreference } from "../../services/preferences";
 import { offer } from "../../services/update";
 import { BackupRestoreDialog, copyTime } from "../../components/BackupRestoreDialog";
+import { addedText, addView } from "../../components/bundle/actions";
 import { Bundle, openBundle } from "../../components/bundle/Bundle";
 import { SyncDialog } from "../../components/commercial/SyncDialog";
 import { FeedbackDialog } from "../../components/FeedbackDialog";
@@ -500,6 +501,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
       blocked={!!reading || !!triage || surface !== null || listOpen || editorDrawer || !!purging || !!deletingCollection || !!sheet}
       drag={dragging ? { count: dragging.count, over: dragging.target?.kind === "bundle" } : null}
       collections={library.collections}
+      onOpen={actions.open}
       announce={setAnnouncement}
     />
   );
@@ -617,6 +619,15 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
         onNewCollectionInside={(parent) => {
           setNewInside(parent);
           setSurface("collection");
+        }}
+        onShareCollection={(collection) => {
+          void addView({ kind: "collection", collection }).then(
+            (added) => {
+              setAnnouncement(addedText(t, added));
+              openBundle(null);
+            },
+            (err) => say(describeError(err), true),
+          );
         }}
         onCollectionFailed={(err) => say(describeError(err), true)}
         naming={
@@ -1049,6 +1060,10 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
           onShowFeed={(uid) => {
             setSurface(null);
             openFeeds(uid);
+          }}
+          onImportList={(url) => {
+            setSurface(null);
+            if (!openRequests.push({ kind: "kpin-url", url })) say(t("add.dropImportBusy"), true);
           }}
           onSave={async (link) => {
             const added = await saveLink(link);

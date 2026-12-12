@@ -326,7 +326,9 @@
     "feedSaveFollow": "Sichern und folgen",
     "feedFollowTitle": "{{title}} folgen",
     "feedFollow": "Folgen",
-    "feedFollowing": "Wird abonniert…"
+    "feedFollowing": "Wird abonniert…",
+    "listDetected": "Koona-Listenlink",
+    "importList": "Liste importieren"
   },
   "import": {
     "title": "Lesezeichen importieren",
@@ -467,7 +469,11 @@
     "countSaved_one": "{{count, number}} gespeichert",
     "countSaved_other": "{{count, number}} gespeichert",
     "showRows_one": "{{count, number}} weiteren zeigen",
-    "showRows_other": "{{count, number}} weitere zeigen"
+    "showRows_other": "{{count, number}} weitere zeigen",
+    "sectionsAsSubcollections": "Abschnitte als Untersammlungen",
+    "homepage": "Website",
+    "origin": "Quelle: {{title}}",
+    "openLink": "{{title}} im Browser öffnen"
   },
   "export": {
     "saved_one": "{{count, number}} Lesezeichen in {{name}} gespeichert",
@@ -2208,7 +2214,18 @@
     "addedBookmarks_one": "{{count, number}} Lesezeichen zum Bündel hinzugefügt, {{items}}",
     "addedBookmarks_other": "{{count, number}} Lesezeichen zum Bündel hinzugefügt, {{items}}",
     "addedFeeds_one": "{{count, number}} Feed zum Bündel hinzugefügt, {{items}}",
-    "addedFeeds_other": "{{count, number}} Feeds zum Bündel hinzugefügt, {{items}}"
+    "addedFeeds_other": "{{count, number}} Feeds zum Bündel hinzugefügt, {{items}}",
+    "authorUrl": "Autor-URL",
+    "authorBio": "Kurzbiografie",
+    "homepage": "Website der Liste",
+    "includeAllNotes": "Alle Notizen einschließen",
+    "shareMenu": "Teilen",
+    "shareLink": "Link erstellen (addme.dev)",
+    "shareCommunity": "In der Community veröffentlichen",
+    "copyJson": ".kpin-JSON kopieren",
+    "copiedJson": ".kpin-JSON kopiert",
+    "linkCreated": "Link erstellt und kopiert: {{url}}",
+    "openLink": "Link öffnen"
   },
   "phone": {
     "stub": "Dieser Bildschirm entsteht gerade.",

@@ -341,7 +341,9 @@
     "feedSaveFollow": "Enregistrer et suivre",
     "feedFollowTitle": "Suivre {{title}}",
     "feedFollow": "Suivre",
-    "feedFollowing": "Abonnement…"
+    "feedFollowing": "Abonnement…",
+    "listDetected": "Lien vers une liste Koona",
+    "importList": "Importer la liste"
   },
   "import": {
     "title": "Importer des signets",
@@ -500,7 +502,11 @@
     "countSaved_other": "{{count, number}} enregistrés",
     "showRows_one": "Afficher {{count, number}} de plus",
     "showRows_many": "Afficher {{count, number}} de plus",
-    "showRows_other": "Afficher {{count, number}} de plus"
+    "showRows_other": "Afficher {{count, number}} de plus",
+    "sectionsAsSubcollections": "Sections en sous-collections",
+    "homepage": "Site web",
+    "origin": "Depuis {{title}}",
+    "openLink": "Ouvrir {{title}} dans le navigateur"
   },
   "export": {
     "saved_one": "{{count, number}} signet enregistré dans {{name}}",
@@ -2331,7 +2337,18 @@
     "addedBookmarks_other": "{{count, number}} signets ajoutés au lot, {{items}}",
     "addedFeeds_one": "{{count, number}} flux ajouté au lot, {{items}}",
     "addedFeeds_many": "{{count, number}} de flux ajoutés au lot, {{items}}",
-    "addedFeeds_other": "{{count, number}} flux ajoutés au lot, {{items}}"
+    "addedFeeds_other": "{{count, number}} flux ajoutés au lot, {{items}}",
+    "authorUrl": "URL de l’auteur",
+    "authorBio": "Bio de l’auteur",
+    "homepage": "Site de la liste",
+    "includeAllNotes": "Inclure toutes les notes",
+    "shareMenu": "Partager",
+    "shareLink": "Créer un lien (addme.dev)",
+    "shareCommunity": "Publier dans la communauté",
+    "copyJson": "Copier le JSON .kpin",
+    "copiedJson": "JSON .kpin copié",
+    "linkCreated": "Lien créé et copié : {{url}}",
+    "openLink": "Ouvrir le lien"
   },
   "phone": {
     "stub": "Cet écran est en construction.",

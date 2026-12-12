@@ -326,7 +326,9 @@
     "feedSaveFollow": "Kaydet ve takip et",
     "feedFollowTitle": "{{title}} takip et",
     "feedFollow": "Takip et",
-    "feedFollowing": "Takip ediliyor…"
+    "feedFollowing": "Takip ediliyor…",
+    "listDetected": "Koona liste bağlantısı",
+    "importList": "Listeyi içe aktar"
   },
   "import": {
     "title": "Yer imlerini içe aktar",
@@ -467,7 +469,11 @@
     "countSaved_one": "{{count, number}} kayıtlı",
     "countSaved_other": "{{count, number}} kayıtlı",
     "showRows_one": "{{count, number}} tane daha göster",
-    "showRows_other": "{{count, number}} tane daha göster"
+    "showRows_other": "{{count, number}} tane daha göster",
+    "sectionsAsSubcollections": "Bölümler alt koleksiyon olsun",
+    "homepage": "Web sitesi",
+    "origin": "Kaynak: {{title}}",
+    "openLink": "Tarayıcıda aç: {{title}}"
   },
   "export": {
     "saved_one": "{{count, number}} yer imi {{name}} dosyasına kaydedildi",
@@ -2208,7 +2214,18 @@
     "addedBookmarks_one": "{{count, number}} yer imi pakete eklendi, {{items}}",
     "addedBookmarks_other": "{{count, number}} yer imi pakete eklendi, {{items}}",
     "addedFeeds_one": "{{count, number}} akış pakete eklendi, {{items}}",
-    "addedFeeds_other": "{{count, number}} akış pakete eklendi, {{items}}"
+    "addedFeeds_other": "{{count, number}} akış pakete eklendi, {{items}}",
+    "authorUrl": "Yazar URL’si",
+    "authorBio": "Yazar hakkında",
+    "homepage": "Liste web sitesi",
+    "includeAllNotes": "Tüm notları ekle",
+    "shareMenu": "Paylaş",
+    "shareLink": "Bağlantı oluştur (addme.dev)",
+    "shareCommunity": "Toplulukta yayınla",
+    "copyJson": ".kpin JSON kopyala",
+    "copiedJson": ".kpin JSON kopyalandı",
+    "linkCreated": "Bağlantı oluşturuldu ve kopyalandı: {{url}}",
+    "openLink": "Bağlantıyı aç"
   },
   "phone": {
     "stub": "Bu ekran hâlâ yapım aşamasında.",

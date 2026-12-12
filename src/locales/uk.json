@@ -356,7 +356,9 @@
     "feedSaveFollow": "Зберегти й підписатися",
     "feedFollowTitle": "Підписатися на {{title}}",
     "feedFollow": "Підписатися",
-    "feedFollowing": "Підписуємося…"
+    "feedFollowing": "Підписуємося…",
+    "listDetected": "Посилання на список Koona",
+    "importList": "Імпортувати список"
   },
   "import": {
     "title": "Імпорт закладок",
@@ -533,7 +535,11 @@
     "showRows_one": "Показати ще {{count, number}}",
     "showRows_few": "Показати ще {{count, number}}",
     "showRows_many": "Показати ще {{count, number}}",
-    "showRows_other": "Показати ще {{count, number}}"
+    "showRows_other": "Показати ще {{count, number}}",
+    "sectionsAsSubcollections": "Розділи як підколекції",
+    "homepage": "Сайт",
+    "origin": "Джерело: {{title}}",
+    "openLink": "Відкрити {{title}} у браузері"
   },
   "export": {
     "saved_one": "{{count, number}} закладку збережено в {{name}}",
@@ -2454,7 +2460,18 @@
     "addedFeeds_one": "{{count, number}} стрічку додано в набір, {{items}}",
     "addedFeeds_few": "{{count, number}} стрічки додано в набір, {{items}}",
     "addedFeeds_many": "{{count, number}} стрічок додано в набір, {{items}}",
-    "addedFeeds_other": "{{count, number}} стрічки додано в набір, {{items}}"
+    "addedFeeds_other": "{{count, number}} стрічки додано в набір, {{items}}",
+    "authorUrl": "Сайт автора",
+    "authorBio": "Про автора",
+    "homepage": "Сайт списку",
+    "includeAllNotes": "Додати всі нотатки",
+    "shareMenu": "Поділитися",
+    "shareLink": "Створити посилання (addme.dev)",
+    "shareCommunity": "Опублікувати у спільноті",
+    "copyJson": "Копіювати .kpin JSON",
+    "copiedJson": "JSON .kpin скопійовано",
+    "linkCreated": "Посилання створено й скопійовано: {{url}}",
+    "openLink": "Відкрити посилання"
   },
   "phone": {
     "stub": "Цей екран ще в роботі.",

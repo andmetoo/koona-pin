@@ -311,7 +311,9 @@
     "feedSaveFollow": "保存してフォロー",
     "feedFollowTitle": "{{title}} をフォロー",
     "feedFollow": "フォロー",
-    "feedFollowing": "フォローしています…"
+    "feedFollowing": "フォローしています…",
+    "listDetected": "Koona リストのリンク",
+    "importList": "リストをインポート"
   },
   "import": {
     "title": "ブックマークをインポート",
@@ -434,7 +436,11 @@
     "accept": "承認",
     "countNew_other": "新規 {{count, number}} 件",
     "countSaved_other": "保存済み {{count, number}} 件",
-    "showRows_other": "あと {{count, number}} 件表示"
+    "showRows_other": "あと {{count, number}} 件表示",
+    "sectionsAsSubcollections": "セクションをサブコレクションにする",
+    "homepage": "サイト",
+    "origin": "出典: {{title}}",
+    "openLink": "ブラウザーで開く: {{title}}"
   },
   "export": {
     "saved_other": "{{count, number}} 件のブックマークを {{name}} に保存しました",
@@ -2085,7 +2091,18 @@
     "copied_other": "{{count, number}} 件のリンクを Markdown としてコピーしました",
     "items_other": "{{count, number}} 件",
     "addedBookmarks_other": "{{count, number}} 件のブックマークをバンドルに追加しました。{{items}}",
-    "addedFeeds_other": "{{count, number}} 件のフィードをバンドルに追加しました。{{items}}"
+    "addedFeeds_other": "{{count, number}} 件のフィードをバンドルに追加しました。{{items}}",
+    "authorUrl": "作成者の URL",
+    "authorBio": "作成者の紹介",
+    "homepage": "リストのサイト",
+    "includeAllNotes": "すべてのメモを含める",
+    "shareMenu": "共有",
+    "shareLink": "リンクを作成 (addme.dev)",
+    "shareCommunity": "コミュニティに公開",
+    "copyJson": ".kpin JSON をコピー",
+    "copiedJson": ".kpin JSON をコピーしました",
+    "linkCreated": "リンクを作成してコピーしました: {{url}}",
+    "openLink": "リンクを開く"
   },
   "phone": {
     "stub": "この画面は準備中です。",

@@ -161,13 +161,38 @@ describe("the bundle store", () => {
 
   it("clears with an undo, and the note goes in only when asked", () => {
     const bundle = createBundle();
-    bundle.addBookmarks([b(1, { notes: "mine" })]);
+    bundle.addBookmarks([b(1, { notes: "mine" }), b(2, { notes: "" })]);
     bundle.setUseNote("b:1", true);
-    expect(toModel(bundle.get(), t).sections[0].items).toEqual([{ kind: "bookmark", id: 1, use_note: true }]);
+    expect(toModel(bundle.get(), t).sections[0].items).toEqual([
+      { kind: "bookmark", id: 1, use_note: true },
+      { kind: "bookmark", id: 2, use_note: false },
+    ]);
+    bundle.setAllUseNote(false);
+    expect(toModel(bundle.get(), t).sections[0].items).toEqual([
+      { kind: "bookmark", id: 1, use_note: false },
+      { kind: "bookmark", id: 2, use_note: false },
+    ]);
+    bundle.setAllUseNote(true);
+    expect(toModel(bundle.get(), t).sections[0].items).toEqual([
+      { kind: "bookmark", id: 1, use_note: true },
+      { kind: "bookmark", id: 2, use_note: false },
+    ]);
+    bundle.setAuthor("Curator");
+    bundle.setAuthorUrl("https://example.org/~curator");
+    bundle.setAuthorBio("Collects UI references");
+    bundle.setHomepage("https://example.org/list");
+    expect(toModel(bundle.get(), t)).toMatchObject({
+      author_name: "Curator",
+      author_url: "https://example.org/~curator",
+      author_bio: "Collects UI references",
+      homepage: "https://example.org/list",
+    });
     const snapshot = bundle.clear();
     expect(itemCount(bundle.get())).toBe(0);
+    expect(bundle.get()).toMatchObject({ author: "Curator", authorUrl: "https://example.org/~curator", authorBio: "Collects UI references", homepage: "" });
     bundle.restore(snapshot);
-    expect(itemCount(bundle.get())).toBe(1);
+    expect(itemCount(bundle.get())).toBe(2);
+    expect(bundle.get().homepage).toBe("https://example.org/list");
   });
 
   it("never touches storage", () => {
@@ -183,6 +208,10 @@ describe("the bundle store", () => {
     bundle.setTitle("Shared");
     bundle.setDescription("About");
     bundle.setAuthor("Me");
+    bundle.setAuthorUrl("https://example.org/me");
+    bundle.setAuthorBio("Bio");
+    bundle.setHomepage("https://example.org");
+    bundle.setAllUseNote(true);
     bundle.setHidden(true);
     bundle.setOpen(true);
     bundle.prune(new Set([1]));

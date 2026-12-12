@@ -1,5 +1,5 @@
 import { KeyboardEvent, PointerEvent, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpToLine, ChevronRight, CornerDownRight, FolderPlus, MoreHorizontal, Palette, Pencil, Trash2 } from "lucide-react";
+import { ArrowUpToLine, ChevronRight, CornerDownRight, FolderPlus, Layers, MoreHorizontal, Palette, Pencil, Trash2 } from "lucide-react";
 import type { TFunction } from "i18next";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -65,6 +65,7 @@ export interface CollectionTreeProps {
   /** «Icon and colour…»: the popover is the Sidebar's, over the row. */
   onStyle: (collection: Collection, anchor: DOMRect) => void;
   onNewInside: (parent: Collection) => void;
+  onShare?: (collection: Collection) => void;
   onDelete: (collection: Collection) => void;
   /** While the selection is dragged: each row's target (NP-030). */
   drop?: (target: DropTarget) => Drop | undefined;
@@ -403,6 +404,7 @@ export function CollectionTree(props: CollectionTreeProps) {
               props.onNewInside(menuAt.collection);
             },
             move: (parent) => move({ id: menuAt.collection.id, parent, before: null }),
+            share: props.onShare ? () => props.onShare!(menuAt.collection) : undefined,
             remove: () => props.onDelete(menuAt.collection),
           })}
           anchor={menuAt.anchor}
@@ -435,7 +437,7 @@ export function collectionMenu(
   collection: Collection,
   roots: TreeNode<Collection>[],
   t: TFunction,
-  actions: { rename: () => void; style: () => void; newInside: () => void; move: (parent: number | null) => void; remove: () => void },
+  actions: { rename: () => void; style: () => void; newInside: () => void; move: (parent: number | null) => void; share?: () => void; remove: () => void },
 ): MenuEntry[] {
   const own = new Set(subtreeIds(findNode(roots, collection.id) ?? { item: collection, depth: 0, children: [], total: 0 }));
   const parent = collection.parent_id;
@@ -482,6 +484,7 @@ export function collectionMenu(
         { hint: t("sidebar.moveKeys") },
       ],
     },
+    ...(actions.share ? ["separator" as const, { id: "share", icon: Layers, label: t("bundle.share"), onSelect: actions.share }] : []),
     "separator",
     { id: "delete", icon: Trash2, label: t("sidebar.deleteMenu"), onSelect: actions.remove },
   ];

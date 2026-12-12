@@ -341,7 +341,9 @@
     "feedSaveFollow": "Salva e segui",
     "feedFollowTitle": "Segui {{title}}",
     "feedFollow": "Segui",
-    "feedFollowing": "Iscrizione…"
+    "feedFollowing": "Iscrizione…",
+    "listDetected": "Link a un elenco Koona",
+    "importList": "Importa elenco"
   },
   "import": {
     "title": "Importa segnalibri",
@@ -500,7 +502,11 @@
     "countSaved_other": "{{count, number}} salvati",
     "showRows_one": "Mostra altri {{count, number}}",
     "showRows_many": "Mostra altri {{count, number}}",
-    "showRows_other": "Mostra altri {{count, number}}"
+    "showRows_other": "Mostra altri {{count, number}}",
+    "sectionsAsSubcollections": "Sezioni come sottoraccolte",
+    "homepage": "Sito web",
+    "origin": "Da {{title}}",
+    "openLink": "Apri {{title}} nel browser"
   },
   "export": {
     "saved_one": "{{count, number}} segnalibro salvato in {{name}}",
@@ -2331,7 +2337,18 @@
     "addedBookmarks_other": "{{count, number}} segnalibri aggiunti alla raccolta, {{items}}",
     "addedFeeds_one": "{{count, number}} feed aggiunto alla raccolta, {{items}}",
     "addedFeeds_many": "{{count, number}} di feed aggiunti alla raccolta, {{items}}",
-    "addedFeeds_other": "{{count, number}} feed aggiunti alla raccolta, {{items}}"
+    "addedFeeds_other": "{{count, number}} feed aggiunti alla raccolta, {{items}}",
+    "authorUrl": "URL dell’autore",
+    "authorBio": "Bio dell’autore",
+    "homepage": "Sito dell’elenco",
+    "includeAllNotes": "Includi tutte le note",
+    "shareMenu": "Condividi",
+    "shareLink": "Crea link (addme.dev)",
+    "shareCommunity": "Pubblica nella community",
+    "copyJson": "Copia JSON .kpin",
+    "copiedJson": "JSON .kpin copiato",
+    "linkCreated": "Link creato e copiato: {{url}}",
+    "openLink": "Apri link"
   },
   "phone": {
     "stub": "Questa schermata è in costruzione.",

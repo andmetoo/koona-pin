@@ -341,7 +341,9 @@
     "feedSaveFollow": "Сачувај и прати",
     "feedFollowTitle": "Прати {{title}}",
     "feedFollow": "Прати",
-    "feedFollowing": "Праћење…"
+    "feedFollowing": "Праћење…",
+    "listDetected": "Веза ка Koona листи",
+    "importList": "Увези листу"
   },
   "import": {
     "title": "Увоз обележивача",
@@ -500,7 +502,11 @@
     "countSaved_other": "{{count, number}} сачуваних",
     "showRows_one": "Прикажи још {{count, number}}",
     "showRows_few": "Прикажи још {{count, number}}",
-    "showRows_other": "Прикажи још {{count, number}}"
+    "showRows_other": "Прикажи још {{count, number}}",
+    "sectionsAsSubcollections": "Одељци као подколекције",
+    "homepage": "Веб-сајт",
+    "origin": "Извор: {{title}}",
+    "openLink": "Отвори {{title}} у прегледачу"
   },
   "export": {
     "saved_one": "{{count, number}} обележивач сачуван у {{name}}",
@@ -2331,7 +2337,18 @@
     "addedBookmarks_other": "Додато је {{count, number}} обележивача у скуп, {{items}}",
     "addedFeeds_one": "Додат је {{count, number}} фид у скуп, {{items}}",
     "addedFeeds_few": "Додата су {{count, number}} фида у скуп, {{items}}",
-    "addedFeeds_other": "Додато је {{count, number}} фидова у скуп, {{items}}"
+    "addedFeeds_other": "Додато је {{count, number}} фидова у скуп, {{items}}",
+    "authorUrl": "Веб адреса аутора",
+    "authorBio": "О аутору",
+    "homepage": "Сајт листе",
+    "includeAllNotes": "Укључи све белешке",
+    "shareMenu": "Подели",
+    "shareLink": "Направи везу (addme.dev)",
+    "shareCommunity": "Објави у заједници",
+    "copyJson": "Копирај .kpin JSON",
+    "copiedJson": ".kpin JSON је копиран",
+    "linkCreated": "Веза је направљена и копирана: {{url}}",
+    "openLink": "Отвори везу"
   },
   "phone": {
     "stub": "Овај екран је још у изради.",

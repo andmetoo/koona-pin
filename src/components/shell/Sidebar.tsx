@@ -82,6 +82,8 @@ export interface SidebarProps {
   onStyleCollection: (id: number, color: string | null, icon: string | null) => Promise<void>;
   /** «New collection inside» of a row's menu (2.19.0). */
   onNewCollectionInside: (parent: Collection) => void;
+  /** «Share as list…» from a collection's row menu. */
+  onShareCollection?: (collection: Collection) => void;
   /** A change to a collection was refused: say why. */
   onCollectionFailed: (err: unknown) => void;
   /** «Новая коллекция из выбранного» (Р-27): the name field at the end of the collections. */
@@ -780,6 +782,7 @@ export function Sidebar(props: SidebarProps) {
           onRename={props.onRenameCollection}
           onStyle={(c, anchor) => setStyling({ id: c.id, anchor })}
           onNewInside={props.onNewCollectionInside}
+          onShare={props.onShareCollection}
           onDelete={props.onDeleteCollection}
           drop={dropping ? drop : undefined}
           dropping={!!dropping}

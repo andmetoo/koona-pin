@@ -711,3 +711,22 @@ test("the Import window takes a dropped file by what it holds; a file beside it 
   await expect(list).toContainText("Dropped list");
   await expect(list.getByRole("button", { name: "Accept" })).toBeEnabled();
 });
+
+test("a .kpin list link offers import in AddSheet and opens ListImportDialog on window paste", async ({ page }) => {
+  await nav(page, "New link").click();
+  await sheet(page).getByRole("textbox", { name: "Link" }).fill("https://addme.dev/p/ds-2026");
+  const offer = sheet(page).locator("[data-add-list-offer]");
+  await expect(offer).toBeVisible();
+  await expect(offer).toContainText("Koona list link");
+  await expect(offer).toContainText("addme.dev/p/ds-2026.kpin");
+  await offer.getByRole("button", { name: "Import list" }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  const dialog = page.getByRole("dialog", { name: "Import list" });
+  await expect(dialog.getByRole("status")).toHaveText("Download a list from addme.dev?");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await paste(page, "https://example.org/curated.kpin");
+  await expect(dialog.getByRole("status")).toHaveText("Download a list from example.org?");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+});

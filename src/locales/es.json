@@ -341,7 +341,9 @@
     "feedSaveFollow": "Guardar y seguir",
     "feedFollowTitle": "Seguir {{title}}",
     "feedFollow": "Seguir",
-    "feedFollowing": "Siguiendo…"
+    "feedFollowing": "Siguiendo…",
+    "listDetected": "Enlace a una lista Koona",
+    "importList": "Importar lista"
   },
   "import": {
     "title": "Importar marcadores",
@@ -500,7 +502,11 @@
     "countSaved_other": "{{count, number}} guardados",
     "showRows_one": "Mostrar {{count, number}} más",
     "showRows_many": "Mostrar {{count, number}} más",
-    "showRows_other": "Mostrar {{count, number}} más"
+    "showRows_other": "Mostrar {{count, number}} más",
+    "sectionsAsSubcollections": "Secciones como subcolecciones",
+    "homepage": "Sitio web",
+    "origin": "Desde {{title}}",
+    "openLink": "Abrir {{title}} en el navegador"
   },
   "export": {
     "saved_one": "{{count, number}} marcador guardado en {{name}}",
@@ -2331,7 +2337,18 @@
     "addedBookmarks_other": "{{count, number}} marcadores añadidos al paquete, {{items}}",
     "addedFeeds_one": "{{count, number}} fuente añadida al paquete, {{items}}",
     "addedFeeds_many": "{{count, number}} de fuentes añadidas al paquete, {{items}}",
-    "addedFeeds_other": "{{count, number}} fuentes añadidas al paquete, {{items}}"
+    "addedFeeds_other": "{{count, number}} fuentes añadidas al paquete, {{items}}",
+    "authorUrl": "URL del autor",
+    "authorBio": "Biografía del autor",
+    "homepage": "Web de la lista",
+    "includeAllNotes": "Incluir todas las notas",
+    "shareMenu": "Compartir",
+    "shareLink": "Crear enlace (addme.dev)",
+    "shareCommunity": "Publicar en la comunidad",
+    "copyJson": "Copiar JSON .kpin",
+    "copiedJson": "JSON .kpin copiado",
+    "linkCreated": "Enlace creado y copiado: {{url}}",
+    "openLink": "Abrir enlace"
   },
   "phone": {
     "stub": "Esta pantalla está en construcción.",

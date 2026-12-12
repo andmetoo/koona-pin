@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createOpenRequests, draggedFile, fileKindOf, refusedByName } from "./openRequests";
+import { createOpenRequests, detectListUrl, draggedFile, fileKindOf, refusedByName } from "./openRequests";
 
 /** What a drag carries, as much as a DataTransfer shows of it. */
 const drag = (init: { types: string[]; files?: File[]; items?: { kind: string; type: string }[] }) =>
@@ -74,5 +74,19 @@ describe("the open requests", () => {
     stop();
     queue.done();
     expect(seen).toEqual([first, first, null, second]);
+  });
+
+  it("detects shareable .kpin list URLs and normalizes addme.dev links", () => {
+    expect(detectListUrl("https://addme.dev/p/ds-2026")).toBe("https://addme.dev/p/ds-2026.kpin");
+    expect(detectListUrl("https://www.addme.dev/p/ds-2026.kpin?v=1")).toBe("https://addme.dev/p/ds-2026.kpin?v=1");
+    expect(detectListUrl("https://addme.dev/pin/open?url=https%3A%2F%2Fexample.org%2Freads.kpin")).toBe("https://example.org/reads.kpin");
+    expect(detectListUrl("https://addme.dev/pin/open?url=https%3A%2F%2Faddme.dev%2Fp%2Fabc")).toBe("https://addme.dev/p/abc.kpin");
+    expect(detectListUrl("https://example.org/rust.kpin")).toBe("https://example.org/rust.kpin");
+    expect(detectListUrl("koonapin://import?url=https%3A%2F%2Faddme.dev%2Fp%2Fabc")).toBe("https://addme.dev/p/abc.kpin");
+    expect(detectListUrl("http://addme.dev/p/ds-2026")).toBeNull();
+    expect(detectListUrl("https://addme.dev/p/")).toBeNull();
+    expect(detectListUrl("https://addme.dev/p/a/b")).toBeNull();
+    expect(detectListUrl("https://example.org/article")).toBeNull();
+    expect(detectListUrl("https://user:pass@example.org/reads.kpin")).toBeNull();
   });
 });

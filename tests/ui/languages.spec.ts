@@ -313,7 +313,7 @@ for (const code of codes) {
       const panel = page.locator("[data-bundle-panel]");
       await expect(panel.locator("[data-bundle-row]")).toHaveCount(3);
       await shot("bundle-panel");
-      for (const key of ["bundle.copy", "bundle.save"]) {
+      for (const key of ["bundle.shareMenu", "bundle.save"]) {
         const button = panel.getByRole("button", { name: t(key), exact: true });
         if (await clipped(button)) found["bundle-panel"].push(t(key));
       }
