@@ -289,7 +289,9 @@
     "titleRequired": "Додайте назву",
     "saveFailed": "Не вдалося зберегти. Ваші зміни залишилися тут.",
     "tagsPlaceholder": "+ тег",
-    "removeTag": "Прибрати тег {{tag}}"
+    "removeTag": "Прибрати тег {{tag}}",
+    "description": "Опис",
+    "descriptionPlaceholder": "Короткий опис сторінки"
   },
   "add": {
     "title": "Додати посилання",
@@ -1610,7 +1612,10 @@
       "archive_other_key": "ключа архіву немає в цьому бакеті",
       "publish_too_large": "список завеликий для короткого посилання",
       "publish_rate_limited": "нещодавно було створено забагато посилань",
-      "publish_rejected": "сервіс посилань не прийняв список"
+      "publish_rejected": "сервіс посилань не прийняв список",
+      "publish_auth_required": "спочатку увійдіть у addme.dev",
+      "publish_supporter_required": "потрібна активна підписка Koona Pin Supporter",
+      "publish_author_limit": "досягнуто ліміт у 5 активних авторських добірок"
     },
     "code": {
       "not_found": "Цього вже немає — можливо, його тим часом видалили.",
@@ -1668,7 +1673,10 @@
       "archive_other_key": "Архів не відкрити: його ключа немає в цьому бакеті, або його зашифровано іншим ключем.",
       "publish_too_large": "Цей список завеликий для короткого посилання (макс. 512 КБ). Краще збережіть його як файл .kpin.",
       "publish_rate_limited": "Останнім часом із цієї мережі створено забагато посилань. Спробуйте пізніше.",
-      "publish_rejected": "Сервіс посилань не прийняв цей список. Перевірте назву та посилання або збережіть файл .kpin."
+      "publish_rejected": "Сервіс посилань не прийняв цей список. Перевірте назву та посилання або збережіть файл .kpin.",
+      "publish_auth_required": "Увійдіть у addme.dev, щоб опублікувати добірку у відкритий каталог.",
+      "publish_supporter_required": "Для публікації в «Авторські добірки» потрібна активна підписка Koona Pin Supporter.",
+      "publish_author_limit": "Уже опубліковано 5 авторських добірок. Видаліть одну, щоб опублікувати нову."
     }
   },
   "tray": {
@@ -2489,7 +2497,37 @@
     "addSelectedToBundle_one": "Додати вибрані ({{count, number}}) у набір",
     "addSelectedToBundle_few": "Додати вибрані ({{count, number}}) у набір",
     "addSelectedToBundle_many": "Додати вибрані ({{count, number}}) у набір",
-    "addSelectedToBundle_other": "Додати вибрані ({{count, number}}) у набір"
+    "addSelectedToBundle_other": "Додати вибрані ({{count, number}}) у набір",
+    "icon": "Значок",
+    "iconPlaceholder": "Емодзі (наприклад, ✨)",
+    "authorLinks": "Посилання автора",
+    "addAuthorLink": "Додати посилання",
+    "authorLinkLabel": "Підпис",
+    "curatorNote": "Коментар куратора",
+    "curatorNotePlaceholder": "Коментар куратора для цієї добірки…",
+    "useMyNote": "Підставити мою нотатку",
+    "itemDescription": "Опис посилання",
+    "itemDescriptionPlaceholder": "Опис посилання (порожнє приховує)",
+    "hideDescription": "Сховати опис",
+    "resetDescription": "Скинути",
+    "moveUp": "Вище",
+    "moveDown": "Нижче",
+    "editSection": "Змінити секцію",
+    "sectionName": "Назва секції",
+    "sectionDescription": "Опис секції (необов’язково)",
+    "sectionIcon": "Значок секції",
+    "shareAuthor": "Опублікувати в Авторські добірки (Supporter)",
+    "supporterHint": "Авторські добірки індексуються одразу без карантину й доступні з Koona Pin Supporter.",
+    "openSupporter": "Про Supporter",
+    "addmeAuthLead": "Увійдіть у addme.dev для публікації у Спільноті",
+    "addmeEmailPlaceholder": "Електронна пошта",
+    "addmeSendCode": "Надіслати код",
+    "addmeCodePlaceholder": "6-значний код",
+    "addmeVerifyPublish": "Увійти й опублікувати",
+    "addmeSignedInAs": "addme.dev: {{email}}",
+    "addmeSignOut": "Вийти",
+    "authorLinkUrl": "URL посилання автора",
+    "addmeChangeEmail": "Змінити пошту"
   },
   "phone": {
     "stub": "Цей екран ще в роботі.",
@@ -2715,7 +2753,9 @@
       "tagField": "Новий тег",
       "removeTag": "Видалити тег {{tag}}",
       "tagSuggestions": "Ваші теги",
-      "trash": "У Кошик"
+      "trash": "У Кошик",
+      "descriptionField": "Опис",
+      "descriptionPlaceholder": "Короткий опис сторінки"
     },
     "collectionPicker": {
       "title": "У колекцію",
@@ -2904,7 +2944,14 @@
       "fileShared": "Файл списку надіслано",
       "fileDownloaded": "Файл списку завантажено",
       "allBookmarks": "Усі закладки",
-      "includeNotes": "Додати мої нотатки"
+      "includeNotes": "Додати мої нотатки",
+      "author": "Авторські",
+      "authorHint": "Потрапляє в «Авторські добірки» на addme.dev/pin та індексується одразу без карантину (до 5 активних).",
+      "authorRequiresSupporter": "Для публікації в «Авторські добірки» потрібна активна підписка Koona Pin Supporter.",
+      "customizeLinks": "Обрати посилання й коментарі",
+      "excludeLink": "Включити {{title}}",
+      "noneSelected": "Виберіть принаймні одне посилання, щоб поділитися.",
+      "linkEmailHint": "Ваш Apple Account має Supporter. Увійдіть за допомогою пошти, щоб публікувати авторські списки."
     }
   },
   "thanks": {

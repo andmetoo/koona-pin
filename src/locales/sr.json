@@ -276,7 +276,9 @@
     "titleRequired": "Додајте наслов",
     "saveFailed": "Чување није успело. Ваше измене су и даље овде.",
     "tagsPlaceholder": "+ ознака",
-    "removeTag": "Уклони ознаку {{tag}}"
+    "removeTag": "Уклони ознаку {{tag}}",
+    "description": "Опис",
+    "descriptionPlaceholder": "Кратак опис странице"
   },
   "add": {
     "title": "Додај линк",
@@ -1528,7 +1530,10 @@
       "archive_other_key": "кључа архиве нема у овом бакету",
       "publish_too_large": "листа је превелика за кратку везу",
       "publish_rate_limited": "недавно је направљено превише веза",
-      "publish_rejected": "услуга за везе није прихватила листу"
+      "publish_rejected": "услуга за везе није прихватила листу",
+      "publish_auth_required": "прво се пријавите на addme.dev",
+      "publish_supporter_required": "потребан је активан Koona Pin Supporter план",
+      "publish_author_limit": "достигнуто је ограничење од 5 активних ауторских листа"
     },
     "code": {
       "not_found": "Више не постоји — можда је у међувремену обрисано.",
@@ -1586,7 +1591,10 @@
       "archive_other_key": "Архива не може да се отвори: њеног кључа нема у овом бакету или је шифрована другим кључем.",
       "publish_too_large": "Ова листа је превелика за кратку везу (највише 512 KB). Сачувајте је као .kpin датотеку.",
       "publish_rate_limited": "Превише веза је недавно направљено са ове мреже. Покушајте поново касније.",
-      "publish_rejected": "Услуга за везе није прихватила ову листу. Проверите наслов и везе или је сачувајте као .kpin датотеку."
+      "publish_rejected": "Услуга за везе није прихватила ову листу. Проверите наслов и везе или је сачувајте као .kpin датотеку.",
+      "publish_auth_required": "Пријавите се на addme.dev да бисте објавили у јавном каталогу.",
+      "publish_supporter_required": "За објаву Ауторских листа потребан је активан Koona Pin Supporter план.",
+      "publish_author_limit": "Већ имате 5 активних ауторских листа. Обришите једну пре објављивања нове."
     }
   },
   "tray": {
@@ -2366,7 +2374,37 @@
     "linkDeleted": "Веза је обрисана",
     "addSelectedToBundle_one": "Додај изабране ({{count, number}}) у скуп",
     "addSelectedToBundle_few": "Додај изабране ({{count, number}}) у скуп",
-    "addSelectedToBundle_other": "Додај изабране ({{count, number}}) у скуп"
+    "addSelectedToBundle_other": "Додај изабране ({{count, number}}) у скуп",
+    "icon": "Иконица",
+    "iconPlaceholder": "Опциони емоџи (нпр. ✨)",
+    "authorLinks": "Везе аутора",
+    "addAuthorLink": "Додај везу",
+    "authorLinkLabel": "Ознака",
+    "curatorNote": "Коментар кустоса",
+    "curatorNotePlaceholder": "Коментар за ову листу…",
+    "useMyNote": "Користи моју белешку",
+    "itemDescription": "Опис везе",
+    "itemDescriptionPlaceholder": "Опис везе (празно скрива)",
+    "hideDescription": "Сакриј опис",
+    "resetDescription": "Ресетуј",
+    "moveUp": "Помери горе",
+    "moveDown": "Помери доле",
+    "editSection": "Уреди секцију",
+    "sectionName": "Назив секције",
+    "sectionDescription": "Опис секције (опционо)",
+    "sectionIcon": "Иконица секције",
+    "shareAuthor": "Објави у Ауторске листе (Supporter)",
+    "supporterHint": "Ауторске листе се индексирају одмах без карантина и захтевају Koona Pin Supporter.",
+    "openSupporter": "О Supporter-у",
+    "addmeAuthLead": "Пријавите се на addme.dev за објаву у Заједници",
+    "addmeEmailPlaceholder": "Адреса е-поште",
+    "addmeSendCode": "Пошаљи код",
+    "addmeCodePlaceholder": "6-цифрени код",
+    "addmeVerifyPublish": "Потврди и објави",
+    "addmeSignedInAs": "addme.dev: {{email}}",
+    "addmeSignOut": "Одјави се",
+    "authorLinkUrl": "URL линка аутора",
+    "addmeChangeEmail": "Промени е-пошту"
   },
   "phone": {
     "stub": "Овај екран је још у изради.",
@@ -2582,7 +2620,9 @@
       "tagField": "Нова ознака",
       "removeTag": "Уклони ознаку {{tag}}",
       "tagSuggestions": "Ваше ознаке",
-      "trash": "Премести у Отпад"
+      "trash": "Премести у Отпад",
+      "descriptionField": "Опис",
+      "descriptionPlaceholder": "Кратак опис странице"
     },
     "collectionPicker": {
       "title": "Премести у колекцију",
@@ -2768,7 +2808,14 @@
       "fileShared": "Датотека листе је подељена",
       "fileDownloaded": "Датотека листе је преузета",
       "allBookmarks": "Све обележиваче",
-      "includeNotes": "Укључи моје белешке"
+      "includeNotes": "Укључи моје белешке",
+      "author": "Ауторска",
+      "authorHint": "Истакнута на addme.dev/pin и индексира се одмах без карантина (до 5 активних листа).",
+      "authorRequiresSupporter": "Објављивање у Ауторске листе захтева активан Koona Pin Supporter план.",
+      "customizeLinks": "Прилагоди везе и коментаре",
+      "excludeLink": "Укључи {{title}}",
+      "noneSelected": "Изаберите бар један линк за дељење.",
+      "linkEmailHint": "Ваш Apple налог има Supporter. Пријавите се е-поштом да бисте објавили ауторске листе."
     }
   },
   "thanks": {

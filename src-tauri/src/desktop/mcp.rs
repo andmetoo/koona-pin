@@ -479,7 +479,12 @@ impl Call<'_> {
         let render = |prefix_len: usize| -> Result<(String, u32), String> {
             let section_items: Vec<BundleItem> = selected_ids[..prefix_len]
                 .iter()
-                .map(|&id| BundleItem::Bookmark { id, use_note: a.include_notes })
+                .map(|&id| BundleItem::Bookmark {
+                    id,
+                    use_note: a.include_notes,
+                    custom_note: None,
+                    custom_description: None,
+                })
                 .collect();
             let model = BundleModel {
                 title: title.clone(),
@@ -488,12 +493,14 @@ impl Call<'_> {
                 author_name: a.author_name.clone().unwrap_or_default(),
                 author_url: a.author_url.clone(),
                 author_bio: None,
+                author_links: None,
                 homepage: None,
                 license: a.license.clone(),
                 feeds_section: "Feeds".to_owned(),
                 links_word: "links".to_owned(),
                 sections: vec![BundleSection {
                     name: section_name.clone(),
+                    custom_name: None,
                     description: None,
                     icon: None,
                     origin: origin.clone(),

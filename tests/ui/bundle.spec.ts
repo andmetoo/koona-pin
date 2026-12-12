@@ -418,3 +418,139 @@ test("Right-click context menu adds single or multi-selected bookmarks in Grid &
   await expect(page.getByRole("menuitem", { name: "Restore" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: /bundle/i })).toHaveCount(0);
 });
+
+test("Phase 2 curation: inline curator comment, custom/hidden description, reordering, section rename, author links, and BookmarkEditor description", async ({
+  page,
+}) => {
+  await mockSave(page);
+  // 1. Edit bookmark Description permanently in BookmarkEditor.
+  await card(page, "Typography is a voice").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Edit…" }).click();
+  const descBox = page.getByRole("textbox", { name: "Description" });
+  await expect(descBox).toBeVisible();
+  await descBox.fill("Permanent curated summary.");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(descBox).toHaveCount(0);
+  // Re-open Edit to confirm the description persisted on the bookmark.
+  await card(page, "Typography is a voice").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Edit…" }).click();
+  await expect(page.getByRole("textbox", { name: "Description" })).toHaveValue("Permanent curated summary.");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("textbox", { name: "Description" })).toHaveCount(0);
+
+  // 2. Add Design collection to bundle, curate row inline, reorder links, rename section, add author link.
+  const designRow = sidebar(page).locator("[data-collection-row]").first();
+  await designRow.hover();
+  await designRow.locator("[data-collection-menu]").click();
+  await page.getByRole("menuitem", { name: /^Share as list…/ }).click();
+  await expect(panel(page)).toBeVisible();
+  await expect(rows(page)).toHaveCount(2);
+
+  // Open first row, record initial titles, write curator comment, hide scraped description, and move it down.
+  const firstBefore = (await rows(page).nth(0).locator("span.truncate").textContent())?.trim() ?? "";
+  const secondBefore = (await rows(page).nth(1).locator("span.truncate").textContent())?.trim() ?? "";
+  expect(firstBefore).not.toBe(secondBefore);
+
+  await rows(page).first().click();
+  await panel(page).locator("[data-bundle-curator-note]").fill("Essential reading for UI craft.");
+  await panel(page).getByRole("button", { name: "Hide description" }).click();
+  await expect(panel(page).locator("[data-bundle-item-desc]")).toHaveValue("");
+  await expect(panel(page).getByRole("button", { name: "Reset" })).toBeVisible();
+  await panel(page).getByRole("button", { name: "Move down" }).first().click();
+
+  // Edit section metadata (icon, custom name, description).
+  const sec = panel(page).locator("[data-bundle-section]").first();
+  await sec.getByRole("button", { name: "Edit section" }).click();
+  await sec.getByRole("textbox", { name: "Section icon" }).fill("🎨");
+  await sec.getByRole("textbox", { name: "Section name" }).fill("Typography & Design");
+  await sec.getByRole("textbox", { name: "Section description (optional)" }).fill("Curated essays.");
+
+  // Add list icon + author link in details.
+  await panel(page).getByRole("button", { name: "Add description and author" }).click();
+  await panel(page).getByRole("textbox", { name: "Icon", exact: true }).fill("✨");
+  await panel(page).getByRole("button", { name: "+ Add link" }).click();
+  await panel(page).getByRole("textbox", { name: "Label" }).fill("GitHub");
+  await panel(page).getByRole("textbox", { name: "Author link URL" }).fill("https://github.com/koona");
+
+  await panel(page).getByRole("button", { name: "Save .kpin…" }).click();
+  await expect(panel(page).getByRole("status")).toContainText("Saved");
+  const [call] = await saveCalls(page);
+  const file = JSON.parse(call.text);
+  expect(file.version).toBe("1.1");
+  expect(file.icon).toBe("✨");
+  expect(file.author.links).toEqual([{ label: "GitHub", url: "https://github.com/koona" }]);
+  expect(file.sections[0]).toMatchObject({ name: "Typography & Design", icon: "🎨", description: "Curated essays." });
+  // Moved item is now index 1 (order actually swapped) with curator note and hidden description.
+  expect(file.sections[0].items[0].title).toBe(secondBefore);
+  expect(file.sections[0].items[1].title).toBe(firstBefore);
+  expect(file.sections[0].items[1]).toMatchObject({ note: "Essential reading for UI craft." });
+  expect(file.sections[0].items[1].description).toBeUndefined();
+});
+
+test("Desktop inline addme.dev OTP flow on publish_auth_required, Escape dismissal, and sign out", async ({ page }) => {
+  await page.evaluate(async () => {
+    const { bundleApi } = await import("/src/services/bundleApi.ts");
+    const { CommandError } = await import("/src/services/errors.ts");
+    let authed = false;
+    bundleApi.getAuthStatus = async () =>
+      authed
+        ? { signed_in: true, email: "curator@example.com", source: "addme", is_supporter: false }
+        : { signed_in: false, email: null, source: "none", is_supporter: false };
+    bundleApi.publish = async (_text, visibility = "unlisted") => {
+      if (visibility === "community" && !authed) {
+        throw new CommandError("invalid_request", "Sign in required", "publish_auth_required");
+      }
+      return {
+        id: "comm-1",
+        url: "https://addme.dev/p/comm-1",
+        kpin_url: "https://addme.dev/p/comm-1.kpin",
+        visibility,
+        delete_token: "tok",
+      };
+    };
+    bundleApi.sendAuthCode = async () => {};
+    bundleApi.verifyAuthCode = async (email) => {
+      authed = true;
+      return { signed_in: true, email, source: "addme", is_supporter: false };
+    };
+    bundleApi.signOutAuth = async () => {
+      authed = false;
+    };
+  });
+
+  await card(page, "Typography is a voice").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Add to bundle", exact: true }).click();
+  await capsule(page).click();
+  await expect(panel(page)).toBeVisible();
+
+  await panel(page).getByRole("button", { name: "Share" }).click();
+  await page.getByRole("menuitem", { name: "Publish to community" }).click();
+  const otpBox = panel(page).locator("[data-bundle-addme-auth]");
+  await expect(otpBox).toBeVisible();
+
+  // Escape dismisses only the OTP box, keeping the Bundle panel open.
+  await page.keyboard.press("Escape");
+  await expect(otpBox).toHaveCount(0);
+  await expect(panel(page)).toBeVisible();
+
+  // Re-trigger and complete email -> code -> auto-publish -> signed-in bar -> sign out.
+  await panel(page).getByRole("button", { name: "Share" }).click();
+  await page.getByRole("menuitem", { name: "Publish to community" }).click();
+  await expect(otpBox).toBeVisible();
+  const emailInput = otpBox.getByRole("textbox", { name: "Email address" });
+  await expect(emailInput).toBeFocused();
+  await emailInput.fill("curator@example.com");
+  await emailInput.press("Enter");
+
+  const codeInput = otpBox.getByRole("textbox", { name: "6-digit code" });
+  await expect(codeInput).toBeVisible();
+  await expect(codeInput).toBeFocused();
+  await codeInput.fill("123456");
+  await codeInput.press("Enter");
+
+  await expect(otpBox).toHaveCount(0);
+  await expect(panel(page).getByRole("status")).toContainText("https://addme.dev/p/comm-1");
+  await expect(panel(page)).toContainText("curator@example.com");
+  await panel(page).getByRole("button", { name: "Sign out" }).click();
+  await expect(panel(page)).not.toContainText("curator@example.com");
+});

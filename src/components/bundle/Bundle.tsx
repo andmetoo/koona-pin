@@ -49,6 +49,8 @@ export function Bundle({
   blocked,
   drag,
   collections,
+  isSupporter = false,
+  onOpenSupporter,
   onOpen,
   announce,
 }: {
@@ -64,6 +66,8 @@ export function Bundle({
   /** The selection is dragged: its count, and whether it is over the bundle. */
   drag: { count: number; over: boolean } | null;
   collections: Collection[];
+  isSupporter?: boolean;
+  onOpenSupporter?: () => void;
   /** Opens a link in the browser. */
   onOpen?: (url: string) => void;
   /** The app's polite live region. */
@@ -275,6 +279,8 @@ export function Bundle({
           dragging={dragging}
           over={over}
           add={add}
+          isSupporter={isSupporter}
+          onOpenSupporter={onOpenSupporter}
           onOpen={onOpen}
           onClose={close}
         />

@@ -289,7 +289,9 @@
     "titleRequired": "Добавьте название",
     "saveFailed": "Не удалось сохранить. Изменения остались здесь.",
     "tagsPlaceholder": "+ тег",
-    "removeTag": "Убрать тег {{tag}}"
+    "removeTag": "Убрать тег {{tag}}",
+    "description": "Описание",
+    "descriptionPlaceholder": "Краткое описание страницы"
   },
   "add": {
     "title": "Добавить ссылку",
@@ -1610,7 +1612,10 @@
       "archive_other_key": "ключа архива нет в этом бакете",
       "publish_too_large": "список слишком большой для короткой ссылки",
       "publish_rate_limited": "недавно было создано слишком много ссылок",
-      "publish_rejected": "сервис ссылок не принял список"
+      "publish_rejected": "сервис ссылок не принял список",
+      "publish_auth_required": "сначала войдите в addme.dev",
+      "publish_supporter_required": "нужна активная подписка Koona Pin Supporter",
+      "publish_author_limit": "достигнут лимит в 5 активных авторских подборок"
     },
     "code": {
       "not_found": "Этого больше нет — возможно, удалено в другом месте.",
@@ -1668,7 +1673,10 @@
       "archive_other_key": "Архив не открыть: его ключа нет в этом бакете, или он зашифрован другим ключом.",
       "publish_too_large": "Список слишком большой для короткой ссылки (максимум 512 КБ). Сохраните его как файл .kpin.",
       "publish_rate_limited": "Слишком много ссылок создано из этой сети за последнее время. Попробуйте позже.",
-      "publish_rejected": "Сервис ссылок не принял этот список. Проверьте заголовок и ссылки или сохраните файл .kpin."
+      "publish_rejected": "Сервис ссылок не принял этот список. Проверьте заголовок и ссылки или сохраните файл .kpin.",
+      "publish_auth_required": "Войдите в addme.dev, чтобы опубликовать подборку в открытый каталог.",
+      "publish_supporter_required": "Для публикации в «Авторские подборки» нужна активная подписка Koona Pin Supporter.",
+      "publish_author_limit": "Уже опубликовано 5 авторских подборок. Удалите одну, чтобы опубликовать новую."
     }
   },
   "tray": {
@@ -2489,7 +2497,37 @@
     "addSelectedToBundle_one": "Добавить выбранные ({{count, number}}) в набор",
     "addSelectedToBundle_few": "Добавить выбранные ({{count, number}}) в набор",
     "addSelectedToBundle_many": "Добавить выбранные ({{count, number}}) в набор",
-    "addSelectedToBundle_other": "Добавить выбранные ({{count, number}}) в набор"
+    "addSelectedToBundle_other": "Добавить выбранные ({{count, number}}) в набор",
+    "icon": "Значок",
+    "iconPlaceholder": "Эмодзи (например, ✨)",
+    "authorLinks": "Ссылки автора",
+    "addAuthorLink": "Добавить ссылку",
+    "authorLinkLabel": "Подпись",
+    "curatorNote": "Комментарий куратора",
+    "curatorNotePlaceholder": "Комментарий куратора для этой подборки…",
+    "useMyNote": "Подставить мою заметку",
+    "itemDescription": "Описание ссылки",
+    "itemDescriptionPlaceholder": "Описание ссылки (пустое скрывает)",
+    "hideDescription": "Скрыть описание",
+    "resetDescription": "Сбросить",
+    "moveUp": "Выше",
+    "moveDown": "Ниже",
+    "editSection": "Изменить секцию",
+    "sectionName": "Название секции",
+    "sectionDescription": "Описание секции (необязательно)",
+    "sectionIcon": "Значок секции",
+    "shareAuthor": "Опубликовать в Авторские подборки (Supporter)",
+    "supporterHint": "Авторские подборки индексируются сразу без карантина и доступны с Koona Pin Supporter.",
+    "openSupporter": "О Supporter",
+    "addmeAuthLead": "Войдите в addme.dev для публикации в Комьюнити",
+    "addmeEmailPlaceholder": "Электронная почта",
+    "addmeSendCode": "Отправить код",
+    "addmeCodePlaceholder": "6-значный код",
+    "addmeVerifyPublish": "Войти и опубликовать",
+    "addmeSignedInAs": "addme.dev: {{email}}",
+    "addmeSignOut": "Выйти",
+    "authorLinkUrl": "URL ссылки автора",
+    "addmeChangeEmail": "Сменить почту"
   },
   "phone": {
     "stub": "Этот экран ещё в работе.",
@@ -2715,7 +2753,9 @@
       "tagField": "Новый тег",
       "removeTag": "Удалить тег {{tag}}",
       "tagSuggestions": "Ваши теги",
-      "trash": "В Корзину"
+      "trash": "В Корзину",
+      "descriptionField": "Описание",
+      "descriptionPlaceholder": "Краткое описание страницы"
     },
     "collectionPicker": {
       "title": "В коллекцию",
@@ -2904,7 +2944,14 @@
       "fileShared": "Файл списка отправлен",
       "fileDownloaded": "Файл списка скачан",
       "allBookmarks": "Все закладки",
-      "includeNotes": "Добавить мои заметки"
+      "includeNotes": "Добавить мои заметки",
+      "author": "Авторские",
+      "authorHint": "Попадает в «Авторские подборки» на addme.dev/pin и индексируется сразу без карантина (до 5 активных).",
+      "authorRequiresSupporter": "Для публикации в «Авторские подборки» нужна активная подписка Koona Pin Supporter.",
+      "customizeLinks": "Выбрать ссылки и комментарии",
+      "excludeLink": "Включить {{title}}",
+      "noneSelected": "Выберите хотя бы одну ссылку, чтобы поделиться.",
+      "linkEmailHint": "На вашем Apple Account есть Supporter. Войдите по почте, чтобы публиковать авторские списки."
     }
   },
   "thanks": {

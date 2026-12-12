@@ -276,7 +276,9 @@
     "titleRequired": "Ajoutez un titre",
     "saveFailed": "Enregistrement impossible. Vos modifications sont toujours là.",
     "tagsPlaceholder": "+ étiquette",
-    "removeTag": "Retirer l’étiquette {{tag}}"
+    "removeTag": "Retirer l’étiquette {{tag}}",
+    "description": "Description",
+    "descriptionPlaceholder": "Bref résumé de la page"
   },
   "add": {
     "title": "Ajouter un lien",
@@ -1528,7 +1530,10 @@
       "archive_other_key": "la clé de l’archive n’est pas dans ce bucket",
       "publish_too_large": "la liste est trop volumineuse pour un lien court",
       "publish_rate_limited": "trop de liens ont été créés récemment",
-      "publish_rejected": "le service de liens n'a pas accepté la liste"
+      "publish_rejected": "le service de liens n'a pas accepté la liste",
+      "publish_auth_required": "connectez-vous d’abord à addme.dev",
+      "publish_supporter_required": "un abonnement Koona Pin Supporter actif est requis",
+      "publish_author_limit": "la limite de 5 listes d’auteurs actives est atteinte"
     },
     "code": {
       "not_found": "Cela n’existe plus — peut-être supprimé entre-temps.",
@@ -1586,7 +1591,10 @@
       "archive_other_key": "Impossible d’ouvrir cette archive : sa clé n’est pas dans ce bucket, ou elle a été chiffrée avec une autre clé.",
       "publish_too_large": "Cette liste est trop volumineuse pour un lien court (512 Ko max). Enregistrez-la plutôt en fichier .kpin.",
       "publish_rate_limited": "Trop de liens ont été créés depuis ce réseau récemment. Réessayez plus tard.",
-      "publish_rejected": "Ce service de liens n'a pas accepté la liste. Vérifiez le titre et les liens, ou enregistrez-la en fichier .kpin."
+      "publish_rejected": "Ce service de liens n'a pas accepté la liste. Vérifiez le titre et les liens, ou enregistrez-la en fichier .kpin.",
+      "publish_auth_required": "Connectez-vous à addme.dev pour publier dans le catalogue public.",
+      "publish_supporter_required": "Un abonnement Koona Pin Supporter actif est requis pour publier des Listes d’auteurs.",
+      "publish_author_limit": "Vous avez déjà 5 listes d’auteurs actives. Supprimez-en une avant d’en publier une autre."
     }
   },
   "tray": {
@@ -2366,7 +2374,37 @@
     "linkDeleted": "Lien supprimé",
     "addSelectedToBundle_one": "Ajouter {{count, number}} sélectionné au lot",
     "addSelectedToBundle_many": "Ajouter {{count, number}} sélectionnés au lot",
-    "addSelectedToBundle_other": "Ajouter {{count, number}} sélectionnés au lot"
+    "addSelectedToBundle_other": "Ajouter {{count, number}} sélectionnés au lot",
+    "icon": "Icône",
+    "iconPlaceholder": "Emoji facultatif (ex. ✨)",
+    "authorLinks": "Liens de l’auteur",
+    "addAuthorLink": "Ajouter un lien",
+    "authorLinkLabel": "Libellé",
+    "curatorNote": "Note du curateur",
+    "curatorNotePlaceholder": "Note pour cette liste…",
+    "useMyNote": "Utiliser ma note",
+    "itemDescription": "Description du lien",
+    "itemDescriptionPlaceholder": "Description (vide pour masquer)",
+    "hideDescription": "Masquer la description",
+    "resetDescription": "Réinitialiser",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "editSection": "Modifier la section",
+    "sectionName": "Nom de la section",
+    "sectionDescription": "Description de la section (facultatif)",
+    "sectionIcon": "Icône de section",
+    "shareAuthor": "Publier dans Listes d’auteurs (Supporter)",
+    "supporterHint": "Les listes d’auteurs sont indexées immédiatement sans quarantaine et nécessitent Koona Pin Supporter.",
+    "openSupporter": "Découvrir Supporter",
+    "addmeAuthLead": "Connectez-vous à addme.dev pour publier dans Communauté",
+    "addmeEmailPlaceholder": "Adresse e-mail",
+    "addmeSendCode": "Envoyer",
+    "addmeCodePlaceholder": "Code à 6 chiffres",
+    "addmeVerifyPublish": "Vérifier et publier",
+    "addmeSignedInAs": "addme.dev : {{email}}",
+    "addmeSignOut": "Déconnexion",
+    "authorLinkUrl": "URL du lien de l'auteur",
+    "addmeChangeEmail": "Changer d'e-mail"
   },
   "phone": {
     "stub": "Cet écran est en construction.",
@@ -2582,7 +2620,9 @@
       "tagField": "Nouvelle étiquette",
       "removeTag": "Retirer l’étiquette {{tag}}",
       "tagSuggestions": "Vos étiquettes",
-      "trash": "Mettre à la corbeille"
+      "trash": "Mettre à la corbeille",
+      "descriptionField": "Description",
+      "descriptionPlaceholder": "Bref résumé de la page"
     },
     "collectionPicker": {
       "title": "Ranger dans une collection",
@@ -2768,7 +2808,14 @@
       "fileShared": "Fichier de liste partagé",
       "fileDownloaded": "Fichier de liste téléchargé",
       "allBookmarks": "Tous les marque-pages",
-      "includeNotes": "Inclure mes notes"
+      "includeNotes": "Inclure mes notes",
+      "author": "Auteur",
+      "authorHint": "Mise en avant sur addme.dev/pin et indexée immédiatement sans quarantaine (jusqu’à 5 listes actives).",
+      "authorRequiresSupporter": "La publication dans Listes d’auteurs nécessite un abonnement Koona Pin Supporter actif.",
+      "customizeLinks": "Personnaliser les liens et notes",
+      "excludeLink": "Inclure {{title}}",
+      "noneSelected": "Sélectionnez au moins un lien à partager.",
+      "linkEmailHint": "Votre compte Apple dispose de Supporter. Connectez-vous avec votre e-mail pour publier des listes d'auteur."
     }
   },
   "thanks": {

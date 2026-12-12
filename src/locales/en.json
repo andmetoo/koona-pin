@@ -263,7 +263,9 @@
     "titleRequired": "Add a title",
     "saveFailed": "Couldn’t save. Your changes are still here.",
     "tagsPlaceholder": "+ tag",
-    "removeTag": "Remove tag {{tag}}"
+    "removeTag": "Remove tag {{tag}}",
+    "description": "Description",
+    "descriptionPlaceholder": "Short summary of the page"
   },
   "add": {
     "title": "Add link",
@@ -1446,7 +1448,10 @@
       "archive_other_key": "the archive's key isn't in this bucket",
       "publish_too_large": "the list is too big for a short link",
       "publish_rate_limited": "too many links were created recently",
-      "publish_rejected": "the link service didn't accept the list"
+      "publish_rejected": "the link service didn't accept the list",
+      "publish_auth_required": "sign in to addme.dev first",
+      "publish_supporter_required": "an active Koona Pin Supporter plan is required",
+      "publish_author_limit": "the 5 active Author lists limit was reached"
     },
     "code": {
       "not_found": "It no longer exists — it may have been deleted meanwhile.",
@@ -1504,7 +1509,10 @@
       "archive_other_key": "This archive can't be opened: its key isn't in this bucket, or it was encrypted with another key.",
       "publish_too_large": "This list is too big for a short link (max 512 KB). Save it as a .kpin file instead.",
       "publish_rate_limited": "Too many links created from this network recently. Try again later.",
-      "publish_rejected": "This list wasn't accepted by the link service. Check its title and links, or save a .kpin file instead."
+      "publish_rejected": "This list wasn't accepted by the link service. Check its title and links, or save a .kpin file instead.",
+      "publish_auth_required": "Sign in to addme.dev to publish to the public catalog.",
+      "publish_supporter_required": "An active Koona Pin Supporter plan is required to publish Author lists.",
+      "publish_author_limit": "You already have 5 active Author lists. Delete one before publishing another."
     }
   },
   "tray": {
@@ -2243,7 +2251,37 @@
     "deleteLink": "Delete link",
     "linkDeleted": "Link deleted",
     "addSelectedToBundle_one": "Add {{count, number}} selected to bundle",
-    "addSelectedToBundle_other": "Add {{count, number}} selected to bundle"
+    "addSelectedToBundle_other": "Add {{count, number}} selected to bundle",
+    "icon": "Icon",
+    "iconPlaceholder": "Optional emoji (e.g. ✨)",
+    "authorLinks": "Author links",
+    "addAuthorLink": "Add link",
+    "authorLinkLabel": "Label",
+    "curatorNote": "Curator comment",
+    "curatorNotePlaceholder": "Curator comment for this list…",
+    "useMyNote": "Use my note",
+    "itemDescription": "Link description",
+    "itemDescriptionPlaceholder": "Link description (empty hides it)",
+    "hideDescription": "Hide description",
+    "resetDescription": "Reset",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "editSection": "Edit section",
+    "sectionName": "Section name",
+    "sectionDescription": "Section description (optional)",
+    "sectionIcon": "Section icon",
+    "shareAuthor": "Publish to Author lists (Supporter)",
+    "supporterHint": "Author lists index right away without quarantine and require Koona Pin Supporter.",
+    "openSupporter": "Learn about Supporter",
+    "addmeAuthLead": "Sign in to addme.dev to publish to Community",
+    "addmeEmailPlaceholder": "Email address",
+    "addmeSendCode": "Send code",
+    "addmeCodePlaceholder": "6-digit code",
+    "addmeVerifyPublish": "Verify & publish",
+    "addmeSignedInAs": "addme.dev: {{email}}",
+    "addmeSignOut": "Sign out",
+    "authorLinkUrl": "Author link URL",
+    "addmeChangeEmail": "Change email"
   },
   "phone": {
     "stub": "This screen is being built.",
@@ -2449,7 +2487,9 @@
       "tagField": "New tag",
       "removeTag": "Remove tag {{tag}}",
       "tagSuggestions": "Your tags",
-      "trash": "Move to Trash"
+      "trash": "Move to Trash",
+      "descriptionField": "Description",
+      "descriptionPlaceholder": "Short summary of the page"
     },
     "collectionPicker": {
       "title": "File into collection",
@@ -2632,7 +2672,14 @@
       "fileShared": "List file shared",
       "fileDownloaded": "List file downloaded",
       "allBookmarks": "All bookmarks",
-      "includeNotes": "Include my notes"
+      "includeNotes": "Include my notes",
+      "author": "Author",
+      "authorHint": "Featured on addme.dev/pin and indexed immediately without quarantine (up to 5 active lists).",
+      "authorRequiresSupporter": "Publishing to Author lists requires an active Koona Pin Supporter plan.",
+      "customizeLinks": "Customize links & comments",
+      "excludeLink": "Include {{title}}",
+      "noneSelected": "Select at least one link to share.",
+      "linkEmailHint": "Your Apple Account has Supporter. Sign in with your email to publish Author lists."
     }
   },
   "thanks": {

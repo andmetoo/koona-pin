@@ -922,6 +922,7 @@ const FIELDS = [
   "url",
   "domain",
   "title",
+  "description",
   "notes",
   "is_favorite",
   "collection_id",
@@ -1992,6 +1993,7 @@ export const demo = {
     id: number,
     data: {
       title?: string;
+      description?: string;
       notes?: string;
       is_favorite?: boolean;
       collection_id?: number | null;
@@ -2001,10 +2003,12 @@ export const demo = {
     const previous = bookmarks.find((b) => b.id === id);
     if (!previous) throw new CommandError("not_found", "Query returned no rows");
     const now = new Date().toISOString();
+    const cleanedDesc = data.description === undefined ? previous.description : data.description.trim() || null;
     // Any decision sorts the bookmark, as `update_bookmark` does.
     const b = {
       ...previous,
       ...data,
+      description: cleanedDesc,
       revision: (previous.revision ?? 1) + 1,
       updated_at: now,
       triaged_at: previous.triaged_at ?? now,

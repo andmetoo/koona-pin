@@ -501,6 +501,8 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
       blocked={!!reading || !!triage || surface !== null || listOpen || editorDrawer || !!purging || !!deletingCollection || !!sheet}
       drag={dragging ? { count: dragging.count, over: dragging.target?.kind === "bundle" } : null}
       collections={library.collections}
+      isSupporter={!!supporter?.plan}
+      onOpenSupporter={supporter?.available ? () => setSurface("supporter") : undefined}
       onOpen={actions.open}
       announce={setAnnouncement}
     />

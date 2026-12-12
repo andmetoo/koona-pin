@@ -14,6 +14,7 @@ import { shortUrl } from "../reader/BookmarkCardHeader";
 
 export interface BookmarkChanges {
   title: string;
+  description?: string;
   notes: string;
   collection_id: number | null;
   tags: string[];
@@ -66,6 +67,7 @@ export function BookmarkEditor({
     if (target instanceof HTMLTextAreaElement) target.setSelectionRange(target.value.length, target.value.length);
   }, [fieldRequest]);
   const [title, setTitle] = useState(bookmark.title);
+  const [description, setDescription] = useState(bookmark.description ?? "");
   const [notes, setNotes] = useState(bookmark.notes ?? "");
   const [collection, setCollection] = useState<number | null>(bookmark.collection_id ?? null);
   const [tags, setTags] = useState(bookmark.tags ?? []);
@@ -84,7 +86,7 @@ export function BookmarkEditor({
     setSaving(true);
     setError("");
     try {
-      await onSave({ title: title.trim(), notes, collection_id: collection, tags });
+      await onSave({ title: title.trim(), description, notes, collection_id: collection, tags });
     } catch (err) {
       setError(describeError(err));
     } finally {
@@ -161,6 +163,18 @@ export function BookmarkEditor({
         </Field>
         <Field label={t("editor.tags")}>{(id) => <TagInput id={id} tags={tags} onChange={setTags} inputRef={tagsField} />}</Field>
       </div>
+      <Field label={t("editor.description")}>
+        {(id) => (
+          <textarea
+            id={id}
+            rows={2}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder={t("editor.descriptionPlaceholder")}
+            className="field resize-y"
+          />
+        )}
+      </Field>
       <Field label={t("editor.notes")}>
         {(id) => (
           <textarea

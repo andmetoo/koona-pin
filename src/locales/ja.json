@@ -250,7 +250,9 @@
     "titleRequired": "タイトルを入力してください",
     "saveFailed": "保存できませんでした。変更内容はそのまま残っています。",
     "tagsPlaceholder": "+ タグ",
-    "removeTag": "タグ {{tag}} を削除"
+    "removeTag": "タグ {{tag}} を削除",
+    "description": "説明",
+    "descriptionPlaceholder": "ページの簡単な説明"
   },
   "add": {
     "title": "リンクを追加",
@@ -1364,7 +1366,10 @@
       "archive_other_key": "アーカイブのキーがこのバケットにありません",
       "publish_too_large": "リストが短縮リンクには大きすぎます",
       "publish_rate_limited": "最近作成されたリンクが多すぎます",
-      "publish_rejected": "リンクサービスがリストを受け付けませんでした"
+      "publish_rejected": "リンクサービスがリストを受け付けませんでした",
+      "publish_auth_required": "先に addme.dev へのログインが必要です",
+      "publish_supporter_required": "有効な Koona Pin Supporter プランが必要です",
+      "publish_author_limit": "公開中の著者リストの上限（5件）に達しました"
     },
     "code": {
       "not_found": "もう存在しません。その間に削除された可能性があります。",
@@ -1422,7 +1427,10 @@
       "archive_other_key": "このアーカイブを開けません。キーがこのバケットにないか、別のキーで暗号化されています。",
       "publish_too_large": "このリストは短縮リンクには大きすぎます（最大 512 KB）。代わりに .kpin ファイルとして保存してください。",
       "publish_rate_limited": "このネットワークから最近作成されたリンクが多すぎます。しばらくしてからもう一度お試しください。",
-      "publish_rejected": "リンクサービスがこのリストを受け付けませんでした。タイトルとリンクを確認するか、代わりに .kpin ファイルとして保存してください。"
+      "publish_rejected": "リンクサービスがこのリストを受け付けませんでした。タイトルとリンクを確認するか、代わりに .kpin ファイルとして保存してください。",
+      "publish_auth_required": "公開カタログに掲載するには addme.dev にログインしてください。",
+      "publish_supporter_required": "著者リストを公開するには有効な Koona Pin Supporter プランが必要です。",
+      "publish_author_limit": "公開中の著者リストはすでに5件あります。新しく公開するには1件削除してください。"
     }
   },
   "tray": {
@@ -2120,7 +2128,37 @@
     "publishTermsLink": "規約とプライバシー（addme.dev）",
     "deleteLink": "リンクを削除",
     "linkDeleted": "リンクを削除しました",
-    "addSelectedToBundle_other": "選択した {{count, number}} 件をバンドルに追加"
+    "addSelectedToBundle_other": "選択した {{count, number}} 件をバンドルに追加",
+    "icon": "アイコン",
+    "iconPlaceholder": "任意の絵文字（例: ✨）",
+    "authorLinks": "著者のリンク",
+    "addAuthorLink": "リンクを追加",
+    "authorLinkLabel": "ラベル",
+    "curatorNote": "キュレーターのコメント",
+    "curatorNotePlaceholder": "このリスト向けのコメント…",
+    "useMyNote": "メモをコピー",
+    "itemDescription": "リンクの説明",
+    "itemDescriptionPlaceholder": "リンクの説明（空欄で非表示）",
+    "hideDescription": "説明を隠す",
+    "resetDescription": "元に戻す",
+    "moveUp": "上へ移動",
+    "moveDown": "下へ移動",
+    "editSection": "セクションを編集",
+    "sectionName": "セクション名",
+    "sectionDescription": "セクションの説明（任意）",
+    "sectionIcon": "セクションアイコン",
+    "shareAuthor": "著者リストに公開（Supporter）",
+    "supporterHint": "著者リストは待機期間なしで即時インデックスされます（Koona Pin Supporter が必要です）。",
+    "openSupporter": "Supporter を見る",
+    "addmeAuthLead": "コミュニティに公開するには addme.dev にログインしてください",
+    "addmeEmailPlaceholder": "メールアドレス",
+    "addmeSendCode": "コード送信",
+    "addmeCodePlaceholder": "6桁コード",
+    "addmeVerifyPublish": "確認して公開",
+    "addmeSignedInAs": "addme.dev: {{email}}",
+    "addmeSignOut": "ログアウト",
+    "authorLinkUrl": "作成者リンクの URL",
+    "addmeChangeEmail": "メールアドレスを変更"
   },
   "phone": {
     "stub": "この画面は準備中です。",
@@ -2316,7 +2354,9 @@
       "tagField": "新しいタグ",
       "removeTag": "タグ {{tag}} を削除",
       "tagSuggestions": "あなたのタグ",
-      "trash": "ゴミ箱に移動"
+      "trash": "ゴミ箱に移動",
+      "descriptionField": "説明",
+      "descriptionPlaceholder": "ページの簡単な説明"
     },
     "collectionPicker": {
       "title": "コレクションに振り分け",
@@ -2496,7 +2536,14 @@
       "fileShared": "リストファイルを共有しました",
       "fileDownloaded": "リストファイルをダウンロードしました",
       "allBookmarks": "すべてのブックマーク",
-      "includeNotes": "自分のメモを含める"
+      "includeNotes": "自分のメモを含める",
+      "author": "著者",
+      "authorHint": "addme.dev/pin に掲載され、待機期間なしで即時インデックスされます（最大5件）。",
+      "authorRequiresSupporter": "著者リストへの公開には有効な Koona Pin Supporter プランが必要です。",
+      "customizeLinks": "リンクとコメントを調整",
+      "excludeLink": "{{title}} を含める",
+      "noneSelected": "共有するリンクを少なくとも1つ選択してください。",
+      "linkEmailHint": "お使いの Apple Account には Supporter があります。作成者リストを公開するにはメールでサインインしてください。"
     }
   },
   "thanks": {
