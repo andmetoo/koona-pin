@@ -342,3 +342,27 @@ test("Collection menu “Share as list…”, bulk notes, 1.1 author details, Co
   const calls = await page.evaluate(() => (window as unknown as { publishCalls: { visibility: string }[] }).publishCalls);
   expect(calls.map((c) => c.visibility)).toEqual(["unlisted"]);
 });
+
+test("Right-click context menu adds a single bookmark or the active multi-selection to the bundle", async ({ page }) => {
+  // Single bookmark right-click: no count badge, adds just that bookmark.
+  await card(page, "The architecture of silence").click({ button: "right" });
+  const singleItem = page.getByRole("menuitem", { name: "Add to bundle", exact: true });
+  await expect(singleItem).toBeVisible();
+  await singleItem.click();
+  await expect(capsule(page)).toHaveAccessibleName("Bundle, 1 item");
+
+  // Multi-select two other bookmarks, right-click one of them: shows selection count and adds both.
+  await select(page, ["Typography is a voice", "Notes on attention"]);
+  await card(page, "Typography is a voice").click({ button: "right" });
+  const multiItem = page.getByRole("menuitem", { name: /^Add to bundle.*2$/ });
+  await expect(multiItem).toBeVisible();
+  await multiItem.click();
+  await expect(capsule(page)).toHaveAccessibleName("Bundle, 3 items");
+
+  // Right-click an unselected card while multi-selection is active: no count badge, adds only that card.
+  await card(page, "Ten principles for good design").click({ button: "right" });
+  const unselectedItem = page.getByRole("menuitem", { name: "Add to bundle", exact: true });
+  await expect(unselectedItem).toBeVisible();
+  await unselectedItem.click();
+  await expect(capsule(page)).toHaveAccessibleName("Bundle, 4 items");
+});

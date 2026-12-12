@@ -179,10 +179,14 @@ export function useBookmarkActions({
     if (at && added.kind !== "already") landInBundle(at, added.added);
   };
   const addSelectionToBundle = (at: { x: number; y: number } | null) =>
-    void bookmarksByIds(selection.ids, library.bookmarks).then(
+    void bookmarksByIds(selectionRef.current.ids, library.bookmarks).then(
       (picked) => bundleAdded(bundle.addBookmarks(picked), at),
       (err) => say(describeError(err), true),
     );
+  const addSelectionToBundleRef = useRef(addSelectionToBundle);
+  addSelectionToBundleRef.current = addSelectionToBundle;
+  const bundleAddedRef = useRef(bundleAdded);
+  bundleAddedRef.current = bundleAdded;
   /** A collection, a tag chip, a feed row or All feeds dropped on the bundle. */
   const addRowToBundle = (item: RowDragItem, at: { x: number; y: number }) => {
     const added =
@@ -307,6 +311,18 @@ export function useBookmarkActions({
       deleteForever: (b) => setPurging(b),
       tag: (name) => changeFilters({ tag: name }),
       domain: (domain) => changeFilters({ domain }),
+      addToBundle: (b) => {
+        const ids = selectionRef.current.ids;
+        if (ids.size > 1 && ids.has(b.id)) {
+          addSelectionToBundleRef.current(null);
+        } else {
+          bundleAddedRef.current(bundle.addBookmarks([b]), null);
+        }
+      },
+      bundleSelectionCount: (b) => {
+        const ids = selectionRef.current.ids;
+        return ids.size > 1 && ids.has(b.id) ? ids.size : 0;
+      },
       refresh: (b) =>
         void api
           .refreshPreview(b.id)
