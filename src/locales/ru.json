@@ -2527,7 +2527,26 @@
     "addmeSignedInAs": "addme.dev: {{email}}",
     "addmeSignOut": "Выйти",
     "authorLinkUrl": "URL ссылки автора",
-    "addmeChangeEmail": "Сменить почту"
+    "addmeChangeEmail": "Сменить почту",
+    "editingPublished": "Редактирование опубликованной ссылки",
+    "editingUnlistedHint": "Скрытые ссылки нельзя обновить по тому же адресу. Опубликуйте новую ссылку или удалите эту.",
+    "stopEditing": "Новая копия",
+    "updateLink": "Обновить ссылку",
+    "linkUpdated": "Ссылка обновлена: {{url}}",
+    "reopenPublished": "Изменить",
+    "deleteFromAddme": "Удалить с addme.dev",
+    "tierUnlisted": "Скрытая",
+    "tierCommunity": "Комьюнити",
+    "tierAuthor": "Авторская",
+    "tabEditor": "Редактор",
+    "tabMyLists": "Мои списки",
+    "draftsHeading": "Черновики",
+    "publishedHeading": "Опубликованные",
+    "newDraft": "Новый список",
+    "deleteDraft": "Удалить черновик",
+    "openDraft": "Открыть",
+    "activeDraft": "Активный",
+    "noSavedLists": "Черновиков и опубликованных списков пока нет."
   },
   "phone": {
     "stub": "Этот экран ещё в работе.",
@@ -2951,7 +2970,8 @@
       "customizeLinks": "Выбрать ссылки и комментарии",
       "excludeLink": "Включить {{title}}",
       "noneSelected": "Выберите хотя бы одну ссылку, чтобы поделиться.",
-      "linkEmailHint": "На вашем Apple Account есть Supporter. Войдите по почте, чтобы публиковать авторские списки."
+      "linkEmailHint": "На вашем Apple Account есть Supporter. Войдите по почте, чтобы публиковать авторские списки.",
+      "tabShare": "Поделиться"
     }
   },
   "thanks": {

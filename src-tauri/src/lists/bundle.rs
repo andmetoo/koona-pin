@@ -68,6 +68,35 @@ pub struct AddmeAuthStatus {
     pub is_supporter: bool,
 }
 
+/// Locally stored published `.kpin` list record (schema 16, local-only).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PublishedListRecord {
+    pub id: String,
+    pub url: String,
+    pub kpin_url: Option<String>,
+    pub visibility: String,
+    pub tier: String,
+    pub title: String,
+    pub delete_token: Option<String>,
+    pub model_json: String,
+    pub published_at: String,
+    pub updated_at: String,
+}
+
+/// Locally stored auto-saved bundle draft (schema 16, local-only, multi-draft).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BundleDraftRecord {
+    pub id: String,
+    pub title: String,
+    pub item_count: u32,
+    pub model_json: String,
+    pub editing_id: Option<String>,
+    pub is_active: bool,
+    pub updated_at: String,
+}
+
 /// What made a section of the bundle.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -879,6 +908,10 @@ fn valid_published_id(id: &str) -> bool {
     (2..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
+fn valid_draft_id(id: &str) -> bool {
+    (1..=80).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
 fn valid_delete_token(token: &str) -> bool {
     (1..=256).contains(&token.len()) && token.bytes().all(|b| b.is_ascii_graphic())
 }
@@ -956,35 +989,309 @@ async fn delete_from_endpoint_with_auth(
     }
 }
 
+const DRAFT_MAX_BYTES: usize = 2 * 1024 * 1024;
+
+fn now_utc_iso() -> String {
+    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
+pub(crate) fn list_published_lists_rows(conn: &Connection) -> rusqlite::Result<Vec<PublishedListRecord>> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT id, url, kpin_url, visibility, tier, title, delete_token, model_json, published_at, updated_at
+         FROM published_lists
+         ORDER BY updated_at DESC, published_at DESC",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(PublishedListRecord {
+            id: r.get(0)?,
+            url: r.get(1)?,
+            kpin_url: r.get(2)?,
+            visibility: r.get(3)?,
+            tier: r.get(4)?,
+            title: r.get(5)?,
+            delete_token: r.get(6)?,
+            model_json: r.get(7)?,
+            published_at: r.get(8)?,
+            updated_at: r.get(9)?,
+        })
+    })?;
+    rows.collect()
+}
+
+pub(crate) fn get_published_list_row(conn: &Connection, id: &str) -> rusqlite::Result<Option<PublishedListRecord>> {
+    conn.prepare_cached(
+        "SELECT id, url, kpin_url, visibility, tier, title, delete_token, model_json, published_at, updated_at
+         FROM published_lists WHERE id = ?1",
+    )?
+    .query_row([id], |r| {
+        Ok(PublishedListRecord {
+            id: r.get(0)?,
+            url: r.get(1)?,
+            kpin_url: r.get(2)?,
+            visibility: r.get(3)?,
+            tier: r.get(4)?,
+            title: r.get(5)?,
+            delete_token: r.get(6)?,
+            model_json: r.get(7)?,
+            published_at: r.get(8)?,
+            updated_at: r.get(9)?,
+        })
+    })
+    .optional()
+}
+
+pub(crate) fn save_published_list_row(conn: &Connection, rec: &PublishedListRecord) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO published_lists
+            (id, url, kpin_url, visibility, tier, title, delete_token, model_json, published_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+         ON CONFLICT(id) DO UPDATE SET
+            url = excluded.url,
+            kpin_url = COALESCE(NULLIF(excluded.kpin_url, ''), published_lists.kpin_url),
+            visibility = excluded.visibility,
+            tier = excluded.tier,
+            title = excluded.title,
+            delete_token = COALESCE(NULLIF(excluded.delete_token, ''), published_lists.delete_token),
+            model_json = excluded.model_json,
+            updated_at = excluded.updated_at",
+        rusqlite::params![
+            rec.id,
+            rec.url,
+            rec.kpin_url,
+            rec.visibility,
+            rec.tier,
+            rec.title,
+            rec.delete_token,
+            rec.model_json,
+            rec.published_at,
+            rec.updated_at,
+        ],
+    )?;
+    Ok(())
+}
+
+pub(crate) fn delete_published_list_row(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    let tx = conn.unchecked_transaction()?;
+    tx.execute("DELETE FROM published_lists WHERE id = ?1", [id])?;
+    tx.execute("UPDATE bundle_drafts SET editing_id = NULL WHERE editing_id = ?1", [id])?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub(crate) fn list_bundle_drafts_rows(conn: &Connection) -> rusqlite::Result<Vec<BundleDraftRecord>> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT id, title, item_count, model_json, editing_id, is_active, updated_at
+         FROM bundle_drafts
+         ORDER BY is_active DESC, updated_at DESC",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(BundleDraftRecord {
+            id: r.get(0)?,
+            title: r.get(1)?,
+            item_count: u32::try_from(r.get::<_, i64>(2)?.max(0)).unwrap_or(u32::MAX),
+            model_json: r.get(3)?,
+            editing_id: r.get(4)?,
+            is_active: r.get::<_, i64>(5)? != 0,
+            updated_at: r.get(6)?,
+        })
+    })?;
+    rows.collect()
+}
+
+pub(crate) fn save_bundle_draft_row(conn: &Connection, rec: &BundleDraftRecord) -> rusqlite::Result<()> {
+    let tx = conn.unchecked_transaction()?;
+    if rec.is_active {
+        tx.execute("UPDATE bundle_drafts SET is_active = 0 WHERE id != ?1", [&rec.id])?;
+    }
+    tx.execute(
+        "INSERT INTO bundle_drafts (id, title, item_count, model_json, editing_id, is_active, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         ON CONFLICT(id) DO UPDATE SET
+            title = excluded.title,
+            item_count = excluded.item_count,
+            model_json = excluded.model_json,
+            editing_id = excluded.editing_id,
+            is_active = excluded.is_active,
+            updated_at = excluded.updated_at",
+        rusqlite::params![
+            rec.id,
+            rec.title,
+            rec.item_count,
+            rec.model_json,
+            rec.editing_id,
+            if rec.is_active { 1i64 } else { 0i64 },
+            rec.updated_at,
+        ],
+    )?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub(crate) fn delete_bundle_draft_row(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM bundle_drafts WHERE id = ?1", [id])?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn list_published_lists(state: State<'_, Arc<DbState>>) -> Result<Vec<PublishedListRecord>, CommandError> {
+    blocking(&state, |conn| Ok(list_published_lists_rows(conn)?)).await
+}
+
+#[tauri::command]
+pub async fn save_published_list(
+    state: State<'_, Arc<DbState>>,
+    mut record: PublishedListRecord,
+) -> Result<PublishedListRecord, CommandError> {
+    if !valid_published_id(&record.id) {
+        return Err(CommandError::new(ErrorCode::InvalidRequest, "Invalid published list id"));
+    }
+    if !matches!(record.visibility.as_str(), "unlisted" | "community" | "author") {
+        return Err(CommandError::new(ErrorCode::InvalidRequest, "Invalid published list visibility"));
+    }
+    if !(record.url.starts_with("https://") || record.url.starts_with("http://")) {
+        return Err(CommandError::new(ErrorCode::InvalidRequest, "Invalid published list URL"));
+    }
+    if record.model_json.len() > DRAFT_MAX_BYTES {
+        return Err(CommandError::new(ErrorCode::InvalidRequest, "Published list draft exceeds size limit"));
+    }
+    let trimmed_tier = record.tier.trim().to_owned();
+    record.tier = if trimmed_tier.is_empty() {
+        if record.visibility == "author" { "author".to_owned() } else { "community".to_owned() }
+    } else {
+        trimmed_tier
+    };
+    record.delete_token = record.delete_token.and_then(|t| {
+        let trimmed = t.trim().to_owned();
+        if trimmed.is_empty() { None } else { Some(trimmed) }
+    });
+    let now = now_utc_iso();
+    if record.published_at.trim().is_empty() {
+        record.published_at = now.clone();
+    }
+    record.updated_at = now;
+    blocking(&state, move |conn| {
+        save_published_list_row(conn, &record)?;
+        Ok(get_published_list_row(conn, &record.id)?.unwrap_or(record))
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn remove_published_list(state: State<'_, Arc<DbState>>, id: String) -> Result<(), CommandError> {
+    if !valid_published_id(&id) {
+        return Err(CommandError::new(ErrorCode::InvalidRequest, "Invalid published list id"));
+    }
+    blocking(&state, move |conn| {
+        delete_published_list_row(conn, &id)?;
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn list_bundle_drafts(state: State<'_, Arc<DbState>>) -> Result<Vec<BundleDraftRecord>, CommandError> {
+    blocking(&state, |conn| Ok(list_bundle_drafts_rows(conn)?)).await
+}
+
+#[tauri::command]
+pub async fn save_bundle_draft(
+    state: State<'_, Arc<DbState>>,
+    mut record: BundleDraftRecord,
+) -> Result<BundleDraftRecord, CommandError> {
+    if !valid_draft_id(&record.id) {
+        return Err(CommandError::new(ErrorCode::InvalidRequest, "Invalid bundle draft id"));
+    }
+    if record.model_json.len() > DRAFT_MAX_BYTES {
+        return Err(CommandError::new(ErrorCode::InvalidRequest, "Bundle draft exceeds size limit"));
+    }
+    record.editing_id = match record.editing_id {
+        Some(ref id) if !id.trim().is_empty() => {
+            let trimmed = id.trim();
+            if !valid_published_id(trimmed) {
+                return Err(CommandError::new(ErrorCode::InvalidRequest, "Invalid editing published list id"));
+            }
+            Some(trimmed.to_owned())
+        }
+        _ => None,
+    };
+    record.updated_at = now_utc_iso();
+    blocking(&state, move |conn| {
+        save_bundle_draft_row(conn, &record)?;
+        Ok(record)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn delete_bundle_draft(state: State<'_, Arc<DbState>>, id: String) -> Result<(), CommandError> {
+    if !valid_draft_id(&id) {
+        return Err(CommandError::new(ErrorCode::InvalidRequest, "Invalid bundle draft id"));
+    }
+    blocking(&state, move |conn| {
+        delete_bundle_draft_row(conn, &id)?;
+        Ok(())
+    })
+    .await
+}
+
 /// Deletes a published `.kpin` shortlink on `addme.dev` using its `delete_token` or owner auth.
 #[tauri::command]
-pub async fn delete_bundle_link(app: AppHandle, id: String, delete_token: String) -> Result<(), CommandError> {
+pub async fn delete_bundle_link(
+    app: AppHandle,
+    state: State<'_, Arc<DbState>>,
+    id: String,
+    delete_token: String,
+) -> Result<(), CommandError> {
+    if !valid_published_id(&id) {
+        return Err(CommandError::new(ErrorCode::InvalidRequest, "Invalid published list id"));
+    }
+    let delete_token = delete_token.trim().to_owned();
     let endpoint = Url::parse(DEFAULT_PUBLISH_ENDPOINT).map_err(CommandError::internal)?;
     if endpoint.scheme() != "https" {
         return Err(CommandError::new(ErrorCode::InvalidRequest, "Publish endpoint must use HTTPS"));
     }
     let client = build_publish_client()?;
-    let auth = if delete_token.trim().is_empty() {
+    let auth = if delete_token.is_empty() {
         resolve_auth(&app, PublishVisibility::Community, false, true).await?
     } else {
         None
     };
-    match delete_from_endpoint_with_auth(&client, &endpoint, &id, &delete_token, auth.as_ref(), crate::net_guard::public_ip).await {
+    let outcome = match delete_from_endpoint_with_auth(&client, &endpoint, &id, &delete_token, auth.as_ref(), crate::net_guard::public_ip).await {
         Ok(()) => Ok(()),
-        Err(err) if err.detail == Some(ErrorDetail::PublishAuthRequired) => {
+        Err(err)
+            if err.detail == Some(ErrorDetail::PublishAuthRequired)
+                || (delete_token.is_empty()
+                    && err.code == ErrorCode::InvalidRequest
+                    && auth.as_ref().is_some_and(|a| a.from_supporter)
+                    && !err.message.to_ascii_lowercase().contains("banned")) =>
+        {
             if let Some(prev) = &auth {
                 if prev.from_supporter {
                     if let Ok(Some(refreshed)) = refresh_supporter_auth(&app).await {
-                        return delete_from_endpoint_with_auth(&client, &endpoint, &id, &delete_token, Some(&refreshed), crate::net_guard::public_ip).await;
+                        delete_from_endpoint_with_auth(&client, &endpoint, &id, &delete_token, Some(&refreshed), crate::net_guard::public_ip).await
+                    } else {
+                        Err(err)
                     }
-                } else {
+                } else if err.detail == Some(ErrorDetail::PublishAuthRequired) {
                     clear_addme_auth_if_matches_async(&app, prev.bearer.clone()).await;
+                    Err(err)
+                } else {
+                    Err(err)
                 }
+            } else {
+                Err(err)
             }
-            Err(err)
         }
         Err(err) => Err(err),
-    }
+    };
+    outcome?;
+    let id_for_db = id;
+    blocking(&state, move |conn| {
+        delete_published_list_row(conn, &id_for_db)?;
+        Ok(())
+    })
+    .await?;
+    Ok(())
 }
 
 /// Returns the current `addme.dev` publishing auth status (Supporter credentials take precedence).
@@ -1948,5 +2255,112 @@ mod tests {
         clear_addme_auth_if_matches_sync(&path, "tok-1");
         assert!(read_addme_auth_sync(&path).is_none());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn published_lists_and_bundle_drafts_sqlite_crud() {
+        let conn = database();
+        assert!(list_published_lists_rows(&conn).unwrap().is_empty());
+        assert!(list_bundle_drafts_rows(&conn).unwrap().is_empty());
+
+        let first = PublishedListRecord {
+            id: "list-a".into(),
+            url: "https://addme.dev/p/list-a".into(),
+            kpin_url: Some("https://addme.dev/p/list-a.kpin".into()),
+            visibility: "community".into(),
+            tier: "community".into(),
+            title: "First list".into(),
+            delete_token: Some("secret-tok".into()),
+            model_json: r#"{"v":1}"#.into(),
+            published_at: "2026-12-12T10:00:00.000Z".into(),
+            updated_at: "2026-12-12T10:00:00.000Z".into(),
+        };
+        save_published_list_row(&conn, &first).unwrap();
+
+        let second = PublishedListRecord {
+            id: "list-b".into(),
+            url: "https://addme.dev/p/list-b".into(),
+            kpin_url: None,
+            visibility: "author".into(),
+            tier: "author".into(),
+            title: "Second list".into(),
+            delete_token: None,
+            model_json: r#"{"v":1}"#.into(),
+            published_at: "2026-12-12T11:00:00.000Z".into(),
+            updated_at: "2026-12-12T11:00:00.000Z".into(),
+        };
+        save_published_list_row(&conn, &second).unwrap();
+        let all = list_published_lists_rows(&conn).unwrap();
+        assert_eq!(all.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), vec!["list-b", "list-a"]);
+
+        // Upsert on conflict preserves existing `delete_token` when update sends None/empty, and moves row to top by `updated_at`.
+        let updated_first = PublishedListRecord {
+            title: "First list (v2)".into(),
+            delete_token: None,
+            updated_at: "2026-12-12T12:00:00.000Z".into(),
+            ..first
+        };
+        save_published_list_row(&conn, &updated_first).unwrap();
+        let all = list_published_lists_rows(&conn).unwrap();
+        assert_eq!(all.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), vec!["list-a", "list-b"]);
+        assert_eq!(all[0].title, "First list (v2)");
+        assert_eq!(all[0].delete_token.as_deref(), Some("secret-tok"));
+
+        delete_published_list_row(&conn, "list-a").unwrap();
+        assert_eq!(list_published_lists_rows(&conn).unwrap().len(), 1);
+
+        // Multi-draft save, `is_active` exclusivity switching, listing order, editing_id clearing, and deletion.
+        let d1 = BundleDraftRecord {
+            id: "draft-1".into(),
+            title: "Draft 1".into(),
+            item_count: 2,
+            model_json: r#"{"v":1,"title":"Draft 1"}"#.into(),
+            editing_id: None,
+            is_active: true,
+            updated_at: "2026-12-12T10:00:00.000Z".into(),
+        };
+        save_bundle_draft_row(&conn, &d1).unwrap();
+        let d2 = BundleDraftRecord {
+            id: "draft-2".into(),
+            title: "Draft 2".into(),
+            item_count: 4,
+            model_json: r#"{"v":1,"title":"Draft 2"}"#.into(),
+            editing_id: Some("list-b".into()),
+            is_active: true,
+            updated_at: "2026-12-12T10:05:00.000Z".into(),
+        };
+        save_bundle_draft_row(&conn, &d2).unwrap();
+        let drafts = list_bundle_drafts_rows(&conn).unwrap();
+        assert_eq!(drafts.iter().map(|d| d.id.as_str()).collect::<Vec<_>>(), vec!["draft-2", "draft-1"]);
+        assert!(drafts[0].is_active);
+        assert!(!drafts[1].is_active);
+        assert_eq!(drafts[0].editing_id.as_deref(), Some("list-b"));
+
+        // Deleting a published list atomically clears matching `editing_id` references on drafts.
+        delete_published_list_row(&conn, "list-b").unwrap();
+        assert!(list_bundle_drafts_rows(&conn).unwrap()[0].editing_id.is_none());
+
+        // Max-length 64-char published_id + "edit-<64-char>" draft ID (69 chars) must be accepted.
+        let max_pub_id = "a".repeat(64);
+        let edit_draft_id = format!("edit-{max_pub_id}");
+        assert!(valid_published_id(&max_pub_id));
+        assert!(valid_draft_id(&edit_draft_id));
+        let d3 = BundleDraftRecord {
+            id: edit_draft_id.clone(),
+            title: "Max len".into(),
+            item_count: 1,
+            model_json: r#"{"v":1}"#.into(),
+            editing_id: Some(max_pub_id),
+            is_active: true,
+            updated_at: "2026-12-12T10:10:00.000Z".into(),
+        };
+        save_bundle_draft_row(&conn, &d3).unwrap();
+        assert_eq!(list_bundle_drafts_rows(&conn).unwrap()[0].id, edit_draft_id);
+
+        delete_bundle_draft_row(&conn, &edit_draft_id).unwrap();
+        delete_bundle_draft_row(&conn, "draft-2").unwrap();
+        let remaining = list_bundle_drafts_rows(&conn).unwrap();
+        assert_eq!(remaining.len(), 1);
+        assert_eq!(remaining[0].id, "draft-1");
     }
 }

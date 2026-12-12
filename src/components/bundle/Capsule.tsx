@@ -1,5 +1,5 @@
 import { CSSProperties, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Layers } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BundleEntry, entryKey } from "../../services/bundle";
 import { Icon } from "../icons";
@@ -132,9 +132,8 @@ export const Capsule = forwardRef<
     /** The last drop that added something, to play (from `onLanding`). */
     landing: Landing | null;
     onClick: () => void;
-    onHide: () => void;
   }
->(function Capsule({ count, entries, bottom, dragging, over, expanded, panelId, landing, onClick, onHide }, ref) {
+>(function Capsule({ count, entries, bottom, dragging, over, expanded, panelId, landing, onClick }, ref) {
   const { t } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -269,7 +268,7 @@ export const Capsule = forwardRef<
       <button
         ref={button}
         type="button"
-        aria-label={t("bundle.label", { count })}
+        aria-label={count > 0 ? t("bundle.label", { count }) : t("bundle.name")}
         aria-expanded={expanded}
         aria-controls={expanded ? panelId : undefined}
         onClick={onClick}
@@ -280,10 +279,16 @@ export const Capsule = forwardRef<
           <span ref={sweep} className="bundle-sweep absolute inset-0 opacity-0" />
         </span>
         <span ref={content} className="relative flex h-full items-center gap-2.5 pr-2 pl-3">
-        <span ref={fan} aria-hidden className={`bundle-fan relative h-[30px] w-9 shrink-0 ${entries.length ? "" : "opacity-60"}`}>
-          {cards.map(({ angle, entry }) => (
-            <Card key={entry ? entryKey(entry) : "empty"} entry={entry} angle={entry ? angle : 0} />
-          ))}
+        <span
+          ref={fan}
+          aria-hidden
+          className={`bundle-fan relative h-[30px] w-9 shrink-0 ${entries.length ? "" : "flex items-center justify-center text-icon"}`}
+        >
+          {entries.length ? (
+            cards.map(({ angle, entry }) => <Card key={entry ? entryKey(entry) : "empty"} entry={entry} angle={entry ? angle : 0} />)
+          ) : (
+            <Icon icon={Layers} size={16} />
+          )}
         </span>
         <span
           key={over ?? "rest"}
@@ -315,17 +320,6 @@ export const Capsule = forwardRef<
         >
           +{plus.added}
         </span>
-      )}
-      {!dragging && (
-        <button
-          type="button"
-          aria-label={t("bundle.hide")}
-          title={t("bundle.hide")}
-          onClick={onHide}
-          className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full border border-line bg-card text-icon opacity-0 shadow-[0_1px_3px_rgb(0_0_0/0.15)] transition-opacity duration-150 group-hover/capsule:opacity-100 group-focus-within/capsule:opacity-100 hover:text-ink"
-        >
-          <Icon icon={X} size={12} />
-        </button>
       )}
     </div>
   );

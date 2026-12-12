@@ -2158,7 +2158,26 @@
     "addmeSignedInAs": "addme.dev: {{email}}",
     "addmeSignOut": "ログアウト",
     "authorLinkUrl": "作成者リンクの URL",
-    "addmeChangeEmail": "メールアドレスを変更"
+    "addmeChangeEmail": "メールアドレスを変更",
+    "editingPublished": "公開リンクを編集中",
+    "editingUnlistedHint": "限定公開リンクはその場で更新できません。新しいリンクを公開するか、このリンクを削除してください。",
+    "stopEditing": "新しいコピー",
+    "updateLink": "リンクを更新",
+    "linkUpdated": "リンクを更新しました: {{url}}",
+    "reopenPublished": "編集",
+    "deleteFromAddme": "addme.dev から削除",
+    "tierUnlisted": "限定公開",
+    "tierCommunity": "コミュニティ",
+    "tierAuthor": "作成者",
+    "tabEditor": "編集",
+    "tabMyLists": "マイリスト",
+    "draftsHeading": "下書き",
+    "publishedHeading": "公開済み",
+    "newDraft": "新しいリスト",
+    "deleteDraft": "下書きを削除",
+    "openDraft": "開く",
+    "activeDraft": "編集中",
+    "noSavedLists": "下書きや公開済みリストはまだありません。"
   },
   "phone": {
     "stub": "この画面は準備中です。",
@@ -2543,7 +2562,8 @@
       "customizeLinks": "リンクとコメントを調整",
       "excludeLink": "{{title}} を含める",
       "noneSelected": "共有するリンクを少なくとも1つ選択してください。",
-      "linkEmailHint": "お使いの Apple Account には Supporter があります。作成者リストを公開するにはメールでサインインしてください。"
+      "linkEmailHint": "お使いの Apple Account には Supporter があります。作成者リストを公開するにはメールでサインインしてください。",
+      "tabShare": "共有"
     }
   },
   "thanks": {

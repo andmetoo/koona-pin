@@ -2404,7 +2404,26 @@
     "addmeSignedInAs": "addme.dev: {{email}}",
     "addmeSignOut": "Odjavi se",
     "authorLinkUrl": "URL linka autora",
-    "addmeChangeEmail": "Promeni e-poštu"
+    "addmeChangeEmail": "Promeni e-poštu",
+    "editingPublished": "Uređivanje objavljenog linka",
+    "editingUnlistedHint": "Nenavedeni linkovi se ne mogu ažurirati na istoj adresi. Objavite novi link ili obrišite ovaj.",
+    "stopEditing": "Nova kopija",
+    "updateLink": "Ažuriraj link",
+    "linkUpdated": "Link je ažuriran: {{url}}",
+    "reopenPublished": "Uredi",
+    "deleteFromAddme": "Obriši sa addme.dev",
+    "tierUnlisted": "Nenavedeno",
+    "tierCommunity": "Zajednica",
+    "tierAuthor": "Autorska",
+    "tabEditor": "Uređivač",
+    "tabMyLists": "Moje liste",
+    "draftsHeading": "Nacrti",
+    "publishedHeading": "Objavljene",
+    "newDraft": "Nova lista",
+    "deleteDraft": "Obriši nacrt",
+    "openDraft": "Otvori",
+    "activeDraft": "Aktivan",
+    "noSavedLists": "Još nema nacrta ni objavljenih lista."
   },
   "phone": {
     "stub": "Ovaj ekran je još u izradi.",
@@ -2815,7 +2834,8 @@
       "customizeLinks": "Prilagodi veze i komentare",
       "excludeLink": "Uključi {{title}}",
       "noneSelected": "Izaberite bar jedan link za deljenje.",
-      "linkEmailHint": "Vaš Apple nalog ima Supporter. Prijavite se e-poštom da biste objavili autorske liste."
+      "linkEmailHint": "Vaš Apple nalog ima Supporter. Prijavite se e-poštom da biste objavili autorske liste.",
+      "tabShare": "Podeli"
     }
   },
   "thanks": {

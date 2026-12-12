@@ -66,7 +66,8 @@ const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: b
 test.beforeEach(({ page }) => openApp(page, { viewport: { width: 1200, height: 800 }, settings: { view: "grid" }, cards: 6 }));
 
 test("a collection dragged to the capsule becomes a section; a reorder still reorders", async ({ page }) => {
-  await expect(capsule(page)).toHaveCount(0);
+  await expect(capsule(page)).toBeVisible();
+  await expect(capsule(page).locator("[data-bundle-count]")).toHaveCount(0);
   await pick(page, collection(page, "Development"));
   // Inside the sidebar it is the plain reorder ghost; outside, the one-row stack.
   await expect(rowStack(page)).toHaveCount(0);
@@ -142,7 +143,7 @@ test("a sidebar row dropped on another sidebar row changes nothing, and nothing 
   expect(await collectionNames(page)).toEqual(before);
   // Nothing opened and nothing was added.
   await expect(allBookmarks(page)).toHaveAttribute("aria-current", "page");
-  await expect(capsule(page)).toHaveCount(0);
+  await expect(capsule(page).locator("[data-bundle-count]")).toHaveCount(0);
 
   // Esc cancels a drag out of the sidebar too, and the release after it opens nothing.
   await feedsMode(page);
@@ -151,18 +152,18 @@ test("a sidebar row dropped on another sidebar row changes nothing, and nothing 
   await page.keyboard.press("Escape");
   await expect(rowStack(page)).toHaveCount(0);
   await page.mouse.up();
-  await expect(capsule(page)).toHaveCount(0);
+  await expect(capsule(page).locator("[data-bundle-count]")).toHaveCount(0);
   await expect(allBookmarks(page)).toHaveAttribute("aria-current", "page");
 });
 
-test("the capsule waits until the pointer leaves the sidebar; only near it does it move", async ({ page }) => {
+test("the capsule activates drag target once the pointer leaves the sidebar; only near it does it move", async ({ page }) => {
   await feedsMode(page);
   const start = await pick(page, sidebar(page).locator("[data-feed-row]").first());
   await page.mouse.move(start.x + 20, start.y + 120, { steps: 6 });
   await expect(rowStack(page).locator("[data-drop-hint]")).toBeVisible();
-  await expect(capsule(page)).toHaveCount(0);
+  await expect(capsule(page)).not.toHaveAttribute("data-dragging");
   await page.mouse.move(700, 300, { steps: 6 });
-  await expect(capsule(page)).toBeVisible();
+  await expect(capsule(page)).toHaveAttribute("data-dragging", "true");
   // Far from it: no rise, no glow.
   await expect(capsule(page)).not.toHaveAttribute("data-near");
   expect(await capsuleButton(page).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)).toBe(0);
@@ -173,12 +174,13 @@ test("the capsule waits until the pointer leaves the sidebar; only near it does 
   await expect(capsule(page)).toHaveAttribute("data-near", "");
   await expect.poll(() => capsuleButton(page).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)).toBeLessThan(0);
   await expect.poll(() => capsule(page).locator(".bundle-glow").evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0);
-  // Back in the sidebar it stays (it came once) and settles.
+  // Back in the sidebar it stays active (it came once) and settles.
   await page.mouse.move(start.x, start.y, { steps: 6 });
   await expect(capsule(page)).toBeVisible();
   await expect(capsule(page)).not.toHaveAttribute("data-near");
   await page.mouse.up();
-  await expect(capsule(page)).toHaveCount(0);
+  await expect(capsule(page)).not.toHaveAttribute("data-dragging");
+  await expect(capsule(page).locator("[data-bundle-count]")).toHaveCount(0);
 });
 
 test("a drop flies cards into the capsule; the count rolls", async ({ page }) => {

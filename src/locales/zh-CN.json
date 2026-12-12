@@ -2158,7 +2158,26 @@
     "addmeSignedInAs": "addme.dev：{{email}}",
     "addmeSignOut": "退出登录",
     "authorLinkUrl": "作者链接 URL",
-    "addmeChangeEmail": "更改邮箱"
+    "addmeChangeEmail": "更改邮箱",
+    "editingPublished": "正在编辑已发布链接",
+    "editingUnlistedHint": "未列出的链接无法原地更新。请发布新链接或删除此链接。",
+    "stopEditing": "新建副本",
+    "updateLink": "更新链接",
+    "linkUpdated": "链接已更新：{{url}}",
+    "reopenPublished": "编辑",
+    "deleteFromAddme": "从 addme.dev 删除",
+    "tierUnlisted": "未列出",
+    "tierCommunity": "社区",
+    "tierAuthor": "作者",
+    "tabEditor": "编辑",
+    "tabMyLists": "我的列表",
+    "draftsHeading": "草稿",
+    "publishedHeading": "已发布",
+    "newDraft": "新建列表",
+    "deleteDraft": "删除草稿",
+    "openDraft": "打开",
+    "activeDraft": "当前",
+    "noSavedLists": "尚无草稿或已发布列表。"
   },
   "phone": {
     "stub": "此界面正在制作中。",
@@ -2543,7 +2562,8 @@
       "customizeLinks": "自定义链接与推荐语",
       "excludeLink": "包含 {{title}}",
       "noneSelected": "请至少选择一个要分享的链接。",
-      "linkEmailHint": "您的 Apple 账户已拥有 Supporter。请使用邮箱登录以发布作者列表。"
+      "linkEmailHint": "您的 Apple 账户已拥有 Supporter。请使用邮箱登录以发布作者列表。",
+      "tabShare": "分享"
     }
   },
   "thanks": {

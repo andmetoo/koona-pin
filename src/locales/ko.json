@@ -2158,7 +2158,26 @@
     "addmeSignedInAs": "addme.dev: {{email}}",
     "addmeSignOut": "로그아웃",
     "authorLinkUrl": "작성자 링크 URL",
-    "addmeChangeEmail": "이메일 변경"
+    "addmeChangeEmail": "이메일 변경",
+    "editingPublished": "게시된 링크 편집 중",
+    "editingUnlistedHint": "미등록 링크는 제자리에서 업데이트할 수 없습니다. 새 링크를 게시하거나 이 링크를 삭제하세요.",
+    "stopEditing": "새 사본",
+    "updateLink": "링크 업데이트",
+    "linkUpdated": "링크가 업데이트되었습니다: {{url}}",
+    "reopenPublished": "편집",
+    "deleteFromAddme": "addme.dev에서 삭제",
+    "tierUnlisted": "미등록",
+    "tierCommunity": "커뮤니티",
+    "tierAuthor": "작성자",
+    "tabEditor": "편집",
+    "tabMyLists": "내 목록",
+    "draftsHeading": "임시 저장",
+    "publishedHeading": "게시됨",
+    "newDraft": "새 목록",
+    "deleteDraft": "임시 저장 삭제",
+    "openDraft": "열기",
+    "activeDraft": "현재",
+    "noSavedLists": "저장된 임시 목록이나 게시된 목록이 아직 없습니다."
   },
   "phone": {
     "stub": "이 화면은 준비 중이에요.",
@@ -2543,7 +2562,8 @@
       "customizeLinks": "링크 및 코멘트 편집",
       "excludeLink": "{{title}} 포함",
       "noneSelected": "공유할 링크를 하나 이상 선택하세요.",
-      "linkEmailHint": "Apple 계정에 Supporter가 있습니다. 작성자 목록을 게시하려면 이메일로 로그인하세요."
+      "linkEmailHint": "Apple 계정에 Supporter가 있습니다. 작성자 목록을 게시하려면 이메일로 로그인하세요.",
+      "tabShare": "공유"
     }
   },
   "thanks": {

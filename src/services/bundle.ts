@@ -4,7 +4,7 @@
 // was added; the builder reads each item's fields from the library when the file is built.
 import type { TFunction } from "i18next";
 import type { Bookmark, Collection, Feed, FilterState } from "../types";
-import type { BundleModel, BundleOrigin } from "./bundleApi";
+import type { BundleModel, BundleOrigin, PublishVisibility } from "./bundleApi";
 import { feedName } from "./feeds";
 
 /** The title at most, as `TITLE_LEN` in the format. */
@@ -80,7 +80,51 @@ export const bundleLicenseShort = (license: BundleLicense, t: TFunction): string
       ? t("bundle.licenseShortCc0")
       : t("bundle.licenseShortNone");
 
+export interface EditingPublished {
+  id: string;
+  url: string;
+  visibility: PublishVisibility;
+  tier: string;
+  deleteToken: string;
+  publishedAt: string;
+}
+
+export interface SavedBundleDraft {
+  v: 1;
+  title: string;
+  titleEdited: boolean;
+  description: string;
+  icon: string;
+  author: string;
+  authorUrl: string;
+  authorBio: string;
+  authorLinks: AuthorLink[];
+  homepage: string;
+  license: BundleLicense;
+  sections: {
+    origin: BundleOrigin;
+    name: string;
+    customName?: string;
+    description?: string;
+    icon?: string;
+    items: (
+      | { kind: "bookmark"; id: number; useNote: boolean; customNote?: string; customDescription?: string }
+      | { kind: "feed"; uid: string }
+    )[];
+  }[];
+}
+
+let draftSeq = 0;
+
+/** Generates a fresh local draft identifier safe for SQLite and URLs. */
+export function nextDraftId(): string {
+  draftSeq += 1;
+  return `draft-${Date.now().toString(36)}-${draftSeq}`;
+}
+
 export interface BundleState {
+  /** Local draft identifier for multi-draft persistence. */
+  draftId: string;
   /** Links first, named sections in the order added, Feeds last. */
   sections: BundleSection[];
   /** The person's title; it stops following the sections once edited. */
@@ -94,6 +138,8 @@ export interface BundleState {
   authorLinks: AuthorLink[];
   homepage: string;
   license: BundleLicense;
+  /** Currently reopened published list being edited in place (`PUT /pin/api/lists/:id`). */
+  editing: EditingPublished | null;
   /** × on the resting capsule: hidden for the session; the contents stay. */
   hidden: boolean;
   /** The panel is open. */
@@ -112,6 +158,7 @@ export type Added =
   | { kind: "already"; name: string };
 
 const initial = (): BundleState => ({
+  draftId: nextDraftId(),
   sections: [],
   title: "",
   titleEdited: false,
@@ -123,6 +170,7 @@ const initial = (): BundleState => ({
   authorLinks: [],
   homepage: "",
   license: "CC-BY-4.0",
+  editing: null,
   hidden: false,
   open: false,
   left: 0,
@@ -197,8 +245,205 @@ export function toModel(state: BundleState, t: TFunction): BundleModel {
 /** A copy of what Clear takes away, for Undo. */
 export type BundleSnapshot = Pick<
   BundleState,
-  "sections" | "title" | "titleEdited" | "description" | "icon" | "author" | "authorUrl" | "authorBio" | "authorLinks" | "homepage" | "license"
+  "draftId" | "sections" | "title" | "titleEdited" | "description" | "icon" | "author" | "authorUrl" | "authorBio" | "authorLinks" | "homepage" | "license" | "editing"
 >;
+
+export function serializeDraft(state: BundleState): SavedBundleDraft {
+  return {
+    v: 1,
+    title: state.title,
+    titleEdited: state.titleEdited,
+    description: state.description,
+    icon: state.icon,
+    author: state.author,
+    authorUrl: state.authorUrl,
+    authorBio: state.authorBio,
+    authorLinks: state.authorLinks.slice(0, AUTHOR_LINKS_MAX).map((l) => ({ label: l.label, url: l.url })),
+    homepage: state.homepage,
+    license: state.license,
+    sections: state.sections.map((s) => ({
+      origin: s.origin,
+      name: s.name,
+      ...(s.customName !== undefined ? { customName: s.customName } : {}),
+      ...(s.description !== undefined ? { description: s.description } : {}),
+      ...(s.icon !== undefined ? { icon: s.icon } : {}),
+      items: s.entries.map((e) =>
+        e.kind === "bookmark"
+          ? {
+              kind: "bookmark" as const,
+              id: e.bookmark.id,
+              useNote: e.useNote,
+              ...(e.customNote !== undefined ? { customNote: e.customNote } : {}),
+              ...(e.customDescription !== undefined ? { customDescription: e.customDescription } : {}),
+            }
+          : { kind: "feed" as const, uid: e.feed.uid },
+      ),
+    })),
+  };
+}
+
+function parseOrigin(raw: unknown): BundleOrigin | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  if (o.kind === "links") return { kind: "links" };
+  if (o.kind === "feeds") return { kind: "feeds" };
+  if (o.kind === "collection" && typeof o.id === "number" && Number.isSafeInteger(o.id) && o.id > 0) return { kind: "collection", id: o.id };
+  if (o.kind === "tag" && typeof o.name === "string" && o.name.trim().length > 0) return { kind: "tag", name: o.name.trim() };
+  return null;
+}
+
+export function parseSavedDraft(raw: string): SavedBundleDraft | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    const obj = parsed as Record<string, unknown>;
+    if (obj.v !== 1 || !Array.isArray(obj.sections)) return null;
+    const sections: SavedBundleDraft["sections"] = [];
+    for (const sec of obj.sections) {
+      if (!sec || typeof sec !== "object") continue;
+      const s = sec as Record<string, unknown>;
+      const origin = parseOrigin(s.origin);
+      if (!origin || !Array.isArray(s.items)) continue;
+      const items: SavedBundleDraft["sections"][number]["items"] = [];
+      for (const item of s.items) {
+        if (!item || typeof item !== "object") continue;
+        const it = item as Record<string, unknown>;
+        if (it.kind === "bookmark" && typeof it.id === "number" && Number.isSafeInteger(it.id) && it.id > 0) {
+          items.push({
+            kind: "bookmark",
+            id: it.id,
+            useNote: Boolean(it.useNote),
+            ...(typeof it.customNote === "string" ? { customNote: it.customNote } : {}),
+            ...(typeof it.customDescription === "string" ? { customDescription: it.customDescription } : {}),
+          });
+        } else if (it.kind === "feed" && typeof it.uid === "string" && it.uid.length > 0) {
+          items.push({ kind: "feed", uid: it.uid });
+        }
+      }
+      sections.push({
+        origin,
+        name: typeof s.name === "string" ? s.name : "",
+        ...(typeof s.customName === "string" ? { customName: s.customName } : {}),
+        ...(typeof s.description === "string" ? { description: s.description } : {}),
+        ...(typeof s.icon === "string" ? { icon: s.icon } : {}),
+        items,
+      });
+    }
+    const authorLinks = Array.isArray(obj.authorLinks)
+      ? obj.authorLinks
+          .filter((l): l is { label?: unknown; url?: unknown } => !!l && typeof l === "object")
+          .map((l) => ({
+            label: typeof l.label === "string" ? l.label.slice(0, 40) : "",
+            url: typeof l.url === "string" ? l.url.slice(0, 500) : "",
+          }))
+          .slice(0, AUTHOR_LINKS_MAX)
+      : [];
+    const license = typeof obj.license === "string" && isBundleLicense(obj.license) ? obj.license : "CC-BY-4.0";
+    return {
+      v: 1,
+      title: typeof obj.title === "string" ? [...obj.title].slice(0, TITLE_LEN).join("") : "",
+      titleEdited: Boolean(obj.titleEdited),
+      description: typeof obj.description === "string" ? obj.description : "",
+      icon: typeof obj.icon === "string" ? [...obj.icon].slice(0, 16).join("") : "",
+      author: typeof obj.author === "string" ? obj.author : "",
+      authorUrl: typeof obj.authorUrl === "string" ? obj.authorUrl : "",
+      authorBio: typeof obj.authorBio === "string" ? obj.authorBio : "",
+      authorLinks,
+      homepage: typeof obj.homepage === "string" ? obj.homepage : "",
+      license,
+      sections,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function hydrateDraft(
+  draft: SavedBundleDraft,
+  bookmarksById: ReadonlyMap<number, Bookmark>,
+  collectionsById: ReadonlyMap<number, Collection>,
+  feedsByUid: ReadonlyMap<string, Feed>,
+  editing: EditingPublished | null = null,
+): { snapshot: BundleSnapshot; left: number } {
+  const seen = new Set<string>();
+  let left = 0;
+  const byKey = new Map<string, BundleSection>();
+  for (const sec of draft.sections) {
+    const entries: BundleEntry[] = [];
+    for (const item of sec.items) {
+      if (item.kind === "bookmark") {
+        const bookmark = bookmarksById.get(item.id);
+        if (!bookmark || bookmark.deleted_at) {
+          left++;
+          continue;
+        }
+        const key = `b:${bookmark.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        entries.push({
+          kind: "bookmark",
+          bookmark,
+          useNote: item.useNote,
+          ...(item.customNote !== undefined ? { customNote: item.customNote } : {}),
+          ...(item.customDescription !== undefined ? { customDescription: item.customDescription } : {}),
+        });
+      } else {
+        const feed = feedsByUid.get(item.uid);
+        if (!feed) {
+          left++;
+          continue;
+        }
+        const key = `f:${feed.uid}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        entries.push({ kind: "feed", feed });
+      }
+    }
+    if (!entries.length) continue;
+    const key = sectionKey(sec.origin);
+    const existing = byKey.get(key);
+    if (existing) {
+      existing.entries.push(...entries);
+      if (existing.customName === undefined && sec.customName !== undefined) existing.customName = sec.customName;
+      if (existing.description === undefined && sec.description !== undefined) existing.description = sec.description;
+      if (existing.icon === undefined && sec.icon !== undefined) existing.icon = sec.icon;
+      continue;
+    }
+    const name =
+      sec.origin.kind === "collection"
+        ? (collectionsById.get(sec.origin.id)?.name ?? sec.name)
+        : sec.origin.kind === "tag"
+          ? sec.origin.name
+          : sec.name;
+    byKey.set(key, {
+      key,
+      origin: sec.origin,
+      name,
+      ...(sec.customName !== undefined ? { customName: sec.customName } : {}),
+      ...(sec.description !== undefined ? { description: sec.description } : {}),
+      ...(sec.icon !== undefined ? { icon: sec.icon } : {}),
+      entries,
+    });
+  }
+  return {
+    snapshot: {
+      draftId: nextDraftId(),
+      sections: ordered([...byKey.values()]),
+      title: draft.title,
+      titleEdited: draft.titleEdited,
+      description: draft.description,
+      icon: draft.icon,
+      author: draft.author,
+      authorUrl: draft.authorUrl,
+      authorBio: draft.authorBio,
+      authorLinks: draft.authorLinks,
+      homepage: draft.homepage,
+      license: draft.license,
+      editing,
+    },
+    left,
+  };
+}
 
 /** The store, in the style of `createOpenRequests`: plain state, `subscribe`, no storage of any kind. */
 export function createBundle() {
@@ -353,20 +598,46 @@ export function createBundle() {
     setAuthorLinks: (authorLinks: AuthorLink[]) => set({ authorLinks: authorLinks.slice(0, AUTHOR_LINKS_MAX) }),
     setHomepage: (homepage: string) => set({ homepage }),
     setLicense: (license: BundleLicense) => set({ license }),
+    setEditing: (editing: EditingPublished | null) => set({ editing }),
+    setDraftId: (draftId: string) => set({ draftId }),
     setHidden: (hidden: boolean) => set({ hidden }),
     setOpen: (open: boolean) => set({ open }),
+    /** Starts a fresh empty draft with a new `draftId`, keeping remembered author/license prefs. */
+    newDraft() {
+      addedAt.clear();
+      set({
+        draftId: nextDraftId(),
+        sections: [],
+        title: "",
+        titleEdited: false,
+        description: "",
+        icon: "",
+        homepage: "",
+        editing: null,
+        left: 0,
+        flash: null,
+      });
+    },
+    /** Loads a hydrated local draft or reopened published list into the store. */
+    loadDraft(snapshot: BundleSnapshot, left = 0, draftId?: string) {
+      addedAt.clear();
+      stamp(snapshot.sections.flatMap((s) => s.entries));
+      set({ ...snapshot, ...(draftId ? { draftId } : {}), sections: ordered(snapshot.sections), left, flash: null });
+    },
     /** Clear: everything goes; the snapshot brings it back with Undo. */
     clear(): BundleSnapshot {
-      const { sections, title, titleEdited, description, icon, author, authorUrl, authorBio, authorLinks, homepage, license } = state;
+      const { draftId, sections, title, titleEdited, description, icon, author, authorUrl, authorBio, authorLinks, homepage, license, editing } = state;
+      const nextId = editing !== null || draftId.startsWith("edit-") ? nextDraftId() : draftId;
       addedAt.clear();
-      set({ sections: [], title: "", titleEdited: false, description: "", icon: "", homepage: "", left: 0 });
-      return { sections, title, titleEdited, description, icon, author, authorUrl, authorBio, authorLinks, homepage, license };
+      set({ draftId: nextId, sections: [], title: "", titleEdited: false, description: "", icon: "", homepage: "", editing: null, left: 0 });
+      return { draftId, sections, title, titleEdited, description, icon, author, authorUrl, authorBio, authorLinks, homepage, license, editing };
     },
     /**
      * Undo of Clear: the entries come back as added now, so a prune whose ids were read before
      * the Undo leaves them be; the next one judges them.
      */
     restore(snapshot: BundleSnapshot) {
+      addedAt.clear();
       stamp(snapshot.sections.flatMap((s) => s.entries));
       set({ ...snapshot, sections: ordered(snapshot.sections) });
     },

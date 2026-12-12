@@ -2404,7 +2404,26 @@
     "addmeSignedInAs": "addme.dev: {{email}}",
     "addmeSignOut": "Одјави се",
     "authorLinkUrl": "URL линка аутора",
-    "addmeChangeEmail": "Промени е-пошту"
+    "addmeChangeEmail": "Промени е-пошту",
+    "editingPublished": "Уређивање објављеног линка",
+    "editingUnlistedHint": "Ненаведени линкови се не могу ажурирати на истој адреси. Објавите нови линк или обришите овај.",
+    "stopEditing": "Нова копија",
+    "updateLink": "Ажурирај линк",
+    "linkUpdated": "Линк је ажуриран: {{url}}",
+    "reopenPublished": "Уреди",
+    "deleteFromAddme": "Обриши са addme.dev",
+    "tierUnlisted": "Ненаведено",
+    "tierCommunity": "Заједница",
+    "tierAuthor": "Ауторска",
+    "tabEditor": "Уређивач",
+    "tabMyLists": "Моје листе",
+    "draftsHeading": "Нацрти",
+    "publishedHeading": "Објављене",
+    "newDraft": "Нова листа",
+    "deleteDraft": "Обриши нацрт",
+    "openDraft": "Отвори",
+    "activeDraft": "Активан",
+    "noSavedLists": "Још нема нацрта ни објављених листа."
   },
   "phone": {
     "stub": "Овај екран је још у изради.",
@@ -2815,7 +2834,8 @@
       "customizeLinks": "Прилагоди везе и коментаре",
       "excludeLink": "Укључи {{title}}",
       "noneSelected": "Изаберите бар један линк за дељење.",
-      "linkEmailHint": "Ваш Apple налог има Supporter. Пријавите се е-поштом да бисте објавили ауторске листе."
+      "linkEmailHint": "Ваш Apple налог има Supporter. Пријавите се е-поштом да бисте објавили ауторске листе.",
+      "tabShare": "Подели"
     }
   },
   "thanks": {

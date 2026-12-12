@@ -389,3 +389,109 @@ test("Phone EditSheet description persistence, ShareListSheet curator notes expo
   await sl.getByRole("button", { name: "Sign out" }).click();
   await expect(sl).not.toContainText("mobile@example.com");
 });
+
+test("Phone Phase 3: 2-tab Share | My lists, local draft reopen/delete, published Edit + Update link, dark flat glass, and textScale 2.0", async ({ page }) => {
+  await openPhone(page, { theme: "dark", system: { powerSave: true, lowRam: false, textScale: 1 } });
+
+  // Seed one local draft (with personal note + custom curator note) and mock update tracking.
+  await page.evaluate(async () => {
+    const { api } = await import("/src/services/api.ts");
+    const { bundleApi } = await import("/src/services/bundleApi.ts");
+    const items = (await api.getBookmarks({}, { limit: 10 })).items;
+    await api.updateBookmark(items[0].id, { notes: "Private phone personal note." });
+    await bundleApi.saveDraft({
+      id: "phone-draft-1",
+      title: "Saved Phone Draft",
+      item_count: 1,
+      model_json: JSON.stringify({
+        v: 1,
+        title: "Saved Phone Draft",
+        titleEdited: true,
+        description: "Draft description",
+        icon: "",
+        author: "",
+        authorUrl: "",
+        authorBio: "",
+        authorLinks: [],
+        homepage: "",
+        license: "CC-BY-4.0",
+        sections: [{ origin: { kind: "links" }, name: "Links", items: [{ kind: "bookmark", id: items[0].id, useNote: true, customNote: "Old curator note" }] }],
+      }),
+      editing_id: null,
+      is_active: true,
+      updated_at: "",
+    });
+    const updates: { id: string; title: string }[] = [];
+    (window as unknown as { phoneP3Updates: typeof updates }).phoneP3Updates = updates;
+    const origUpdate = bundleApi.update.bind(bundleApi);
+    bundleApi.update = async (id, text, visibility) => {
+      const parsed = JSON.parse(text) as { title?: string };
+      updates.push({ id, title: parsed.title ?? "" });
+      return origUpdate(id, text, visibility);
+    };
+  });
+
+  await topScreen(page).getByRole("button", { name: "Share as list" }).click();
+  const sl = sheet(page, "shareList");
+  await expect(sl).toBeVisible();
+
+  // Publish a Community list from Share tab.
+  await sl.getByRole("radio", { name: "Public catalog" }).click();
+  await sl.getByRole("button", { name: /Create addme\.dev link/ }).click();
+  await expect(sl.locator("[data-share-created]")).toBeVisible();
+
+  // Switch to My lists tab -> verify opaque paper cards (no backdrop-filter) for both draft and published list.
+  await sl.getByRole("radio", { name: /^My lists/ }).click();
+  const myLists = sl.locator("[data-share-my-lists]");
+  await expect(myLists).toBeVisible();
+  const draftCard = myLists.locator("[data-share-draft-id='phone-draft-1']");
+  const pubCard = myLists.locator("[data-share-published-id='all-bookmarks']");
+  await expect(draftCard).toBeVisible();
+  await expect(pubCard).toBeVisible();
+  expect(await pubCard.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe("none");
+
+  // Open local draft into Share tab, clear custom curator note AND toggle Include personal notes OFF -> verify no note leaks in export!
+  await draftCard.getByRole("button", { name: "Open" }).click();
+  await expect(sl.getByLabel("Title")).toHaveValue("Saved Phone Draft");
+  await sl.getByRole("button", { name: "Customize links & comments" }).click();
+  await sl.locator("[data-share-customize]").getByLabel("Curator comment").first().fill("");
+  const notesSwitch = sl.getByRole("switch", { name: "Include my notes" });
+  await expect(notesSwitch).toBeChecked();
+  await notesSwitch.click();
+  await expect(notesSwitch).not.toBeChecked();
+  const downloadPromise = page.waitForEvent("download");
+  await sl.getByRole("button", { name: /Send \.kpin file/ }).click();
+  const exportedDraft = JSON.parse(readFileSync((await (await downloadPromise).path())!, "utf8")) as { items: { note?: string }[] };
+  expect(exportedDraft.items[0]?.note).toBeUndefined();
+
+  await sl.getByRole("radio", { name: /^My lists/ }).click();
+  await draftCard.getByRole("button", { name: "Delete draft" }).click();
+  await expect(draftCard).toHaveCount(0);
+
+  // Reopen published list via Edit -> editing banner + Update link -> update in place -> delete published list.
+  await pubCard.getByRole("button", { name: "Edit" }).click();
+  await expect(sl.locator("[data-share-editing]")).toBeVisible();
+  await sl.getByLabel("Title").fill("All bookmarks v2");
+  await sl.getByRole("button", { name: "Update link" }).click();
+  await expect(sl.locator("[data-share-created]")).toBeVisible();
+  const updates = await page.evaluate(() => (window as unknown as { phoneP3Updates: { id: string; title: string }[] }).phoneP3Updates);
+  expect(updates).toEqual([{ id: "all-bookmarks", title: "All bookmarks v2" }]);
+
+  // Verify My lists + editing banner at textScale 2.0 (0 labelProblems, 0 horizontal overflow), then delete published list.
+  await openPhone(page, { system: { powerSave: false, lowRam: false, textScale: 2 } });
+  await topScreen(page).getByRole("button", { name: "Share as list" }).click();
+  await expect(sl).toBeVisible();
+  await sl.getByRole("radio", { name: /^My lists/ }).click();
+  await expect(myLists).toBeVisible();
+  await waitForAnimations(page, sl);
+  expect(await labelProblems(page)).toEqual([]);
+  expect(await noHorizontalOverflow(page, "[data-sheet-kind='shareList'] .ph-sheet-body")).toBe(true);
+  await pubCard.getByRole("button", { name: "Edit" }).click();
+  await expect(sl.locator("[data-share-editing]")).toBeVisible();
+  await waitForAnimations(page, sl);
+  expect(await labelProblems(page)).toEqual([]);
+  expect(await noHorizontalOverflow(page, "[data-sheet-kind='shareList'] .ph-sheet-body")).toBe(true);
+  await sl.getByRole("radio", { name: /^My lists/ }).click();
+  await pubCard.getByRole("button", { name: "Delete link" }).click();
+  await expect(pubCard).toHaveCount(0);
+});

@@ -370,7 +370,7 @@
 .phone .sl-secondary-actions .ph-button {
   flex: 1 1 145px;
   min-width: min-content;
-  padding: 6px 12px;
+  padding: 8px 14px;
   font-size: 14px;
   line-height: 18px;
 }
@@ -408,6 +408,127 @@
   color: var(--ph-meta);
   font-size: 15px;
   line-height: 22px;
+}
+
+.phone .sl-tabs .ph-segmented {
+  width: 100%;
+}
+
+.phone .sl-tabs .ph-segment {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+.phone .sl-editing-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--ph-r-shelf);
+  background: var(--ph-paper);
+  box-shadow:
+    inset 0 0 0 1px var(--ph-accent-halo),
+    var(--ph-e1);
+}
+
+.phone .sl-editing-text {
+  min-width: 0;
+  flex: 1 1 160px;
+  overflow-wrap: anywhere;
+}
+
+.phone .sl-editing-text .ph-meta {
+  margin: 0;
+}
+
+.phone .sl-saved-list,
+.phone .sl-saved-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.phone .sl-saved-heading {
+  margin: 0;
+  padding: 0 6px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.phone .sl-saved-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--ph-r-shelf);
+  background: var(--ph-paper);
+  box-shadow:
+    inset 0 0 0 1px var(--ph-hairline),
+    var(--ph-e1);
+}
+
+.phone .sl-saved-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.phone .sl-saved-title {
+  min-width: 0;
+  flex: 1 1 140px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ph-ink);
+  overflow-wrap: anywhere;
+}
+
+.phone .sl-saved-url {
+  margin: 0;
+  color: var(--ph-meta);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.phone .sl-vis-locked {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: var(--ph-r-shelf);
+  background: var(--ph-paper);
+  box-shadow: inset 0 0 0 1px var(--ph-hairline);
+}
+
+.phone .sl-saved-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.phone .sl-saved-actions .ph-button {
+  flex: 1 1 0;
+  min-width: min-content;
+  padding: 4px 10px;
+  gap: 5px;
+  font-size: 14px;
+}
+
+.phone .sl-saved-delete {
+  flex: none;
+  margin-left: auto;
+}
+
+.phone[data-text-large] .sl-saved-actions .ph-button,
+.phone[data-text-large] .sl-editing-banner .ph-button {
+  flex: 1 1 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {

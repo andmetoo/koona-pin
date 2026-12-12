@@ -2404,7 +2404,26 @@
     "addmeSignedInAs": "addme.dev : {{email}}",
     "addmeSignOut": "Déconnexion",
     "authorLinkUrl": "URL du lien de l'auteur",
-    "addmeChangeEmail": "Changer d'e-mail"
+    "addmeChangeEmail": "Changer d'e-mail",
+    "editingPublished": "Modification du lien publié",
+    "editingUnlistedHint": "Les liens non répertoriés ne peuvent pas être mis à jour sur place. Publiez un nouveau lien ou supprimez celui-ci.",
+    "stopEditing": "Nouvelle copie",
+    "updateLink": "Mettre à jour le lien",
+    "linkUpdated": "Lien mis à jour : {{url}}",
+    "reopenPublished": "Modifier",
+    "deleteFromAddme": "Supprimer d'addme.dev",
+    "tierUnlisted": "Non répertorié",
+    "tierCommunity": "Communauté",
+    "tierAuthor": "Auteur",
+    "tabEditor": "Éditeur",
+    "tabMyLists": "Mes listes",
+    "draftsHeading": "Brouillons",
+    "publishedHeading": "Publiées",
+    "newDraft": "Nouvelle liste",
+    "deleteDraft": "Supprimer le brouillon",
+    "openDraft": "Ouvrir",
+    "activeDraft": "Actif",
+    "noSavedLists": "Aucun brouillon ni aucune liste publiée."
   },
   "phone": {
     "stub": "Cet écran est en construction.",
@@ -2815,7 +2834,8 @@
       "customizeLinks": "Personnaliser les liens et notes",
       "excludeLink": "Inclure {{title}}",
       "noneSelected": "Sélectionnez au moins un lien à partager.",
-      "linkEmailHint": "Votre compte Apple dispose de Supporter. Connectez-vous avec votre e-mail pour publier des listes d'auteur."
+      "linkEmailHint": "Votre compte Apple dispose de Supporter. Connectez-vous avec votre e-mail pour publier des listes d'auteur.",
+      "tabShare": "Partager"
     }
   },
   "thanks": {
