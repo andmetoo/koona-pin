@@ -2592,6 +2592,29 @@
       "empty": "Burada görmek için bir bağlantı seçin.",
       "emptyFeeds": "Burada okumak için bir yazı seçin.",
       "emptyInbox": "Bağlantının tamamını burada görmek için karta dokunun."
+    },
+    "shareList": {
+      "title": "Listeyi paylaş",
+      "open": "Liste olarak paylaş",
+      "unlisted": "Yalnızca bağlantı",
+      "unlistedHint": "Bu listeyi yalnızca bağlantıya sahip olanlar açıp içe aktarabilir.",
+      "community": "Herkese açık",
+      "communityHint": "addme.dev herkese açık dizininde yer alır; başkaları göz atıp içe aktarabilir.",
+      "createLink": "addme.dev bağlantısı oluştur",
+      "createLinkSub": "Her tarayıcıda önizle ve içe aktar",
+      "sendFile": ".kpin dosyası gönder",
+      "sendFileSub": "Taşınabilir paketi sistem menüsüyle paylaşın",
+      "copyMarkdown": "Markdown olarak kopyala",
+      "copyMarkdownSub": "Yapıştırmaya hazır biçimlendirilmiş bağlantılar",
+      "empty": "Bu görünümde henüz paylaşılacak bir öğe yok.",
+      "authorDetails": "Açıklama ve yazar",
+      "createdTitle": "Paylaşım bağlantısı hazır",
+      "shareLink": "Paylaş",
+      "copied": "Markdown olarak kopyalandı",
+      "fileShared": "Liste dosyası paylaşıldı",
+      "fileDownloaded": "Liste dosyası indirildi",
+      "allBookmarks": "Tüm yer imleri",
+      "includeNotes": "Notlarımı dahil et"
     }
   },
   "thanks": {

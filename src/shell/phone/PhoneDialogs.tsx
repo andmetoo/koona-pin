@@ -2,7 +2,6 @@ import { BackupRestoreDialog } from "../../components/BackupRestoreDialog";
 import { SyncDialog } from "../../components/commercial/SyncDialog";
 import { FeedbackDialog } from "../../components/FeedbackDialog";
 import { CollectionDialog, ConfirmDialog, ImportDialog, RestoreDialog } from "../../components/library/Dialogs";
-import { ListImportDialog } from "../../components/ListImportDialog";
 import { SupporterDialog } from "../../components/SupporterDialog";
 import { capabilities } from "../../platform/capabilities";
 import { api } from "../../services/api";
@@ -16,10 +15,10 @@ import { opener } from "../../services/opener";
 
 /**
  * The shared dialogs a phone still shows (NP-072b), opened by `app.surface` and the app's other
- * dialog state as on the desktop: the 5-year upgrade, sync; import, a `.kpin` list, restore,
+ * dialog state as on the desktop: the 5-year upgrade, sync; OPML/HTML import, restore,
  * backups, feedback, a new collection, the confirmations of deleting a collection and deleting for
  * good, and the feeds' own dialogs. Not here: what the phone has instead (`add` → the newLink
- * sheet, the editor → the edit sheet, the reading sheet and mode → the reader route; Supporter,
+ * sheet, a `.kpin` list → the listImport sheet, the editor → the edit sheet, the reading sheet and mode → the reader route; Supporter,
  * sign-in and the plan → the phone's own sheets in ./supporter, opened from here) and the desktop's
  * own (update, background, assistants, browser capture).
  * The same props as in the desktop's src/shell/desktop/Workspace.tsx; where the desktop opens its Settings
@@ -39,8 +38,6 @@ export function PhoneDialogs() {
     importOffer,
     endImportOffer,
     openInbox,
-    list,
-    listOpen,
     navigate,
     closeEditor,
     selection,
@@ -94,29 +91,6 @@ export function PhoneDialogs() {
             openInbox();
             stack.selectTab("inbox");
           }}
-        />
-      )}
-      {listOpen && list.request && (
-        <ListImportDialog
-          key={list.id}
-          request={list.request}
-          onBusy={openRequests.setBusy}
-          collections={library.collections}
-          onClose={() => openRequests.done()}
-          onImported={async () => {
-            await Promise.all([library.refresh(), library.refreshCatalog()]);
-          }}
-          onShowCollection={(id) => {
-            openRequests.done();
-            stack.selectTab("all");
-            navigate({ collectionId: id });
-          }}
-          onCheckUpdates={() => {
-            // A phone is updated by its store: Settings says how.
-            openRequests.done();
-            stack.push({ name: "settings" });
-          }}
-          onOpen={opener(say)}
         />
       )}
       {surface === "restore" && (

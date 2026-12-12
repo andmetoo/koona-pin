@@ -2592,6 +2592,29 @@
       "empty": "Choose a link to see it here.",
       "emptyFeeds": "Choose a post to read it here.",
       "emptyInbox": "Tap the card to see the whole link here."
+    },
+    "shareList": {
+      "title": "Share list",
+      "open": "Share as list",
+      "unlisted": "Link only",
+      "unlistedHint": "Only people with the link can open and import this list.",
+      "community": "Public catalog",
+      "communityHint": "Listed in the addme.dev public directory so others can browse and import it.",
+      "createLink": "Create addme.dev link",
+      "createLinkSub": "Preview and import in any browser",
+      "sendFile": "Send .kpin file",
+      "sendFileSub": "Share a portable snapshot via the system sheet",
+      "copyMarkdown": "Copy as Markdown",
+      "copyMarkdownSub": "Formatted links and feeds ready to paste",
+      "empty": "Nothing in this view to share yet.",
+      "authorDetails": "Description and author",
+      "createdTitle": "Share link ready",
+      "shareLink": "Share",
+      "copied": "Copied as Markdown",
+      "fileShared": "List file shared",
+      "fileDownloaded": "List file downloaded",
+      "allBookmarks": "All bookmarks",
+      "includeNotes": "Include my notes"
     }
   },
   "thanks": {

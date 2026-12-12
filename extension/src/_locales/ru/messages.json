@@ -1,93 +1,219 @@
 {
-  "extensionName": { "message": "Koona Pin — сохранить ссылку" },
+  "extensionName": {
+    "message": "Koona Pin — сохранить ссылку"
+  },
   "extensionDescription": {
     "message": "Сохраняйте любую страницу в приложение Koona Pin на компьютере одним нажатием, откладывайте статьи в «Почитать» и ищите сохранённое."
   },
-  "menuSearch": { "message": "Найти ссылку" },
-  "commandSearch": { "message": "Найти ссылку в Koona Pin" },
-  "searchPlaceholder": { "message": "Поиск по ссылкам" },
-  "searchFilters": { "message": "Где искать" },
-  "searchKeys": { "message": "↑↓ · ↵ открыть · Shift ↵ здесь · Ctrl C копия" },
-  "searchKeysMac": { "message": "↑↓ · ↵ открыть · ⇧↵ здесь · ⌘C копия" },
-  "searchOpenApp": { "message": "Открыть Koona Pin" },
-  "searchAll": { "message": "Все" },
-  "searchInbox": { "message": "Входящие" },
-  "searchFavorites": { "message": "Избранное" },
-  "searchOpen": { "message": "Открыть" },
-  "searchToday": { "message": "Сегодня" },
-  "searchRecent": { "message": "Недавно сохранённые" },
+  "menuSearch": {
+    "message": "Найти ссылку"
+  },
+  "commandSearch": {
+    "message": "Найти ссылку в Koona Pin"
+  },
+  "searchPlaceholder": {
+    "message": "Поиск по ссылкам"
+  },
+  "searchFilters": {
+    "message": "Где искать"
+  },
+  "searchKeys": {
+    "message": "↑↓ · ↵ открыть · Shift ↵ здесь · Ctrl C копия"
+  },
+  "searchKeysMac": {
+    "message": "↑↓ · ↵ открыть · ⇧↵ здесь · ⌘C копия"
+  },
+  "searchOpenApp": {
+    "message": "Открыть Koona Pin"
+  },
+  "searchAll": {
+    "message": "Все"
+  },
+  "searchInbox": {
+    "message": "Входящие"
+  },
+  "searchFavorites": {
+    "message": "Избранное"
+  },
+  "searchOpen": {
+    "message": "Открыть"
+  },
+  "searchToday": {
+    "message": "Сегодня"
+  },
+  "searchRecent": {
+    "message": "Недавно сохранённые"
+  },
   "searchMore": {
     "message": "Показаны первые $COUNT$. Добавьте слово, чтобы сузить поиск.",
-    "placeholders": { "count": { "content": "$1", "example": "50" } }
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
   },
-  "searchEmptyLibrary": { "message": "Пока ничего не сохранено" },
-  "searchEmptyLibraryText": { "message": "Нажмите кнопку Koona Pin на странице, чтобы сохранить её." },
+  "searchEmptyLibrary": {
+    "message": "Пока ничего не сохранено"
+  },
+  "searchEmptyLibraryText": {
+    "message": "Нажмите кнопку Koona Pin на странице, чтобы сохранить её."
+  },
   "searchNothing": {
     "message": "По «$QUERY$» ничего не нашлось",
-    "placeholders": { "query": { "content": "$1", "example": "rustacean" } }
+    "placeholders": {
+      "query": {
+        "content": "$1",
+        "example": "rustacean"
+      }
+    }
   },
   "searchNothingIn": {
     "message": "В «$PLACE$» по «$QUERY$» ничего не нашлось",
     "placeholders": {
-      "query": { "content": "$1", "example": "rustacean" },
-      "place": { "content": "$2", "example": "Разработка" }
+      "query": {
+        "content": "$1",
+        "example": "rustacean"
+      },
+      "place": {
+        "content": "$2",
+        "example": "Разработка"
+      }
     }
   },
   "searchNothingHere": {
     "message": "В «$PLACE$» пока пусто",
-    "placeholders": { "place": { "content": "$1", "example": "Избранное" } }
+    "placeholders": {
+      "place": {
+        "content": "$1",
+        "example": "Избранное"
+      }
+    }
   },
-  "searchNothingText": { "message": "Попробуйте другое слово или ищите по всей библиотеке. Корзина никогда не участвует в поиске." },
-  "searchEverywhere": { "message": "Искать везде" },
-  "searchStarting": { "message": "Koona Pin запускается…" },
+  "searchNothingText": {
+    "message": "Попробуйте другое слово или ищите по всей библиотеке. Корзина никогда не участвует в поиске."
+  },
+  "searchEverywhere": {
+    "message": "Искать везде"
+  },
+  "searchStarting": {
+    "message": "Koona Pin запускается…"
+  },
   "searchMissingText": {
     "message": "Поиск идёт по библиотеке Koona Pin на этом компьютере. Установите приложение — сохранённые ссылки пока ждут здесь."
   },
-  "searchUpdateApp": { "message": "Обновите Koona Pin, чтобы искать" },
-  "searchUpdateAppText": { "message": "Эта версия Koona Pin сохраняет ссылки, но искать из браузера ещё не умеет. Сохранение работает." },
-  "searchUpdateButton": { "message": "Скачать обновление" },
+  "searchUpdateApp": {
+    "message": "Обновите Koona Pin, чтобы искать"
+  },
+  "searchUpdateAppText": {
+    "message": "Эта версия Koona Pin сохраняет ссылки, но искать из браузера ещё не умеет. Сохранение работает."
+  },
+  "searchUpdateButton": {
+    "message": "Скачать обновление"
+  },
   "searchUpdateExtensionText": {
     "message": "Расширение не подходит к Koona Pin. Обновите его на странице расширений браузера — сохранение работает."
   },
-  "searchLibrary": { "message": "Библиотека не открылась" },
-  "searchLibraryText": { "message": "Откройте Koona Pin, чтобы узнать почему. Сохранённые ссылки пока ждут здесь." },
-  "searchUnavailable": { "message": "Koona Pin не ответил" },
-  "searchUnavailableText": { "message": "Попробуйте ещё раз через минуту." },
-  "searchCopied": { "message": "Ссылка скопирована" },
-  "shortcutHeading": { "message": "Сочетание клавиш" },
-  "shortcutText": { "message": "Открывает поиск по библиотеке." },
-  "readingShortcutText": { "message": "Сохраняет открытую страницу в «Почитать»." },
-  "shortcutNone": { "message": "Не задано" },
+  "searchLibrary": {
+    "message": "Библиотека не открылась"
+  },
+  "searchLibraryText": {
+    "message": "Откройте Koona Pin, чтобы узнать почему. Сохранённые ссылки пока ждут здесь."
+  },
+  "searchUnavailable": {
+    "message": "Koona Pin не ответил"
+  },
+  "searchUnavailableText": {
+    "message": "Попробуйте ещё раз через минуту."
+  },
+  "searchCopied": {
+    "message": "Ссылка скопирована"
+  },
+  "shortcutHeading": {
+    "message": "Сочетание клавиш"
+  },
+  "shortcutText": {
+    "message": "Открывает поиск по библиотеке."
+  },
+  "readingShortcutText": {
+    "message": "Сохраняет открытую страницу в «Почитать»."
+  },
+  "shortcutNone": {
+    "message": "Не задано"
+  },
   "shortcutChangeIn": {
     "message": "Изменить в $BROWSER$",
-    "placeholders": { "browser": { "content": "$1", "example": "Chrome" } }
+    "placeholders": {
+      "browser": {
+        "content": "$1",
+        "example": "Chrome"
+      }
+    }
   },
   "shortcutNote": {
     "message": "$BROWSER$ меняет сочетания расширений только на своей странице $PAGE$ — кнопка откроет её.",
     "placeholders": {
-      "browser": { "content": "$1", "example": "Chrome" },
-      "page": { "content": "$2", "example": "chrome://extensions/shortcuts" }
+      "browser": {
+        "content": "$1",
+        "example": "Chrome"
+      },
+      "page": {
+        "content": "$2",
+        "example": "chrome://extensions/shortcuts"
+      }
     }
   },
-  "shortcutChange": { "message": "Изменить" },
-  "shortcutPress": { "message": "Нажмите новое сочетание…" },
-  "shortcutCancel": { "message": "Esc — отмена. Нужен Ctrl или Alt, но не оба сразу." },
-  "shortcutInvalid": { "message": "Эта клавиша не подходит. Используйте Ctrl или Alt с буквой, цифрой или F1–F12." },
-  "shortcutSaved": { "message": "Сохранено." },
+  "shortcutChange": {
+    "message": "Изменить"
+  },
+  "shortcutPress": {
+    "message": "Нажмите новое сочетание…"
+  },
+  "shortcutCancel": {
+    "message": "Esc — отмена. Нужен Ctrl или Alt, но не оба сразу."
+  },
+  "shortcutInvalid": {
+    "message": "Эта клавиша не подходит. Используйте Ctrl или Alt с буквой, цифрой или F1–F12."
+  },
+  "shortcutSaved": {
+    "message": "Сохранено."
+  },
   "shortcutRefused": {
     "message": "Firefox не принял $SHORTCUT$. Попробуйте другое.",
-    "placeholders": { "shortcut": { "content": "$1", "example": "Alt+Shift+D" } }
+    "placeholders": {
+      "shortcut": {
+        "content": "$1",
+        "example": "Alt+Shift+D"
+      }
+    }
   },
-  "menuOptions": { "message": "Настройки и очередь" },
-  "actionTitle": { "message": "Сохранить страницу в Koona Pin" },
+  "menuOptions": {
+    "message": "Настройки и очередь"
+  },
+  "actionTitle": {
+    "message": "Сохранить страницу в Koona Pin"
+  },
   "queueWaiting": {
     "message": "Koona Pin: ожидают передачи $COUNT$. Откройте настройки для просмотра очереди.",
-    "placeholders": { "count": { "content": "$1", "example": "3" } }
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
-  "badgeSaving": { "message": "Сохраняется в Koona Pin" },
-  "badgeWaiting": { "message": "Ссылка ожидает передачи в Koona Pin" },
-  "badgeSaved": { "message": "Сохранено в Koona Pin" },
-  "badgeExisting": { "message": "Эта ссылка уже есть в Koona Pin" },
+  "badgeSaving": {
+    "message": "Сохраняется в Koona Pin"
+  },
+  "badgeWaiting": {
+    "message": "Ссылка ожидает передачи в Koona Pin"
+  },
+  "badgeSaved": {
+    "message": "Сохранено в Koona Pin"
+  },
+  "badgeExisting": {
+    "message": "Эта ссылка уже есть в Koona Pin"
+  },
   "errorInvalidUrl": {
     "message": "Эту страницу нельзя сохранить. Откройте страницу с адресом HTTP/HTTPS."
   },
@@ -109,119 +235,239 @@
   "errorIncompatibleApp": {
     "message": "Koona Pin старше расширения. Обновите Koona Pin — ссылка ждёт здесь."
   },
-  "errorInvalidRequest": { "message": "Koona Pin не может сохранить эту ссылку." },
+  "errorInvalidRequest": {
+    "message": "Koona Pin не может сохранить эту ссылку."
+  },
   "errorConflict": {
     "message": "Этот запрос уже использован для другой ссылки. Удалите его из очереди."
   },
   "errorDatabase": {
     "message": "Koona Pin не смог сохранить ссылку. Она уйдёт ещё раз."
   },
-  "errorNoConfirmation": { "message": "Подтверждение сохранения не получено" },
-  "errorSaveFailed": { "message": "Не удалось сохранить ссылку" },
-  "errorUnknownAction": { "message": "Неизвестное действие" },
-  "messageSavedTitle": { "message": "Сохранено в Koona Pin" },
-  "messageSavedText": { "message": "Добавлено во Входящие" },
-  "messageExistingTitle": { "message": "Уже есть в Koona Pin" },
-  "messageExistingText": { "message": "Теги и заметки не изменились" },
-  "messageQueuedTitle": { "message": "Ссылка ждёт отправки" },
-  "messageQueuedText": { "message": "Уйдёт при запуске Koona Pin" },
-  "messageFailedTitle": { "message": "Не удалось сохранить" },
-  "messageFailedText": { "message": "Причина — в настройках" },
-  "menuReadingPage": { "message": "Сохранить страницу в «Почитать»" },
-  "menuReadingLink": { "message": "Сохранить ссылку в «Почитать»" },
-  "menuReadingLinkNamed": { "message": "Сохранить ссылку в «Почитать» Koona Pin" },
-  "commandReading": { "message": "Сохранить страницу в «Почитать» Koona Pin" },
-  "badgeReading": { "message": "В «Почитать» Koona Pin" },
-  "messageReadingTitle": { "message": "Сохранено в «Почитать»" },
-  "messageReadingText": { "message": "Также ждёт во Входящих" },
-  "messageReadingExistingTitle": { "message": "Добавлено в «Почитать»" },
-  "messageReadingQueuedText": { "message": "Попадёт в «Почитать», когда приложение откроется" },
-  "feedbackHeading": { "message": "После сохранения" },
-  "settingMessage": { "message": "Показывать сообщение на странице" },
+  "errorNoConfirmation": {
+    "message": "Подтверждение сохранения не получено"
+  },
+  "errorSaveFailed": {
+    "message": "Не удалось сохранить ссылку"
+  },
+  "errorUnknownAction": {
+    "message": "Неизвестное действие"
+  },
+  "messageSavedTitle": {
+    "message": "Сохранено в Koona Pin"
+  },
+  "messageSavedText": {
+    "message": "Добавлено во Входящие"
+  },
+  "messageExistingTitle": {
+    "message": "Уже есть в Koona Pin"
+  },
+  "messageExistingText": {
+    "message": "Теги и заметки не изменились"
+  },
+  "messageQueuedTitle": {
+    "message": "Ссылка ждёт отправки"
+  },
+  "messageQueuedText": {
+    "message": "Уйдёт при запуске Koona Pin"
+  },
+  "messageFailedTitle": {
+    "message": "Не удалось сохранить"
+  },
+  "messageFailedText": {
+    "message": "Причина — в настройках"
+  },
+  "menuReadingPage": {
+    "message": "Сохранить страницу в «Почитать»"
+  },
+  "menuReadingLink": {
+    "message": "Сохранить ссылку в «Почитать»"
+  },
+  "menuReadingLinkNamed": {
+    "message": "Сохранить ссылку в «Почитать» Koona Pin"
+  },
+  "commandReading": {
+    "message": "Сохранить страницу в «Почитать» Koona Pin"
+  },
+  "badgeReading": {
+    "message": "В «Почитать» Koona Pin"
+  },
+  "messageReadingTitle": {
+    "message": "Сохранено в «Почитать»"
+  },
+  "messageReadingText": {
+    "message": "Также ждёт во Входящих"
+  },
+  "messageReadingExistingTitle": {
+    "message": "Добавлено в «Почитать»"
+  },
+  "messageReadingQueuedText": {
+    "message": "Попадёт в «Почитать», когда приложение откроется"
+  },
+  "feedbackHeading": {
+    "message": "После сохранения"
+  },
+  "settingMessage": {
+    "message": "Показывать сообщение на странице"
+  },
   "settingMessageText": {
     "message": "Короткая заметка в углу после нажатия кнопки. Исчезает сама через 3 секунды."
   },
-  "settingKnown": { "message": "Показывать, что страница уже сохранена" },
+  "settingKnown": {
+    "message": "Показывать, что страница уже сохранена"
+  },
   "settingKnownText": {
     "message": "Кнопка сверяет каждую открытую страницу с библиотекой на этом компьютере, пока Koona Pin запущен. Браузер один раз спросит доступ к вкладкам; адреса уходят только в приложение."
   },
-  "settingAnimate": { "message": "Анимировать кнопку" },
+  "settingAnimate": {
+    "message": "Анимировать кнопку"
+  },
   "settingAnimateText": {
     "message": "Значок Koona Pin подпрыгивает при сохранении. Не двигается, если система просит меньше анимации."
   },
-  "optionsTitle": { "message": "Koona Pin — настройки расширения" },
-  "optionsHeading": { "message": "Расширение Koona Pin" },
+  "optionsTitle": {
+    "message": "Koona Pin — настройки расширения"
+  },
+  "optionsHeading": {
+    "message": "Расширение Koona Pin"
+  },
   "optionsLead": {
     "message": "Сохранённые страницы попадают в библиотеку Koona Pin на этом компьютере."
   },
   "extensionVersion": {
     "message": "Расширение $VERSION$",
-    "placeholders": { "version": { "content": "$1", "example": "0.5.0" } }
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.5.0"
+      }
+    }
   },
   "appVersion": {
     "message": "Koona Pin $VERSION$",
-    "placeholders": { "version": { "content": "$1", "example": "0.9.0" } }
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.9.0"
+      }
+    }
   },
   "lastSavedToday": {
     "message": "последнее сохранение сегодня в $TIME$",
-    "placeholders": { "time": { "content": "$1", "example": "11:48" } }
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "11:48"
+      }
+    }
   },
   "lastSavedOn": {
     "message": "последнее сохранение $DATE$ в $TIME$",
     "placeholders": {
-      "date": { "content": "$1", "example": "3 октября" },
-      "time": { "content": "$2", "example": "11:48" }
+      "date": {
+        "content": "$1",
+        "example": "3 октября"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11:48"
+      }
     }
   },
-  "connectionHeading": { "message": "Подключение" },
-  "connectionChecking": { "message": "Проверяем приложение…" },
-  "statusConnected": { "message": "Подключено к Koona Pin" },
-  "checkAgain": { "message": "Проверить снова" },
-  "statusClosed": { "message": "Koona Pin закрыт" },
+  "connectionHeading": {
+    "message": "Подключение"
+  },
+  "connectionChecking": {
+    "message": "Проверяем приложение…"
+  },
+  "statusConnected": {
+    "message": "Подключено к Koona Pin"
+  },
+  "checkAgain": {
+    "message": "Проверить снова"
+  },
+  "statusClosed": {
+    "message": "Koona Pin закрыт"
+  },
   "statusClosedText": {
     "message": "Он запустится в трее, когда вы сохраните страницу. До тех пор ссылки ждут здесь."
   },
   "statusClosedTextMac": {
     "message": "Он запустится в строке меню, когда вы сохраните страницу. До тех пор ссылки ждут здесь."
   },
-  "statusUpdate": { "message": "Обновите расширение" },
+  "statusUpdate": {
+    "message": "Обновите расширение"
+  },
   "statusUpdateText": {
     "message": "Это расширение ($MINE$) не подходит к Koona Pin $APP$. Обновите его на странице расширений браузера — до тех пор ссылки ждут здесь.",
     "placeholders": {
-      "mine": { "content": "$1", "example": "0.4.0" },
-      "app": { "content": "$2", "example": "0.9.0" }
+      "mine": {
+        "content": "$1",
+        "example": "0.4.0"
+      },
+      "app": {
+        "content": "$2",
+        "example": "0.9.0"
+      }
     }
   },
-  "statusUpdateApp": { "message": "Обновите Koona Pin" },
+  "statusUpdateApp": {
+    "message": "Обновите Koona Pin"
+  },
   "statusUpdateAppText": {
     "message": "Koona Pin $APP$ старше этого расширения ($MINE$). Обновите Koona Pin — до тех пор ссылки ждут здесь.",
     "placeholders": {
-      "app": { "content": "$1", "example": "0.9.0" },
-      "mine": { "content": "$2", "example": "0.5.0" }
+      "app": {
+        "content": "$1",
+        "example": "0.9.0"
+      },
+      "mine": {
+        "content": "$2",
+        "example": "0.5.0"
+      }
     }
   },
-  "statusMissing": { "message": "Koona Pin не установлен" },
+  "statusMissing": {
+    "message": "Koona Pin не установлен"
+  },
   "statusMissingText": {
     "message": "Расширение не находит приложение на этом компьютере. Установите Koona Pin или переустановите, если оно уже есть."
   },
-  "statusForbidden": { "message": "Koona Pin не принимает это расширение" },
+  "statusForbidden": {
+    "message": "Koona Pin не принимает это расширение"
+  },
   "statusForbiddenText": {
     "message": "Koona Pin установлен, но эту копию расширения не знает. Установите расширение со страницы загрузки Koona Pin — сборка для разработки работает только со сборкой приложения для разработки. Сохранённые ссылки ждут здесь."
   },
-  "statusSandbox": { "message": "Сохранение недоступно в этом браузере" },
+  "statusSandbox": {
+    "message": "Сохранение недоступно в этом браузере"
+  },
   "statusSandboxText": {
     "message": "Расширение не может связаться с Koona Pin. Установите Koona Pin, если ещё не установили. Если он установлен, этот браузер работает в песочнице, которая не пускает к приложению, — Flatpak или Chromium из Snap: используйте браузер из пакетов дистрибутива. Сохранённые ссылки ждут здесь."
   },
-  "download": { "message": "Скачать Koona Pin" },
-  "queueHeading": { "message": "Ожидают передачи" },
-  "sendNow": { "message": "Отправить сейчас" },
+  "download": {
+    "message": "Скачать Koona Pin"
+  },
+  "queueHeading": {
+    "message": "Ожидают передачи"
+  },
+  "sendNow": {
+    "message": "Отправить сейчас"
+  },
   "queueEmpty": {
     "message": "Ничего не ждёт. Нажмите значок Koona Pin на странице, чтобы сохранить её."
   },
-  "removeButton": { "message": "Удалить" },
+  "removeButton": {
+    "message": "Удалить"
+  },
   "removeLabel": {
     "message": "Удалить из очереди: $TITLE$",
-    "placeholders": { "title": { "content": "$1", "example": "Название страницы" } }
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Название страницы"
+      }
+    }
   },
   "optionsFooter": {
     "message": "Ссылки хранятся в браузере, пока Koona Pin не подтвердит их. Если приложение закрыто, сохранение страницы запустит его в трее."
@@ -229,6 +475,61 @@
   "optionsFooterMac": {
     "message": "Ссылки хранятся в браузере, пока Koona Pin не подтвердит их. Если приложение закрыто, сохранение страницы запустит его в строке меню."
   },
-  "languageCode": { "message": "ru" },
-  "siteUrl": { "message": "https://koona.app/pin/ru/" }
+  "languageCode": {
+    "message": "ru"
+  },
+  "siteUrl": {
+    "message": "https://koona.app/pin/ru/"
+  },
+  "menuExportTabs": {
+    "message": "Поделиться вкладками как списком .kpin"
+  },
+  "exportTabsHeading": {
+    "message": "Подборка из открытых вкладок"
+  },
+  "exportTabsTitle": {
+    "message": "Поделиться вкладками этого окна"
+  },
+  "exportTabsText": {
+    "message": "Соберите все открытые веб-вкладки этого окна в список .kpin 1.1. Адреса не покидают компьютер, пока вы сами не поделитесь файлом."
+  },
+  "exportTabsDownload": {
+    "message": "Скачать .kpin"
+  },
+  "exportTabsCopy": {
+    "message": "Скопировать JSON"
+  },
+  "exportTabsViewer": {
+    "message": "Открыть в просмотрщике"
+  },
+  "exportTabsListTitle": {
+    "message": "Открытые вкладки"
+  },
+  "exportTabsEmpty": {
+    "message": "В этом окне нет открытых вкладок HTTP или HTTPS."
+  },
+  "exportTabsDenied": {
+    "message": "Чтобы прочитать адреса вкладок, нужно разрешение на доступ к вкладкам."
+  },
+  "exportTabsDone": {
+    "message": "Готов список .kpin ($COUNT$ ссылок).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "exportTabsCopied": {
+    "message": "Список .kpin скопирован ($COUNT$ ссылок).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "exportTabsTooBig": {
+    "message": "Слишком много вкладок для ссылки просмотра — скачайте файл .kpin."
+  }
 }

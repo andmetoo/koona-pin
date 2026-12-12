@@ -15,6 +15,7 @@ import { t } from "./ext.js";
  */
 export const MENU_ID = "koonapin-options";
 export const SEARCH_ID = "koonapin-search";
+export const EXPORT_TABS_ID = "koonapin-export-tabs";
 export const READING_PAGE_ID = "koonapin-reading-page";
 export const READING_LINK_ID = "koonapin-reading-link";
 const WEB = ["http://*/*", "https://*/*"];
@@ -26,6 +27,7 @@ export async function registerMenu(menus, { settings = false, named = false, sho
   if (!menus) return false;
   await menus.removeAll();
   menus.create({ id: SEARCH_ID, title: titled(t("menuSearch"), shortcut), contexts: ["action"] });
+  menus.create({ id: EXPORT_TABS_ID, title: t("menuExportTabs"), contexts: ["action"] });
   if (settings) menus.create({ id: MENU_ID, title: t("menuOptions"), contexts: ["action"] });
   menus.create({
     id: READING_PAGE_ID,
@@ -54,9 +56,10 @@ export function readingTarget(info, tab) {
   return { ...tab, url: tab?.url || info?.pageUrl || "" };
 }
 
-export function onMenuClicked(info, tab, { openOptions, openSearch, saveToReading }) {
+export function onMenuClicked(info, tab, { openOptions, openSearch, saveToReading, exportTabs }) {
   if (info?.menuItemId === MENU_ID) return openOptions();
   if (info?.menuItemId === SEARCH_ID) return openSearch();
+  if (info?.menuItemId === EXPORT_TABS_ID) return exportTabs?.(tab);
   if (info?.menuItemId === READING_PAGE_ID || info?.menuItemId === READING_LINK_ID)
     return saveToReading(readingTarget(info, tab));
 }

@@ -315,6 +315,11 @@ button.recording {
   color: var(--muted);
   line-height: 18px;
 }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 #message:not(:empty) {
   margin-top: 8px;
   font-size: 12px;

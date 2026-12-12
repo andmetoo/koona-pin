@@ -62,12 +62,30 @@ targets:
         # asks for them is the French declaration. App Store Connect asks per build (docs/building.md).
         CFBundleShortVersionString: 2.31.0
         CFBundleVersion: "2.5.0"
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Koona Pin list
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [app.koona.pin.list]
+        CFBundleURLTypes:
+          - CFBundleURLName: app.koona.pin
+            CFBundleURLSchemes: [koonapin]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: app.koona.pin.list
+            UTTypeDescription: Koona Pin list
+            UTTypeConformsTo: [public.json, public.utf8-plain-text]
+            UTTypeTagSpecification:
+              public.filename-extension: [kpin]
+              public.mime-type: application/vnd.koona.list+json
     entitlements:
       path: koonapin_iOS/koonapin_iOS.entitlements
       properties:
         # The share extension's queue (koona-share): the only thing the two share. The library stays
         # in the app's own container (a locked SQLite file in a shared one gets the app killed).
         com.apple.security.application-groups: [group.app.koona.pin]
+        # Universal Links (`applinks:addme.dev`): enable Associated Domains on `app.koona.pin` in Apple Developer Portal
+        # and deploy `https://addme.dev/.well-known/apple-app-site-association` with the Team ID before enabling:
+        # com.apple.developer.associated-domains: [applinks:addme.dev, applinks:www.addme.dev]
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full

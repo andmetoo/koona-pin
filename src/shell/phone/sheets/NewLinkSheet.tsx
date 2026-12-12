@@ -1,11 +1,12 @@
 import { type CSSProperties, type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
-import { CircleX, Link, Rss } from "lucide-react";
+import { CircleX, Layers, Link, Rss } from "lucide-react";
 import { clipboardLink, siteBookmarks } from "../../../components/library/AddSheet";
 import { type Destination, draftBookmark, previewedBookmark, samePage, typedLink, webLink } from "../../../services/addLink";
 import { describeError } from "../../../services/errors";
 import { subscribeFeed } from "../../../services/feeds";
 import { type FeedOffer, feedOffer, feedRate, primaryAction, useFeedPreview, useLinkPreview } from "../../../services/linkPreview";
 import { siteName } from "../../../services/cover";
+import { detectListUrl, openRequests } from "../../../services/openRequests";
 import type { Bookmark } from "../../../types";
 import { usePhone } from "../PhoneContext";
 import { showAllPosts } from "../screens/FeedsScreen";
@@ -90,7 +91,10 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [href]);
 
-  const linkPreview = useLinkPreview(pasted !== null && pasted === text ? url : null);
+  const directListUrl = useMemo(() => detectListUrl(typedLink(text)), [text]);
+  const linkPreview = useLinkPreview(!directListUrl && pasted !== null && pasted === text ? url : null);
+  const previewListUrl = linkPreview.state === "done" ? (linkPreview.page?.list_url ?? null) : null;
+  const listUrl = directListUrl ?? previewListUrl;
   const [follow, setFollow] = useState(false);
   const [followedUid, setFollowedUid] = useState<string | null>(null);
   useEffect(() => {
@@ -281,10 +285,10 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
             {error}
           </p>
         ) : (
-          text.trim() && !url && <p className="nl-note">{t("add.notLink")}</p>
+          text.trim() && !url && !listUrl && <p className="nl-note">{t("add.notLink")}</p>
         )}
 
-        {!feedOnly && draft && (looking ? (
+        {!feedOnly && !directListUrl && draft && (looking ? (
           <div className="nl-card" data-preview="loading" aria-hidden="true">
             <span className="nl-shimmer ed-thumb" style={{ "--ed-thumb": "64px" } as CSSProperties} />
             <span className="nl-card-text">
@@ -314,6 +318,30 @@ export function NewLinkSheet({ props }: { props: NewLinkSheetProps }) {
             )}
           </div>
         ))}
+
+        {listUrl && (
+          <div className="nl-list" data-add-list-offer>
+            <span className="nl-list-icon">
+              <PhIcon icon={Layers} size={22} strokeWidth={1.85} />
+            </span>
+            <span className="nl-list-text">
+              <b>{t("add.listDetected")}</b>
+              <span className="ph-meta" data-user-text>
+                {listUrl.replace(/^https?:\/\/(www\.)?/, "")}
+              </span>
+            </span>
+            <Button
+              compact
+              kind="soft"
+              onClick={() => {
+                close();
+                if (!openRequests.push({ kind: "kpin-url", url: listUrl })) app.say(t("add.dropImportBusy"), true);
+              }}
+            >
+              {t("add.importList")}
+            </Button>
+          </div>
+        )}
 
         {offer.kind !== "none" && (
           <div className="nl-feed" data-feed-offer={offer.kind === "followed" ? "followed" : offer.status}>

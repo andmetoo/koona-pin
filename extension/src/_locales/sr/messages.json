@@ -1,93 +1,219 @@
 {
-  "extensionName": { "message": "Koona Pin — сачувај линк" },
+  "extensionName": {
+    "message": "Koona Pin — сачувај линк"
+  },
   "extensionDescription": {
     "message": "Сачувајте било коју страницу у апликацију Koona Pin на рачунару једним кликом, шаљите чланке у „За читање“ и претражујте линкове."
   },
-  "menuOptions": { "message": "Подешавања и ред" },
-  "menuSearch": { "message": "Пронађи линк" },
-  "commandSearch": { "message": "Пронађи линк у Koona Pin" },
-  "searchPlaceholder": { "message": "Претражите своје линкове" },
-  "searchFilters": { "message": "Где тражити" },
-  "searchKeys": { "message": "↑↓ · ↵ отвори · Shift ↵ овде · Ctrl C копирај" },
-  "searchKeysMac": { "message": "↑↓ · ↵ отвори · ⇧↵ овде · ⌘C копирај" },
-  "searchOpenApp": { "message": "Отвори Koona Pin" },
-  "searchAll": { "message": "Све" },
-  "searchInbox": { "message": "Пријемно сандуче" },
-  "searchFavorites": { "message": "Омиљено" },
-  "searchOpen": { "message": "Отвори" },
-  "searchToday": { "message": "Данас" },
-  "searchRecent": { "message": "Недавно сачувано" },
+  "menuOptions": {
+    "message": "Подешавања и ред"
+  },
+  "menuSearch": {
+    "message": "Пронађи линк"
+  },
+  "commandSearch": {
+    "message": "Пронађи линк у Koona Pin"
+  },
+  "searchPlaceholder": {
+    "message": "Претражите своје линкове"
+  },
+  "searchFilters": {
+    "message": "Где тражити"
+  },
+  "searchKeys": {
+    "message": "↑↓ · ↵ отвори · Shift ↵ овде · Ctrl C копирај"
+  },
+  "searchKeysMac": {
+    "message": "↑↓ · ↵ отвори · ⇧↵ овде · ⌘C копирај"
+  },
+  "searchOpenApp": {
+    "message": "Отвори Koona Pin"
+  },
+  "searchAll": {
+    "message": "Све"
+  },
+  "searchInbox": {
+    "message": "Пријемно сандуче"
+  },
+  "searchFavorites": {
+    "message": "Омиљено"
+  },
+  "searchOpen": {
+    "message": "Отвори"
+  },
+  "searchToday": {
+    "message": "Данас"
+  },
+  "searchRecent": {
+    "message": "Недавно сачувано"
+  },
   "searchMore": {
     "message": "Приказано је првих $COUNT$. Додајте реч да сузите претрагу.",
-    "placeholders": { "count": { "content": "$1", "example": "50" } }
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
   },
-  "searchEmptyLibrary": { "message": "Још ништа није сачувано" },
-  "searchEmptyLibraryText": { "message": "Кликните на дугме Koona Pin на страници да је сачувате." },
+  "searchEmptyLibrary": {
+    "message": "Још ништа није сачувано"
+  },
+  "searchEmptyLibraryText": {
+    "message": "Кликните на дугме Koona Pin на страници да је сачувате."
+  },
   "searchNothing": {
     "message": "Ништа није пронађено за „$QUERY$“",
-    "placeholders": { "query": { "content": "$1", "example": "rustacean" } }
+    "placeholders": {
+      "query": {
+        "content": "$1",
+        "example": "rustacean"
+      }
+    }
   },
   "searchNothingIn": {
     "message": "Ништа није пронађено за „$QUERY$“ у $PLACE$",
     "placeholders": {
-      "query": { "content": "$1", "example": "rustacean" },
-      "place": { "content": "$2", "example": "Dev" }
+      "query": {
+        "content": "$1",
+        "example": "rustacean"
+      },
+      "place": {
+        "content": "$2",
+        "example": "Dev"
+      }
     }
   },
   "searchNothingHere": {
     "message": "У $PLACE$ још нема ничега",
-    "placeholders": { "place": { "content": "$1", "example": "Омиљено" } }
+    "placeholders": {
+      "place": {
+        "content": "$1",
+        "example": "Омиљено"
+      }
+    }
   },
-  "searchNothingText": { "message": "Пробајте другу реч или претражите целу библиотеку — Отпад се никад не претражује." },
-  "searchEverywhere": { "message": "Претражи свуда" },
-  "searchStarting": { "message": "Покреће се Koona Pin…" },
+  "searchNothingText": {
+    "message": "Пробајте другу реч или претражите целу библиотеку — Отпад се никад не претражује."
+  },
+  "searchEverywhere": {
+    "message": "Претражи свуда"
+  },
+  "searchStarting": {
+    "message": "Покреће се Koona Pin…"
+  },
   "searchMissingText": {
     "message": "Претрага иде у библиотеку Koona Pin на овом рачунару. Инсталирајте апликацију — линкови које сачувате чекају овде дотле."
   },
-  "searchUpdateApp": { "message": "Ажурирајте Koona Pin за претрагу" },
-  "searchUpdateAppText": { "message": "Овај Koona Pin чува линкове, али још не може да претражује из прегледача. Чување и даље ради." },
-  "searchUpdateButton": { "message": "Преузми ажурирање" },
+  "searchUpdateApp": {
+    "message": "Ажурирајте Koona Pin за претрагу"
+  },
+  "searchUpdateAppText": {
+    "message": "Овај Koona Pin чува линкове, али још не може да претражује из прегледача. Чување и даље ради."
+  },
+  "searchUpdateButton": {
+    "message": "Преузми ажурирање"
+  },
   "searchUpdateExtensionText": {
     "message": "Ово проширење не одговара програму Koona Pin. Ажурирајте га на страници проширења у прегледачу — чување и даље ради."
   },
-  "searchLibrary": { "message": "Библиотека се није отворила" },
-  "searchLibraryText": { "message": "Отворите Koona Pin да видите зашто. Линкови које сачувате чекају овде дотле." },
-  "searchUnavailable": { "message": "Koona Pin није одговорио" },
-  "searchUnavailableText": { "message": "Покушајте поново за тренутак." },
-  "searchCopied": { "message": "Линк је копиран" },
-  "shortcutHeading": { "message": "Пречица на тастатури" },
-  "shortcutText": { "message": "Отвара претрагу ваше библиотеке." },
-  "readingShortcutText": { "message": "Чува отворену страницу у „За читање“." },
-  "shortcutNone": { "message": "Нема пречице" },
+  "searchLibrary": {
+    "message": "Библиотека се није отворила"
+  },
+  "searchLibraryText": {
+    "message": "Отворите Koona Pin да видите зашто. Линкови које сачувате чекају овде дотле."
+  },
+  "searchUnavailable": {
+    "message": "Koona Pin није одговорио"
+  },
+  "searchUnavailableText": {
+    "message": "Покушајте поново за тренутак."
+  },
+  "searchCopied": {
+    "message": "Линк је копиран"
+  },
+  "shortcutHeading": {
+    "message": "Пречица на тастатури"
+  },
+  "shortcutText": {
+    "message": "Отвара претрагу ваше библиотеке."
+  },
+  "readingShortcutText": {
+    "message": "Чува отворену страницу у „За читање“."
+  },
+  "shortcutNone": {
+    "message": "Нема пречице"
+  },
   "shortcutChangeIn": {
     "message": "Промени у $BROWSER$",
-    "placeholders": { "browser": { "content": "$1", "example": "Chrome" } }
+    "placeholders": {
+      "browser": {
+        "content": "$1",
+        "example": "Chrome"
+      }
+    }
   },
   "shortcutNote": {
     "message": "$BROWSER$ мења пречице проширења само на својој страници $PAGE$: дугме је отвара.",
     "placeholders": {
-      "browser": { "content": "$1", "example": "Chrome" },
-      "page": { "content": "$2", "example": "chrome://extensions/shortcuts" }
+      "browser": {
+        "content": "$1",
+        "example": "Chrome"
+      },
+      "page": {
+        "content": "$2",
+        "example": "chrome://extensions/shortcuts"
+      }
     }
   },
-  "shortcutChange": { "message": "Промени" },
-  "shortcutPress": { "message": "Притисните нову пречицу…" },
-  "shortcutCancel": { "message": "Esc за отказивање. Пречици треба Ctrl или Alt, не оба." },
-  "shortcutInvalid": { "message": "Овај тастер не може бити пречица. Користите Ctrl или Alt са словом, цифром или F1–F12." },
-  "shortcutSaved": { "message": "Сачувано." },
+  "shortcutChange": {
+    "message": "Промени"
+  },
+  "shortcutPress": {
+    "message": "Притисните нову пречицу…"
+  },
+  "shortcutCancel": {
+    "message": "Esc за отказивање. Пречици треба Ctrl или Alt, не оба."
+  },
+  "shortcutInvalid": {
+    "message": "Овај тастер не може бити пречица. Користите Ctrl или Alt са словом, цифром или F1–F12."
+  },
+  "shortcutSaved": {
+    "message": "Сачувано."
+  },
   "shortcutRefused": {
     "message": "Firefox није прихватио $SHORTCUT$. Пробајте другу.",
-    "placeholders": { "shortcut": { "content": "$1", "example": "Alt+Shift+D" } }
+    "placeholders": {
+      "shortcut": {
+        "content": "$1",
+        "example": "Alt+Shift+D"
+      }
+    }
   },
-  "actionTitle": { "message": "Сачувај страницу у Koona Pin" },
+  "actionTitle": {
+    "message": "Сачувај страницу у Koona Pin"
+  },
   "queueWaiting": {
     "message": "Koona Pin: на слање чека $COUNT$. Отворите подешавања да видите ред.",
-    "placeholders": { "count": { "content": "$1", "example": "3" } }
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
-  "badgeSaving": { "message": "Чува се у Koona Pin" },
-  "badgeWaiting": { "message": "Линк чека слање у Koona Pin" },
-  "badgeSaved": { "message": "Сачувано у Koona Pin" },
-  "badgeExisting": { "message": "Овај линк је већ у Koona Pin" },
+  "badgeSaving": {
+    "message": "Чува се у Koona Pin"
+  },
+  "badgeWaiting": {
+    "message": "Линк чека слање у Koona Pin"
+  },
+  "badgeSaved": {
+    "message": "Сачувано у Koona Pin"
+  },
+  "badgeExisting": {
+    "message": "Овај линк је већ у Koona Pin"
+  },
   "errorInvalidUrl": {
     "message": "Ова страница не може да се сачува. Отворите страницу са HTTP/HTTPS адресом."
   },
@@ -109,119 +235,239 @@
   "errorIncompatibleApp": {
     "message": "Koona Pin је старији од проширења. Ажурирајте Koona Pin — линк чека овде."
   },
-  "errorInvalidRequest": { "message": "Koona Pin не може да сачува овај линк." },
+  "errorInvalidRequest": {
+    "message": "Koona Pin не може да сачува овај линк."
+  },
   "errorConflict": {
     "message": "Овај захтев је већ искоришћен за други линк. Уклоните га из реда."
   },
   "errorDatabase": {
     "message": "Koona Pin није сачувао линк. Биће поново послат."
   },
-  "errorNoConfirmation": { "message": "Нема потврде да је линк сачуван" },
-  "errorSaveFailed": { "message": "Линк није сачуван" },
-  "errorUnknownAction": { "message": "Непозната радња" },
-  "messageSavedTitle": { "message": "Сачувано у Koona Pin" },
-  "messageSavedText": { "message": "Додато у Пријемно сандуче" },
-  "messageExistingTitle": { "message": "Већ у Koona Pin" },
-  "messageExistingText": { "message": "Ваше ознаке и белешке су непромењене" },
-  "messageQueuedTitle": { "message": "Чека Koona Pin" },
-  "messageQueuedText": { "message": "Биће послато кад се апликација отвори" },
-  "messageFailedTitle": { "message": "Линк није сачуван" },
-  "messageFailedText": { "message": "Погледајте подешавања проширења" },
-  "menuReadingPage": { "message": "Сачувај страницу у „За читање“" },
-  "menuReadingLink": { "message": "Сачувај линк у „За читање“" },
-  "menuReadingLinkNamed": { "message": "Сачувај линк у „За читање“ у Koona Pin" },
-  "commandReading": { "message": "Сачувај страницу у „За читање“ у Koona Pin" },
-  "badgeReading": { "message": "У „За читање“ у Koona Pin" },
-  "messageReadingTitle": { "message": "Сачувано у „За читање“" },
-  "messageReadingText": { "message": "Чека и у Пријемном сандучету" },
-  "messageReadingExistingTitle": { "message": "Додато у „За читање“" },
-  "messageReadingQueuedText": { "message": "Стићи ће у „За читање“ кад се апликација отвори" },
-  "feedbackHeading": { "message": "После чувања" },
-  "settingMessage": { "message": "Прикажи поруку на страници" },
+  "errorNoConfirmation": {
+    "message": "Нема потврде да је линк сачуван"
+  },
+  "errorSaveFailed": {
+    "message": "Линк није сачуван"
+  },
+  "errorUnknownAction": {
+    "message": "Непозната радња"
+  },
+  "messageSavedTitle": {
+    "message": "Сачувано у Koona Pin"
+  },
+  "messageSavedText": {
+    "message": "Додато у Пријемно сандуче"
+  },
+  "messageExistingTitle": {
+    "message": "Већ у Koona Pin"
+  },
+  "messageExistingText": {
+    "message": "Ваше ознаке и белешке су непромењене"
+  },
+  "messageQueuedTitle": {
+    "message": "Чека Koona Pin"
+  },
+  "messageQueuedText": {
+    "message": "Биће послато кад се апликација отвори"
+  },
+  "messageFailedTitle": {
+    "message": "Линк није сачуван"
+  },
+  "messageFailedText": {
+    "message": "Погледајте подешавања проширења"
+  },
+  "menuReadingPage": {
+    "message": "Сачувај страницу у „За читање“"
+  },
+  "menuReadingLink": {
+    "message": "Сачувај линк у „За читање“"
+  },
+  "menuReadingLinkNamed": {
+    "message": "Сачувај линк у „За читање“ у Koona Pin"
+  },
+  "commandReading": {
+    "message": "Сачувај страницу у „За читање“ у Koona Pin"
+  },
+  "badgeReading": {
+    "message": "У „За читање“ у Koona Pin"
+  },
+  "messageReadingTitle": {
+    "message": "Сачувано у „За читање“"
+  },
+  "messageReadingText": {
+    "message": "Чека и у Пријемном сандучету"
+  },
+  "messageReadingExistingTitle": {
+    "message": "Додато у „За читање“"
+  },
+  "messageReadingQueuedText": {
+    "message": "Стићи ће у „За читање“ кад се апликација отвори"
+  },
+  "feedbackHeading": {
+    "message": "После чувања"
+  },
+  "settingMessage": {
+    "message": "Прикажи поруку на страници"
+  },
   "settingMessageText": {
     "message": "Кратка напомена у углу пошто кликнете на дугме. Нестаје сама после 3 секунде."
   },
-  "settingKnown": { "message": "Прикажи да је страница већ сачувана" },
+  "settingKnown": {
+    "message": "Прикажи да је страница већ сачувана"
+  },
   "settingKnownText": {
     "message": "Дугме проверава сваку отворену страницу у вашој библиотеци на овом рачунару док Koona Pin ради. Прегледач једном тражи приступ картицама; адресе иду само апликацији."
   },
-  "settingAnimate": { "message": "Анимирај дугме" },
+  "settingAnimate": {
+    "message": "Анимирај дугме"
+  },
   "settingAnimateText": {
     "message": "Икона Koona Pin поскочи кад се страница сачува. Мирује ако систем тражи мање покрета."
   },
-  "optionsTitle": { "message": "Koona Pin — подешавања проширења" },
-  "optionsHeading": { "message": "Проширење Koona Pin" },
+  "optionsTitle": {
+    "message": "Koona Pin — подешавања проширења"
+  },
+  "optionsHeading": {
+    "message": "Проширење Koona Pin"
+  },
   "optionsLead": {
     "message": "Странице које сачувате иду у библиотеку Koona Pin на овом рачунару."
   },
   "extensionVersion": {
     "message": "Проширење $VERSION$",
-    "placeholders": { "version": { "content": "$1", "example": "0.5.0" } }
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.5.0"
+      }
+    }
   },
   "appVersion": {
     "message": "Koona Pin $VERSION$",
-    "placeholders": { "version": { "content": "$1", "example": "0.9.0" } }
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.9.0"
+      }
+    }
   },
   "lastSavedToday": {
     "message": "последње чување данас у $TIME$",
-    "placeholders": { "time": { "content": "$1", "example": "11:48" } }
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "11:48"
+      }
+    }
   },
   "lastSavedOn": {
     "message": "последње чување $DATE$ у $TIME$",
     "placeholders": {
-      "date": { "content": "$1", "example": "3. октобар" },
-      "time": { "content": "$2", "example": "11:48" }
+      "date": {
+        "content": "$1",
+        "example": "3. октобар"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11:48"
+      }
     }
   },
-  "connectionHeading": { "message": "Веза" },
-  "connectionChecking": { "message": "Проверава се апликација…" },
-  "statusConnected": { "message": "Повезано са Koona Pin" },
-  "checkAgain": { "message": "Провери поново" },
-  "statusClosed": { "message": "Koona Pin је затворен" },
+  "connectionHeading": {
+    "message": "Веза"
+  },
+  "connectionChecking": {
+    "message": "Проверава се апликација…"
+  },
+  "statusConnected": {
+    "message": "Повезано са Koona Pin"
+  },
+  "checkAgain": {
+    "message": "Провери поново"
+  },
+  "statusClosed": {
+    "message": "Koona Pin је затворен"
+  },
   "statusClosedText": {
     "message": "Покреће се у области обавештења кад сачувате страницу. Линкови дотле чекају овде."
   },
   "statusClosedTextMac": {
     "message": "Покреће се на траци менија кад сачувате страницу. Линкови дотле чекају овде."
   },
-  "statusUpdate": { "message": "Ажурирајте проширење" },
+  "statusUpdate": {
+    "message": "Ажурирајте проширење"
+  },
   "statusUpdateText": {
     "message": "Ово проширење ($MINE$) не одговара програму Koona Pin $APP$. Ажурирајте га на страници проширења у прегледачу — линкови дотле чекају овде.",
     "placeholders": {
-      "mine": { "content": "$1", "example": "0.4.0" },
-      "app": { "content": "$2", "example": "0.9.0" }
+      "mine": {
+        "content": "$1",
+        "example": "0.4.0"
+      },
+      "app": {
+        "content": "$2",
+        "example": "0.9.0"
+      }
     }
   },
-  "statusUpdateApp": { "message": "Ажурирајте Koona Pin" },
+  "statusUpdateApp": {
+    "message": "Ажурирајте Koona Pin"
+  },
   "statusUpdateAppText": {
     "message": "Koona Pin $APP$ је старији од овог проширења ($MINE$). Ажурирајте Koona Pin — линкови дотле чекају овде.",
     "placeholders": {
-      "app": { "content": "$1", "example": "0.9.0" },
-      "mine": { "content": "$2", "example": "0.5.0" }
+      "app": {
+        "content": "$1",
+        "example": "0.9.0"
+      },
+      "mine": {
+        "content": "$2",
+        "example": "0.5.0"
+      }
     }
   },
-  "statusMissing": { "message": "Koona Pin није инсталиран" },
+  "statusMissing": {
+    "message": "Koona Pin није инсталиран"
+  },
   "statusMissingText": {
     "message": "Проширење не налази апликацију на овом рачунару. Инсталирајте Koona Pin или га поново инсталирајте ако је већ ту."
   },
-  "statusForbidden": { "message": "Koona Pin не прихвата ово проширење" },
+  "statusForbidden": {
+    "message": "Koona Pin не прихвата ово проширење"
+  },
   "statusForbiddenText": {
     "message": "Koona Pin је инсталиран, али не препознаје ову копију проширења. Инсталирајте проширење са странице за преузимање програма Koona Pin — развојна верзија ради само са развојном верзијом апликације. Сачувани линкови чекају овде."
   },
-  "statusSandbox": { "message": "Чување није доступно у овом прегледачу" },
+  "statusSandbox": {
+    "message": "Чување није доступно у овом прегледачу"
+  },
   "statusSandboxText": {
     "message": "Проширење не може да дође до програма Koona Pin. Инсталирајте Koona Pin ако га још нисте инсталирали. Ако је инсталиран, овај прегледач ради у изолованом окружењу које га не пушта до апликације — Flatpak или Chromium из Snap пакета: користите прегледач из пакета дистрибуције. Сачувани линкови чекају овде."
   },
-  "download": { "message": "Преузми Koona Pin" },
-  "queueHeading": { "message": "Чека слање" },
-  "sendNow": { "message": "Пошаљи сада" },
+  "download": {
+    "message": "Преузми Koona Pin"
+  },
+  "queueHeading": {
+    "message": "Чека слање"
+  },
+  "sendNow": {
+    "message": "Пошаљи сада"
+  },
   "queueEmpty": {
     "message": "Ништа не чека. Кликните на икону Koona Pin на страници да је сачувате."
   },
-  "removeButton": { "message": "Уклони" },
+  "removeButton": {
+    "message": "Уклони"
+  },
   "removeLabel": {
     "message": "Уклони из реда: $TITLE$",
-    "placeholders": { "title": { "content": "$1", "example": "Наслов странице" } }
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Наслов странице"
+      }
+    }
   },
   "optionsFooter": {
     "message": "Линкови остају у прегледачу док их Koona Pin не потврди. Ако је апликација затворена, чување странице је покреће у области обавештења."
@@ -229,6 +475,61 @@
   "optionsFooterMac": {
     "message": "Линкови остају у прегледачу док их Koona Pin не потврди. Ако је апликација затворена, чување странице је покреће на траци менија."
   },
-  "languageCode": { "message": "sr" },
-  "siteUrl": { "message": "https://koona.app/pin/sr/" }
+  "languageCode": {
+    "message": "sr"
+  },
+  "siteUrl": {
+    "message": "https://koona.app/pin/sr/"
+  },
+  "menuExportTabs": {
+    "message": "Подели отворене картице као .kpin листу"
+  },
+  "exportTabsHeading": {
+    "message": "Пакет отворених картица"
+  },
+  "exportTabsTitle": {
+    "message": "Подели картице овог прозора"
+  },
+  "exportTabsText": {
+    "message": "Сакупи све отворене веб картице у дељиву .kpin 1.1 листу. Адресе остају локалне док не поделите датотеку."
+  },
+  "exportTabsDownload": {
+    "message": "Преузми .kpin"
+  },
+  "exportTabsCopy": {
+    "message": "Копирај JSON"
+  },
+  "exportTabsViewer": {
+    "message": "Отвори у прегледачу"
+  },
+  "exportTabsListTitle": {
+    "message": "Отворене картице"
+  },
+  "exportTabsEmpty": {
+    "message": "Нема отворених HTTP или HTTPS картица у овом прозору."
+  },
+  "exportTabsDenied": {
+    "message": "Потребан је приступ картицама за читање адреса."
+  },
+  "exportTabsDone": {
+    "message": "Припремљена .kpin листа са $COUNT$ веза.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "exportTabsCopied": {
+    "message": "Копирана .kpin листа са $COUNT$ веза.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "exportTabsTooBig": {
+    "message": "Превише картица за везу прегледача — преузмите .kpin датотеку."
+  }
 }

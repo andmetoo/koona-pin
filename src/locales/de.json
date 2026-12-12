@@ -2592,6 +2592,29 @@
       "empty": "Wählen Sie einen Link, um ihn hier zu sehen.",
       "emptyFeeds": "Wählen Sie einen Beitrag, um ihn hier zu lesen.",
       "emptyInbox": "Tippen Sie auf die Karte, um den ganzen Link hier zu sehen."
+    },
+    "shareList": {
+      "title": "Liste teilen",
+      "open": "Als Liste teilen",
+      "unlisted": "Nur per Link",
+      "unlistedHint": "Nur Personen mit diesem Link können die Liste öffnen und importieren.",
+      "community": "Öffentlich",
+      "communityHint": "Erscheint im öffentlichen Verzeichnis auf addme.dev, damit andere sie entdecken können.",
+      "createLink": "Link auf addme.dev erstellen",
+      "createLinkSub": "In jedem Browser ansehen und importieren",
+      "sendFile": ".kpin-Datei senden",
+      "sendFileSub": "Portables Paket über das Systemmenü teilen",
+      "copyMarkdown": "Als Markdown kopieren",
+      "copyMarkdownSub": "Formatierte Links und Feeds zum Einfügen",
+      "empty": "In dieser Ansicht gibt es noch nichts zu teilen.",
+      "authorDetails": "Beschreibung und Autor",
+      "createdTitle": "Link ist bereit",
+      "shareLink": "Teilen",
+      "copied": "Als Markdown kopiert",
+      "fileShared": "Listendatei geteilt",
+      "fileDownloaded": "Listendatei heruntergeladen",
+      "allBookmarks": "Alle Lesezeichen",
+      "includeNotes": "Meine Notizen einbeziehen"
     }
   },
   "thanks": {

@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { ArrowRightLeft, BellRing, Check, CheckCheck, Copy, ExternalLink, Inbox, Pencil, Rss, UserMinus } from "lucide-react";
+import { ArrowRightLeft, BellRing, Check, CheckCheck, Copy, ExternalLink, Inbox, Pencil, Rss, Share2, UserMinus } from "lucide-react";
 import { usePhone } from "../PhoneContext";
 import { PhIcon } from "../ui/icons";
 import { Sheet, useCloseSheet } from "../ui/Sheet";
@@ -21,7 +21,7 @@ const DESTINATIONS: { value: FeedDestination; icon: typeof Rss }[] = [
  * a sheet — Rename and Unfollow ask in the app's own dialogs, the rest acts at once and says so.
  */
 export function FeedMenuSheet({ props }: { props: FeedMenuSheetProps }) {
-  const { app } = usePhone();
+  const { app, sheets } = usePhone();
   const { t, feedActions } = app;
   const close = useCloseSheet();
   const ranRef = useRef(false);
@@ -41,6 +41,7 @@ export function FeedMenuSheet({ props }: { props: FeedMenuSheetProps }) {
         {feed.health.state === "moved" && <ShelfRow icon={ArrowRightLeft} title={t("feeds.menu.updateAddress")} onClick={run(() => feedActions.updateAddress(feed))} />}
         <ShelfRow icon={Copy} title={t("feeds.menu.copy")} onClick={run(() => feedActions.copy(feed))} />
         {feed.site_url && <ShelfRow icon={ExternalLink} title={t("feeds.menu.openSite")} onClick={run(() => feedActions.openSite(feed))} />}
+        <ShelfRow icon={Share2} title={t("bundle.share")} onClick={run(() => sheets.open({ kind: "shareList", props: { scope: { kind: "feed", feed } } }))} />
       </Shelf>
       <Shelf label={t("feeds.menu.destination")} className="-mx-4">
         {DESTINATIONS.map(({ value, icon }) => (

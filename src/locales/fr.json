@@ -2728,6 +2728,29 @@
       "empty": "Choisissez un lien pour le voir ici.",
       "emptyFeeds": "Choisissez un article pour le lire ici.",
       "emptyInbox": "Touchez la carte pour voir le lien en entier ici."
+    },
+    "shareList": {
+      "title": "Partager la liste",
+      "open": "Partager comme liste",
+      "unlisted": "Par lien",
+      "unlistedHint": "Seules les personnes disposant du lien peuvent ouvrir et importer cette liste.",
+      "community": "Catalogue",
+      "communityHint": "Apparaît dans le catalogue public d’addme.dev pour être découverte et importée.",
+      "createLink": "Créer un lien addme.dev",
+      "createLinkSub": "Aperçu et import dans tout navigateur",
+      "sendFile": "Envoyer le fichier .kpin",
+      "sendFileSub": "Partager un instantané portable via le système",
+      "copyMarkdown": "Copier en Markdown",
+      "copyMarkdownSub": "Liens et flux mis en forme prêts à coller",
+      "empty": "Rien à partager dans cette vue pour le moment.",
+      "authorDetails": "Description et auteur",
+      "createdTitle": "Lien de partage prêt",
+      "shareLink": "Partager",
+      "copied": "Copié en Markdown",
+      "fileShared": "Fichier de liste partagé",
+      "fileDownloaded": "Fichier de liste téléchargé",
+      "allBookmarks": "Tous les marque-pages",
+      "includeNotes": "Inclure mes notes"
     }
   },
   "thanks": {

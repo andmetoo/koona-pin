@@ -2456,6 +2456,29 @@
       "empty": "링크를 고르면 여기에 표시돼요.",
       "emptyFeeds": "글을 고르면 여기서 읽을 수 있어요.",
       "emptyInbox": "카드를 탭하면 링크 전체가 여기에 표시돼요."
+    },
+    "shareList": {
+      "title": "목록 공유",
+      "open": "목록으로 공유",
+      "unlisted": "링크 공개",
+      "unlistedHint": "링크가 있는 사람만 이 목록을 열고 가져올 수 있어요.",
+      "community": "공개 카탈로그",
+      "communityHint": "addme.dev 공개 디렉터리에 등록되어 누구나 찾아보고 가져올 수 있어요.",
+      "createLink": "addme.dev 링크 만들기",
+      "createLinkSub": "모든 브라우저에서 미리 보고 가져오기",
+      "sendFile": ".kpin 파일 보내기",
+      "sendFileSub": "시스템 공유 시트로 휴대용 파일을 보냅니다",
+      "copyMarkdown": "Markdown으로 복사",
+      "copyMarkdownSub": "바로 붙여넣기 좋은 서식의 링크와 피드",
+      "empty": "이 보기에는 아직 공유할 항목이 없어요.",
+      "authorDetails": "설명 및 작성자",
+      "createdTitle": "공유 링크가 준비되었어요",
+      "shareLink": "공유",
+      "copied": "Markdown으로 복사했어요",
+      "fileShared": "목록 파일을 공유했어요",
+      "fileDownloaded": "목록 파일을 다운로드했어요",
+      "allBookmarks": "모든 북마크",
+      "includeNotes": "내 메모 포함"
     }
   },
   "thanks": {

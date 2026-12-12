@@ -1,7 +1,6 @@
-// One command, the page's haptics (src/platform/haptics.ts), played by the Kotlin and Swift parts.
-// The rest goes through the bridge script (src/bridge.js): the Kotlin and Swift parts call into
-// the page, and the page reads what it needs synchronously from Android's JavaScript interface.
-const COMMANDS: &[&str] = &["haptic"];
+// Two commands, the page's haptics (src/platform/haptics.ts) and native share sheet (src/platform/share.ts).
+// The rest goes through the bridge script (src/bridge.js) or Rust-internal mobile plugin calls (`readContentUri`).
+const COMMANDS: &[&str] = &["haptic", "share"];
 
 fn main() {
     tauri_plugin::Builder::new(COMMANDS)

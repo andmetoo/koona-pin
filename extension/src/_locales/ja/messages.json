@@ -1,93 +1,219 @@
 {
-  "extensionName": { "message": "Koona Pin — リンクを保存" },
+  "extensionName": {
+    "message": "Koona Pin — リンクを保存"
+  },
   "extensionDescription": {
     "message": "ワンクリックでページをこのコンピューターの Koona Pin アプリに保存。記事を「あとで読む」に送り、保存したリンクをブラウザーから検索できます。"
   },
-  "menuOptions": { "message": "設定とキュー" },
-  "menuSearch": { "message": "リンクを探す" },
-  "commandSearch": { "message": "Koona Pin でリンクを探す" },
-  "searchPlaceholder": { "message": "リンクを検索" },
-  "searchFilters": { "message": "検索する場所" },
-  "searchKeys": { "message": "↑↓ · ↵ 開く · Shift ↵ このタブで · Ctrl C コピー" },
-  "searchKeysMac": { "message": "↑↓ · ↵ 開く · ⇧↵ このタブで · ⌘C コピー" },
-  "searchOpenApp": { "message": "Koona Pin を開く" },
-  "searchAll": { "message": "すべて" },
-  "searchInbox": { "message": "受信トレイ" },
-  "searchFavorites": { "message": "お気に入り" },
-  "searchOpen": { "message": "開く" },
-  "searchToday": { "message": "今日" },
-  "searchRecent": { "message": "最近保存したもの" },
+  "menuOptions": {
+    "message": "設定とキュー"
+  },
+  "menuSearch": {
+    "message": "リンクを探す"
+  },
+  "commandSearch": {
+    "message": "Koona Pin でリンクを探す"
+  },
+  "searchPlaceholder": {
+    "message": "リンクを検索"
+  },
+  "searchFilters": {
+    "message": "検索する場所"
+  },
+  "searchKeys": {
+    "message": "↑↓ · ↵ 開く · Shift ↵ このタブで · Ctrl C コピー"
+  },
+  "searchKeysMac": {
+    "message": "↑↓ · ↵ 開く · ⇧↵ このタブで · ⌘C コピー"
+  },
+  "searchOpenApp": {
+    "message": "Koona Pin を開く"
+  },
+  "searchAll": {
+    "message": "すべて"
+  },
+  "searchInbox": {
+    "message": "受信トレイ"
+  },
+  "searchFavorites": {
+    "message": "お気に入り"
+  },
+  "searchOpen": {
+    "message": "開く"
+  },
+  "searchToday": {
+    "message": "今日"
+  },
+  "searchRecent": {
+    "message": "最近保存したもの"
+  },
   "searchMore": {
     "message": "最初の $COUNT$ 件を表示しています。語句を加えると絞り込めます。",
-    "placeholders": { "count": { "content": "$1", "example": "50" } }
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
   },
-  "searchEmptyLibrary": { "message": "まだ何も保存していません" },
-  "searchEmptyLibraryText": { "message": "ページで Koona Pin のボタンをクリックすると保存できます。" },
+  "searchEmptyLibrary": {
+    "message": "まだ何も保存していません"
+  },
+  "searchEmptyLibraryText": {
+    "message": "ページで Koona Pin のボタンをクリックすると保存できます。"
+  },
   "searchNothing": {
     "message": "「$QUERY$」は見つかりませんでした",
-    "placeholders": { "query": { "content": "$1", "example": "rustacean" } }
+    "placeholders": {
+      "query": {
+        "content": "$1",
+        "example": "rustacean"
+      }
+    }
   },
   "searchNothingIn": {
     "message": "$PLACE$ に「$QUERY$」は見つかりませんでした",
     "placeholders": {
-      "query": { "content": "$1", "example": "rustacean" },
-      "place": { "content": "$2", "example": "Dev" }
+      "query": {
+        "content": "$1",
+        "example": "rustacean"
+      },
+      "place": {
+        "content": "$2",
+        "example": "Dev"
+      }
     }
   },
   "searchNothingHere": {
     "message": "$PLACE$ にはまだ何もありません",
-    "placeholders": { "place": { "content": "$1", "example": "Favorites" } }
+    "placeholders": {
+      "place": {
+        "content": "$1",
+        "example": "Favorites"
+      }
+    }
   },
-  "searchNothingText": { "message": "別の語句で試すか、ライブラリ全体を検索してください。ゴミ箱は検索しません。" },
-  "searchEverywhere": { "message": "すべてを検索" },
-  "searchStarting": { "message": "Koona Pin を起動しています…" },
+  "searchNothingText": {
+    "message": "別の語句で試すか、ライブラリ全体を検索してください。ゴミ箱は検索しません。"
+  },
+  "searchEverywhere": {
+    "message": "すべてを検索"
+  },
+  "searchStarting": {
+    "message": "Koona Pin を起動しています…"
+  },
   "searchMissingText": {
     "message": "検索はこのコンピューターの Koona Pin ライブラリで行います。アプリをインストールしてください。それまで、保存したリンクはここで待機します。"
   },
-  "searchUpdateApp": { "message": "検索するには Koona Pin を更新してください" },
-  "searchUpdateAppText": { "message": "この Koona Pin はリンクを保存できますが、まだブラウザーからは検索できません。保存は引き続き使えます。" },
-  "searchUpdateButton": { "message": "更新をダウンロード" },
+  "searchUpdateApp": {
+    "message": "検索するには Koona Pin を更新してください"
+  },
+  "searchUpdateAppText": {
+    "message": "この Koona Pin はリンクを保存できますが、まだブラウザーからは検索できません。保存は引き続き使えます。"
+  },
+  "searchUpdateButton": {
+    "message": "更新をダウンロード"
+  },
   "searchUpdateExtensionText": {
     "message": "この拡張機能は Koona Pin と合っていません。ブラウザーの拡張機能ページで更新してください。保存は引き続き使えます。"
   },
-  "searchLibrary": { "message": "ライブラリを開けませんでした" },
-  "searchLibraryText": { "message": "Koona Pin を開いて原因を確認してください。それまで、保存したリンクはここで待機します。" },
-  "searchUnavailable": { "message": "Koona Pin が応答しませんでした" },
-  "searchUnavailableText": { "message": "少し待ってからもう一度お試しください。" },
-  "searchCopied": { "message": "リンクをコピーしました" },
-  "shortcutHeading": { "message": "キーボード ショートカット" },
-  "shortcutText": { "message": "ライブラリの検索を開きます。" },
-  "readingShortcutText": { "message": "開いているページを「あとで読む」に保存します。" },
-  "shortcutNone": { "message": "ショートカットなし" },
+  "searchLibrary": {
+    "message": "ライブラリを開けませんでした"
+  },
+  "searchLibraryText": {
+    "message": "Koona Pin を開いて原因を確認してください。それまで、保存したリンクはここで待機します。"
+  },
+  "searchUnavailable": {
+    "message": "Koona Pin が応答しませんでした"
+  },
+  "searchUnavailableText": {
+    "message": "少し待ってからもう一度お試しください。"
+  },
+  "searchCopied": {
+    "message": "リンクをコピーしました"
+  },
+  "shortcutHeading": {
+    "message": "キーボード ショートカット"
+  },
+  "shortcutText": {
+    "message": "ライブラリの検索を開きます。"
+  },
+  "readingShortcutText": {
+    "message": "開いているページを「あとで読む」に保存します。"
+  },
+  "shortcutNone": {
+    "message": "ショートカットなし"
+  },
   "shortcutChangeIn": {
     "message": "$BROWSER$ で変更",
-    "placeholders": { "browser": { "content": "$1", "example": "Chrome" } }
+    "placeholders": {
+      "browser": {
+        "content": "$1",
+        "example": "Chrome"
+      }
+    }
   },
   "shortcutNote": {
     "message": "$BROWSER$ では拡張機能のショートカットを専用のページ $PAGE$ でしか変更できません。ボタンでそのページを開きます。",
     "placeholders": {
-      "browser": { "content": "$1", "example": "Chrome" },
-      "page": { "content": "$2", "example": "chrome://extensions/shortcuts" }
+      "browser": {
+        "content": "$1",
+        "example": "Chrome"
+      },
+      "page": {
+        "content": "$2",
+        "example": "chrome://extensions/shortcuts"
+      }
     }
   },
-  "shortcutChange": { "message": "変更" },
-  "shortcutPress": { "message": "新しいショートカットを押してください…" },
-  "shortcutCancel": { "message": "Esc でキャンセル。ショートカットには Ctrl か Alt のどちらか一方が必要です。" },
-  "shortcutInvalid": { "message": "このキーはショートカットにできません。Ctrl または Alt と、英字、数字、F1–F12 のいずれかを組み合わせてください。" },
-  "shortcutSaved": { "message": "保存しました。" },
+  "shortcutChange": {
+    "message": "変更"
+  },
+  "shortcutPress": {
+    "message": "新しいショートカットを押してください…"
+  },
+  "shortcutCancel": {
+    "message": "Esc でキャンセル。ショートカットには Ctrl か Alt のどちらか一方が必要です。"
+  },
+  "shortcutInvalid": {
+    "message": "このキーはショートカットにできません。Ctrl または Alt と、英字、数字、F1–F12 のいずれかを組み合わせてください。"
+  },
+  "shortcutSaved": {
+    "message": "保存しました。"
+  },
   "shortcutRefused": {
     "message": "Firefox が $SHORTCUT$ を受け付けませんでした。別のものをお試しください。",
-    "placeholders": { "shortcut": { "content": "$1", "example": "Alt+Shift+D" } }
+    "placeholders": {
+      "shortcut": {
+        "content": "$1",
+        "example": "Alt+Shift+D"
+      }
+    }
   },
-  "actionTitle": { "message": "ページを Koona Pin に保存" },
+  "actionTitle": {
+    "message": "ページを Koona Pin に保存"
+  },
   "queueWaiting": {
     "message": "Koona Pin：$COUNT$ 件が送信待ちです。設定を開くとキューを確認できます。",
-    "placeholders": { "count": { "content": "$1", "example": "3" } }
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
-  "badgeSaving": { "message": "Koona Pin に保存中" },
-  "badgeWaiting": { "message": "リンクは Koona Pin への送信を待っています" },
-  "badgeSaved": { "message": "Koona Pin に保存しました" },
-  "badgeExisting": { "message": "このリンクはすでに Koona Pin にあります" },
+  "badgeSaving": {
+    "message": "Koona Pin に保存中"
+  },
+  "badgeWaiting": {
+    "message": "リンクは Koona Pin への送信を待っています"
+  },
+  "badgeSaved": {
+    "message": "Koona Pin に保存しました"
+  },
+  "badgeExisting": {
+    "message": "このリンクはすでに Koona Pin にあります"
+  },
   "errorInvalidUrl": {
     "message": "このページは保存できません。HTTP/HTTPS アドレスのページを開いてください。"
   },
@@ -109,119 +235,239 @@
   "errorIncompatibleApp": {
     "message": "Koona Pin が拡張機能より古いバージョンです。Koona Pin を更新してください。リンクはここで待機します。"
   },
-  "errorInvalidRequest": { "message": "Koona Pin はこのリンクを保存できません。" },
+  "errorInvalidRequest": {
+    "message": "Koona Pin はこのリンクを保存できません。"
+  },
   "errorConflict": {
     "message": "このリクエストはすでに別のリンクで使われています。キューから削除してください。"
   },
   "errorDatabase": {
     "message": "Koona Pin がリンクを保存できませんでした。もう一度送信します。"
   },
-  "errorNoConfirmation": { "message": "リンクを保存したという確認がありません" },
-  "errorSaveFailed": { "message": "リンクを保存できませんでした" },
-  "errorUnknownAction": { "message": "不明な操作です" },
-  "messageSavedTitle": { "message": "Koona Pin に保存しました" },
-  "messageSavedText": { "message": "受信トレイに追加しました" },
-  "messageExistingTitle": { "message": "すでに Koona Pin にあります" },
-  "messageExistingText": { "message": "タグとメモは変わりません" },
-  "messageQueuedTitle": { "message": "Koona Pin を待っています" },
-  "messageQueuedText": { "message": "アプリが開くと送信されます" },
-  "messageFailedTitle": { "message": "リンクを保存できませんでした" },
-  "messageFailedText": { "message": "拡張機能の設定を確認してください" },
-  "menuReadingPage": { "message": "ページを「あとで読む」に保存" },
-  "menuReadingLink": { "message": "リンクを「あとで読む」に保存" },
-  "menuReadingLinkNamed": { "message": "Koona Pin の「あとで読む」にリンクを保存" },
-  "commandReading": { "message": "Koona Pin の「あとで読む」にページを保存" },
-  "badgeReading": { "message": "Koona Pin の「あとで読む」にあります" },
-  "messageReadingTitle": { "message": "「あとで読む」に保存しました" },
-  "messageReadingText": { "message": "受信トレイにも入っています" },
-  "messageReadingExistingTitle": { "message": "「あとで読む」に追加しました" },
-  "messageReadingQueuedText": { "message": "アプリが開いたら「あとで読む」に入ります" },
-  "feedbackHeading": { "message": "保存の後" },
-  "settingMessage": { "message": "ページにメッセージを表示" },
+  "errorNoConfirmation": {
+    "message": "リンクを保存したという確認がありません"
+  },
+  "errorSaveFailed": {
+    "message": "リンクを保存できませんでした"
+  },
+  "errorUnknownAction": {
+    "message": "不明な操作です"
+  },
+  "messageSavedTitle": {
+    "message": "Koona Pin に保存しました"
+  },
+  "messageSavedText": {
+    "message": "受信トレイに追加しました"
+  },
+  "messageExistingTitle": {
+    "message": "すでに Koona Pin にあります"
+  },
+  "messageExistingText": {
+    "message": "タグとメモは変わりません"
+  },
+  "messageQueuedTitle": {
+    "message": "Koona Pin を待っています"
+  },
+  "messageQueuedText": {
+    "message": "アプリが開くと送信されます"
+  },
+  "messageFailedTitle": {
+    "message": "リンクを保存できませんでした"
+  },
+  "messageFailedText": {
+    "message": "拡張機能の設定を確認してください"
+  },
+  "menuReadingPage": {
+    "message": "ページを「あとで読む」に保存"
+  },
+  "menuReadingLink": {
+    "message": "リンクを「あとで読む」に保存"
+  },
+  "menuReadingLinkNamed": {
+    "message": "Koona Pin の「あとで読む」にリンクを保存"
+  },
+  "commandReading": {
+    "message": "Koona Pin の「あとで読む」にページを保存"
+  },
+  "badgeReading": {
+    "message": "Koona Pin の「あとで読む」にあります"
+  },
+  "messageReadingTitle": {
+    "message": "「あとで読む」に保存しました"
+  },
+  "messageReadingText": {
+    "message": "受信トレイにも入っています"
+  },
+  "messageReadingExistingTitle": {
+    "message": "「あとで読む」に追加しました"
+  },
+  "messageReadingQueuedText": {
+    "message": "アプリが開いたら「あとで読む」に入ります"
+  },
+  "feedbackHeading": {
+    "message": "保存の後"
+  },
+  "settingMessage": {
+    "message": "ページにメッセージを表示"
+  },
   "settingMessageText": {
     "message": "ボタンをクリックすると隅に短いお知らせが出て、3 秒後に自動的に消えます。"
   },
-  "settingKnown": { "message": "保存済みのページを示す" },
+  "settingKnown": {
+    "message": "保存済みのページを示す"
+  },
   "settingKnownText": {
     "message": "Koona Pin の実行中、ボタンは開いたページをこのコンピューターのライブラリと照合します。ブラウザーはタブへのアクセスを一度だけ求めます。アドレスはアプリにだけ送られます。"
   },
-  "settingAnimate": { "message": "ボタンのアニメーション" },
+  "settingAnimate": {
+    "message": "ボタンのアニメーション"
+  },
   "settingAnimateText": {
     "message": "ページを保存すると Koona Pin のアイコンが跳ねます。システムで動きを減らす設定になっているときは動きません。"
   },
-  "optionsTitle": { "message": "Koona Pin — 拡張機能の設定" },
-  "optionsHeading": { "message": "Koona Pin 拡張機能" },
+  "optionsTitle": {
+    "message": "Koona Pin — 拡張機能の設定"
+  },
+  "optionsHeading": {
+    "message": "Koona Pin 拡張機能"
+  },
   "optionsLead": {
     "message": "保存したページは、このコンピューターの Koona Pin ライブラリに入ります。"
   },
   "extensionVersion": {
     "message": "拡張機能 $VERSION$",
-    "placeholders": { "version": { "content": "$1", "example": "0.5.0" } }
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.5.0"
+      }
+    }
   },
   "appVersion": {
     "message": "Koona Pin $VERSION$",
-    "placeholders": { "version": { "content": "$1", "example": "0.9.0" } }
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.9.0"
+      }
+    }
   },
   "lastSavedToday": {
     "message": "最終保存：今日 $TIME$",
-    "placeholders": { "time": { "content": "$1", "example": "11:48" } }
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "11:48"
+      }
+    }
   },
   "lastSavedOn": {
     "message": "最終保存：$DATE$ $TIME$",
     "placeholders": {
-      "date": { "content": "$1", "example": "October 3" },
-      "time": { "content": "$2", "example": "11:48" }
+      "date": {
+        "content": "$1",
+        "example": "October 3"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11:48"
+      }
     }
   },
-  "connectionHeading": { "message": "接続" },
-  "connectionChecking": { "message": "アプリを確認しています…" },
-  "statusConnected": { "message": "Koona Pin に接続済み" },
-  "checkAgain": { "message": "もう一度確認" },
-  "statusClosed": { "message": "Koona Pin は閉じています" },
+  "connectionHeading": {
+    "message": "接続"
+  },
+  "connectionChecking": {
+    "message": "アプリを確認しています…"
+  },
+  "statusConnected": {
+    "message": "Koona Pin に接続済み"
+  },
+  "checkAgain": {
+    "message": "もう一度確認"
+  },
+  "statusClosed": {
+    "message": "Koona Pin は閉じています"
+  },
   "statusClosedText": {
     "message": "ページを保存すると通知領域で起動します。それまでリンクはここで待機します。"
   },
   "statusClosedTextMac": {
     "message": "ページを保存するとメニューバーで起動します。それまでリンクはここで待機します。"
   },
-  "statusUpdate": { "message": "拡張機能を更新してください" },
+  "statusUpdate": {
+    "message": "拡張機能を更新してください"
+  },
   "statusUpdateText": {
     "message": "この拡張機能（$MINE$）は Koona Pin $APP$ と合っていません。ブラウザーの拡張機能ページで更新してください。それまでリンクはここで待機します。",
     "placeholders": {
-      "mine": { "content": "$1", "example": "0.4.0" },
-      "app": { "content": "$2", "example": "0.9.0" }
+      "mine": {
+        "content": "$1",
+        "example": "0.4.0"
+      },
+      "app": {
+        "content": "$2",
+        "example": "0.9.0"
+      }
     }
   },
-  "statusUpdateApp": { "message": "Koona Pin を更新してください" },
+  "statusUpdateApp": {
+    "message": "Koona Pin を更新してください"
+  },
   "statusUpdateAppText": {
     "message": "Koona Pin $APP$ はこの拡張機能（$MINE$）より古いバージョンです。Koona Pin を更新してください。それまでリンクはここで待機します。",
     "placeholders": {
-      "app": { "content": "$1", "example": "0.9.0" },
-      "mine": { "content": "$2", "example": "0.5.0" }
+      "app": {
+        "content": "$1",
+        "example": "0.9.0"
+      },
+      "mine": {
+        "content": "$2",
+        "example": "0.5.0"
+      }
     }
   },
-  "statusMissing": { "message": "Koona Pin がインストールされていません" },
+  "statusMissing": {
+    "message": "Koona Pin がインストールされていません"
+  },
   "statusMissingText": {
     "message": "拡張機能がこのコンピューターでアプリを見つけられません。Koona Pin をインストールするか、すでにある場合は再インストールしてください。"
   },
-  "statusForbidden": { "message": "Koona Pin はこの拡張機能を受け付けません" },
+  "statusForbidden": {
+    "message": "Koona Pin はこの拡張機能を受け付けません"
+  },
   "statusForbiddenText": {
     "message": "Koona Pin はインストールされていますが、この拡張機能のコピーを認識しません。Koona Pin のダウンロードページから拡張機能をインストールしてください。開発用ビルドは、アプリの開発用ビルドとだけ動作します。保存したリンクはここで待機します。"
   },
-  "statusSandbox": { "message": "このブラウザーでは保存できません" },
+  "statusSandbox": {
+    "message": "このブラウザーでは保存できません"
+  },
   "statusSandboxText": {
     "message": "拡張機能から Koona Pin に接続できません。まだの場合は Koona Pin をインストールしてください。インストール済みなら、このブラウザーはアプリへのアクセスを遮断するサンドボックス（Flatpak または Snap 版 Chromium）で動いています。ディストリビューションのパッケージのブラウザーを使ってください。保存したリンクはここで待機します。"
   },
-  "download": { "message": "Koona Pin をダウンロード" },
-  "queueHeading": { "message": "送信待ち" },
-  "sendNow": { "message": "今すぐ送信" },
+  "download": {
+    "message": "Koona Pin をダウンロード"
+  },
+  "queueHeading": {
+    "message": "送信待ち"
+  },
+  "sendNow": {
+    "message": "今すぐ送信"
+  },
   "queueEmpty": {
     "message": "待機中のものはありません。ページで Koona Pin のアイコンをクリックすると保存できます。"
   },
-  "removeButton": { "message": "削除" },
+  "removeButton": {
+    "message": "削除"
+  },
   "removeLabel": {
     "message": "キューから削除：$TITLE$",
-    "placeholders": { "title": { "content": "$1", "example": "Page title" } }
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Page title"
+      }
+    }
   },
   "optionsFooter": {
     "message": "リンクは Koona Pin が受け取りを確認するまでブラウザーに残ります。アプリが閉じていても、ページを保存すると通知領域で起動します。"
@@ -229,6 +475,61 @@
   "optionsFooterMac": {
     "message": "リンクは Koona Pin が受け取りを確認するまでブラウザーに残ります。アプリが閉じていても、ページを保存するとメニューバーで起動します。"
   },
-  "languageCode": { "message": "ja" },
-  "siteUrl": { "message": "https://koona.app/pin/ja/" }
+  "languageCode": {
+    "message": "ja"
+  },
+  "siteUrl": {
+    "message": "https://koona.app/pin/ja/"
+  },
+  "menuExportTabs": {
+    "message": "開いているタブを .kpin リストで共有"
+  },
+  "exportTabsHeading": {
+    "message": "開いているタブのまとめ"
+  },
+  "exportTabsTitle": {
+    "message": "このウィンドウのタブを共有"
+  },
+  "exportTabsText": {
+    "message": "このウィンドウの Web タブを共有可能な .kpin 1.1 リストにまとめます。共有するまでアドレスは端末内に留まります。"
+  },
+  "exportTabsDownload": {
+    "message": ".kpin をダウンロード"
+  },
+  "exportTabsCopy": {
+    "message": "JSON をコピー"
+  },
+  "exportTabsViewer": {
+    "message": "ビューアーで開く"
+  },
+  "exportTabsListTitle": {
+    "message": "開いているタブ"
+  },
+  "exportTabsEmpty": {
+    "message": "このウィンドウに HTTP/HTTPS のタブがありません。"
+  },
+  "exportTabsDenied": {
+    "message": "タブのアドレスを読むにはタブへのアクセス許可が必要です。"
+  },
+  "exportTabsDone": {
+    "message": "$COUNT$ 件のリンクを含む .kpin リストを用意しました。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "exportTabsCopied": {
+    "message": "$COUNT$ 件のリンクを含む .kpin リストをコピーしました。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "exportTabsTooBig": {
+    "message": "タブが多すぎて共有リンクに収まりません。.kpin ファイルをダウンロードしてください。"
+  }
 }

@@ -289,8 +289,12 @@ ext.commands?.onCommand.addListener((name, tab) => {
   if (name === READING_COMMAND) void saveActiveToReading(tab);
 });
 ext.commands?.onChanged?.addListener(() => void refreshMenu());
+const exportTabs = (tab) => {
+  const query = Number.isInteger(tab?.windowId) ? `?exportWindow=${tab.windowId}` : "";
+  return ext.tabs.create({ url: ext.runtime.getURL(`options.html${query}#export-tabs`) });
+};
 menus?.onClicked.addListener((info, tab) =>
-  onMenuClicked(info, tab, { openOptions: () => ext.runtime.openOptionsPage(), openSearch, saveToReading }),
+  onMenuClicked(info, tab, { openOptions: () => ext.runtime.openOptionsPage(), openSearch, saveToReading, exportTabs }),
 );
 // «Show that a page is already saved» (NP-083, Р-41): with the optional tabs
 // permission the worker sees each loaded page and asks the app. A closed app

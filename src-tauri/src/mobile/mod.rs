@@ -79,10 +79,20 @@ pub fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     }
 }
 
-/// The system finished the activity: the run ends here.
+/// The system finished the activity, or handed the iOS app a file/link via `Opened`.
 pub fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
-    if let tauri::RunEvent::Exit = event {
-        end_on_phone(app);
+    match event {
+        tauri::RunEvent::Exit => end_on_phone(app),
+        #[cfg(target_os = "ios")]
+        tauri::RunEvent::Opened { urls } => {
+            let root = std::path::Path::new("/");
+            if let Some(request) = urls.iter().find_map(|url| crate::open_requests::parse(url.as_str(), root)) {
+                if crate::open_requests::keep(app, request) {
+                    crate::show_window(app);
+                }
+            }
+        }
+        _ => {}
     }
 }
 

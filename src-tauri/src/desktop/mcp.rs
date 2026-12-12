@@ -18,7 +18,8 @@ use crate::{
     capture::{self, CaptureResult},
     db::{self, AssistantChange, Bookmark, BookmarkQuery},
     journal::{Action, Journal},
-    desktop::mcp_tools::{self as tools, Access, Filter},
+    desktop::mcp_tools::{self as tools, Access, Filter, ListOutputFormat},
+    lists::bundle::{self as list_bundle, BundleItem, BundleModel, BundleOrigin, BundleSection},
 };
 use chrono::{DateTime, Utc};
 use rusqlite::Connection;
@@ -255,6 +256,13 @@ impl Call<'_> {
             tools::GET => Ok(self.get(args::<tools::IdArgs>(arguments)?.id)),
             tools::COLLECTIONS => args::<tools::NoArgs>(arguments).map(|_| self.collections()),
             tools::TAGS => args::<tools::NoArgs>(arguments).map(|_| self.tags()),
+            tools::BUILD_KPIN_LIST => {
+                let a: tools::BuildKpinListArgs = args(arguments)?;
+                if a.bookmark_ids.as_ref().is_some_and(|ids| ids.is_empty() || ids.len() > 100) {
+                    return Err("bookmark_ids: 1 to 100 bookmark ids".into());
+                }
+                Ok(self.build_kpin_list(a))
+            }
             tools::ADD => Ok(self.add(args(arguments)?)),
             tools::TAG => {
                 let a: tools::TagArgs = args(arguments)?;
@@ -380,6 +388,157 @@ impl Call<'_> {
         let truncated = fit < all.len();
         tags.truncate(fit);
         Ok(json!({ "tags": tags, "truncated": truncated }))
+    }
+
+    fn build_kpin_list(&self, a: tools::BuildKpinListArgs) -> Result<Value, String> {
+        let mut collection_id = None;
+        let mut selected_ids: Vec<i64> = Vec::new();
+        let mut query_more = false;
+        let tag_filter = a.tag.map(|t| t.trim().to_lowercase()).filter(|t| !t.is_empty());
+
+        if let Some(ids) = a.bookmark_ids {
+            let mut seen = std::collections::HashSet::new();
+            for id in ids {
+                if !seen.insert(id) {
+                    continue;
+                }
+                match db::get_bookmark_by_id(self.conn, id) {
+                    Ok(b) if b.deleted_at.is_none() => selected_ids.push(id),
+                    Ok(_) | Err(rusqlite::Error::QueryReturnedNoRows) => {}
+                    Err(err) => return Err(library_error(err)),
+                }
+            }
+            if selected_ids.is_empty() {
+                return Err("None of those bookmarks exist outside the trash.".into());
+            }
+        } else {
+            collection_id = self.collection(a.collection.as_deref(), a.collection_id)?;
+            let query: String = a.query.unwrap_or_default().trim().chars().take(MAX_QUERY).collect();
+            let limit = a.limit.unwrap_or(50).clamp(1, 100);
+            let bq = BookmarkQuery {
+                search: (!query.is_empty()).then_some(query),
+                collection_id,
+                tag: tag_filter.clone(),
+                only_inbox: a.filter == Filter::Inbox,
+                only_favorites: a.filter == Filter::Favorites,
+                only_reading: a.filter == Filter::Reading,
+                limit: Some(limit),
+                ..Default::default()
+            };
+            let page = db::get_bookmarks(self.conn, &bq).map_err(library_error)?;
+            query_more = page.next.is_some();
+            selected_ids = page.items.into_iter().map(|b| b.id).collect();
+            if selected_ids.is_empty() {
+                return Err("Koona Pin has no matching bookmarks outside the trash.".into());
+            }
+        }
+
+        let names = self.names()?;
+        let collection_name = collection_id.and_then(|id| names.get(&id).cloned());
+        let title = a
+            .title
+            .as_deref()
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .map(str::to_owned)
+            .or_else(|| collection_name.clone())
+            .or_else(|| tag_filter.as_deref().map(|t| format!("#{t}")))
+            .unwrap_or_else(|| "Koona Pin list".to_owned());
+
+        let (origin, section_name) = if let Some(cid) = collection_id {
+            (BundleOrigin::Collection { id: cid }, collection_name.clone().unwrap_or_else(|| title.clone()))
+        } else if let Some(ref tag) = tag_filter {
+            (BundleOrigin::Tag { name: tag.clone() }, tag.clone())
+        } else {
+            (BundleOrigin::Links, "Links".to_owned())
+        };
+
+        let language = crate::sorting::stored_language(self.conn).unwrap_or_default();
+        let generator = format!("Koona Pin {}", env!("CARGO_PKG_VERSION"));
+        let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+
+        let render = |prefix_len: usize| -> Result<(String, u32), String> {
+            let section_items: Vec<BundleItem> = selected_ids[..prefix_len]
+                .iter()
+                .map(|&id| BundleItem::Bookmark { id, use_note: a.include_notes })
+                .collect();
+            let model = BundleModel {
+                title: title.clone(),
+                description: a.description.clone().unwrap_or_default(),
+                icon: None,
+                author_name: a.author_name.clone().unwrap_or_default(),
+                author_url: a.author_url.clone(),
+                author_bio: None,
+                homepage: None,
+                feeds_section: "Feeds".to_owned(),
+                links_word: "links".to_owned(),
+                sections: vec![BundleSection {
+                    name: section_name.clone(),
+                    description: None,
+                    icon: None,
+                    origin: origin.clone(),
+                    items: section_items,
+                }],
+            };
+            let built = list_bundle::build(self.conn, &model, &[], &generator, &language, &today)
+                .map_err(library_error)?;
+            if built.too_big.is_some() {
+                return Ok((String::new(), built.items));
+            }
+            if built.items == 0 {
+                return Err("No shareable http/https bookmarks matched.".into());
+            }
+            let content = match a.format {
+                ListOutputFormat::Kpin => built.text,
+                ListOutputFormat::Markdown => kpin_to_markdown(&built.text)?,
+            };
+            Ok((content, built.items))
+        };
+
+        let budget = MAX_REPLY.saturating_sub(REPLY_FRAME);
+        let fits = |content: &str| {
+            !content.is_empty()
+                && serde_json::to_string(content).is_ok_and(|serialized| serialized.len() <= budget)
+        };
+
+        let (mut content, mut written_items) = render(selected_ids.len())?;
+        let mut trimmed_for_reply = false;
+        if !fits(&content) {
+            let mut low = 1usize;
+            let mut high = selected_ids.len();
+            let mut best: Option<(usize, String, u32)> = None;
+            while low <= high {
+                let mid = low + (high - low) / 2;
+                let (candidate, count) = render(mid)?;
+                if fits(&candidate) {
+                    best = Some((mid, candidate, count));
+                    low = mid + 1;
+                } else if mid == 1 {
+                    break;
+                } else {
+                    high = mid - 1;
+                }
+            }
+            let Some((kept_len, best_content, best_count)) = best else {
+                return Err("Bookmark data is too large to fit inside a single MCP response.".into());
+            };
+            content = best_content;
+            written_items = best_count;
+            trimmed_for_reply = kept_len < selected_ids.len();
+        }
+
+        let format = match a.format {
+            ListOutputFormat::Kpin => "kpin",
+            ListOutputFormat::Markdown => "markdown",
+        };
+        let list_title = clip(&title, TITLE);
+        Ok(json!({
+            "format": format,
+            "title": list_title,
+            "items": written_items,
+            "truncated": trimmed_for_reply || query_more,
+            "content": content,
+        }))
     }
 
     fn add(&mut self, a: tools::AddArgs) -> Result<Value, String> {
@@ -585,6 +744,123 @@ fn summary(b: &Bookmark, collections: &HashMap<i64, String>) -> Value {
         "in_reading": b.reading_at.is_some(),
         "read": b.read_at.is_some(),
     })
+}
+
+fn escape_md_inline(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        if matches!(c, '\\' | '`' | '[' | ']' | '(' | ')' | '<' | '>' | '*' | '_') {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
+}
+
+fn escape_md_prose(text: &str) -> String {
+    text.lines()
+        .map(|line| {
+            let escaped = escape_md_inline(line);
+            let leading = escaped.len() - escaped.trim_start().len();
+            let (ws, rest) = escaped.split_at(leading);
+            if rest.starts_with('#') || rest.starts_with('+') || rest.starts_with('-') || rest.starts_with('>') {
+                format!("{ws}\\{rest}")
+            } else if let Some((digits, tail)) = rest.split_once('.') {
+                if !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()) {
+                    format!("{ws}{digits}\\.{tail}")
+                } else {
+                    escaped
+                }
+            } else {
+                escaped
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn md_url(url: &str) -> String {
+    let mut out = String::with_capacity(url.len());
+    for c in url.chars() {
+        match c {
+            '(' => out.push_str("%28"),
+            ')' => out.push_str("%29"),
+            '<' => out.push_str("%3C"),
+            '>' => out.push_str("%3E"),
+            '\\' => out.push_str("%5C"),
+            c if c.is_whitespace() => {
+                for byte in c.encode_utf8(&mut [0u8; 4]).as_bytes() {
+                    out.push_str(&format!("%{byte:02X}"));
+                }
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+fn format_md_link(link: &crate::lists::format::ListLink) -> String {
+    let host = url::Url::parse(&link.url)
+        .ok()
+        .and_then(|u| u.host_str().map(|h| h.trim_start_matches("www.").to_owned()))
+        .unwrap_or_else(|| link.url.clone());
+    let title = escape_md_inline(&link.title.as_deref().unwrap_or(&host).split_whitespace().collect::<Vec<_>>().join(" "));
+    let desc = link
+        .description
+        .as_deref()
+        .map(|d| format!(" — {}", escape_md_prose(&d.split_whitespace().collect::<Vec<_>>().join(" "))))
+        .unwrap_or_default();
+    let mut line = format!("- [{title}]({}){desc}", md_url(&link.url));
+    if let Some(note) = link.note.as_deref() {
+        let single_line = note.split_whitespace().collect::<Vec<_>>().join(" ");
+        if !single_line.is_empty() {
+            line.push_str(&format!("\n  - {}", escape_md_prose(&single_line)));
+        }
+    }
+    line
+}
+
+fn kpin_to_markdown(json_text: &str) -> Result<String, String> {
+    let parsed = crate::lists::format::parse(json_text).map_err(|_| "Could not serialize .kpin list as Markdown".to_string())?;
+    let mut lines = vec![format!("# {}", escape_md_inline(&parsed.meta.title.split_whitespace().collect::<Vec<_>>().join(" "))), String::new()];
+    if let Some(desc) = parsed.meta.description.as_deref() {
+        lines.push(escape_md_prose(desc.trim()));
+        lines.push(String::new());
+    }
+    let mut emitted_any = false;
+    let top_links: Vec<_> = parsed.links.iter().filter(|l| l.sections.is_empty()).collect();
+    if !top_links.is_empty() {
+        emitted_any = true;
+        for link in top_links {
+            lines.push(format_md_link(link));
+        }
+        lines.push(String::new());
+    }
+    let mut sections: Vec<String> = Vec::new();
+    for link in &parsed.links {
+        if let Some(sec) = link.sections.first() {
+            if !sections.contains(sec) {
+                sections.push(sec.clone());
+            }
+        }
+    }
+    for sec in sections {
+        let sec_links: Vec<_> = parsed.links.iter().filter(|l| l.sections.first() == Some(&sec)).collect();
+        if sec_links.is_empty() {
+            continue;
+        }
+        emitted_any = true;
+        lines.push(format!("## {}", escape_md_inline(&sec.split_whitespace().collect::<Vec<_>>().join(" "))));
+        lines.push(String::new());
+        for link in sec_links {
+            lines.push(format_md_link(link));
+        }
+        lines.push(String::new());
+    }
+    if !emitted_any {
+        lines.push(String::new());
+    }
+    Ok(format!("{}\n", lines.join("\n").trim_end_matches('\n')))
 }
 
 #[cfg(test)]
@@ -983,5 +1259,92 @@ mod tests {
     fn the_server_speaks_the_channel_protocol_of_the_app() {
         let server = include_str!("../bin/koonapin-mcp.rs");
         assert!(server.contains(&format!("const PROTOCOL: u32 = {PROTOCOL};")), "koonapin-mcp sends another protocol");
+    }
+
+    #[test]
+    fn build_kpin_list_exports_validated_json_and_markdown_without_writing() {
+        let conn = library();
+        let mut journal = Journal::default();
+        let dev = db::create_collection(&conn, "Rust Reads", None, None).unwrap();
+        let b1 = saved(&conn, "https://www.rust-lang.org/", "Rust Language");
+        let b2 = saved(&conn, "https://docs.rs/", "Docs.rs");
+        let trashed = saved(&conn, "https://deleted.example/", "Trashed");
+        db::update_bookmark(&conn, b1, None, Some("Private review note".into()), None, Some(Some(dev.id)), Some(vec!["rust".into()])).unwrap();
+        conn.execute("UPDATE bookmarks SET description = ?1 WHERE id = ?2", rusqlite::params!["Core language site", b1]).unwrap();
+        db::update_bookmark(&conn, b2, None, None, None, Some(Some(dev.id)), Some(vec!["docs".into()])).unwrap();
+        db::update_bookmark(&conn, trashed, None, None, None, Some(Some(dev.id)), None).unwrap();
+        db::trash_bookmark(&conn, trashed).unwrap();
+
+        // Off rejects before reading anything.
+        let off = call(&conn, &mut journal, tools::BUILD_KPIN_LIST, json!({ "collection_id": dev.id }));
+        assert!(error(&off).contains("turned off"));
+
+        // Read access allows building read-only .kpin lists; notes excluded by default.
+        set_access(&conn, Access::Read).unwrap();
+        let built = call(&conn, &mut journal, tools::BUILD_KPIN_LIST, json!({
+            "collection_id": dev.id,
+            "author_name": "Koona",
+            "author_url": "https://koona.app"
+        }));
+        let res = result(&built);
+        assert_eq!(res["format"], "kpin");
+        assert_eq!(res["title"], "Rust Reads");
+        assert_eq!(res["items"], 2);
+        assert_eq!(res["truncated"], false);
+        let text = res["content"].as_str().unwrap();
+        let parsed = crate::lists::format::parse(text).unwrap();
+        assert_eq!(parsed.links.len(), 2, "trashed link excluded");
+        assert_eq!(parsed.meta.version, "1.0", "no 1.1 note without include_notes");
+        assert!(parsed.links.iter().all(|l| l.note.is_none()));
+
+        // include_notes emits .kpin 1.1 with curator note, explicit bookmark_ids supported.
+        let with_notes = call(&conn, &mut journal, tools::BUILD_KPIN_LIST, json!({
+            "bookmark_ids": [b1, trashed, b1],
+            "title": "Curated Picks",
+            "include_notes": true
+        }));
+        let res_notes = result(&with_notes);
+        assert_eq!(res_notes["items"], 1);
+        let parsed_notes = crate::lists::format::parse(res_notes["content"].as_str().unwrap()).unwrap();
+        assert_eq!(parsed_notes.meta.version, "1.1");
+        assert_eq!(parsed_notes.links[0].note.as_deref(), Some("Private review note"));
+
+        // Markdown format escapes cleanly and includes sections.
+        let md = call(&conn, &mut journal, tools::BUILD_KPIN_LIST, json!({
+            "collection": "rust reads",
+            "format": "markdown",
+            "include_notes": true
+        }));
+        let md_res = result(&md);
+        assert_eq!(md_res["format"], "markdown");
+        let md_text = md_res["content"].as_str().unwrap();
+        assert!(md_text.contains("# Rust Reads"));
+        assert!(md_text.contains("## Rust Reads"));
+        assert!(md_text.contains("[Rust Language](https://www.rust-lang.org/)"));
+        assert!(md_text.contains("Private review note"));
+        assert!(!md_text.contains("deleted.example"));
+
+        // Parameter validation for empty bookmark_ids.
+        let empty_ids = call(&conn, &mut journal, tools::BUILD_KPIN_LIST, json!({ "bookmark_ids": [] }));
+        assert_eq!(empty_ids.reply["code"], "invalid_params");
+    }
+
+    #[test]
+    fn build_kpin_list_truncates_gracefully_within_reply_budget() {
+        let conn = library();
+        let mut journal = Journal::default();
+        set_access(&conn, Access::Read).unwrap();
+        let long = "d".repeat(1_500);
+        for i in 0..80 {
+            let id = saved(&conn, &format!("https://example.com/item/{i}/{}", "p".repeat(1_200)), &format!("Item {i}"));
+            db::update_bookmark(&conn, id, None, Some(long.clone()), None, None, None).unwrap();
+        }
+        let built = call(&conn, &mut journal, tools::BUILD_KPIN_LIST, json!({ "limit": 80 }));
+        let res = result(&built);
+        assert_eq!(res["truncated"], true);
+        let count = res["items"].as_u64().unwrap();
+        assert!(count > 5 && count < 80, "kept {count}");
+        assert!(res.to_string().len() <= MAX_REPLY, "reply {} bytes exceeds cap", res.to_string().len());
+        assert!(crate::lists::format::parse(res["content"].as_str().unwrap()).is_ok());
     }
 }

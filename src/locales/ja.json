@@ -2456,6 +2456,29 @@
       "empty": "リンクを選ぶとここに表示されます。",
       "emptyFeeds": "投稿を選ぶとここで読めます。",
       "emptyInbox": "カードをタップすると、リンク全体がここに表示されます。"
+    },
+    "shareList": {
+      "title": "リストを共有",
+      "open": "リストとして共有",
+      "unlisted": "リンク限定",
+      "unlistedHint": "リンクを知っている人だけがこのリストを開いてインポートできます。",
+      "community": "公開カタログ",
+      "communityHint": "addme.dev の公開ディレクトリに掲載され、誰でも閲覧・インポートできます。",
+      "createLink": "addme.dev リンクを作成",
+      "createLinkSub": "どのブラウザでも閲覧とインポートが可能",
+      "sendFile": ".kpin ファイルを送信",
+      "sendFileSub": "共有シートからファイルとして受け渡します",
+      "copyMarkdown": "Markdown でコピー",
+      "copyMarkdownSub": "貼り付けやすい整形済みリンクとフィード",
+      "empty": "この表示には共有できる項目がまだありません。",
+      "authorDetails": "説明と作成者",
+      "createdTitle": "共有リンクができました",
+      "shareLink": "共有",
+      "copied": "Markdown としてコピーしました",
+      "fileShared": "リストファイルを共有しました",
+      "fileDownloaded": "リストファイルをダウンロードしました",
+      "allBookmarks": "すべてのブックマーク",
+      "includeNotes": "自分のメモを含める"
     }
   },
   "thanks": {

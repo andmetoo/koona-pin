@@ -1,93 +1,219 @@
 {
-  "extensionName": { "message": "Koona Pin — bağlantıyı kaydet" },
+  "extensionName": {
+    "message": "Koona Pin — bağlantıyı kaydet"
+  },
   "extensionDescription": {
     "message": "Sayfaları tek tıkla bilgisayarınızdaki Koona Pin uygulamasına kaydedin, makaleleri Okuma Listesi'ne gönderin, bağlantılarda arayın."
   },
-  "menuOptions": { "message": "Ayarlar ve sıra" },
-  "menuSearch": { "message": "Bağlantı bul" },
-  "commandSearch": { "message": "Koona Pin'de bağlantı bul" },
-  "searchPlaceholder": { "message": "Bağlantılarınızda arayın" },
-  "searchFilters": { "message": "Nerede aransın" },
-  "searchKeys": { "message": "↑↓ · ↵ aç · Shift ↵ burada · Ctrl C kopyala" },
-  "searchKeysMac": { "message": "↑↓ · ↵ aç · ⇧↵ burada · ⌘C kopyala" },
-  "searchOpenApp": { "message": "Koona Pin'i aç" },
-  "searchAll": { "message": "Tümü" },
-  "searchInbox": { "message": "Gelen Kutusu" },
-  "searchFavorites": { "message": "Favoriler" },
-  "searchOpen": { "message": "Aç" },
-  "searchToday": { "message": "Bugün" },
-  "searchRecent": { "message": "Son kaydedilenler" },
+  "menuOptions": {
+    "message": "Ayarlar ve sıra"
+  },
+  "menuSearch": {
+    "message": "Bağlantı bul"
+  },
+  "commandSearch": {
+    "message": "Koona Pin'de bağlantı bul"
+  },
+  "searchPlaceholder": {
+    "message": "Bağlantılarınızda arayın"
+  },
+  "searchFilters": {
+    "message": "Nerede aransın"
+  },
+  "searchKeys": {
+    "message": "↑↓ · ↵ aç · Shift ↵ burada · Ctrl C kopyala"
+  },
+  "searchKeysMac": {
+    "message": "↑↓ · ↵ aç · ⇧↵ burada · ⌘C kopyala"
+  },
+  "searchOpenApp": {
+    "message": "Koona Pin'i aç"
+  },
+  "searchAll": {
+    "message": "Tümü"
+  },
+  "searchInbox": {
+    "message": "Gelen Kutusu"
+  },
+  "searchFavorites": {
+    "message": "Favoriler"
+  },
+  "searchOpen": {
+    "message": "Aç"
+  },
+  "searchToday": {
+    "message": "Bugün"
+  },
+  "searchRecent": {
+    "message": "Son kaydedilenler"
+  },
   "searchMore": {
     "message": "İlk $COUNT$ sonuç gösteriliyor. Aramayı daraltmak için bir kelime ekleyin.",
-    "placeholders": { "count": { "content": "$1", "example": "50" } }
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
   },
-  "searchEmptyLibrary": { "message": "Henüz kaydedilen bir şey yok" },
-  "searchEmptyLibraryText": { "message": "Bir sayfayı kaydetmek için sayfadaki Koona Pin düğmesine tıklayın." },
+  "searchEmptyLibrary": {
+    "message": "Henüz kaydedilen bir şey yok"
+  },
+  "searchEmptyLibraryText": {
+    "message": "Bir sayfayı kaydetmek için sayfadaki Koona Pin düğmesine tıklayın."
+  },
   "searchNothing": {
     "message": "“$QUERY$” için hiçbir şey bulunamadı",
-    "placeholders": { "query": { "content": "$1", "example": "rustacean" } }
+    "placeholders": {
+      "query": {
+        "content": "$1",
+        "example": "rustacean"
+      }
+    }
   },
   "searchNothingIn": {
     "message": "$PLACE$ içinde “$QUERY$” için hiçbir şey bulunamadı",
     "placeholders": {
-      "query": { "content": "$1", "example": "rustacean" },
-      "place": { "content": "$2", "example": "Dev" }
+      "query": {
+        "content": "$1",
+        "example": "rustacean"
+      },
+      "place": {
+        "content": "$2",
+        "example": "Dev"
+      }
     }
   },
   "searchNothingHere": {
     "message": "$PLACE$ içinde henüz bir şey yok",
-    "placeholders": { "place": { "content": "$1", "example": "Favoriler" } }
+    "placeholders": {
+      "place": {
+        "content": "$1",
+        "example": "Favoriler"
+      }
+    }
   },
-  "searchNothingText": { "message": "Başka bir kelime deneyin ya da tüm kitaplıkta arayın — Çöp Kutusu'nda asla arama yapılmaz." },
-  "searchEverywhere": { "message": "Her yerde ara" },
-  "searchStarting": { "message": "Koona Pin başlatılıyor…" },
+  "searchNothingText": {
+    "message": "Başka bir kelime deneyin ya da tüm kitaplıkta arayın — Çöp Kutusu'nda asla arama yapılmaz."
+  },
+  "searchEverywhere": {
+    "message": "Her yerde ara"
+  },
+  "searchStarting": {
+    "message": "Koona Pin başlatılıyor…"
+  },
   "searchMissingText": {
     "message": "Arama bu bilgisayardaki Koona Pin kitaplığında yapılır. Uygulamayı yükleyin — o zamana kadar kaydettiğiniz bağlantılar burada bekler."
   },
-  "searchUpdateApp": { "message": "Aramak için Koona Pin'i güncelleyin" },
-  "searchUpdateAppText": { "message": "Bu Koona Pin bağlantı kaydediyor ama henüz tarayıcıdan arama yapamıyor. Kaydetme çalışmaya devam ediyor." },
-  "searchUpdateButton": { "message": "Güncellemeyi indir" },
+  "searchUpdateApp": {
+    "message": "Aramak için Koona Pin'i güncelleyin"
+  },
+  "searchUpdateAppText": {
+    "message": "Bu Koona Pin bağlantı kaydediyor ama henüz tarayıcıdan arama yapamıyor. Kaydetme çalışmaya devam ediyor."
+  },
+  "searchUpdateButton": {
+    "message": "Güncellemeyi indir"
+  },
   "searchUpdateExtensionText": {
     "message": "Bu uzantı Koona Pin ile uyumlu değil. Tarayıcının uzantılar sayfasında güncelleyin — kaydetme çalışmaya devam ediyor."
   },
-  "searchLibrary": { "message": "Kitaplık açılmadı" },
-  "searchLibraryText": { "message": "Nedenini görmek için Koona Pin'i açın. O zamana kadar kaydettiğiniz bağlantılar burada bekler." },
-  "searchUnavailable": { "message": "Koona Pin yanıt vermedi" },
-  "searchUnavailableText": { "message": "Birazdan yeniden deneyin." },
-  "searchCopied": { "message": "Bağlantı kopyalandı" },
-  "shortcutHeading": { "message": "Klavye kısayolu" },
-  "shortcutText": { "message": "Kitaplığınızda aramayı açar." },
-  "readingShortcutText": { "message": "Açık sayfayı Okuma Listesi'ne kaydeder." },
-  "shortcutNone": { "message": "Kısayol yok" },
+  "searchLibrary": {
+    "message": "Kitaplık açılmadı"
+  },
+  "searchLibraryText": {
+    "message": "Nedenini görmek için Koona Pin'i açın. O zamana kadar kaydettiğiniz bağlantılar burada bekler."
+  },
+  "searchUnavailable": {
+    "message": "Koona Pin yanıt vermedi"
+  },
+  "searchUnavailableText": {
+    "message": "Birazdan yeniden deneyin."
+  },
+  "searchCopied": {
+    "message": "Bağlantı kopyalandı"
+  },
+  "shortcutHeading": {
+    "message": "Klavye kısayolu"
+  },
+  "shortcutText": {
+    "message": "Kitaplığınızda aramayı açar."
+  },
+  "readingShortcutText": {
+    "message": "Açık sayfayı Okuma Listesi'ne kaydeder."
+  },
+  "shortcutNone": {
+    "message": "Kısayol yok"
+  },
   "shortcutChangeIn": {
     "message": "$BROWSER$ içinde değiştir",
-    "placeholders": { "browser": { "content": "$1", "example": "Chrome" } }
+    "placeholders": {
+      "browser": {
+        "content": "$1",
+        "example": "Chrome"
+      }
+    }
   },
   "shortcutNote": {
     "message": "$BROWSER$ uzantı kısayollarını yalnızca kendi sayfasında, $PAGE$ adresinde değiştirir: düğme bu sayfayı açar.",
     "placeholders": {
-      "browser": { "content": "$1", "example": "Chrome" },
-      "page": { "content": "$2", "example": "chrome://extensions/shortcuts" }
+      "browser": {
+        "content": "$1",
+        "example": "Chrome"
+      },
+      "page": {
+        "content": "$2",
+        "example": "chrome://extensions/shortcuts"
+      }
     }
   },
-  "shortcutChange": { "message": "Değiştir" },
-  "shortcutPress": { "message": "Yeni kısayola basın…" },
-  "shortcutCancel": { "message": "İptal için Esc. Kısayolda Ctrl ya da Alt olmalı, ikisi birden değil." },
-  "shortcutInvalid": { "message": "Bu tuş kısayol olamaz. Ctrl ya da Alt'ı bir harf, rakam veya F1–F12 ile kullanın." },
-  "shortcutSaved": { "message": "Kaydedildi." },
+  "shortcutChange": {
+    "message": "Değiştir"
+  },
+  "shortcutPress": {
+    "message": "Yeni kısayola basın…"
+  },
+  "shortcutCancel": {
+    "message": "İptal için Esc. Kısayolda Ctrl ya da Alt olmalı, ikisi birden değil."
+  },
+  "shortcutInvalid": {
+    "message": "Bu tuş kısayol olamaz. Ctrl ya da Alt'ı bir harf, rakam veya F1–F12 ile kullanın."
+  },
+  "shortcutSaved": {
+    "message": "Kaydedildi."
+  },
   "shortcutRefused": {
     "message": "Firefox $SHORTCUT$ kısayolunu kabul etmedi. Başka bir tane deneyin.",
-    "placeholders": { "shortcut": { "content": "$1", "example": "Alt+Shift+D" } }
+    "placeholders": {
+      "shortcut": {
+        "content": "$1",
+        "example": "Alt+Shift+D"
+      }
+    }
   },
-  "actionTitle": { "message": "Sayfayı Koona Pin'e kaydet" },
+  "actionTitle": {
+    "message": "Sayfayı Koona Pin'e kaydet"
+  },
   "queueWaiting": {
     "message": "Koona Pin: $COUNT$ öğe gönderilmeyi bekliyor. Sırayı görmek için ayarları açın.",
-    "placeholders": { "count": { "content": "$1", "example": "3" } }
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
-  "badgeSaving": { "message": "Koona Pin'e kaydediliyor" },
-  "badgeWaiting": { "message": "Bağlantı Koona Pin'e gönderilmeyi bekliyor" },
-  "badgeSaved": { "message": "Koona Pin'e kaydedildi" },
-  "badgeExisting": { "message": "Bu bağlantı zaten Koona Pin'de" },
+  "badgeSaving": {
+    "message": "Koona Pin'e kaydediliyor"
+  },
+  "badgeWaiting": {
+    "message": "Bağlantı Koona Pin'e gönderilmeyi bekliyor"
+  },
+  "badgeSaved": {
+    "message": "Koona Pin'e kaydedildi"
+  },
+  "badgeExisting": {
+    "message": "Bu bağlantı zaten Koona Pin'de"
+  },
   "errorInvalidUrl": {
     "message": "Bu sayfa kaydedilemiyor. HTTP/HTTPS adresli bir sayfa açın."
   },
@@ -109,119 +235,239 @@
   "errorIncompatibleApp": {
     "message": "Koona Pin uzantıdan daha eski. Koona Pin'i güncelleyin — bağlantı burada bekliyor."
   },
-  "errorInvalidRequest": { "message": "Koona Pin bu bağlantıyı kaydedemiyor." },
+  "errorInvalidRequest": {
+    "message": "Koona Pin bu bağlantıyı kaydedemiyor."
+  },
   "errorConflict": {
     "message": "Bu istek zaten başka bir bağlantı için kullanıldı. Sıradan kaldırın."
   },
   "errorDatabase": {
     "message": "Koona Pin bağlantıyı kaydedemedi. Yeniden gönderilecek."
   },
-  "errorNoConfirmation": { "message": "Bağlantının kaydedildiğine dair onay yok" },
-  "errorSaveFailed": { "message": "Bağlantı kaydedilemedi" },
-  "errorUnknownAction": { "message": "Bilinmeyen işlem" },
-  "messageSavedTitle": { "message": "Koona Pin'e kaydedildi" },
-  "messageSavedText": { "message": "Gelen Kutusu'na eklendi" },
-  "messageExistingTitle": { "message": "Zaten Koona Pin'de" },
-  "messageExistingText": { "message": "Etiketleriniz ve notlarınız değişmedi" },
-  "messageQueuedTitle": { "message": "Koona Pin bekleniyor" },
-  "messageQueuedText": { "message": "Uygulama açılınca gönderilecek" },
-  "messageFailedTitle": { "message": "Bağlantı kaydedilemedi" },
-  "messageFailedText": { "message": "Uzantı ayarlarına bakın" },
-  "menuReadingPage": { "message": "Sayfayı Okuma Listesi'ne kaydet" },
-  "menuReadingLink": { "message": "Bağlantıyı Okuma Listesi'ne kaydet" },
-  "menuReadingLinkNamed": { "message": "Bağlantıyı Koona Pin Okuma Listesi'ne kaydet" },
-  "commandReading": { "message": "Sayfayı Koona Pin Okuma Listesi'ne kaydet" },
-  "badgeReading": { "message": "Koona Pin Okuma Listesi'nde" },
-  "messageReadingTitle": { "message": "Okuma Listesi'ne kaydedildi" },
-  "messageReadingText": { "message": "Gelen Kutusu'nda da bekliyor" },
-  "messageReadingExistingTitle": { "message": "Okuma Listesi'ne eklendi" },
-  "messageReadingQueuedText": { "message": "Uygulama açılınca Okuma Listesi'ne gidecek" },
-  "feedbackHeading": { "message": "Kaydettikten sonra" },
-  "settingMessage": { "message": "Sayfada bir mesaj göster" },
+  "errorNoConfirmation": {
+    "message": "Bağlantının kaydedildiğine dair onay yok"
+  },
+  "errorSaveFailed": {
+    "message": "Bağlantı kaydedilemedi"
+  },
+  "errorUnknownAction": {
+    "message": "Bilinmeyen işlem"
+  },
+  "messageSavedTitle": {
+    "message": "Koona Pin'e kaydedildi"
+  },
+  "messageSavedText": {
+    "message": "Gelen Kutusu'na eklendi"
+  },
+  "messageExistingTitle": {
+    "message": "Zaten Koona Pin'de"
+  },
+  "messageExistingText": {
+    "message": "Etiketleriniz ve notlarınız değişmedi"
+  },
+  "messageQueuedTitle": {
+    "message": "Koona Pin bekleniyor"
+  },
+  "messageQueuedText": {
+    "message": "Uygulama açılınca gönderilecek"
+  },
+  "messageFailedTitle": {
+    "message": "Bağlantı kaydedilemedi"
+  },
+  "messageFailedText": {
+    "message": "Uzantı ayarlarına bakın"
+  },
+  "menuReadingPage": {
+    "message": "Sayfayı Okuma Listesi'ne kaydet"
+  },
+  "menuReadingLink": {
+    "message": "Bağlantıyı Okuma Listesi'ne kaydet"
+  },
+  "menuReadingLinkNamed": {
+    "message": "Bağlantıyı Koona Pin Okuma Listesi'ne kaydet"
+  },
+  "commandReading": {
+    "message": "Sayfayı Koona Pin Okuma Listesi'ne kaydet"
+  },
+  "badgeReading": {
+    "message": "Koona Pin Okuma Listesi'nde"
+  },
+  "messageReadingTitle": {
+    "message": "Okuma Listesi'ne kaydedildi"
+  },
+  "messageReadingText": {
+    "message": "Gelen Kutusu'nda da bekliyor"
+  },
+  "messageReadingExistingTitle": {
+    "message": "Okuma Listesi'ne eklendi"
+  },
+  "messageReadingQueuedText": {
+    "message": "Uygulama açılınca Okuma Listesi'ne gidecek"
+  },
+  "feedbackHeading": {
+    "message": "Kaydettikten sonra"
+  },
+  "settingMessage": {
+    "message": "Sayfada bir mesaj göster"
+  },
   "settingMessageText": {
     "message": "Düğmeye tıkladıktan sonra köşede kısa bir not. 3 saniye sonra kendiliğinden kaybolur."
   },
-  "settingKnown": { "message": "Bir sayfanın zaten kayıtlı olduğunu göster" },
+  "settingKnown": {
+    "message": "Bir sayfanın zaten kayıtlı olduğunu göster"
+  },
   "settingKnownText": {
     "message": "Koona Pin çalışırken düğme açtığınız her sayfayı bu bilgisayardaki kitaplığınızla karşılaştırır. Tarayıcı sekmelerinize erişim için bir kez izin ister; adresler yalnızca uygulamaya gider."
   },
-  "settingAnimate": { "message": "Düğmeyi canlandır" },
+  "settingAnimate": {
+    "message": "Düğmeyi canlandır"
+  },
   "settingAnimateText": {
     "message": "Bir sayfa kaydedilince Koona Pin simgesi zıplar. Sistem daha az hareket isterse yerinde durur."
   },
-  "optionsTitle": { "message": "Koona Pin — uzantı ayarları" },
-  "optionsHeading": { "message": "Koona Pin uzantısı" },
+  "optionsTitle": {
+    "message": "Koona Pin — uzantı ayarları"
+  },
+  "optionsHeading": {
+    "message": "Koona Pin uzantısı"
+  },
   "optionsLead": {
     "message": "Kaydettiğiniz sayfalar bu bilgisayardaki Koona Pin kitaplığına gider."
   },
   "extensionVersion": {
     "message": "Uzantı $VERSION$",
-    "placeholders": { "version": { "content": "$1", "example": "0.5.0" } }
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.5.0"
+      }
+    }
   },
   "appVersion": {
     "message": "Koona Pin $VERSION$",
-    "placeholders": { "version": { "content": "$1", "example": "0.9.0" } }
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.9.0"
+      }
+    }
   },
   "lastSavedToday": {
     "message": "son kayıt bugün $TIME$",
-    "placeholders": { "time": { "content": "$1", "example": "11:48" } }
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "11:48"
+      }
+    }
   },
   "lastSavedOn": {
     "message": "son kayıt $DATE$ $TIME$",
     "placeholders": {
-      "date": { "content": "$1", "example": "3 Ekim" },
-      "time": { "content": "$2", "example": "11:48" }
+      "date": {
+        "content": "$1",
+        "example": "3 Ekim"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11:48"
+      }
     }
   },
-  "connectionHeading": { "message": "Bağlantı durumu" },
-  "connectionChecking": { "message": "Uygulama denetleniyor…" },
-  "statusConnected": { "message": "Koona Pin'e bağlı" },
-  "checkAgain": { "message": "Yeniden denetle" },
-  "statusClosed": { "message": "Koona Pin kapalı" },
+  "connectionHeading": {
+    "message": "Bağlantı durumu"
+  },
+  "connectionChecking": {
+    "message": "Uygulama denetleniyor…"
+  },
+  "statusConnected": {
+    "message": "Koona Pin'e bağlı"
+  },
+  "checkAgain": {
+    "message": "Yeniden denetle"
+  },
+  "statusClosed": {
+    "message": "Koona Pin kapalı"
+  },
   "statusClosedText": {
     "message": "Bir sayfa kaydettiğinizde sistem tepsisinde başlar. O zamana kadar bağlantılar burada bekler."
   },
   "statusClosedTextMac": {
     "message": "Bir sayfa kaydettiğinizde menü çubuğunda başlar. O zamana kadar bağlantılar burada bekler."
   },
-  "statusUpdate": { "message": "Uzantıyı güncelleyin" },
+  "statusUpdate": {
+    "message": "Uzantıyı güncelleyin"
+  },
   "statusUpdateText": {
     "message": "Bu uzantı ($MINE$) Koona Pin $APP$ ile uyumlu değil. Tarayıcının uzantılar sayfasında güncelleyin — o zamana kadar bağlantılar burada bekler.",
     "placeholders": {
-      "mine": { "content": "$1", "example": "0.4.0" },
-      "app": { "content": "$2", "example": "0.9.0" }
+      "mine": {
+        "content": "$1",
+        "example": "0.4.0"
+      },
+      "app": {
+        "content": "$2",
+        "example": "0.9.0"
+      }
     }
   },
-  "statusUpdateApp": { "message": "Koona Pin'i güncelleyin" },
+  "statusUpdateApp": {
+    "message": "Koona Pin'i güncelleyin"
+  },
   "statusUpdateAppText": {
     "message": "Koona Pin $APP$ bu uzantıdan ($MINE$) daha eski. Koona Pin'i güncelleyin — o zamana kadar bağlantılar burada bekler.",
     "placeholders": {
-      "app": { "content": "$1", "example": "0.9.0" },
-      "mine": { "content": "$2", "example": "0.5.0" }
+      "app": {
+        "content": "$1",
+        "example": "0.9.0"
+      },
+      "mine": {
+        "content": "$2",
+        "example": "0.5.0"
+      }
     }
   },
-  "statusMissing": { "message": "Koona Pin yüklü değil" },
+  "statusMissing": {
+    "message": "Koona Pin yüklü değil"
+  },
   "statusMissingText": {
     "message": "Uzantı bu bilgisayarda uygulamayı bulamıyor. Koona Pin'i yükleyin ya da zaten varsa yeniden yükleyin."
   },
-  "statusForbidden": { "message": "Koona Pin bu uzantıyı kabul etmiyor" },
+  "statusForbidden": {
+    "message": "Koona Pin bu uzantıyı kabul etmiyor"
+  },
   "statusForbiddenText": {
     "message": "Koona Pin yüklü ama uzantının bu kopyasını tanımıyor. Uzantıyı Koona Pin indirme sayfasından yükleyin — geliştirme sürümü yalnızca uygulamanın geliştirme sürümüyle çalışır. Kaydettiğiniz bağlantılar burada bekler."
   },
-  "statusSandbox": { "message": "Bu tarayıcıda kaydetme kullanılamıyor" },
+  "statusSandbox": {
+    "message": "Bu tarayıcıda kaydetme kullanılamıyor"
+  },
   "statusSandboxText": {
     "message": "Uzantı Koona Pin'e ulaşamıyor. Henüz kurmadıysanız Koona Pin'i kurun. Kuruluysa bu tarayıcı, uygulamayı dışarıda tutan bir korumalı alanda çalışıyor — Flatpak ya da Snap Chromium: dağıtımınızın paketlerinden bir tarayıcı kullanın. Kaydettiğiniz bağlantılar burada bekler."
   },
-  "download": { "message": "Koona Pin'i indir" },
-  "queueHeading": { "message": "Gönderilmeyi bekleyenler" },
-  "sendNow": { "message": "Şimdi gönder" },
+  "download": {
+    "message": "Koona Pin'i indir"
+  },
+  "queueHeading": {
+    "message": "Gönderilmeyi bekleyenler"
+  },
+  "sendNow": {
+    "message": "Şimdi gönder"
+  },
   "queueEmpty": {
     "message": "Bekleyen bir şey yok. Bir sayfayı kaydetmek için sayfadaki Koona Pin simgesine tıklayın."
   },
-  "removeButton": { "message": "Kaldır" },
+  "removeButton": {
+    "message": "Kaldır"
+  },
   "removeLabel": {
     "message": "Sıradan kaldır: $TITLE$",
-    "placeholders": { "title": { "content": "$1", "example": "Sayfa başlığı" } }
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Sayfa başlığı"
+      }
+    }
   },
   "optionsFooter": {
     "message": "Bağlantılar Koona Pin onaylayana kadar tarayıcıda kalır. Uygulama kapalıysa bir sayfayı kaydetmek onu sistem tepsisinde başlatır."
@@ -229,6 +475,61 @@
   "optionsFooterMac": {
     "message": "Bağlantılar Koona Pin onaylayana kadar tarayıcıda kalır. Uygulama kapalıysa bir sayfayı kaydetmek onu menü çubuğunda başlatır."
   },
-  "languageCode": { "message": "tr" },
-  "siteUrl": { "message": "https://koona.app/pin/tr/" }
+  "languageCode": {
+    "message": "tr"
+  },
+  "siteUrl": {
+    "message": "https://koona.app/pin/tr/"
+  },
+  "menuExportTabs": {
+    "message": "Açık sekmeleri .kpin listesi olarak paylaş"
+  },
+  "exportTabsHeading": {
+    "message": "Açık sekmeler paketi"
+  },
+  "exportTabsTitle": {
+    "message": "Bu penceredeki sekmeleri paylaş"
+  },
+  "exportTabsText": {
+    "message": "Bu penceredeki tüm açık web sekmelerini paylaşılabilir bir .kpin 1.1 listesine dönüştürün. Dosyayı paylaşana kadar adresler bilgisayarınızda kalır."
+  },
+  "exportTabsDownload": {
+    "message": ".kpin indir"
+  },
+  "exportTabsCopy": {
+    "message": "JSON kopyala"
+  },
+  "exportTabsViewer": {
+    "message": "Görüntüleyicide aç"
+  },
+  "exportTabsListTitle": {
+    "message": "Açık sekmeler"
+  },
+  "exportTabsEmpty": {
+    "message": "Bu pencerede açık HTTP veya HTTPS sekmesi bulunamadı."
+  },
+  "exportTabsDenied": {
+    "message": "Sekme adreslerini okumak için sekmelere erişim izni gerekir."
+  },
+  "exportTabsDone": {
+    "message": "$COUNT$ bağlantılı .kpin listesi hazırlandı.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "exportTabsCopied": {
+    "message": "$COUNT$ bağlantılı .kpin listesi kopyalandı.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "exportTabsTooBig": {
+    "message": "Görüntüleyici bağlantısı için çok fazla sekme var — bunun yerine .kpin dosyasını indirin."
+  }
 }

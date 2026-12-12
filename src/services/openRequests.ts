@@ -214,7 +214,20 @@ export function receiveNativeOpens(onBusy: () => void, queue = openRequests): ()
         if (request && !queue.push(request)) onBusy();
       })
       .catch(console.error);
+  const takeMobileUrl = () => {
+    const mobile = (window as { __KOONA_MOBILE__?: { takeOpenedUrl?: () => string | null } }).__KOONA_MOBILE__;
+    const opened = mobile?.takeOpenedUrl?.();
+    if (!opened) return;
+    void invoke<boolean>("receive_open_link", { url: opened }).catch(console.error);
+  };
   const unlisten = listen("open-request", take);
-  void unlisten.then(take, console.error);
-  return () => void unlisten.then((stop) => stop()).catch(console.error);
+  void unlisten.then(() => {
+    take();
+    takeMobileUrl();
+  }, console.error);
+  window.addEventListener("koona-open-url", takeMobileUrl);
+  return () => {
+    window.removeEventListener("koona-open-url", takeMobileUrl);
+    void unlisten.then((stop) => stop()).catch(console.error);
+  };
 }

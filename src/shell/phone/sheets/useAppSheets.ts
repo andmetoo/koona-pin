@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { AppState } from "../../../app/appState";
+import { openRequests } from "../../../services/openRequests";
 import type { SheetEntry, Sheets } from "./useSheets";
 
 /**
@@ -8,9 +9,12 @@ import type { SheetEntry, Sheets } from "./useSheets";
  * "add", which shared code opens) is the newLink sheet.
  */
 export function useAppSheets(app: AppState, sheets: Sheets, entries: SheetEntry[]) {
-  const { editing, closeEditor, surface, setSurface } = app;
+  const { editing, closeEditor, surface, setSurface, listOpen, list } = app;
   const editOpen = entries.some((e) => e.kind === "edit" && !e.leaving);
   const was = useRef({ editing: null as number | null, editOpen: false });
+  const listSheet = entries.find((e) => e.kind === "listImport" && !e.leaving);
+  const listSheetOpen = !!listSheet;
+  const wasList = useRef({ id: 0, sheetOpen: false });
 
   useEffect(() => {
     const before = was.current;
@@ -20,6 +24,23 @@ export function useAppSheets(app: AppState, sheets: Sheets, entries: SheetEntry[
     else if (before.editOpen && !editOpen && editingId !== null) closeEditor();
     was.current = { editing: editingId, editOpen: editingId !== null && editingId !== before.editing ? true : editOpen };
   }, [editing, editOpen, sheets, entries, closeEditor]);
+
+  useEffect(() => {
+    const before = wasList.current;
+    const currentId = listOpen && list.request ? list.id : 0;
+    if (currentId !== 0 && currentId !== before.id) {
+      if (listSheet) sheets.close(listSheet.id);
+      sheets.open({ kind: "listImport", props: { request: list.request!, requestId: currentId } });
+    } else if (currentId === 0 && listSheetOpen) {
+      sheets.close(listSheet.id);
+    } else if (before.sheetOpen && !listSheetOpen && currentId !== 0) {
+      openRequests.done();
+    }
+    wasList.current = {
+      id: currentId,
+      sheetOpen: currentId !== 0 && currentId !== before.id ? true : listSheetOpen,
+    };
+  }, [listOpen, list.id, list.request, listSheet, listSheetOpen, sheets]);
 
   useEffect(() => {
     if (surface !== "add") return;

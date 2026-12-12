@@ -8,6 +8,7 @@
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:app:allow-version",
-    "koona-mobile:allow-haptic"
+    "koona-mobile:allow-haptic",
+    "koona-mobile:allow-share"
   ]
 }

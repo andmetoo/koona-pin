@@ -33,6 +33,15 @@ class HapticArgs: Decodable {
   let kind: String
 }
 
+/// Native iOS share sheet request for a `.kpin` file or list URL.
+class ShareArgs: Decodable {
+  let title: String
+  let text: String?
+  let url: String?
+  let fileName: String?
+  let fileContent: String?
+}
+
 /// The page's messages to the plugin, held weakly: the content controller keeps its handlers.
 private class WeakMessages: NSObject, WKScriptMessageHandler {
   weak var plugin: KoonaMobilePlugin?
@@ -617,6 +626,62 @@ class KoonaMobilePlugin: Plugin {
       }
     }
     invoke.resolve()
+  }
+
+  /// Presents UIActivityViewController for a `.kpin` file or list link (`src/platform/share.ts`).
+  @objc public func share(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(ShareArgs.self)
+    var tempDir: URL?
+    let items: [Any]
+    if let content = args.fileContent {
+      let safeName = Self.safeKpinFileName(args.fileName)
+      let dir = FileManager.default.temporaryDirectory.appendingPathComponent("koona-share-\(UUID().uuidString)", isDirectory: true)
+      try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+      let fileUrl = dir.appendingPathComponent(safeName)
+      try content.write(to: fileUrl, atomically: true, encoding: .utf8)
+      tempDir = dir
+      items = [fileUrl]
+    } else if let rawUrl = args.url?.trimmingCharacters(in: .whitespacesAndNewlines), !rawUrl.isEmpty, let url = URL(string: rawUrl) {
+      items = [url]
+    } else if let text = args.text, !text.isEmpty {
+      items = [text]
+    } else {
+      invoke.reject("Nothing to share")
+      return
+    }
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self, let webView = self.webView, let root = webView.window?.rootViewController else {
+        if let dir = tempDir { try? FileManager.default.removeItem(at: dir) }
+        return
+      }
+      var presenter = root
+      while let next = presenter.presentedViewController {
+        presenter = next
+      }
+      let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
+      if let popover = controller.popoverPresentationController {
+        popover.sourceView = webView
+        popover.sourceRect = CGRect(x: webView.bounds.midX, y: webView.bounds.midY, width: 1, height: 1)
+        popover.permittedArrowDirections = []
+      }
+      controller.completionWithItemsHandler = { _, _, _, _ in
+        if let dir = tempDir {
+          try? FileManager.default.removeItem(at: dir)
+        }
+      }
+      presenter.present(controller, animated: true)
+    }
+    invoke.resolve()
+  }
+
+  private static func safeKpinFileName(_ raw: String?) -> String {
+    let illegal = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters)
+    let stripped = String((raw ?? "list").unicodeScalars.filter { !illegal.contains($0) })
+      .trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+    let base = stripped.lowercased().hasSuffix(".kpin") ? String(stripped.dropLast(5)) : stripped
+    let trimmed = base.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+    let finalBase = trimmed.isEmpty ? "list" : String(trimmed.prefix(64))
+    return "\(finalBase).kpin"
   }
 }
 

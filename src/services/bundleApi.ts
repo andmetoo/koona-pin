@@ -161,7 +161,7 @@ export const bundleApi = {
     if (isTauri()) return call<PublishedList>("publish_bundle_link", { text, visibility });
     const draft = readDraft(text);
     if (draftProblem(draft)) throw new CommandError("invalid_request", "This file isn't a Koona list");
-    const slug = slugify(draft.title).slice(0, 12) || "demo1234";
+    const slug = slugify(draft.title).slice(0, 24) || "demo1234";
     return {
       id: slug,
       url: `https://addme.dev/p/${slug}`,

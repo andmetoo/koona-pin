@@ -2728,6 +2728,29 @@
       "empty": "Izaberite link da ga vidite ovde.",
       "emptyFeeds": "Izaberite objavu da je pročitate ovde.",
       "emptyInbox": "Dodirnite karticu da ovde vidite ceo link."
+    },
+    "shareList": {
+      "title": "Podeli listu",
+      "open": "Podeli kao listu",
+      "unlisted": "Samo vezom",
+      "unlistedHint": "Samo osobe sa vezom mogu da otvore i uvezu ovu listu.",
+      "community": "Javni katalog",
+      "communityHint": "Prikazuje se u javnom katalogu na addme.dev kako bi je drugi pronašli.",
+      "createLink": "Napravi vezu na addme.dev",
+      "createLinkSub": "Pregled i uvoz u svakom pregledaču",
+      "sendFile": "Pošalji .kpin datoteku",
+      "sendFileSub": "Podeli prenosivu datoteku preko sistemskog menija",
+      "copyMarkdown": "Kopiraj kao Markdown",
+      "copyMarkdownSub": "Oblikovane veze i fidovi spremni za lepljenje",
+      "empty": "U ovom prikazu još nema ničega za deljenje.",
+      "authorDetails": "Opis i autor",
+      "createdTitle": "Veza je spremna",
+      "shareLink": "Podeli",
+      "copied": "Kopirano kao Markdown",
+      "fileShared": "Datoteka liste je podeljena",
+      "fileDownloaded": "Datoteka liste je preuzeta",
+      "allBookmarks": "Sve obeleživače",
+      "includeNotes": "Uključi moje beleške"
     }
   },
   "thanks": {

@@ -2456,6 +2456,29 @@
       "empty": "选择一个链接即可在这里查看。",
       "emptyFeeds": "选择一篇文章即可在这里阅读。",
       "emptyInbox": "轻点卡片即可在这里查看完整链接。"
+    },
+    "shareList": {
+      "title": "分享列表",
+      "open": "作为列表分享",
+      "unlisted": "仅限链接",
+      "unlistedHint": "仅持有链接的人可以打开并导入此列表。",
+      "community": "公开目录",
+      "communityHint": "将收录到 addme.dev 公开目录中，供他人浏览和导入。",
+      "createLink": "生成 addme.dev 链接",
+      "createLinkSub": "可在任意浏览器中预览和导入",
+      "sendFile": "发送 .kpin 文件",
+      "sendFileSub": "通过系统分享菜单发送便携文件",
+      "copyMarkdown": "复制为 Markdown",
+      "copyMarkdownSub": "可直接粘贴的排版链接与订阅源",
+      "empty": "此视图中暂无可分享的内容。",
+      "authorDetails": "简介与作者",
+      "createdTitle": "分享链接已生成",
+      "shareLink": "分享",
+      "copied": "已复制为 Markdown",
+      "fileShared": "列表文件已分享",
+      "fileDownloaded": "列表文件已下载",
+      "allBookmarks": "全部书签",
+      "includeNotes": "包含我的笔记"
     }
   },
   "thanks": {
