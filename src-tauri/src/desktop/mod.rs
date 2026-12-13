@@ -32,8 +32,8 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tauri::{Emitter, Manager};
 
-/// The window was closed without a tray for the first time: the page explains
-/// that the app keeps running (frame «40 · Без трея»).
+/// The window was closed without a tray for the first time, or on a Mac for the first time at
+/// all: the page explains that the app keeps running (frame «40 · Без трея»).
 pub const BACKGROUND_EVENT: &str = "close-to-background";
 
 /// A step the installer or the uninstaller runs (NP-037), or the Linux package
@@ -82,11 +82,13 @@ pub fn plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry
         // Registers `koonapin://` for macOS and Windows from `plugins.deep-link` at bundle time. The
         // links themselves come as arguments or `RunEvent::Opened` and are checked by open_requests;
         // the interface has no permission for the plugin's commands.
-        .plugin(tauri_plugin_deep_link::init())
-        .plugin(tauri_plugin_autostart::init(
-            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            Some(vec![autostart::ARG]),
-        ));
+        .plugin(tauri_plugin_deep_link::init());
+    // A Mac registers a login item itself (`autostart::login_item`): no Launch Agent there.
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.plugin(tauri_plugin_autostart::init(
+        tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+        Some(vec![autostart::ARG]),
+    ));
     // Called from Rust only (updates.rs, NP-038): no permission for the interface. The Mac App
     // Store build has no updater: the store updates it (App Review 2.4.5(vii)).
     #[cfg(not(macstore))]
@@ -102,6 +104,9 @@ pub fn library_paths(_app: &tauri::App) -> tauri::Result<library::Paths> {
 /// Before the shared starts: a file or a link the app was started with waits for the interface
 /// (cold start).
 pub fn prepare(app: &tauri::App) {
+    // First of all, and remembered: a Mac learns a start at login from the Apple event of the
+    // start, which is there only while the app finishes launching.
+    autostart::started_by_system();
     if let Some(request) = open_requests::from_args(std::env::args(), &std::env::current_dir().unwrap_or_default()) {
         let _ = app.state::<open_requests::PendingOpens>().offer(request);
     }
@@ -118,10 +123,15 @@ pub fn setup(app: &tauri::App, channel_state: Arc<ChannelState>) -> tauri::Resul
     }
     #[cfg(macstore)]
     let _ = channel_state;
+    // Remembered since `prepare`.
+    let by_system = autostart::started_by_system();
+    #[cfg(target_os = "macos")]
+    autostart::login_item::adopt_launch_agent();
     if let Some(window) = app.get_webview_window("main") {
         window_place::init_policy(&window);
-        // The window is created hidden; a start at sign-in stays in the tray.
-        if !autostart::started_by_system() {
+        // The window is created hidden; a start at sign-in stays in the tray (on a Mac: in the
+        // menu bar, or only in the Dock without the icon).
+        if !by_system {
             crate::show(&window);
         }
     }
@@ -131,6 +141,33 @@ pub fn setup(app: &tauri::App, channel_state: Arc<ChannelState>) -> tauri::Resul
     #[cfg(all(unix, not(feature = "public-release")))]
     crate::shots::start(app.handle());
     Ok(())
+}
+
+/// What closing the main window does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Closing {
+    /// The window closes and the app ends with it.
+    Quit,
+    /// The app keeps running and has not said so yet: the window stays and explains.
+    Explain,
+    /// The window hides; the app keeps running.
+    Hide,
+}
+
+/// Windows and Linux: «keep in the tray when closed» decides, and a desktop without a tray
+/// explains the first time (NP-096). A Mac without the menu bar icon does what a Mac app does:
+/// the window closes and the app stays in the Dock, whose click brings the window back
+/// (`RunEvent::Reopen`); «keep in the menu bar» applies only while the icon is shown. Either way
+/// a Mac explains the first time the app outlives its window.
+fn on_close(mac: bool, tray: bool, close_to_tray: bool, explained: bool) -> Closing {
+    let keeps_running = if mac { !tray || close_to_tray } else { close_to_tray };
+    if !keeps_running {
+        Closing::Quit
+    } else if !explained && (mac || !tray) {
+        Closing::Explain
+    } else {
+        Closing::Hide
+    }
 }
 
 /// Records moves/resizes and persists bounds before hiding to tray or closing the window.
@@ -149,16 +186,23 @@ pub fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
             let Some(state) = window.try_state::<Arc<db::DbState>>() else {
                 return;
             };
-            if !state.close_to_tray.load(Ordering::Relaxed) {
-                return;
-            }
-            api.prevent_close();
-            // No tray (NP-096): the first time the window says that the app
-            // keeps running, and hides only on «Hide window».
-            if !state.background_explained.load(Ordering::Relaxed) && !tray_shown() {
-                let _ = window.emit(BACKGROUND_EVENT, ());
-            } else {
-                let _ = hide(window);
+            let closing = on_close(
+                cfg!(target_os = "macos"),
+                tray_shown(),
+                state.close_to_tray.load(Ordering::Relaxed),
+                state.background_explained.load(Ordering::Relaxed),
+            );
+            match closing {
+                Closing::Quit => {}
+                // The window says that the app keeps running, and hides only on «Hide window».
+                Closing::Explain => {
+                    api.prevent_close();
+                    let _ = window.emit(BACKGROUND_EVENT, ());
+                }
+                Closing::Hide => {
+                    api.prevent_close();
+                    let _ = hide(window);
+                }
             }
         }
         _ => {}
@@ -187,5 +231,41 @@ pub fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
         #[cfg(target_os = "macos")]
         tauri::RunEvent::Reopen { .. } => crate::show_window(app),
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_and_linux_close_as_before() {
+        for explained in [false, true] {
+            // «Keep in the tray» off: closing quits, with a tray or without.
+            assert_eq!(on_close(false, true, false, explained), Closing::Quit);
+            assert_eq!(on_close(false, false, false, explained), Closing::Quit);
+            // With a tray the window just hides.
+            assert_eq!(on_close(false, true, true, explained), Closing::Hide);
+        }
+        // Without a tray the first close explains (NP-096).
+        assert_eq!(on_close(false, false, true, false), Closing::Explain);
+        assert_eq!(on_close(false, false, true, true), Closing::Hide);
+    }
+
+    #[test]
+    fn a_mac_without_the_menu_bar_icon_stays_in_the_dock() {
+        // Whatever «keep in the menu bar» was left at: it applies only with the icon.
+        for close_to_tray in [false, true] {
+            assert_eq!(on_close(true, false, close_to_tray, false), Closing::Explain);
+            assert_eq!(on_close(true, false, close_to_tray, true), Closing::Hide);
+        }
+    }
+
+    #[test]
+    fn a_mac_with_the_menu_bar_icon_follows_the_setting_and_explains_once() {
+        assert_eq!(on_close(true, true, false, false), Closing::Quit);
+        assert_eq!(on_close(true, true, false, true), Closing::Quit);
+        assert_eq!(on_close(true, true, true, false), Closing::Explain);
+        assert_eq!(on_close(true, true, true, true), Closing::Hide);
     }
 }

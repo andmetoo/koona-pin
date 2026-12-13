@@ -101,6 +101,12 @@ export function useAppSettings(page: string, say: (text: string, alert?: boolean
   const seq = useRef(0);
   const sayRef = useRef(say);
   sayRef.current = say;
+  // Once at start too, quietly: the page then opens with its rows as they are, not with rows
+  // that appear when the answer comes (a Mac's «keep in the menu bar»). A library that is not
+  // open yet answers when the page opens.
+  useEffect(() => {
+    void api.getAppSettings().then((loaded) => setSettings((known) => known ?? loaded), () => {});
+  }, []);
   useEffect(() => {
     if (page !== "settings") return;
     let alive = true;

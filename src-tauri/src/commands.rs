@@ -1063,6 +1063,8 @@ pub async fn import_html_bookmarks(
 #[ts(export)]
 pub struct AppSettings {
     pub close_to_tray: bool,
+    /// «Show Koona Pin in the menu bar» of Settings → General, a Mac's only (`db::MENU_BAR_ICON`).
+    pub menu_bar_icon: bool,
     /// «Mark as read at the end» of Settings → Reading (NP-124); on by default.
     pub reading_mark_at_end: bool,
     /// «Save articles I open in Reading» (NP-126); off by default.
@@ -1076,6 +1078,7 @@ pub async fn get_app_settings(state: State<'_, Arc<DbState>>) -> Result<AppSetti
     blocking(&state, |conn| {
         Ok(AppSettings {
             close_to_tray: db::setting(conn, "close_to_tray").map_err(text)? == "true",
+            menu_bar_icon: db::setting(conn, db::MENU_BAR_ICON).is_ok_and(|v| v == "1"),
             reading_mark_at_end: crate::reading::mark_at_end(conn),
             reading_save_offline: offline::save_on_open(conn),
             feeds_refresh_minutes: crate::feeds::refresh_minutes(conn),
@@ -1616,6 +1619,9 @@ pub(crate) async fn restore_from(
                 handle.state::<linkcheck::Checker>().abandon();
                 handle.state::<refresh::Refresher>().abandon();
                 db.reload_settings(&conn);
+                // The restored library's own choice of the Mac's menu bar icon.
+                #[cfg(desktop)]
+                crate::desktop::tray::apply(&handle, &db);
                 // Renames of whole folders only, quick even for many copies; anything slow (the
                 // feed cache) is the caller's, after this returns.
                 complete = after.is_none_or(|after| after(&handle));

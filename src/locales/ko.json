@@ -620,7 +620,8 @@
     "update_firefox": "확장 프로그램을 다시 빌드하고 새 release/koonapin-firefox.xpi를 로드하세요. 서명된 버전은 자동으로 업데이트돼요.",
     "updateSite_firefox": "확장 프로그램은 자동으로 업데이트돼요. Firefox가 하루에 한 번 koona.app에서 새 버전을 확인해요.",
     "update_safari": "확장 프로그램은 Koona Pin과 함께 업데이트돼요. 앱의 새 버전마다 함께 제공돼요.",
-    "updateStore": "스토어에서 받은 확장 프로그램은 자동으로 업데이트돼요. 브라우저가 하루에 여러 번 업데이트를 확인해요."
+    "updateStore": "스토어에서 받은 확장 프로그램은 자동으로 업데이트돼요. 브라우저가 하루에 여러 번 업데이트를 확인해요.",
+    "save_mac_background": "아무 페이지에서나 버튼을 클릭하세요. Koona Pin이 닫혀 있으면 백그라운드에서 시작되어 링크를 저장해요."
   },
   "backup": {
     "title": "백업에서 복원",
@@ -811,7 +812,10 @@
     "text": "이 데스크톱에는 알림 영역 아이콘이 없어서 창을 닫으면 숨겨지기만 해요. 브라우저의 링크는 계속 도착해요. 창을 다시 열려면 앱 메뉴에서 Koona Pin을 실행하세요.",
     "hint": "종료하려면 {{quit}} 키를 누르거나 설정에서 ‘종료’를 선택하세요. 상단 바에 아이콘을 표시하려면 ‘확장’에서 AppIndicator 확장을 켜세요.",
     "quit": "종료",
-    "hide": "창 숨기기"
+    "hide": "창 숨기기",
+    "textDock": "창을 닫아도 Koona Pin은 종료되지 않아요. Dock에 남아 있고 브라우저의 링크는 계속 도착해요. 창을 다시 열려면 Dock에서 Koona Pin을 클릭하세요.",
+    "textMenuBar": "창을 닫아도 Koona Pin은 종료되지 않아요. 메뉴 막대에 남아 있고 브라우저의 링크는 계속 도착해요. 창을 다시 열려면 Dock에서 Koona Pin을 클릭하거나 메뉴 막대의 아이콘을 사용하세요.",
+    "hintMac": "종료하려면 {{quit}} 키를 누르거나 설정에서 ‘종료’를 선택하세요."
   },
   "help": {
     "learnMore": "자세히 알아보기 ↗",
@@ -935,7 +939,14 @@
     "summaryOffline": "오프라인: {{articles}} · {{size}}",
     "summarySupport": "도움말, 피드백, 라이선스",
     "summaryMarkRead": "끝까지 읽으면 읽음으로 표시",
-    "removeCopiesHint": "북마크는 남고 오프라인 사본만 삭제돼요."
+    "removeCopiesHint": "북마크는 남고 오프라인 사본만 삭제돼요.",
+    "loginItem": "로그인 시 열기",
+    "loginItemHint": "창 없이 메뉴 막대에서 열려 브라우저의 링크가 바로 도착해요",
+    "loginItemHintDock": "창 없이 Dock에서 열려 브라우저의 링크가 바로 도착해요",
+    "menuBarIcon": "메뉴 막대에 Koona Pin 표시",
+    "menuBarIconHint": "Koona Pin을 열거나 종료하는 아이콘이에요",
+    "trayMenuBar": "창을 닫아도 앱을 메뉴 막대에 유지",
+    "trayMenuBarHint": "완전히 종료하려면 메뉴 막대의 Koona Pin 아이콘을 사용하세요"
   },
   "notice": {
     "previewRefreshed": "미리 보기를 새로 고쳤어요",

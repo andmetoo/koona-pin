@@ -81,6 +81,9 @@ Not translated: Koona Pin, Windows, Chrome, Edge, Firefox, Chrome Web Store, Edg
 | Extension | The Koona Pin browser extension. |
 | Queue | Links the extension holds until the app receives them. |
 | Tray | The notification area of the taskbar or panel. Use the system's own name for it in your language. |
+| Menu bar | The bar at the top of a Mac's screen, where Koona Pin's icon sits when turned on. On a Mac the app says "menu bar", never "tray". Use Apple's own word in your language. |
+| Open at login | macOS's name for starting an app when the person logs in (System Settings → General → Login Items). Use Apple's wording in your language; the other systems keep "Start with the system". |
+| Dock | Apple's name; keep it as Apple writes it in your language. |
 | Settings | The app's settings page. |
 | Send feedback | The dialog for bug reports, ideas and questions. |
 

@@ -662,7 +662,8 @@
     "update_firefox": "Rebuild the extension and load the new release/koonapin-firefox.xpi. A signed version updates by itself.",
     "updateSite_firefox": "The extension updates by itself: Firefox checks koona.app for a new version once a day.",
     "update_safari": "The extension updates with Koona Pin: each new version of the app brings it.",
-    "updateStore": "The extension from the store updates by itself: the browser checks for updates several times a day."
+    "updateStore": "The extension from the store updates by itself: the browser checks for updates several times a day.",
+    "save_mac_background": "Click the button on any page. If Koona Pin is closed, it starts in the background and saves the link."
   },
   "backup": {
     "title": "Restore from a backup",
@@ -874,7 +875,10 @@
     "text": "This desktop has no tray icon, so closing the window only hides it. Links from the browser keep arriving. To open the window again, start Koona Pin from the app menu.",
     "hint": "To quit, press {{quit}} or choose Quit in Settings. To see the icon in the top bar, turn on the AppIndicator extension in Extensions.",
     "quit": "Quit",
-    "hide": "Hide window"
+    "hide": "Hide window",
+    "textDock": "Closing the window doesn’t quit Koona Pin: it stays in the Dock, and links from the browser keep arriving. To open the window again, click Koona Pin in the Dock.",
+    "textMenuBar": "Closing the window doesn’t quit Koona Pin: it stays in the menu bar, and links from the browser keep arriving. To open the window again, click Koona Pin in the Dock or use its menu bar icon.",
+    "hintMac": "To quit, press {{quit}} or choose Quit in Settings."
   },
   "help": {
     "learnMore": "Learn more ↗",
@@ -1005,7 +1009,14 @@
     "summaryOffline": "{{articles}} offline · {{size}}",
     "summarySupport": "Help, feedback, licenses",
     "summaryMarkRead": "mark as read at the end",
-    "removeCopiesHint": "The bookmarks stay; only their offline copies go."
+    "removeCopiesHint": "The bookmarks stay; only their offline copies go.",
+    "loginItem": "Open at login",
+    "loginItemHint": "Opens in the menu bar, without a window, so links from the browser arrive right away",
+    "loginItemHintDock": "Opens in the Dock, without a window, so links from the browser arrive right away",
+    "menuBarIcon": "Show Koona Pin in the menu bar",
+    "menuBarIconHint": "An icon to open Koona Pin or quit it",
+    "trayMenuBar": "Keep the app in the menu bar when the window is closed",
+    "trayMenuBarHint": "Quit completely from the Koona Pin menu bar icon"
   },
   "notice": {
     "previewRefreshed": "Preview refreshed",

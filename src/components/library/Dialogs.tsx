@@ -3,6 +3,7 @@ import { CircleCheck, FileText, Folder, Link, Rss } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { TFunction } from "i18next";
 import { CaptureStatus, ImportProgress, ImportSummary, OpmlImport, RestoreMode, RestoreOutcome, RestorePreview, RestoreProblem, RestoreSummary } from "../../types";
+import { capabilities } from "../../platform/capabilities";
 import { api, desktopApi, desktopOnly, isTauri } from "../../services/api";
 import { ParsedFile, parseBookmarksFile } from "../../services/bookmarksFile";
 import { describeError } from "../../services/errors";
@@ -842,16 +843,31 @@ export function ConfirmDialog({
 /**
  * Frame «40 · Без трея: первое закрытие окна» (NP-096): the desktop has no
  * tray, so closing the window only hides it. Shown once; «×» and Esc keep the
- * window open.
+ * window open. A Mac shows it at its first close too: the app stays in the
+ * Dock, and in the menu bar when its icon is on.
  */
 export function BackgroundDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const { busy, error, run } = useAction();
+  const mac = capabilities.menu_bar;
+  // Asked once; until the answer the text keeps its place unseen, so no wrong word is shown.
+  const [menuBarIcon, setMenuBarIcon] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!mac) return;
+    void (desktopApi?.getDesktop() ?? Promise.resolve(null)).then(
+      (desktop) => setMenuBarIcon(desktop?.tray ?? false),
+      () => setMenuBarIcon(false),
+    );
+  }, [mac]);
   return (
     <Dialog title={t("background.title")} onClose={() => !busy && onClose()} width={440}>
       <div className="flex flex-col gap-4">
-        <p className="text-sm leading-[18px] text-muted">{t("background.text")}</p>
-        <p className="rounded-lg bg-panel px-3 py-2.5 text-xs leading-[17px] text-muted dark:bg-hover">{t("background.hint", { quit: shortcut("Q") })}</p>
+        <p className={`text-sm leading-[18px] text-muted ${mac && menuBarIcon === null ? "invisible" : ""}`}>
+          {t(mac ? (menuBarIcon ? "background.textMenuBar" : "background.textDock") : "background.text")}
+        </p>
+        <p className="rounded-lg bg-panel px-3 py-2.5 text-xs leading-[17px] text-muted dark:bg-hover">
+          {t(mac ? "background.hintMac" : "background.hint", { quit: shortcut("Q") })}
+        </p>
         <Failure error={error} reserve />
         <Footer>
           <Button variant="outline" disabled={busy} onClick={() => void run(() => desktopOnly().quitApp())}>
@@ -891,9 +907,15 @@ export function ConnectDialog({
   const linux = capture?.system === "linux";
   const mac = capture?.system === "macos";
   const [tray, setTray] = useState(true);
+  // A Mac's menu bar icon is a setting (Settings → General); without it the app starts in the Dock.
+  // Until it is known, the step that names it keeps its place unseen.
+  const [trayKnown, setTrayKnown] = useState(false);
   useEffect(() => {
-    if (linux) void desktopApi?.getDesktop().then((desktop) => setTray(desktop.tray)).catch(() => {});
-  }, [linux]);
+    if (!linux && !mac) return;
+    void (desktopApi?.getDesktop() ?? Promise.resolve(null))
+      .then((desktop) => desktop && setTray(desktop.tray), () => {})
+      .then(() => setTrayKnown(true));
+  }, [linux, mac]);
   const status =
     capture?.state === "connected"
       ? `${t("browser.connectedTo", { browsers: connectedNames(capture) })} · ${lastSaved(capture, t, i18n.language)}`
@@ -917,7 +939,7 @@ export function ConnectDialog({
       },
       { title: t(safari ? "connect.allowTitle" : "connect.pinTitle"), text: t(`connect.pin_${browser}`), action: null },
       // Without a tray the closed app starts «in the background» (NP-096); on a Mac it starts in the menu bar.
-      { title: t("connect.saveTitle"), text: t(mac ? "connect.save_menubar" : tray ? "connect.save" : "connect.save_background"), action: null },
+      { title: t("connect.saveTitle"), text: t(mac ? (tray ? "connect.save_menubar" : "connect.save_mac_background") : tray ? "connect.save" : "connect.save_background"), action: null, unseen: mac && !trayKnown },
     ];
     return (
       <>
@@ -929,7 +951,7 @@ export function ConnectDialog({
               </span>
               <div>
                 <div className="font-medium">{step.title}</div>
-                <p className="mt-0.5 leading-[18px] text-muted">{step.text}</p>
+                <p className={`mt-0.5 leading-[18px] text-muted ${"unseen" in step && step.unseen ? "invisible" : ""}`}>{step.text}</p>
                 {step.action}
               </div>
             </li>

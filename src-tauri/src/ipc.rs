@@ -183,6 +183,8 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         #[cfg(desktop)]
         desktop::commands::set_close_to_tray,
         #[cfg(desktop)]
+        desktop::commands::set_menu_bar_icon,
+        #[cfg(desktop)]
         desktop::commands::reveal_offline_folder,
         #[cfg(desktop)]
         desktop::commands::get_capture_status,

@@ -1,6 +1,10 @@
 //! The tray icon and its menu. The words come from the interface, in its
 //! language, at start and on every switch; until then they are English, the
 //! source language of the app (NP-085, Р-8).
+//!
+//! Windows and Linux always have the icon. On a Mac it is the menu bar's, and
+//! the person's choice (`app_settings.menu_bar_icon`, Settings → General): the
+//! menu is built at start, the icon is made and removed by [`apply`].
 
 use crate::error::CommandError;
 use serde::{Deserialize, Serialize};
@@ -35,9 +39,11 @@ impl Default for TrayLabels {
 pub struct Tray {
     open: MenuItem<Wry>,
     quit: MenuItem<Wry>,
+    menu: Menu<Wry>,
     labels: Mutex<TrayLabels>,
 }
 
+/// The menu, and on Windows and Linux the icon with it.
 pub fn build(app: &tauri::App) -> tauri::Result<()> {
     let labels = TrayLabels::default();
     let open = MenuItem::with_id(app, "open", &labels.open, true, None::<&str>)?;
@@ -47,9 +53,28 @@ pub fn build(app: &tauri::App) -> tauri::Result<()> {
     let menu = Menu::with_items(app, &[&open, &tauri::menu::PredefinedMenuItem::separator(app)?, &quit])?;
     #[cfg(not(target_os = "linux"))]
     let menu = Menu::with_items(app, &[&open, &quit])?;
+    app.manage(Tray {
+        open,
+        quit,
+        menu,
+        labels: Mutex::new(labels),
+    });
+    // A Mac waits for the library, which knows whether the person wants the icon (`apply`).
+    #[cfg(not(target_os = "macos"))]
+    show(app.handle())?;
+    Ok(())
+}
+
+/// Makes the icon, unless it is there. On the main thread.
+fn show(app: &AppHandle) -> tauri::Result<()> {
+    if app.tray_by_id(ID).is_some() {
+        return Ok(());
+    }
+    let state = app.state::<Tray>();
+    let tooltip = state.labels.lock().map(|labels| labels.tooltip.clone()).unwrap_or_default();
     let mut tray = TrayIconBuilder::with_id(ID)
-        .menu(&menu)
-        .tooltip(&labels.tooltip)
+        .menu(&state.menu)
+        .tooltip(&tooltip)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => crate::show_window(app),
@@ -80,12 +105,44 @@ pub fn build(app: &tauri::App) -> tauri::Result<()> {
         tray = tray.icon(icon.clone());
     }
     tray.build(app)?;
-    app.manage(Tray {
-        open,
-        quit,
-        labels: Mutex::new(labels),
-    });
     Ok(())
+}
+
+/// The Mac's menu bar icon is shown: what [`apply`] was last asked for, and whether it worked.
+#[cfg(target_os = "macos")]
+static SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(target_os = "macos")]
+pub fn shown() -> bool {
+    SHOWN.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// After the library opened, was restored, or the setting changed: a Mac shows or removes its
+/// menu bar icon as the library says. Windows and Linux keep the icon they got at start.
+pub fn apply(app: &AppHandle, state: &crate::db::DbState) {
+    #[cfg(target_os = "macos")]
+    {
+        use std::sync::atomic::Ordering;
+        let wanted = state.menu_bar_icon.load(Ordering::Relaxed);
+        // Known at once to the close handler and to `get_desktop`; the icon itself is the main
+        // thread's to make and to drop.
+        SHOWN.store(wanted, Ordering::Relaxed);
+        let handle = app.clone();
+        let asked = app.run_on_main_thread(move || {
+            if !wanted {
+                drop(handle.remove_tray_by_id(ID));
+            } else if let Err(error) = show(&handle) {
+                eprintln!("The menu bar icon could not be made: {error}");
+                SHOWN.store(false, Ordering::Relaxed);
+            }
+        });
+        // The event loop is gone (the app is quitting): what is there is what `tray_by_id` says.
+        if asked.is_err() {
+            SHOWN.store(app.tray_by_id(ID).is_some(), Ordering::Relaxed);
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, state);
 }
 
 /// The menu and the tooltip in the interface's language.
