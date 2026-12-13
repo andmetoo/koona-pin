@@ -44,7 +44,11 @@ Some files are someone else's work under their own terms and are not relicensed 
 - `scripts/shots/previews/` — photos from Unsplash under the [Unsplash License](https://unsplash.com/license), authors in `CREDITS.md` there;
 - reading mode's extraction bundles [Defuddle](https://github.com/kepano/defuddle) (MIT, © Steph Ango) and [DOMPurify](https://github.com/cure53/DOMPurify) (`MPL-2.0 OR Apache-2.0`, used under Apache-2.0, © Cure53 and contributors) into the app's interface; both keep their licenses and notices;
 - fonts bundled with the interface — [Onest](https://github.com/simpals/onest) (© The Onest Project Authors) and, for reading, [Literata](https://github.com/googlefonts/literata) (© The Literata Project Authors), installed from Fontsource — are under the [SIL Open Font License 1.1](https://openfontlicense.org) and are not relicensed by the GPL or the commercial license;
+- the crates under the Mozilla Public License 2.0 that the macOS and iOS builds link keep that license: [cssparser](https://github.com/servo/rust-cssparser), [selectors](https://github.com/servo/stylo), [dtoa-short](https://github.com/upsuper/dtoa-short) and [option-ext](https://github.com/soc/option-ext); DOMPurify, above, is used under its Apache-2.0 alternative;
+- the root certificates in [webpki-roots](https://github.com/rustls/webpki-roots) are under [CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/);
 - dependencies installed by Bun (packages from npm) and Cargo — under their own licenses and accompanying notices. The website's [licenses page](https://koona.app/pin/licenses) credits selected components and assets; it is not a complete dependency inventory. Distributors must preserve the notices and meet the source and other requirements of the components they ship.
+
+`bun run licenses` checks the licenses that dependencies of the macOS and iOS builds declare against the list in [`src-tauri/deny.toml`](src-tauri/deny.toml) ([docs/testing.md](docs/testing.md#dependency-licences)). The list has no GPL, AGPL or LGPL.
 
 ## Contributions
 
