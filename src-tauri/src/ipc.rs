@@ -50,6 +50,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         commands::get_app_settings,
         commands::set_reading_mark_at_end,
         commands::set_reading_save_offline,
+        commands::set_welcome_seen,
         commands::save_offline_copy,
         commands::get_offline_copy,
         commands::remove_offline_copy,

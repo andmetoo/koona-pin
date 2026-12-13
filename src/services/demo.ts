@@ -198,6 +198,8 @@ const demoMarkAtEnd = () => {
 /** «Save articles I open in Reading» (NP-126): "true" turns it on; off by default, as app_settings has it. */
 const DEMO_SAVE_OFFLINE_KEY = "koonapin.demo.readingSaveOffline";
 const DEMO_THANKS_KEY = "koonapin.demo.thanks";
+/** The first run's welcome: "new" is a new library that has not seen it; seen by default, as in a library that was there. */
+const DEMO_WELCOME_KEY = "koonapin.demo.welcome";
 let demoThanksClaimed = false;
 /** A demo switch from localStorage; none where storage cannot be read. */
 function demoSwitch(key: string): string | null {
@@ -2699,6 +2701,7 @@ export const demo = {
     return {
       close_to_tray: true,
       menu_bar_icon: demoSwitch(DEMO_MENU_BAR_ICON_KEY) === "true",
+      welcome_seen: demoSwitch(DEMO_WELCOME_KEY) !== "new",
       reading_mark_at_end: demoMarkAtEnd(),
       reading_save_offline: demoSwitch(DEMO_SAVE_OFFLINE_KEY) === "true",
       // feeds (NP-128): an hour unless chosen.
@@ -2749,6 +2752,10 @@ export const demo = {
   /** set_reading_mark_at_end (NP-124): kept across reloads, as app_settings is. */
   async setReadingMarkAtEnd(enabled: boolean) {
     localStorage.setItem(DEMO_MARK_AT_END_KEY, enabled ? "true" : "false");
+  },
+  /** set_welcome_seen: kept across reloads, as app_settings is. */
+  async setWelcomeSeen() {
+    localStorage.setItem(DEMO_WELCOME_KEY, "seen");
   },
   async setCloseToTray(_enabled: boolean) {
     /* Desktop-only setting. */

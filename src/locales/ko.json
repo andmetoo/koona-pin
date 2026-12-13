@@ -946,7 +946,10 @@
     "menuBarIcon": "메뉴 막대에 Koona Pin 표시",
     "menuBarIconHint": "Koona Pin을 열거나 종료하는 아이콘이에요",
     "trayMenuBar": "창을 닫아도 앱을 메뉴 막대에 유지",
-    "trayMenuBarHint": "완전히 종료하려면 메뉴 막대의 Koona Pin 아이콘을 사용하세요"
+    "trayMenuBarHint": "완전히 종료하려면 메뉴 막대의 Koona Pin 아이콘을 사용하세요",
+    "welcome": "시작 안내",
+    "welcomeHint": "Koona Pin을 간단히 소개해요",
+    "welcomeButton": "보기"
   },
   "notice": {
     "previewRefreshed": "미리 보기를 새로 고쳤어요",
@@ -2609,5 +2612,62 @@
     "website": "koona.app의 라이선스",
     "project": "프로젝트 페이지",
     "source": "소스 코드"
+  },
+  "welcome": {
+    "title": "Koona Pin에 오신 것을 환영해요",
+    "progress": "{{step}} / {{total}}단계",
+    "back": "이전",
+    "continue": "계속",
+    "start": "시작",
+    "what": {
+      "heading": "링크를 위한 차분한 공간",
+      "lead": "간직할 만한 것을 저장하고, 다시 찾고, 나중에 읽어요.",
+      "privateTitle": "이 컴퓨터에 있는 나만의 라이브러리",
+      "privateText": "라이브러리는 컴퓨터에 있는 파일 하나예요. 기기 간 동기화를 켜지 않으면 밖으로 나가지 않아요.",
+      "inboxTitle": "먼저 저장하고, 정리는 나중에",
+      "inboxText": "새 링크는 받은함에서 기다려요. 시간이 날 때 컬렉션과 태그로 정리하면 돼요.",
+      "readingTitle": "군더더기 없이 읽기",
+      "readingText": "읽기 모드는 글만 보여 주고, 어디까지 읽었는지 기억해요."
+    },
+    "save": {
+      "heading": "링크 넣기와 찾기",
+      "lead": "링크를 넣고 다시 찾는 몇 가지 방법이에요.",
+      "importTitle": "이미 북마크가 있나요?",
+      "importText": "브라우저나 파일에서 가져올 수 있어요. 사이드바 위쪽의 종 아이콘에서 시작해요.",
+      "newTitle": "링크 추가",
+      "newText": "주소를 붙여넣고 넣을 위치를 골라요.",
+      "pasteTitle": "라이브러리에 붙여넣기",
+      "pasteText": "복사한 링크는 바로 저장돼요. 링크를 창에 끌어다 놓아도 돼요.",
+      "searchTitle": "검색",
+      "searchText": "제목, 주소, 메모, 태그에서 찾아요."
+    },
+    "browser": {
+      "heading": "브라우저에서 저장하기",
+      "lead": "도구 모음의 버튼을 한 번 누르면 보고 있는 페이지가 저장돼요.",
+      "addTitle": "확장 프로그램 추가",
+      "addText": "브라우저의 확장 프로그램 스토어에서 설치해요. 사이드바 아래쪽 ‘브라우저 연결’에서 방법을 볼 수 있어요.",
+      "addTitleSafari": "Safari 확장 프로그램",
+      "addTextSafari": "앱에 포함되어 있어요. Safari 설정에서 켜세요. 사이드바 아래쪽 ‘브라우저 연결’에서 방법을 볼 수 있어요.",
+      "menuTitle": "저장 말고도 있어요",
+      "menuText": "버튼 메뉴에서 페이지를 ‘읽을거리’로 보내거나 저장한 링크를 찾을 수 있어요.",
+      "closedTitle": "앱이 닫혀 있어도 돼요",
+      "closedText": "브라우저에서 저장한 링크는 Koona Pin이 백그라운드에서 열려 저장해요."
+    },
+    "later": {
+      "heading": "나중에 Koona Pin이 요청할 수 있는 것",
+      "lead": "지금은 아무것도 요청하지 않아요. 아래 기능을 쓸 때 한 번 묻는 경우가 있어요.",
+      "browserTitle": "브라우저",
+      "browserText": "확장 프로그램이 웹사이트에서 작동하기 전에 브라우저가 먼저 물어봐요.",
+      "filesTitle": "파일",
+      "filesText": "가져오기, 내보내기, 백업 복원 때 파일 대화상자가 열려요.",
+      "loginTitleMac": "로그인 시 열기, 메뉴 막대 아이콘",
+      "loginTextMac": "로그인 시 열기와 메뉴 막대 아이콘은 꺼져 있어요. 설정에서 켤 수 있어요.",
+      "loginTitle": "시스템과 함께 시작",
+      "loginText": "이 설정과 앱을 트레이에 남겨 둘지는 설정에서 바꿀 수 있어요.",
+      "networkTitle": "인터넷",
+      "networkText": "추가한 페이지와 피드를 가져오고 업데이트를 확인할 때 온라인에 연결해요.",
+      "networkTextStore": "추가한 페이지와 피드를 가져올 때 온라인에 연결해요.",
+      "loginTextBackground": "이 설정과 앱을 백그라운드에서 계속 실행할지는 설정에서 바꿀 수 있어요."
+    }
   }
 }

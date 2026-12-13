@@ -1086,7 +1086,10 @@
     "menuBarIcon": "Mostrar Koona Pin en la barra de menús",
     "menuBarIconHint": "Un icono para abrir Koona Pin o salir",
     "trayMenuBar": "Mantener la aplicación en la barra de menús al cerrar la ventana",
-    "trayMenuBarHint": "Para salir del todo, usa el icono de Koona Pin en la barra de menús"
+    "trayMenuBarHint": "Para salir del todo, usa el icono de Koona Pin en la barra de menús",
+    "welcome": "Bienvenida",
+    "welcomeHint": "Una breve introducción a Koona Pin",
+    "welcomeButton": "Mostrar"
   },
   "notice": {
     "previewRefreshed": "Vista previa actualizada",
@@ -2881,5 +2884,62 @@
     "website": "Licencias en koona.app",
     "project": "Página del proyecto",
     "source": "Código fuente"
+  },
+  "welcome": {
+    "title": "Te damos la bienvenida a Koona Pin",
+    "progress": "Paso {{step}} de {{total}}",
+    "back": "Atrás",
+    "continue": "Continuar",
+    "start": "Empezar",
+    "what": {
+      "heading": "Un lugar tranquilo para tus enlaces",
+      "lead": "Guarda lo que vale la pena, encuéntralo de nuevo, léelo más tarde.",
+      "privateTitle": "Tuya, en este equipo",
+      "privateText": "La biblioteca es un archivo en tu equipo. Nada sale de él a menos que actives la sincronización entre tus dispositivos.",
+      "inboxTitle": "Guarda ahora, ordena después",
+      "inboxText": "Los enlaces nuevos esperan en la Bandeja de entrada. Ordénalos en colecciones y etiquetas cuando tengas un momento.",
+      "readingTitle": "Lee sin distracciones",
+      "readingText": "El modo lectura muestra solo el artículo y recuerda dónde lo dejaste."
+    },
+    "save": {
+      "heading": "Añadir enlaces y encontrarlos",
+      "lead": "Algunas formas de añadir enlaces y volver a encontrarlos.",
+      "importTitle": "¿Ya tienes marcadores?",
+      "importText": "Impórtalos desde un navegador o un archivo. La campana de la parte superior de la barra lateral lo ofrece.",
+      "newTitle": "Nuevo enlace",
+      "newText": "Pega una dirección y elige adónde va.",
+      "pasteTitle": "Pegar en la biblioteca",
+      "pasteText": "Un enlace copiado se guarda al instante. También puedes soltar un enlace sobre la ventana.",
+      "searchTitle": "Búsqueda",
+      "searchText": "Busca en títulos, direcciones, notas y etiquetas."
+    },
+    "browser": {
+      "heading": "Guarda desde tu navegador",
+      "lead": "Un clic en el botón de la barra de herramientas guarda la página actual.",
+      "addTitle": "Añadir la extensión",
+      "addText": "Instálala desde la tienda de extensiones de tu navegador. «Conectar navegador», al final de la barra lateral, muestra los pasos.",
+      "addTitleSafari": "La extensión de Safari",
+      "addTextSafari": "Viene con la app. Actívala en los ajustes de Safari. «Conectar navegador», al final de la barra lateral, muestra los pasos.",
+      "menuTitle": "Más que guardar",
+      "menuText": "El menú del botón envía una página a Para leer o encuentra un enlace guardado.",
+      "closedTitle": "Funciona con la app cerrada",
+      "closedText": "Un enlace guardado en el navegador abre Koona Pin en segundo plano para guardarlo."
+    },
+    "later": {
+      "heading": "Lo que Koona Pin puede pedir más adelante",
+      "lead": "Ahora no se pide nada. Si usas alguna de estas funciones, puede que se te pregunte una vez.",
+      "browserTitle": "Tu navegador",
+      "browserText": "Tu navegador pregunta antes de que la extensión pueda actuar en sitios web.",
+      "filesTitle": "Archivos",
+      "filesText": "Se abre un cuadro de archivos cuando importas, exportas o restauras una copia de seguridad.",
+      "loginTitleMac": "Abrir al iniciar sesión, icono de la barra de menús",
+      "loginTextMac": "«Abrir al iniciar sesión» y el icono de la barra de menús están desactivados. Puedes activarlos en Configuración.",
+      "loginTitle": "Iniciar con el sistema",
+      "loginText": "Puedes cambiar esto, y si la app permanece en la bandeja del sistema, en Configuración.",
+      "networkTitle": "Internet",
+      "networkText": "Koona Pin se conecta a internet para las páginas y los feeds que añades, y para buscar actualizaciones.",
+      "networkTextStore": "Koona Pin se conecta a internet para las páginas y los feeds que añades.",
+      "loginTextBackground": "Puedes cambiar esto, y si la app sigue en segundo plano, en Configuración."
+    }
   }
 }

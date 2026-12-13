@@ -714,6 +714,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
                     onSaveCopy={saveBackupCopy}
                     onRestoreBackup={() => setSurface("backup")}
                     onFeedback={() => setSurface("feedback")}
+                    onWelcome={() => setSurface("welcome")}
                     update={update}
                     onUpdate={() => setSurface("update")}
                     onCheckUpdates={async () => desktop?.setUpdate(await desktopOnly().checkForUpdates())}

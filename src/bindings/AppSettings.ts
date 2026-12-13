@@ -6,6 +6,10 @@ export type AppSettings = { close_to_tray: boolean,
  */
 menu_bar_icon: boolean, 
 /**
+ * The first run's welcome was closed, or the library is not a new one (`db::WELCOME_SEEN`).
+ */
+welcome_seen: boolean, 
+/**
  * «Mark as read at the end» of Settings → Reading (NP-124); on by default.
  */
 reading_mark_at_end: boolean, 

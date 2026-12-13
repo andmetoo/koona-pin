@@ -1086,7 +1086,10 @@
     "menuBarIcon": "Prikaži Koona Pin na traci menija",
     "menuBarIconHint": "Ikona za otvaranje Koona Pin-a ili izlaz iz njega",
     "trayMenuBar": "Zadrži aplikaciju na traci menija kad se prozor zatvori",
-    "trayMenuBarHint": "Potpuno se izlazi preko ikone Koona Pin na traci menija"
+    "trayMenuBarHint": "Potpuno se izlazi preko ikone Koona Pin na traci menija",
+    "welcome": "Dobrodošlica",
+    "welcomeHint": "Kratak uvod u Koona Pin",
+    "welcomeButton": "Prikaži"
   },
   "notice": {
     "previewRefreshed": "Pregled je osvežen",
@@ -2881,5 +2884,62 @@
     "website": "Licence na koona.app",
     "project": "Stranica projekta",
     "source": "Izvorni kod"
+  },
+  "welcome": {
+    "title": "Dobrodošli u Koona Pin",
+    "progress": "Korak {{step}} od {{total}}",
+    "back": "Nazad",
+    "continue": "Nastavi",
+    "start": "Počni",
+    "what": {
+      "heading": "Mirno mesto za vaše linkove",
+      "lead": "Sačuvajte vredno, ponovo ga pronađite, čitajte kasnije.",
+      "privateTitle": "Vaše, na ovom računaru",
+      "privateText": "Biblioteka je datoteka na vašem računaru. Ništa ne izlazi iz nje dok ne uključite sinhronizaciju među uređajima.",
+      "inboxTitle": "Sačuvajte sad, sredite kasnije",
+      "inboxText": "Novi linkovi čekaju u „Prijemnom sandučetu“. Rasporedite ih u kolekcije i oznake kad budete imali minut.",
+      "readingTitle": "Čitajte bez nepotrebnog",
+      "readingText": "Režim čitanja prikazuje samo članak i pamti gde ste stali."
+    },
+    "save": {
+      "heading": "Kako dodati linkove i pronaći ih",
+      "lead": "Nekoliko načina da dodate linkove i ponovo ih pronađete.",
+      "importTitle": "Već imate obeleživače?",
+      "importText": "Uvezite ih iz pregledača ili datoteke. Zvonce na vrhu bočne trake nudi to.",
+      "newTitle": "Novi link",
+      "newText": "Nalepite adresu i izaberite gde ide.",
+      "pasteTitle": "Nalepljivanje u biblioteku",
+      "pasteText": "Kopirani link se odmah čuva. Link možete i prevući u prozor.",
+      "searchTitle": "Pretraga",
+      "searchText": "Pretražuje naslove, adrese, beleške i oznake."
+    },
+    "browser": {
+      "heading": "Čuvanje iz pregledača",
+      "lead": "Jedan klik na dugme na traci čuva stranicu na kojoj ste.",
+      "addTitle": "Dodajte proširenje",
+      "addText": "Instalirajte ga iz prodavnice proširenja pregledača. Korake pokazuje „Povežite pregledač“ pri dnu bočne trake.",
+      "addTitleSafari": "Proširenje za Safari",
+      "addTextSafari": "Dolazi uz aplikaciju. Uključite ga u podešavanjima Safari-ja. Korake pokazuje „Povežite pregledač“ pri dnu bočne trake.",
+      "menuTitle": "Više od čuvanja",
+      "menuText": "Meni dugmeta šalje stranicu u „Za čitanje“ ili nalazi sačuvan link.",
+      "closedTitle": "Radi i kad je aplikacija zatvorena",
+      "closedText": "Link sačuvan u pregledaču pokreće Koona Pin u pozadini da ga upiše."
+    },
+    "later": {
+      "heading": "O čemu Koona Pin može pitati kasnije",
+      "lead": "Sada se ništa ne traži. Ako koristite nešto od ovoga, može se pojaviti pitanje, jednom.",
+      "browserTitle": "Vaš pregledač",
+      "browserText": "Pregledač traži dozvolu pre nego što proširenje može da radi sa sajtovima.",
+      "filesTitle": "Datoteke",
+      "filesText": "Prozor za izbor datoteke otvara se pri uvozu, izvozu ili vraćanju rezervne kopije.",
+      "loginTitleMac": "Otvori pri prijavljivanju, ikona na traci menija",
+      "loginTextMac": "Otvaranje pri prijavljivanju i ikona na traci menija su isključeni. Možete ih uključiti u „Podešavanjima“.",
+      "loginTitle": "Pokretanje sa sistemom",
+      "loginText": "Ovo, kao i da li aplikacija ostaje u oblasti obaveštenja, možete promeniti u „Podešavanjima“.",
+      "networkTitle": "Internet",
+      "networkText": "Koona Pin ide na mrežu radi stranica i fidova koje dodate, kao i radi provere ažuriranja.",
+      "networkTextStore": "Koona Pin ide na mrežu radi stranica i fidova koje dodate.",
+      "loginTextBackground": "Ovo, kao i da li aplikacija nastavlja rad u pozadini, možete promeniti u „Podešavanjima“."
+    }
   }
 }

@@ -620,6 +620,8 @@ fn seed(tx: &Transaction) -> HookResult {
 /// - `menu_bar_icon` (`db::MENU_BAR_ICON`): the Mac's menu bar icon became the person's choice. A
 ///   library that was there keeps the icon it always had (`1`); a new one starts without it (`0`).
 ///   The value is the same on every system, and only a Mac reads it.
+/// - `welcome_seen` (`db::WELCOME_SEEN`): the first run's welcome is for a new library made on a
+///   computer (`0`); a library that was there, or one made on a phone, never gets it (`1`).
 ///
 /// A further setting of this kind is one more row in [`SETTINGS_17`].
 fn settings_17(tx: &Transaction) -> HookResult {
@@ -628,13 +630,16 @@ fn settings_17(tx: &Transaction) -> HookResult {
     let existing = tx.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))? > 0;
     let mut insert = tx.prepare("INSERT OR IGNORE INTO app_settings (key, value) VALUES (?1, ?2)")?;
     for (key, existing_value, new_value) in SETTINGS_17 {
-        insert.execute(params![key, if existing { existing_value } else { new_value }])?;
+        // The welcome is the desktop's: a phone's library is never left waiting for one that a
+        // copy restored on a computer would then show.
+        let seen = *key == crate::db::WELCOME_SEEN && cfg!(mobile);
+        insert.execute(params![key, if existing || seen { existing_value } else { new_value }])?;
     }
     Ok(())
 }
 
 /// Key, the value for a library that existed before schema 17, the value for a new library.
-const SETTINGS_17: &[(&str, &str, &str)] = &[(crate::db::MENU_BAR_ICON, "1", "0")];
+const SETTINGS_17: &[(&str, &str, &str)] = &[(crate::db::MENU_BAR_ICON, "1", "0"), (crate::db::WELCOME_SEEN, "1", "0")];
 
 /// One step per schema version, in order; never edit a released step.
 pub fn steps() -> Vec<M<'static>> {
@@ -1750,7 +1755,7 @@ mod tests {
                 .flat_map(|t| rows(conn, &format!("SELECT * FROM {t} ORDER BY rowid")))
                 .collect::<Vec<_>>()
         };
-        let settings = |conn: &Connection| rows(conn, "SELECT key, value FROM app_settings WHERE key <> 'menu_bar_icon' ORDER BY key");
+        let settings = |conn: &Connection| rows(conn, "SELECT key, value FROM app_settings WHERE key NOT IN ('menu_bar_icon', 'welcome_seen') ORDER BY key");
         let (objects_before, data_before, settings_before) = (objects(&conn), data(&conn), settings(&conn));
         assert!(db::setting(&conn, db::MENU_BAR_ICON).is_err(), "schema 16 has no such setting");
 
@@ -1765,6 +1770,7 @@ mod tests {
         assert_eq!(settings(&conn), settings_before, "no other setting changed");
         assert_eq!(rows(&conn, "SELECT count(*) FROM sync_clock"), ["Integer(0)"]);
         assert_eq!(db::setting(&conn, db::MENU_BAR_ICON).unwrap(), "1");
+        assert_eq!(db::setting(&conn, db::WELCOME_SEEN).unwrap(), "1", "no welcome for a library that was there");
         // The close handler and the tray read it through the state.
         let state = db::DbState::new(conn);
         assert!(state.menu_bar_icon.load(std::sync::atomic::Ordering::Relaxed));
@@ -1777,6 +1783,7 @@ mod tests {
         migrate(&mut conn, Some(&folder.join("backups"))).unwrap();
         assert_eq!(user_version(&conn).unwrap(), 17);
         assert_eq!(db::setting(&conn, db::MENU_BAR_ICON).unwrap(), "0");
+        assert_eq!(db::setting(&conn, db::WELCOME_SEEN).unwrap(), "0", "a new library gets the welcome");
         let state = db::DbState::new(conn);
         assert!(!state.menu_bar_icon.load(std::sync::atomic::Ordering::Relaxed));
 
