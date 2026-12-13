@@ -69,11 +69,10 @@ pub fn embedded_appex() -> Option<PathBuf> {
 /// sides meet in the App Group's: `~/Library/Group Containers/group.app.koona.pin/capture.sock`
 /// ([`APP_GROUP`], the iPhone app's group; Relay.swift built with `MACSTORE` connects there).
 pub fn socket_path() -> io::Result<PathBuf> {
-    let path = if cfg!(macstore) {
-        home()?.join("Library/Group Containers").join(APP_GROUP).join("capture.sock")
-    } else {
-        home()?.join("Library/Containers").join(APPEX_ID).join("Data/capture.sock")
-    };
+    #[cfg(macstore)]
+    let path = group_container()?.join("capture.sock");
+    #[cfg(not(macstore))]
+    let path = home()?.join("Library/Containers").join(APPEX_ID).join("Data/capture.sock");
     if path.as_os_str().len() >= SUN_PATH {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -88,6 +87,33 @@ pub fn socket_path() -> io::Result<PathBuf> {
     Ok(path)
 }
 
+/// The App Group's container as the system gives it (`containerURLForSecurityApplicationGroupIdentifier`),
+/// which also makes the folder: the sandbox lets the app into that folder, not into the one above it.
+#[cfg(macstore)]
+fn group_container() -> io::Result<PathBuf> {
+    use objc2::{class, msg_send, runtime::AnyObject};
+    let group = CFString::new(APP_GROUP);
+    let missing = || io::Error::new(io::ErrorKind::PermissionDenied, format!("the App Group {APP_GROUP} has no container"));
+    unsafe {
+        let manager: *mut AnyObject = msg_send![class!(NSFileManager), defaultManager];
+        let url: *mut AnyObject =
+            msg_send![manager, containerURLForSecurityApplicationGroupIdentifier: group.as_concrete_TypeRef() as *const AnyObject];
+        if url.is_null() {
+            return Err(missing());
+        }
+        let path: *mut AnyObject = msg_send![url, path];
+        if path.is_null() {
+            return Err(missing());
+        }
+        let text: *const std::ffi::c_char = msg_send![path, UTF8String];
+        if text.is_null() {
+            return Err(missing());
+        }
+        Ok(PathBuf::from(OsStr::from_bytes(CStr::from_ptr(text).to_bytes())))
+    }
+}
+
+#[cfg_attr(macstore, allow(dead_code))]
 fn home() -> io::Result<PathBuf> {
     let mut record = std::mem::MaybeUninit::<libc::passwd>::uninit();
     let mut buffer = vec![0 as libc::c_char; 16 * 1024];
@@ -119,7 +145,10 @@ fn home() -> io::Result<PathBuf> {
 /// folders of this user, not links put in the way.
 pub fn container_dir(data: &Path) -> io::Result<()> {
     fs::create_dir_all(data)?;
-    for dir in [data.parent(), Some(data)].into_iter().flatten() {
+    // The Mac App Store build's folder is the App Group's container itself: the folder above it
+    // is outside the sandbox and not the app's to look at.
+    let checked = if cfg!(macstore) { [None, Some(data)] } else { [data.parent(), Some(data)] };
+    for dir in checked.into_iter().flatten() {
         let meta = fs::symlink_metadata(dir)?;
         if !meta.is_dir() || meta.uid() != unsafe { libc::geteuid() } {
             return Err(io::Error::new(

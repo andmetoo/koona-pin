@@ -21,8 +21,13 @@ enum Relay {
         if let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.app.koona.pin") {
             return group.appendingPathComponent("capture.sock").path
         }
-        #endif
+        // The app listens nowhere else: no path, so the exchange fails at once instead of waiting
+        // for an app that cannot be reached, and the log says why.
+        NSLog("Koona Pin Safari: the App Group group.app.koona.pin has no container")
+        return ""
+        #else
         return NSHomeDirectory() + "/capture.sock"
+        #endif
     }
 
     /// The host's own replies, word for word, so the extension maps them the same way.

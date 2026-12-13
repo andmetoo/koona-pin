@@ -142,12 +142,22 @@ fn serve(app: AppHandle, db: Arc<DbState>, state: Arc<ChannelState>) {
 /// The Safari socket (NP-119): opened once, and only when this bundle embeds
 /// the appex. It failing to open is logged, not a failure of capture: Chrome,
 /// Edge and Firefox still reach the app through the host's socket.
+///
+/// In the Mac App Store build Safari's is the only socket, so there a failure is capture's own:
+/// the status says so, and «Try again» (`repair_capture`) opens it once more.
 #[cfg(target_os = "macos")]
 fn serve_safari(app: AppHandle, db: Arc<DbState>, state: Arc<ChannelState>) {
     use crate::desktop::safari_socket;
-    static OPENED: std::sync::Once = std::sync::Once::new();
-    OPENED.call_once(|| {
-        let Some(appex) = safari_socket::embedded_appex() else { return };
+    static SETTLED: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
+    let mut settled = lock(&SETTLED);
+    if *settled {
+        return;
+    }
+    {
+        let Some(appex) = safari_socket::embedded_appex() else {
+            *settled = true;
+            return;
+        };
         let opened = safari_socket::Admission::for_appex(&appex)
             .map_err(std::io::Error::other)
             .and_then(|admission| Ok((admission, safari_socket::socket_path()?)))
@@ -159,13 +169,26 @@ fn serve_safari(app: AppHandle, db: Arc<DbState>, state: Arc<ChannelState>) {
             });
         match opened {
             Ok((admission, listener)) => {
+                *settled = true;
                 eprintln!("Safari socket: admitting {}", admission.text);
+                if cfg!(macstore) {
+                    state.set_channel(None);
+                    emit_status(&app, &state);
+                }
                 let respond = move |e| respond(e, app.clone(), db.clone(), state.clone());
                 tauri::async_runtime::spawn(serve_admitted(listener, Arc::new(admission), respond));
             }
-            Err(error) => eprintln!("Safari socket: {error}"),
+            Err(error) => {
+                eprintln!("Safari socket: {error}");
+                // Elsewhere one try, as before; the store build tries again on «Try again».
+                *settled = !cfg!(macstore);
+                if cfg!(macstore) {
+                    state.set_channel(Some(error.to_string()));
+                    emit_status(&app, &state);
+                }
+            }
         }
-    });
+    }
 }
 
 /// Accepts on the Safari socket: the user's own processes (as the host's

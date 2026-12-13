@@ -56,7 +56,12 @@ impl Browser {
     /// Safari's extension exists only on macOS (NP-119): a library restored
     /// from a Mac does not make Windows or Linux say "Connected" with no
     /// browser to show. `shownBrowsers` in src/services/capture.ts agrees.
+    ///
+    /// The Mac App Store build has Safari alone: it registers no host for the other browsers.
     pub fn shown_on(self, system: System) -> bool {
+        if cfg!(macstore) {
+            return self == Browser::Safari;
+        }
         self != Browser::Safari || system == System::Macos
     }
 }

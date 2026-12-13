@@ -80,6 +80,11 @@ pub struct Capabilities {
     /// The third-party notices inside the app: macOS and iOS, the builds the list of
     /// `bun run notices` is made from. The others link to the website's page.
     pub in_app_notices: bool,
+    /// An App Store build, iPhone or Mac: no link from the app to a page that sells outside in-app
+    /// purchase (App Review 3.1.1(a)), so no GitHub links, the App Store listing in place of the
+    /// site when sharing, and Help in place of the site among the starter links. Apart from
+    /// `purchase`: the Mac build is an App Store build before it can sell through StoreKit.
+    pub app_store: bool,
 }
 
 /// What the page reads before its first render.
@@ -113,13 +118,16 @@ impl AppInfo {
                 // koonapin-mcp is not in the Mac App Store bundle.
                 mcp: desktop && !cfg!(macstore),
                 quit: desktop,
-                folder_picker: desktop,
+                // The Mac App Store build keeps no access to a picked folder past its own run (no
+                // security-scoped bookmarks yet), so it offers no backup folders.
+                folder_picker: desktop && !cfg!(macstore),
                 share_intake: share_intake(platform),
                 // Played by the `haptic` command of koona-mobile, a plugin registered on phones only.
                 haptics: !desktop,
                 icon_service: desktop,
                 purchase: purchase(desktop),
                 in_app_notices: cfg!(any(target_os = "macos", target_os = "ios")),
+                app_store: cfg!(appstore) || cfg!(macstore),
             },
         }
     }

@@ -11,8 +11,11 @@
 //                                        (NP-119): Xcode, signed to run locally, no Apple Developer account
 //   bun scripts/build-macos.mjs --appstore   the Mac App Store build (feature store-appstore, cfg(macstore)):
 //                                        sandboxed, no updater, no koonapin-host or koonapin-mcp, Safari through
-//                                        the App Group → release/test/macos-appstore/<version>/<arch>/. Signed ad hoc
-//                                        here; the App Store signature and the .pkg are a later step.
+//                                        the App Group → release/test/macos-appstore/<version>/<arch>/, signed ad hoc.
+//                                        Its build number is the commit count of HEAD, or --build <n>.
+//   bun scripts/build-macos.mjs --appstore --export   then the .pkg, signed for the App Store by Xcode's export with
+//                                        the App Store Connect API key (APPLE_STORE_KEY, _ISSUER, _KEY_PATH)
+//   bun scripts/build-macos.mjs --appstore --export --validate   then App Store Connect's validation of the .pkg
 //   bun scripts/build-macos.mjs --appstore --sandbox-test   the same under the id app.koona.pin.sandboxtest, without
 //                                        the extensions and the App Group: runs beside an installed Koona Pin, in
 //                                        its own container, to see the app work inside the sandbox
@@ -31,6 +34,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import path from "node:path";
 import { loadEnv } from "./lib/env.mjs";
 import { publish, root, test } from "./lib/paths.mjs";
+import { buildNumber, option } from "./lib/store-build.mjs";
 
 if (process.platform !== "darwin") throw new Error("Build this on a Mac or the macOS Actions runner");
 const testBuild = process.argv.includes("--test");
@@ -38,6 +42,12 @@ const storeBuild = process.argv.includes("--appstore");
 const sandboxTest = process.argv.includes("--sandbox-test");
 if (sandboxTest && !storeBuild) throw new Error("--sandbox-test goes with --appstore");
 if (storeBuild && testBuild) throw new Error("--appstore and --test are different builds");
+const exportBuild = process.argv.includes("--export");
+const validateBuild = process.argv.includes("--validate");
+if ((exportBuild || validateBuild) && !storeBuild) throw new Error("--export and --validate go with --appstore");
+if (validateBuild && !exportBuild) throw new Error("--validate goes with --export: it validates the exported .pkg");
+// The test id is not Apple's to know: an export would ask for an app id and a profile for it.
+if (sandboxTest && exportBuild) throw new Error("--sandbox-test is a local build: it is never exported");
 // A test build has Safari with --safari; a release build whenever it has a Developer ID (NP-119).
 const safari = process.argv.includes("--safari");
 if (safari && !testBuild) throw new Error("--safari is for a test build: a release build has Safari whenever APPLE_SIGNING_IDENTITY is set");
@@ -57,7 +67,7 @@ const sha256 = (file) => createHash("sha256").update(readFileSync(file)).digest(
  * is a Developer ID (with a secure timestamp, as notarization requires) or "-", ad hoc. No provisioning
  * profile either way: the sandbox is the extension's only entitlement.
  */
-function embedSafari(bundle, identity = "-", store = false) {
+function embedSafari(bundle, identity = "-", store = false, build = version) {
   const sign = ["--force", "--sign", identity, ...(identity === "-" ? [] : ["--timestamp"])];
   const project = path.join(root, "src-tauri", "macos", "safari");
   const work = path.join(root, "src-tauri", "target", "safari");
@@ -71,7 +81,7 @@ function embedSafari(bundle, identity = "-", store = false) {
   // the .appex carries the app's version, as Apple requires of an app extension.
   run("xcodebuild", ["-quiet", "-project", path.join(project, "KoonaPinSafari.xcodeproj"), "-target", "KoonaPinSafari",
     "-configuration", "Release", `SYMROOT=${path.join(work, "Build", "Products")}`, `OBJROOT=${path.join(work, "Build", "Intermediates")}`,
-    `MARKETING_VERSION=${version}`, `CURRENT_PROJECT_VERSION=${version}`, "CODE_SIGN_IDENTITY=-", "DEVELOPMENT_TEAM=",
+    `MARKETING_VERSION=${version}`, `CURRENT_PROJECT_VERSION=${build}`, "CODE_SIGN_IDENTITY=-", "DEVELOPMENT_TEAM=",
     // The Mac App Store build meets the app in the App Group's container (Relay.swift).
     ...(store ? ["SWIFT_ACTIVE_COMPILATION_CONDITIONS=MACSTORE"] : []), "build"]);
   const built = path.join(work, "Build", "Products", "Release", "Koona Pin Safari.appex");
@@ -105,7 +115,7 @@ function seal(bundle, sign) {
  * draws the list's text in place of its icon. swiftc builds it for this machine's architecture, as
  * Tauri builds the app; the .appex carries the app's version and the sandbox, which Quick Look requires.
  */
-function embedThumbnail(bundle, identity = "-", store = false) {
+function embedThumbnail(bundle, identity = "-", store = false, build = version) {
   const sign = ["--force", "--sign", identity, ...(identity === "-" ? [] : ["--timestamp"])];
   const source = path.join(root, "src-tauri", "macos", "thumbnail");
   const appex = path.join(bundle, "Contents", "PlugIns", "Koona Pin Thumbnail.appex");
@@ -119,7 +129,8 @@ function embedThumbnail(bundle, identity = "-", store = false) {
     "-o", path.join(appex, "Contents", "MacOS", "Koona Pin Thumbnail"), path.join(source, "ThumbnailProvider.swift")]);
   const plist = path.join(appex, "Contents", "Info.plist");
   cpSync(path.join(source, "Info.plist"), plist);
-  for (const key of ["CFBundleShortVersionString", "CFBundleVersion"]) run("plutil", ["-replace", key, "-string", version, plist]);
+  run("plutil", ["-replace", "CFBundleShortVersionString", "-string", version, plist]);
+  run("plutil", ["-replace", "CFBundleVersion", "-string", build, plist]);
   cpSync(path.join(root, "src-tauri", "macos", "kpin.icns"), path.join(appex, "Contents", "Resources", "kpin.icns"));
   run("codesign", [...sign, "--options", "runtime", "--entitlements", path.join(source, "KoonaPinThumbnail.entitlements"), appex]);
   if (!store) seal(bundle, sign);
@@ -236,8 +247,7 @@ function exportForStore(bundle, output) {
   if (!built) throw new Error("The export left no .pkg");
   const pkg = path.join(output, `KoonaPin-${version}-macos-${arch}-appstore.pkg`);
   cpSync(path.join(exported, built), pkg);
-  console.log(`\n${path.relative(root, pkg)}`);
-  if (process.argv.includes("--validate")) {
+  if (validateBuild) {
     // The key under the name altool looks for (AuthKey_<id>.p8), in a folder of its own.
     const keys = path.join(work, "private_keys");
     mkdirSync(keys, { recursive: true });
@@ -248,6 +258,7 @@ function exportForStore(bundle, output) {
     rmSync(keys, { recursive: true, force: true });
     if (result.status !== 0) throw new Error(`altool --validate-app failed with status ${result.status}`);
   }
+  return pkg;
 }
 
 /**
@@ -274,6 +285,10 @@ if (storeBuild) {
   mkdirSync(output, { recursive: true });
   const bundle = path.join(output, app);
   run("ditto", [path.join(bundleDir, "macos", app), bundle]);
+  // App Store Connect takes a build number once per version: the commit count, as the iPhone build's
+  // (scripts/lib/store-build.mjs), in the app and in both extensions, which must carry the app's.
+  const build = buildNumber(option("--build"));
+  run("plutil", ["-replace", "CFBundleVersion", "-string", build, path.join(bundle, "Contents", "Info.plist")]);
   // Programs other apps start (the browsers' host, the assistants' MCP server): not in a sandboxed bundle.
   for (const helper of ["koonapin-host", "koonapin-mcp"]) rmSync(path.join(bundle, "Contents", "MacOS", helper), { force: true });
   let entitlements = path.join(macos, "KoonaPin.appstore.entitlements");
@@ -283,8 +298,8 @@ if (storeBuild) {
     cpSync(path.join(macos, "KoonaPin.appstore.entitlements"), entitlements);
     run("plutil", ["-remove", "com\\.apple\\.security\\.application-groups", entitlements]);
   } else {
-    embedThumbnail(bundle, "-", true);
-    embedSafari(bundle, "-", true);
+    embedThumbnail(bundle, "-", true, build);
+    embedSafari(bundle, "-", true, build);
   }
   run("codesign", ["--force", "--sign", "-", "--options", "runtime", "--entitlements", entitlements, bundle]);
   run("codesign", ["--verify", "--strict", "--deep", "--verbose=2", bundle]);
@@ -311,8 +326,11 @@ if (storeBuild) {
     console.error(`\nNot a Mac App Store bundle:\n- ${problems.join("\n- ")}`);
     process.exit(1);
   }
-  if (process.argv.includes("--export")) exportForStore(bundle, output);
-  console.log(`\n${path.relative(root, bundle)}\nsandboxed, signed ad hoc${sandboxTest ? ", id app.koona.pin.sandboxtest, no extensions" : ", with Safari and thumbnails"}; not yet signed for the App Store`);
+  const pkg = exportBuild ? exportForStore(bundle, output) : null;
+  console.log(`\n${path.relative(root, bundle)}\n${version} (${build}), sandboxed, signed ad hoc${sandboxTest ? ", id app.koona.pin.sandboxtest, no extensions" : ", with Safari and thumbnails"}`);
+  console.log(pkg
+    ? `${path.relative(root, pkg)}\nsigned for the App Store${validateBuild ? ", validated by App Store Connect" : ", not validated (--validate)"}; not uploaded`
+    : "not signed for the App Store (--export)");
   process.exit(0);
 }
 if (!env.KOONAPIN_FEEDBACK_URL) {

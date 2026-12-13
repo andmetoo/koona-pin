@@ -14,17 +14,17 @@ export const APP_STORE_DISPLAY = "App Store";
  * (App Review 3.1.1, matching SettingsPages.tsx).
  */
 export function canShowGitHub(): boolean {
-  return capabilities.purchase !== "appstore";
+  return !capabilities.app_store;
 }
 
 /** Share destination URL: App Store listing on App Store builds (3.1.1), koona.app/pin elsewhere. */
 export function shareUrl(): string {
-  return capabilities.purchase === "appstore" ? APP_STORE_URL : SHARE_URL;
+  return capabilities.app_store ? APP_STORE_URL : SHARE_URL;
 }
 
 /** Compact non-interactive label shown beside the Share heading. */
 export function shareDisplay(): string {
-  return capabilities.purchase === "appstore" ? APP_STORE_DISPLAY : SHARE_DISPLAY;
+  return capabilities.app_store ? APP_STORE_DISPLAY : SHARE_DISPLAY;
 }
 
 /** Builds a Telegram share intent URL for Koona Pin with safe query encoding. */
