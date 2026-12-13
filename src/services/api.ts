@@ -514,6 +514,9 @@ const nativeDesktop = {
   revealOfflineFolder: () => call<void>("reveal_offline_folder"),
   setCloseToTray: (enabled: boolean) =>
     call<void>("set_close_to_tray", { enabled }),
+  /** A Mac's menu bar icon, shown or removed at once (`capabilities.menu_bar`). */
+  setMenuBarIcon: (enabled: boolean) =>
+    call<void>("set_menu_bar_icon", { enabled }),
   getCaptureStatus: () => call<CaptureStatus>("get_capture_status"),
   onCaptureStatus: (callback: (status: CaptureStatus) => void) =>
     subscription("capture-status", callback),

@@ -28,6 +28,7 @@ export const DUO_INNER = {
 export const phoneCapabilities = {
   file_manager: false,
   tray: false,
+  menu_bar: false,
   autostart: false,
   updates: "store",
   browser_capture: false,

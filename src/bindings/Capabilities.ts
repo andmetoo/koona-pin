@@ -15,7 +15,14 @@ file_manager: boolean,
  */
 tray: boolean, 
 /**
- * The start at sign-in.
+ * The tray is a Mac's menu bar: the icon is the person's choice in the settings (off for a
+ * new library), closing the window without it leaves the app in the Dock, and the words say
+ * «menu bar» and «Open at login».
+ */
+menu_bar: boolean, 
+/**
+ * The start at sign-in: on by default on Windows (the installer's checkbox) and Linux, off
+ * on a Mac until the person turns «Open at login» on.
  */
 autostart: boolean, updates: UpdateSource, 
 /**

@@ -620,7 +620,8 @@
     "update_firefox": "拡張機能をビルドし直し、新しい release/koonapin-firefox.xpi を読み込んでください。署名版は自動的に更新されます。",
     "updateSite_firefox": "拡張機能は自動的に更新されます。Firefox が 1 日に 1 回 koona.app で新しいバージョンを確認します。",
     "update_safari": "拡張機能は Koona Pin と一緒に更新されます。アプリの新しいバージョンごとに届きます。",
-    "updateStore": "ストアからの拡張機能は自動的に更新されます。ブラウザーが 1 日に数回更新を確認します。"
+    "updateStore": "ストアからの拡張機能は自動的に更新されます。ブラウザーが 1 日に数回更新を確認します。",
+    "save_mac_background": "どのページでもボタンをクリックしてください。Koona Pin が閉じていても、バックグラウンドで起動してリンクを保存します。"
   },
   "backup": {
     "title": "バックアップから復元",
@@ -811,7 +812,10 @@
     "text": "このデスクトップには通知領域のアイコンがないため、ウィンドウを閉じても非表示になるだけです。ブラウザーからのリンクは引き続き届きます。ウィンドウを再び開くには、アプリメニューから Koona Pin を起動してください。",
     "hint": "終了するには {{quit}} を押すか、設定で「終了」を選びます。上部バーにアイコンを表示するには、「拡張機能」で AppIndicator 拡張機能を有効にします。",
     "quit": "終了",
-    "hide": "ウィンドウを隠す"
+    "hide": "ウィンドウを隠す",
+    "textDock": "ウィンドウを閉じても Koona Pin は終了しません。Dock に残り、ブラウザーからのリンクは引き続き届きます。ウィンドウを再び開くには、Dock の Koona Pin をクリックしてください。",
+    "textMenuBar": "ウィンドウを閉じても Koona Pin は終了しません。メニューバーに残り、ブラウザーからのリンクは引き続き届きます。ウィンドウを再び開くには、Dock の Koona Pin をクリックするか、メニューバーのアイコンを使ってください。",
+    "hintMac": "終了するには {{quit}} を押すか、設定で「終了」を選びます。"
   },
   "help": {
     "learnMore": "詳しく見る ↗",
@@ -935,7 +939,14 @@
     "summaryOffline": "オフライン: {{articles}} · {{size}}",
     "summarySupport": "ヘルプ、フィードバック、ライセンス",
     "summaryMarkRead": "最後まで読んだら既読にする",
-    "removeCopiesHint": "ブックマークは残り、オフラインコピーだけが削除されます。"
+    "removeCopiesHint": "ブックマークは残り、オフラインコピーだけが削除されます。",
+    "loginItem": "ログイン時に開く",
+    "loginItemHint": "ウィンドウなしでメニューバーに開くので、ブラウザーからのリンクがすぐに届きます",
+    "loginItemHintDock": "ウィンドウなしで Dock に開くので、ブラウザーからのリンクがすぐに届きます",
+    "menuBarIcon": "メニューバーに Koona Pin を表示",
+    "menuBarIconHint": "Koona Pin を開いたり終了したりするためのアイコンです",
+    "trayMenuBar": "ウィンドウを閉じてもメニューバーにアプリを残す",
+    "trayMenuBarHint": "完全に終了するには、メニューバーの Koona Pin アイコンを使います"
   },
   "notice": {
     "previewRefreshed": "プレビューを更新しました",

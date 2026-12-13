@@ -662,7 +662,8 @@
     "update_firefox": "Uzantıyı yeniden derleyin ve yeni release/koonapin-firefox.xpi dosyasını yükleyin. İmzalı sürüm kendiliğinden güncellenir.",
     "updateSite_firefox": "Uzantı kendiliğinden güncellenir: Firefox günde bir kez koona.app'te yeni sürümü denetler.",
     "update_safari": "Uzantı Koona Pin ile birlikte güncellenir: uygulamanın her yeni sürümü onu getirir.",
-    "updateStore": "Mağazadaki uzantı kendiliğinden güncellenir: tarayıcı günde birkaç kez güncelleme denetler."
+    "updateStore": "Mağazadaki uzantı kendiliğinden güncellenir: tarayıcı günde birkaç kez güncelleme denetler.",
+    "save_mac_background": "Herhangi bir sayfada düğmeye tıklayın. Koona Pin kapalıysa arka planda başlar ve bağlantıyı kaydeder."
   },
   "backup": {
     "title": "Yedekten geri yükle",
@@ -874,7 +875,10 @@
     "text": "Bu masaüstü sistem tepsisinde simge göstermiyor, bu yüzden pencereyi kapatmak onu yalnızca gizler. Tarayıcıdan gelen bağlantılar ulaşmaya devam eder. Pencereyi yeniden açmak için Koona Pin'i uygulama menüsünden başlatın.",
     "hint": "Çıkmak için {{quit}}'ya basın ya da Ayarlar'da “Çık”ı seçin. Üst çubukta simgeyi görmek için “Uzantılar”da AppIndicator uzantısını açın.",
     "quit": "Çık",
-    "hide": "Pencereyi gizle"
+    "hide": "Pencereyi gizle",
+    "textDock": "Pencereyi kapatmak Koona Pin’den çıkmaz: uygulama Dock’ta kalır ve tarayıcıdan gelen bağlantılar ulaşmaya devam eder. Pencereyi yeniden açmak için Dock’ta Koona Pin’e tıklayın.",
+    "textMenuBar": "Pencereyi kapatmak Koona Pin’den çıkmaz: uygulama menü çubuğunda kalır ve tarayıcıdan gelen bağlantılar ulaşmaya devam eder. Pencereyi yeniden açmak için Dock’ta Koona Pin’e tıklayın veya menü çubuğundaki simgesini kullanın.",
+    "hintMac": "Çıkmak için {{quit}} tuşlarına basın ya da Ayarlar'da “Çık”ı seçin."
   },
   "help": {
     "learnMore": "Daha fazla bilgi ↗",
@@ -1005,7 +1009,14 @@
     "summaryOffline": "Çevrimdışı: {{articles}} · {{size}}",
     "summarySupport": "Yardım, geri bildirim, lisanslar",
     "summaryMarkRead": "sonunda okundu olarak işaretle",
-    "removeCopiesHint": "Yer imleri kalır; yalnızca çevrimdışı kopyaları silinir."
+    "removeCopiesHint": "Yer imleri kalır; yalnızca çevrimdışı kopyaları silinir.",
+    "loginItem": "Oturum açılışında aç",
+    "loginItemHint": "Tarayıcıdan gelen bağlantılar hemen ulaşsın diye penceresiz, menü çubuğunda açılır",
+    "loginItemHintDock": "Tarayıcıdan gelen bağlantılar hemen ulaşsın diye penceresiz, Dock’ta açılır",
+    "menuBarIcon": "Koona Pin’i menü çubuğunda göster",
+    "menuBarIconHint": "Koona Pin’i açmak veya ondan çıkmak için bir simge",
+    "trayMenuBar": "Pencere kapatılınca uygulamayı menü çubuğunda tut",
+    "trayMenuBarHint": "Tamamen çıkmak için menü çubuğundaki Koona Pin simgesini kullanın"
   },
   "notice": {
     "previewRefreshed": "Önizleme yenilendi",
