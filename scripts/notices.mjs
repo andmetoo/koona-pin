@@ -1,6 +1,6 @@
 // Writes the third-party notices the app shows offline: every crate linked into the macOS and iOS
-// builds, every package the `dependencies` of package.json pull in (with tailwindcss, and the Onest
-// and Literata fonts among them), each with its licence texts and, under the MPL, where its source
+// builds, every package the `dependencies` of package.json pull in (with tailwindcss and Vite, and the
+// Onest and Literata fonts among them), each with its licence texts and, under the MPL, where its source
 // is. Needs cargo and `bun install` (docs/testing.md, «Dependency licences»).
 //   bun run notices            writes src/data/third-party-notices.json
 //   bun run notices -- --check exits with 1 if the file is out of date
@@ -53,7 +53,8 @@ const index = (text) => {
 };
 
 function entry({ name, version, licence, authors, folder, ...rest }) {
-  const own = licenceTexts(folder);
+  // Vite's file goes on with the licences of what its own tools bundle; only its helper ships.
+  const own = licenceTexts(folder).map((text) => (name === "vite" ? text.split(/^# Licenses of bundled dependencies$/m)[0].trim() : text));
   const list = own.length ? own : [standardText(name, licence, authors)];
   return { name, version, licence, ...rest, texts: [...new Set(list.map(index))] };
 }
@@ -62,7 +63,7 @@ const metadata = JSON.parse(
   execFileSync(
     "cargo",
     ["metadata", "--format-version", "1", "--locked", "--manifest-path", path.join(tauri, "Cargo.toml"),
-      "--features", "store-appstore"],
+      "--all-features"],
     { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 },
   ),
 );

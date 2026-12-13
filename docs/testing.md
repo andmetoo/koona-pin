@@ -80,7 +80,7 @@ To test a release binary instead: build it with `cargo build --release --feature
 bun run licenses
 ```
 
-Checks every third-party crate of the macOS and iOS builds, and every package the `dependencies` of `package.json` pull in (with tailwindcss), against the allow-list in `src-tauri/deny.toml`. It fails on a licence outside the list and names each dependency under MPL, CDLA, GPL or a like licence; `-- --all` lists them all. It needs cargo and `bun install`, and reads only the declared licences. CI does not run it: run it when a dependency is added or updated.
+Checks every third-party crate of the macOS and iOS builds, and every package the `dependencies` of `package.json` pull in (with tailwindcss and Vite, whose code the app carries), against `src-tauri/deny.toml`: its targets, features, allow-list, exceptions and clarifications. It fails on a licence outside the list and names each dependency under MPL, CDLA, GPL or a like licence; `-- --all` lists them all. It needs cargo and `bun install`, and reads only the declared licences. CI does not run it: run it when a dependency is added or updated.
 
 ```sh
 bun run notices

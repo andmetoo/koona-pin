@@ -9,6 +9,6 @@ export interface Dependency {
   where: string;
 }
 
-export function rust(): (Dependency & { linked: boolean })[];
+export function rust(): (Dependency & { linked: boolean; excepted: string[] })[];
 export function javascript(): (Dependency & { folder: string })[];
 export function graphHash(): string;

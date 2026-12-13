@@ -11,8 +11,22 @@ export const tauri = path.join(root, "src-tauri");
 /** The fonts' npm packages, by the names the notices give them. */
 export const fonts = { "@fontsource-variable/onest": "Onest", "@fontsource-variable/literata": "Literata" };
 
+const toml = (name) => Bun.TOML.parse(readFileSync(path.join(tauri, name), "utf8"));
+// Shipped from outside `dependencies`: Tailwind's CSS and Vite's module preload helper. Their own
+// dependencies run at build time only.
+export const shippedTools = ["tailwindcss", "vite"];
+
+/** Whether deny.toml's rule (`crate = "name"` or `"name@version"`) is about `name vVERSION`. */
+function about(rule, spec) {
+  const [name, version = rule.version] = (rule.crate ?? rule.name).split("@");
+  const [crate, locked] = spec.split(" ");
+  return crate === name && (!version || locked === `v${version}`);
+}
+
 /** `name version` → licence, for the third-party crates of one `cargo tree`. */
 function tree(target, features, edges) {
+  // The project's own crates. A third-party crate vendored into the repository is not one of them.
+  const members = new Set(toml("Cargo.toml").workspace.members.map((member) => path.resolve(tauri, member)));
   const out = execFileSync(
     "cargo",
     ["tree", "--locked", "--manifest-path", path.join(tauri, "Cargo.toml"), "-p", "koonapin",
@@ -21,24 +35,30 @@ function tree(target, features, edges) {
   );
   const crates = new Map();
   for (const line of out.split("\n")) {
-    const [spec, licence] = line.replace(/ \(\*\)$/, "").split("|");
-    // The project's own crates carry their folder's path.
-    if (!spec || spec.includes(`(${root}`)) continue;
-    crates.set(spec.replace(" (proc-macro)", ""), licence);
+    const [printed, licence] = line.replace(/ \(\*\)$/, "").split("|");
+    if (!printed) continue;
+    let spec = printed.replace(" (proc-macro)", "");
+    // A crate from a folder carries its path.
+    const folder = spec.match(/ \(((?:\/|[A-Za-z]:\\).*)\)$/);
+    if (folder) {
+      if (members.has(path.resolve(folder[1]))) continue;
+      spec = spec.slice(0, folder.index);
+    }
+    crates.set(spec, licence);
   }
   return crates;
 }
 
 export function rust() {
+  const { graph, licenses } = toml("deny.toml");
   const found = new Map();
-  for (const [system, target, features] of [
-    ["macOS", "aarch64-apple-darwin", []],
-    // An Intel Mac's build (`build:macos` there) links a crate or two of its own.
-    ["macOS", "x86_64-apple-darwin", []],
-    ["iOS", "aarch64-apple-ios", ["--features", "store-appstore"]],
-  ]) {
-    const linked = tree(target, features, "normal,no-proc-macro");
-    for (const [name, licence] of tree(target, features, "normal,build")) {
+  for (const entry of graph.targets) {
+    const { triple, features: own = [] } = typeof entry === "string" ? { triple: entry } : entry;
+    const system = triple.endsWith("apple-ios") ? "iOS" : triple.endsWith("apple-darwin") ? "macOS" : triple;
+    const wanted = [...(graph.features ?? []), ...own];
+    const features = wanted.length ? ["--features", wanted.join(",")] : [];
+    const linked = tree(triple, features, "normal,no-proc-macro");
+    for (const [name, licence] of tree(triple, features, "normal,build")) {
       const entry = found.get(name) ?? { name, licence, ships: new Set(), build: new Set() };
       (linked.has(name) ? entry.ships : entry.build).add(system);
       found.set(name, entry);
@@ -46,8 +66,9 @@ export function rust() {
   }
   return [...found.values()].map(({ name, licence, ships, build }) => ({
     name,
-    licence,
+    licence: licenses.clarify?.find((rule) => about(rule, name))?.expression ?? licence,
     linked: ships.size > 0,
+    excepted: (licenses.exceptions ?? []).filter((rule) => about(rule, name)).flatMap((rule) => rule.allow),
     where: ships.size ? `linked: ${[...ships].join(", ")}` : `build only: ${[...build].join(", ")}`,
   }));
 }
@@ -61,9 +82,16 @@ function locate(name, from) {
   }
 }
 
+/** A package's licence as one SPDX expression, the old object and list forms included. */
+function declared({ license, licenses: list }) {
+  const ids = [license ?? list ?? []].flat().map((item) => (typeof item === "string" ? item : item?.type)).filter(Boolean);
+  // The old list is a choice.
+  return ids.length > 1 ? ids.map((id) => `(${id})`).join(" OR ") : (ids[0] ?? "");
+}
+
 export function javascript() {
   const manifest = (folder) => JSON.parse(readFileSync(path.join(folder, "package.json"), "utf8"));
-  const queue = [...Object.keys(manifest(root).dependencies), "tailwindcss"].map((name) => [name, root, false]);
+  const queue = [...Object.keys(manifest(root).dependencies), ...shippedTools].map((name) => [name, root, false]);
   const found = new Map();
   while (queue.length) {
     const [name, from, optional] = queue.shift();
@@ -75,9 +103,14 @@ export function javascript() {
     const info = manifest(folder);
     const key = `${info.name} ${info.version}`;
     if (found.has(key)) continue;
-    found.set(key, { name: key, licence: info.license ?? "", where: "package.json dependencies", folder });
+    const tool = from === root && shippedTools.includes(name);
+    found.set(key, { name: key, licence: declared(info), where: tool ? "build tool with code in the app" : "package.json dependencies", folder });
+    if (tool) continue;
     for (const child of Object.keys(info.dependencies ?? {})) queue.push([child, folder, false]);
     for (const child of Object.keys(info.optionalDependencies ?? {})) queue.push([child, folder, true]);
+    // Bun installs required peers, so they can be in the bundle without being listed anywhere else.
+    for (const child of Object.keys(info.peerDependencies ?? {}))
+      if (!info.peerDependenciesMeta?.[child]?.optional) queue.push([child, folder, false]);
   }
   return [...found.values()];
 }
@@ -92,7 +125,7 @@ function manifests(folder = tauri) {
 
 /**
  * Changes whenever the crates of a build may have: Cargo.lock gains, loses or bumps a third-party
- * crate, or a manifest changes outside `[package]` (a feature or a target can link a crate already
+ * crate, or a manifest or deny.toml changes outside `[package]` (a feature or a target can link a crate already
  * locked). The app's version does not change it.
  */
 export function graphHash() {
@@ -102,8 +135,8 @@ export function graphHash() {
     .filter((block) => /^source = /m.test(block))
     .map((block) => `${/^name = "(.*)"/m.exec(block)[1]} ${/^version = "(.*)"/m.exec(block)[1]}`)
     .sort();
-  const declared = manifests()
-    .sort()
+  // deny.toml names the targets, the features and the clarified licences.
+  const declared = [...manifests().sort(), path.join(tauri, "deny.toml")]
     .map((file) =>
       read(file)
         .split(/^(?=\[)/m)
