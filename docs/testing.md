@@ -82,6 +82,12 @@ bun run licenses
 
 Checks every third-party crate of the macOS and iOS builds, and every package the `dependencies` of `package.json` pull in (with tailwindcss and Vite, whose code the app carries), against `src-tauri/deny.toml`: its targets, features, allow-list, exceptions and clarifications. It fails on a licence outside the list and names each dependency under MPL, CDLA, GPL or a like licence; `-- --all` lists them all. It needs cargo and `bun install`, and reads only the declared licences. CI does not run it: run it when a dependency is added or updated.
 
+```sh
+bun run notices
+```
+
+Writes `src/data/third-party-notices.json`, the third-party notices the app carries: every crate linked into the macOS and iOS builds and every npm package above, the two fonts among them, with their licence texts and, under the MPL, where the source is. Run it after adding, updating or removing a dependency and commit the file; `bun run test` fails while it does not match `Cargo.lock`, the Cargo manifests (outside `[package]`) and the installed packages, and `-- --check` compares the whole file. A package published without a licence file gets the standard text from `scripts/lib/license-texts`; the script stops at a licence it has no text for.
+
 The same list serves [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) for the Rust part, which also reads licence files:
 
 ```sh

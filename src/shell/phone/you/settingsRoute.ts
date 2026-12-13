@@ -3,7 +3,7 @@ import type { PhoneStack } from "../navigation/usePhoneStack";
 import type { Theme } from "../../../services/preferences";
 
 /** The phone's settings pages: the `page` of the `settings` route; none is the list. */
-export const SETTINGS_PAGES = ["appearance", "language", "layout", "reading", "sync", "backups", "about"] as const;
+export const SETTINGS_PAGES = ["appearance", "language", "layout", "reading", "sync", "backups", "about", "licences"] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number];
 
 export const settingsPage = (page: string | undefined): SettingsPage | null =>
@@ -15,6 +15,13 @@ export const settingsPage = (page: string | undefined): SettingsPage | null =>
  */
 export function openSettings(stack: PhoneStack, page?: SettingsPage) {
   const top = stack.top;
+  // The licences are two pages deep, over About: replacing the top alone would leave About under the list.
+  if (top?.name === "settings" && top.page === "licences" && page !== "licences") {
+    stack.prune("settings");
+    stack.push({ name: "settings" });
+    if (page) stack.push({ name: "settings", page });
+    return;
+  }
   if (top?.name === "settings") {
     if (!top.page) {
       if (page) stack.push({ name: "settings", page });

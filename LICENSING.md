@@ -48,7 +48,7 @@ Some files are someone else's work under their own terms and are not relicensed 
 - the root certificates in [webpki-roots](https://github.com/rustls/webpki-roots) are under [CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/);
 - dependencies installed by Bun (packages from npm) and Cargo — under their own licenses and accompanying notices. The website's [licenses page](https://koona.app/pin/licenses) credits selected components and assets; it is not a complete dependency inventory. Distributors must preserve the notices and meet the source and other requirements of the components they ship.
 
-`bun run licenses` checks the licenses that dependencies of the macOS and iOS builds declare against the list in [`src-tauri/deny.toml`](src-tauri/deny.toml) ([docs/testing.md](docs/testing.md#dependency-licences)). The list has no GPL, AGPL or LGPL.
+`bun run licenses` checks the licenses that dependencies of the macOS and iOS builds declare against the list in [`src-tauri/deny.toml`](src-tauri/deny.toml) ([docs/testing.md](docs/testing.md#dependency-licences)). The list has no GPL, AGPL or LGPL. `bun run notices` writes the licence texts of those dependencies to `src/data/third-party-notices.json`.
 
 ## Contributions
 

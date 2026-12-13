@@ -171,4 +171,26 @@ describe("the Fold's two panes", () => {
     expect(phoneStack.back()).toBe(true);
     expect(model.routes).toEqual([{ name: "search" }]);
   });
+
+  it("leaves no About under the list when openSettings runs over the licences, two pages deep", () => {
+    for (const [page, above] of [[undefined, []], ["sync", [{ name: "settings", page: "sync" }]]] as const) {
+      let model = initialStack("all");
+      model = push(model, { name: "settings" });
+      model = push(model, { name: "settings", page: "about" });
+      model = push(model, { name: "settings", page: "licences" });
+      const stack = {
+        get top() {
+          return topRoute(model);
+        },
+        push: (route: Parameters<typeof push>[1]) => {
+          model = push(model, route);
+        },
+        prune: (name: Parameters<typeof prune>[1]) => {
+          model = prune(model, name);
+        },
+      } as unknown as Parameters<typeof openSettings>[0];
+      openSettings(stack, page);
+      expect(model.routes).toEqual([{ name: "settings" }, ...above]);
+    }
+  });
 });

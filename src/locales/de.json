@@ -2726,5 +2726,11 @@
     "supporter": "Unterstützen",
     "shareText": "Koona Pin — eine schnelle, private Lesezeichen-Bibliothek und Leseliste",
     "body2AppStore": "Kurzes Feedback oder eine Empfehlung an Freunde hilft enorm. Ich wünsche Ihnen noch einen schönen Tag!"
+  },
+  "notices": {
+    "intro": "Koona Pin verwendet diese Schriften und Bibliotheken. Für jede gilt ihre eigene Lizenz.",
+    "website": "Lizenzen auf koona.app",
+    "project": "Projektseite",
+    "source": "Quellcode"
   }
 }

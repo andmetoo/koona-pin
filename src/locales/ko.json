@@ -2590,5 +2590,11 @@
     "supporter": "후원하기",
     "shareText": "Koona Pin — 빠르고 프라이빗한 북마크 라이브러리와 읽기 목록",
     "body2AppStore": "짧은 피드백이나 친구에게 소개해 주시는 것 모두 큰 힘이 돼요. 오늘도 좋은 하루 보내세요!"
+  },
+  "notices": {
+    "intro": "Koona Pin은 다음 글꼴과 라이브러리로 만들어졌어요. 각각 고유한 라이선스를 따라요.",
+    "website": "koona.app의 라이선스",
+    "project": "프로젝트 페이지",
+    "source": "소스 코드"
   }
 }

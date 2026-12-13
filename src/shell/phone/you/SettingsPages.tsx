@@ -14,6 +14,7 @@ import {
   Plus,
   RefreshCw,
   ArchiveRestore,
+  Scale,
   Sun,
   SunMoon,
 } from "lucide-react";
@@ -451,7 +452,7 @@ export function BackupsPage() {
  * feedback and issues (GitHub, outside the App Store build).
  */
 export function AboutPage() {
-  const { app } = usePhone();
+  const { app, stack } = usePhone();
   const { t, i18n, say, setSurface } = app;
   const version = useVersion();
   const open = opener(say);
@@ -464,7 +465,13 @@ export function AboutPage() {
           subtitle={capabilities.updates === "self" ? undefined : t("phone.settings.storeUpdates")}
         />
         <ShelfRow icon={ExternalLink} title={t("phone.settings.changelog")} chevron onClick={() => version && open(changelogUrl(version))} />
-        <ShelfRow icon={ExternalLink} title={t("phone.settings.licences")} subtitle={t("phone.settings.licencesHint")} chevron onClick={() => open(licensesUrl(i18n.language))} />
+        <ShelfRow
+          icon={capabilities.in_app_notices ? Scale : ExternalLink}
+          title={t("phone.settings.licences")}
+          subtitle={t("phone.settings.licencesHint")}
+          chevron
+          onClick={() => (capabilities.in_app_notices ? stack.push({ name: "settings", page: "licences" }) : open(licensesUrl(i18n.language)))}
+        />
         <ShelfRow icon={ExternalLink} title={t("phone.settings.privacy")} chevron onClick={() => open(privacyUrl(i18n.language))} />
       </Shelf>
       <Shelf label={t("phone.settings.help")} className="st-shelf">
