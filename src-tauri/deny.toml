@@ -1,0 +1,37 @@
+# Licences third-party dependencies may carry (docs/testing.md, «Dependency licences»). Read by
+# `cargo deny check licenses` and by `bun run licenses` (scripts/licenses.mjs). Only the licence
+# check is configured. GPL, AGPL and LGPL are deliberately absent: a crate that offers one of them
+# only as an alternative (`MIT OR LGPL-2.1-or-later`) passes through the permissive choice.
+
+[graph]
+# The Apple builds. The App Store build of the iPhone app has the feature store-appstore.
+targets = ["aarch64-apple-darwin", "aarch64-apple-ios"]
+features = ["store-appstore"]
+exclude-dev = true
+
+[licenses]
+allow = [
+  "0BSD",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "CC0-1.0",
+  # Mozilla's root certificates as data (webpki-roots): permissive, a data licence.
+  "CDLA-Permissive-2.0",
+  "ISC",
+  "MIT",
+  "MIT-0",
+  # File-level copyleft: changes to an MPL file stay under the MPL, its source stays available.
+  "MPL-2.0",
+  "OFL-1.1",
+  "Unicode-3.0",
+  "Unlicense",
+  "Zlib",
+]
+unused-allowed-license = "allow"
+# The app itself is GPL-3.0-only and belongs to the project (LICENSING.md), not to the allow-list.
+exceptions = [{ allow = ["GPL-3.0-only"], crate = "koonapin" }]
+# The other workspace crates (`publish = false`): the project's own, GPL or commercial.
+private = { ignore = true }

@@ -74,6 +74,22 @@ To test a release binary instead: build it with `cargo build --release --feature
 
 `bun run test:perf` runs the scrolling benchmark (tag `@perf`, 10 000 bookmarks in grid and list). Run it after changes to the grid or list.
 
+## Dependency licences
+
+```sh
+bun run licenses
+```
+
+Checks every third-party crate of the macOS and iOS builds, and every package the `dependencies` of `package.json` pull in (with tailwindcss), against the allow-list in `src-tauri/deny.toml`. It fails on a licence outside the list and names each dependency under MPL, CDLA, GPL or a like licence; `-- --all` lists them all. It needs cargo and `bun install`, and reads only the declared licences. CI does not run it: run it when a dependency is added or updated.
+
+The same list serves [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) for the Rust part, which also reads licence files:
+
+```sh
+cargo deny --manifest-path src-tauri/Cargo.toml check licenses
+```
+
+cargo-deny is not one of the project's prerequisites (`mise use -g cargo:cargo-deny`).
+
 ## Native host smoke test
 
 ```powershell
