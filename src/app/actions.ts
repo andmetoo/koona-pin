@@ -84,14 +84,18 @@ export function useBookmarkActions({
   /** A bulk action is running: the bar waits (NP-029). */
   const [bulkBusy, setBulkBusy] = useState(false);
   const bulkBusyRef = useRef(bulkBusy);
-  /** «Новая коллекция из выбранного»: the name offered in the sidebar field and the colour the collection will get, while it is open. */
-  const [naming, setNaming] = useState<{ suggested: string; color: string } | null>(null);
+  /** «Новая коллекция из выбранного»: the name offered in the sidebar field, its colour, and the bookmark ids to move. */
+  const [naming, setNaming] = useState<{ suggested: string; color: string; ids: number[] } | null>(null);
+  /** Bookmark ids for the narrow-window new-collection dialog (from selection bar or direct card drag). */
+  const [collectionDialogIds, setCollectionDialogIds] = useState<number[] | null>(null);
   /** The arrows of the grid and the list (#319), filled by `BookmarkList` while it is shown. */
   const arrowsRef = useRef<Arrows | null>(null);
 
-  /** The name «Новая коллекция из выбранного» offers, from the selected the list has loaded. */
-  const offeredName = () =>
-    suggestedName(library.bookmarks.filter((b) => selection.ids.has(b.id))) ?? t("selection.newCollectionName");
+  /** The name «Новая коллекция из выбранного» offers, from the bookmarks the list has loaded. */
+  const offeredName = (ids?: ReadonlySet<number> | number[]) => {
+    const idSet = ids ? (ids instanceof Set ? ids : new Set(ids)) : selection.ids;
+    return suggestedName(library.bookmarks.filter((b) => idSet.has(b.id))) ?? t("selection.newCollectionName");
+  };
   /**
    * One action on every selected bookmark (NP-029, frame 27): one transaction
    * and one command of the journal. The notice counts them and undoes the
@@ -111,7 +115,13 @@ export function useBookmarkActions({
         bulkBusyRef.current = false;
         setBulkBusy(false);
         if (change.action === "trash" || change.action === "restore") {
-          selectionRef.current.clear();
+          const current = selectionRef.current.ids;
+          if (ids.some((id) => current.has(id))) {
+            const remaining = new Set(current);
+            for (const id of ids) remaining.delete(id);
+            if (remaining.size === 0) selectionRef.current.clear();
+            else selectionRef.current.update(remaining);
+          }
           if (editingRef.current && ids.includes(editingRef.current.id)) closeEditor();
         }
         if (result.collection) void library.refreshCatalog();
@@ -124,19 +134,24 @@ export function useBookmarkActions({
       },
     );
   };
+  const startNewCollection = (ids: number[]) => {
+    if (!ids.length) return;
+    if (narrow) {
+      setCollectionDialogIds(ids);
+      return setSurface("selectionCollection");
+    }
+    const suggested = offeredName(ids);
+    // Colours follow the id (services/collections); the library knows the next one.
+    void api.nextCollectionId().then(
+      (id) => setNaming({ suggested, color: collectionColor(id), ids }),
+      (err) => say(describeError(err), true),
+    );
+  };
   const selectionActions: SelectionActions = {
     read: () => readSelection(),
     move: (collectionId) => runBulk({ action: "move", collection_id: collectionId }),
     // The strip of a narrow window has no room for the field: the dialog asks instead.
-    newCollection: () => {
-      if (narrow) return setSurface("selectionCollection");
-      const suggested = offeredName();
-      // Colours follow the id (services/collections); the library knows the next one.
-      void api.nextCollectionId().then(
-        (id) => setNaming({ suggested, color: collectionColor(id) }),
-        (err) => say(describeError(err), true),
-      );
-    },
+    newCollection: () => startNewCollection([...selection.ids]),
     tag: (name) => runBulk({ action: "tag", name }),
     favorite: (favorite) => runBulk({ action: "favorite", favorite }),
     reading: (reading) => runBulk({ action: "reading", reading }),
@@ -159,16 +174,19 @@ export function useBookmarkActions({
   };
   const selectionActionsRef = useRef(selectionActions);
   selectionActionsRef.current = selectionActions;
-  /** The selection dropped on the sidebar (NP-030): the bar's action, one command of the journal. */
-  const selectionDrag = useSelectionDrag((target, at) => {
-    const run = selectionActionsRef.current;
-    if (target.kind === "collection") run.move(target.id);
-    else if (target.kind === "tag") run.tag(target.name);
-    else if (target.kind === "trash") run.trash();
-    else if (target.kind === "favorites") run.favorite(true);
-    else if (target.kind === "reading") run.reading(true);
-    else if (target.kind === "bundle") addSelectionToBundle(at);
-    else run.newCollection();
+  const runBulkRef = useRef(runBulk);
+  runBulkRef.current = runBulk;
+  const startNewCollectionRef = useRef(startNewCollection);
+  startNewCollectionRef.current = startNewCollection;
+  /** Bookmarks dropped on the sidebar (NP-030): the bar's action on the dragged ids, one command of the journal. */
+  const selectionDrag = useSelectionDrag((target, at, ids) => {
+    if (target.kind === "collection") runBulkRef.current({ action: "move", collection_id: target.id }, ids);
+    else if (target.kind === "tag") runBulkRef.current({ action: "tag", name: target.name }, ids);
+    else if (target.kind === "trash") runBulkRef.current({ action: "trash" }, ids);
+    else if (target.kind === "favorites") runBulkRef.current({ action: "favorite", favorite: true }, ids);
+    else if (target.kind === "reading") runBulkRef.current({ action: "reading", reading: true }, ids);
+    else if (target.kind === "bundle") addBookmarksToBundleRef.current(ids, at);
+    else startNewCollectionRef.current(ids);
   });
   /**
    * What an add by drag says, and the capsule's landing at `at` (share-bundle.md, piece C) once it
@@ -178,11 +196,16 @@ export function useBookmarkActions({
     setAnnouncement(addedText(t, added));
     if (at && added.kind !== "already") landInBundle(at, added.added);
   };
-  const addSelectionToBundle = (at: { x: number; y: number } | null) =>
-    void bookmarksByIds(selectionRef.current.ids, library.bookmarks).then(
+  const addBookmarksToBundle = (ids: ReadonlySet<number> | number[], at: { x: number; y: number } | null) => {
+    const idSet = ids instanceof Set ? ids : new Set(ids);
+    void bookmarksByIds(idSet, library.bookmarks).then(
       (picked) => bundleAdded(bundle.addBookmarks(picked), at),
       (err) => say(describeError(err), true),
     );
+  };
+  const addBookmarksToBundleRef = useRef(addBookmarksToBundle);
+  addBookmarksToBundleRef.current = addBookmarksToBundle;
+  const addSelectionToBundle = (at: { x: number; y: number } | null) => addBookmarksToBundle(selectionRef.current.ids, at);
   const addSelectionToBundleRef = useRef(addSelectionToBundle);
   addSelectionToBundleRef.current = addSelectionToBundle;
   const bundleAddedRef = useRef(bundleAdded);
@@ -201,7 +224,9 @@ export function useBookmarkActions({
   const dragging = selectionDrag.drag;
   const startDrag = (e: PointerEvent, id: number) => {
     const bookmark = library.bookmarks.find((b) => b.id === id);
-    if (bookmark) selectionDrag.start(e, bookmark, selection.ids.size);
+    if (!bookmark) return;
+    const ids = selection.ids.has(id) ? [...selection.ids] : [id];
+    selectionDrag.start(e, bookmark, ids);
   };
   /**
    * One bookmark's Reading change through the bulk command (into or out of Reading, read or
@@ -404,6 +429,8 @@ export function useBookmarkActions({
     bulkBusyRef,
     naming,
     setNaming,
+    collectionDialogIds,
+    setCollectionDialogIds,
     purging,
     setPurging,
     deletingCollection,

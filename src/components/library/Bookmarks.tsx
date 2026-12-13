@@ -654,6 +654,7 @@ export const BookmarkCard = memo(function BookmarkCard({
   collections,
   actions,
   selected,
+  dragged = false,
   dense = false,
   fresh = false,
 }: {
@@ -661,6 +662,8 @@ export const BookmarkCard = memo(function BookmarkCard({
   collections: Collection[];
   actions: BookmarkActions;
   selected: boolean;
+  /** This card is part of an active drag: fades to 45 % in place. */
+  dragged?: boolean;
   /** In the compact grid: smaller words, the same parts (`DENSE_TEXT_HEIGHT`). */
   dense?: boolean;
   /** Just saved by hand: it lands with a short spring and a fading ink ring (`app.css`). */
@@ -669,14 +672,21 @@ export const BookmarkCard = memo(function BookmarkCard({
   const { t } = useTranslation();
   const menu = useBookmarkMenu(b, collections, actions);
   const control = cardControl(b, actions, selected);
-  const halo = useLinger(selected, HALO_FADE_MS, b.id);
+  const [hoveredId, setHoveredId] = useState<number | null>(null);
+  const hovered = hoveredId === b.id;
+  const halo = useLinger(hovered || menu.open, HALO_FADE_MS, b.id);
   return (
     <article
       data-bookmark-id={b.id}
       data-selected={selected || undefined}
+      data-dragged={dragged || undefined}
       data-menu-open={menu.open || undefined}
       data-fresh={fresh || undefined}
       className={`group/card @container/card flex min-w-0 flex-col rounded-[14px] ${dense ? "gap-2" : "gap-2.5"}`}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "touch") setHoveredId(b.id);
+      }}
+      onPointerLeave={() => setHoveredId(null)}
       onContextMenu={menu.onContextMenu}
       {...control}
       onKeyDown={(e) => {
@@ -684,8 +694,8 @@ export const BookmarkCard = memo(function BookmarkCard({
         if (!e.defaultPrevented) control.onKeyDown(e);
       }}
     >
-      {/* The preview in its ring (`app.css`, «grid card»): selected, it sinks into a frosted
-          copy of its picture and a glass check marks it; hovered, glass buttons in its corner. */}
+      {/* The preview in its ring (`app.css`, «grid card»): hovered, it sinks into a frosted
+          copy of its picture with glass buttons in its corner; selected, an accent border and a glass check mark it. */}
       <div data-ring className="card-ring">
         {halo && <span aria-hidden className="card-halo" style={haloOf(b)} />}
         <div data-preview className="card-preview">
@@ -797,6 +807,7 @@ export const BookmarkRow = memo(function BookmarkRow({
   compact,
   noteColumn = false,
   selected,
+  dragged = false,
   fresh = false,
 }: {
   bookmark: Bookmark;
@@ -807,6 +818,8 @@ export const BookmarkRow = memo(function BookmarkRow({
   /** Some row of the list has a note: the marks column takes its marker too, 72 px instead of 48 (#410). */
   noteColumn?: boolean;
   selected: boolean;
+  /** This row is part of an active drag: fades to 45 % in place. */
+  dragged?: boolean;
   /** Just saved by hand: it lands with a short spring. */
   fresh?: boolean;
 }) {
@@ -822,6 +835,7 @@ export const BookmarkRow = memo(function BookmarkRow({
     <article
       data-bookmark-id={b.id}
       data-selected={selected || undefined}
+      data-dragged={dragged || undefined}
       data-fresh={fresh || undefined}
       data-bookmark-row
       onContextMenu={menu.onContextMenu}

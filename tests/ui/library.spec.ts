@@ -1889,7 +1889,7 @@ test("drag: the selection onto Favorites stars it, onto Reading sends it there; 
   await expect(reading).toHaveText(before.reading);
 });
 
-test("drag: Esc and a drop outside a target change nothing; an unselected card still starts the frame; a new collection asks for its name", async ({ page }) => {
+test("drag: Esc and a drop outside a target change nothing; an unselected card drags directly with grabbing cursor; empty space starts the frame; a new collection asks for its name", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const bar = page.getByRole("toolbar", { name: "Selected bookmarks" });
   const sidebar = page.getByRole("complementary", { name: "Library" });
@@ -1899,8 +1899,10 @@ test("drag: Esc and a drop outside a target change nothing; an unselected card s
   // Esc ends the drag only: no action, the selection stays.
   await dragOver(page, selected.locator("[data-preview]"), sidebar.getByRole("treeitem", { name: /^Inspiration/ }));
   await expect(dropHint(page)).toHaveText("Move 2 to “Inspiration”");
+  await expect(page.locator("body")).toHaveCSS("cursor", "grabbing");
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-drag-stack]")).toHaveCount(0);
+  await expect(page.locator("body")).not.toHaveClass(/drag-grabbing/);
   await page.mouse.up();
   await expect(bar.getByRole("status")).toHaveText("2 selected");
   await expect(sidebar.getByRole("treeitem", { name: /^Inspiration/ })).toContainText("2");
@@ -1912,12 +1914,29 @@ test("drag: Esc and a drop outside a target change nothing; an unselected card s
   await expect(page.locator("[role=status], [role=alert]").filter({ hasText: /moved|in Trash|added/ })).toHaveCount(0);
   await expect(bar.getByRole("status")).toHaveText("2 selected");
 
-  // A press on an unselected card is a selection frame, as before.
+  // Dragging an unselected card directly without clicking first: drags just that 1 card with grabbing cursor,
+  // does not select it after drop, and leaves unrelated selection untouched.
+  await page.keyboard.press("Escape");
+  await expect(bar).toHaveCount(0);
   const other = page.locator("[data-bookmark-id]:not([data-selected])").first();
-  const box = (await other.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 4);
+  await dragOver(page, other.locator("[data-preview]"), sidebar.getByRole("treeitem", { name: /^Inspiration/ }));
+  await expect(page.locator("[data-drag-stack]")).toHaveCount(1);
+  await expect(dropHint(page)).toHaveText("Move 1 to “Inspiration”");
+  await expect(page.locator("body")).toHaveCSS("cursor", "grabbing");
+  await expect(other).toHaveCSS("opacity", "0.45");
+  await page.mouse.up();
+  await expect(page.locator("[data-drag-stack]")).toHaveCount(0);
+  await expect(page.locator("body")).not.toHaveClass(/drag-grabbing/);
+  await expect(other).not.toHaveAttribute("data-selected");
+  await expect(bar).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+z");
+
+  // A press on empty space below the cards still starts the selection frame.
+  const lastCard = page.locator("[data-bookmark-id]").last();
+  const box = (await lastCard.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height + 24);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height + 20, { steps: 4 });
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 20, { steps: 4 });
   await expect(page.locator("[data-selection-frame]")).toBeVisible();
   await expect(page.locator("[data-drag-stack]")).toHaveCount(0);
   await page.mouse.up();
@@ -2304,14 +2323,15 @@ test("the heart: one per card and row, seen without hover, one click, Ctrl Z, ke
 });
 test("covers: no empty plates; hover geometry holds; a fresh link shimmers; hover lives; Refresh preview (NP-087)", async ({ page }) => {
   const cover = (id: number) => page.locator(`[data-bookmark-id="${id}"] [data-cover]`);
-  // Hover keeps card and preview geometry stable.
+  // Hover keeps card and ring geometry stable while the preview sinks to 90 % inside the frosted ring.
   const firstCard = page.locator('[data-bookmark-id="1"]');
   const beforeCard = await firstCard.boundingBox();
-  const beforePreview = await firstCard.locator("[data-preview]").boundingBox();
+  const beforeRing = await firstCard.locator("[data-ring]").boundingBox();
   await firstCard.hover();
   await waitForAnimations(page, firstCard);
   expect(await firstCard.boundingBox()).toEqual(beforeCard);
-  expect(await firstCard.locator("[data-preview]").boundingBox()).toEqual(beforePreview);
+  expect(await firstCard.locator("[data-ring]").boundingBox()).toEqual(beforeRing);
+  await expect(firstCard.locator("[data-preview]")).toHaveCSS("transform", "matrix(0.9, 0, 0, 0.9, 0, 0)");
   // The demo's pages without a picture get covers; no grey plate anywhere.
   await expect(cover(4)).toBeVisible();
   await expect(cover(6)).toBeVisible();

@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowDownToLine, BookmarkCheck, BookOpen, ChevronDown, ChevronRight, CircleArrowDown, Heart, Link, PanelLeft, Plus, Search, Trash2, X } from "lucide-react";
 import type { AppState } from "../../app/appState";
 import type { Notice } from "../../app/notices";
@@ -117,6 +117,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
     mainRef,
     measureHead,
     movedAside,
+    collectionDialogIds,
     naming,
     narrow,
     narrowed,
@@ -172,6 +173,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
     setFeedPlace,
     setLinkTarget,
     setMovedAside,
+    setCollectionDialogIds,
     setNaming,
     setNotice,
     setPage,
@@ -306,6 +308,8 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
   })();
 
 
+  const draggedIds = useMemo(() => (dragging ? new Set(dragging.ids) : null), [dragging?.ids]);
+
   const content = library.bookmarks.length === 0 ? (
     library.loading || (filters.collectionId !== null && !library.catalogLoaded) ? (
       slowLoading ? (
@@ -351,9 +355,10 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
       selected={selection.ids}
       onSelect={selection.update}
       onClearSelection={selection.clear}
-      // In the trash the selection is not dragged; while an action runs, nothing starts.
+      // In the trash bookmarks are not dragged; while an action runs, nothing starts.
       onDragStart={filters.onlyTrash || bulkBusy ? undefined : startDrag}
       dragging={!!dragging}
+      draggedIds={draggedIds}
       arrowsRef={arrowsRef}
       fresh={fresh}
     />
@@ -633,14 +638,15 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
         }}
         onCollectionFailed={(err) => say(describeError(err), true)}
         naming={
-          naming !== null && selecting
+          naming !== null && naming.ids.length > 0
             ? {
                 suggested: naming.suggested,
-                count: selection.ids.size,
+                count: naming.ids.length,
                 color: naming.color,
                 onCreate: (name) => {
+                  const ids = naming.ids;
                   setNaming(null);
-                  runBulk({ action: "new_collection", name });
+                  runBulk({ action: "new_collection", name }, ids);
                 },
                 onCancel: () => setNaming(null),
               }
@@ -1184,11 +1190,16 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
       )}
       {surface === "selectionCollection" && (
         <CollectionDialog
-          initial={offeredName()}
-          onClose={() => setSurface(null)}
+          initial={offeredName(collectionDialogIds ?? undefined)}
+          onClose={() => {
+            setCollectionDialogIds(null);
+            setSurface(null);
+          }}
           onCreate={async (name) => {
-            const result = await api.bulkUpdate([...selection.ids], { action: "new_collection", name });
+            const ids = collectionDialogIds ?? [...selection.ids];
+            const result = await api.bulkUpdate(ids, { action: "new_collection", name });
             await library.refreshCatalog();
+            setCollectionDialogIds(null);
             setSurface(null);
             say(bulkNotice(t, { action: "new_collection", name }, result.count), false, undoing(result.command));
           }}

@@ -154,7 +154,7 @@ export function useCollectionReorder<T>(
       if (!moving) {
         if (Math.hypot(ev.clientX - origin.x, ev.clientY - origin.y) <= DRAG_START) return;
         moving = true;
-        document.body.classList.add("select-none");
+        document.body.classList.add("select-none", "drag-grabbing");
         window.getSelection()?.removeAllRanges();
         setMove({ from, over: null, outside: false, bundle: false });
         animation = requestAnimationFrame(frame);
@@ -182,7 +182,7 @@ export function useCollectionReorder<T>(
     };
     const end = () => {
       cancelAnimationFrame(animation);
-      document.body.classList.remove("select-none");
+      document.body.classList.remove("select-none", "drag-grabbing");
       window.removeEventListener("pointermove", moved);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", end);
