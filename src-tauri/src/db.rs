@@ -119,7 +119,7 @@ pub struct DbState {
 /// `app_settings`: not synced, not in the JSON export, `.kpin` lists or MCP.
 pub const MENU_BAR_ICON: &str = "menu_bar_icon";
 /// `app_settings.welcome_seen` (schema 17), `1` or `0`: whether the first run's welcome was closed.
-/// `0` only in a library made new; a library that was there, or one without the row, has seen it.
+/// `0` only in a library made new on a computer; a library that was there, or one without the row, has seen it.
 pub const WELCOME_SEEN: &str = "welcome_seen";
 
 impl DbState {

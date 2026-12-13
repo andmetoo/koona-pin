@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BookOpen, ClipboardPaste, FolderOpen, Globe, Inbox, ListPlus, type LucideIcon, Lock, LogIn, Plus, Power, Puzzle, Search, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { capabilities } from "../platform/capabilities";
+import { desktopApi } from "../services/api";
 import { shortcut } from "../services/keys";
 import { Icon, Mascot } from "./icons";
 import { Button } from "./ui/Button";
@@ -27,6 +28,12 @@ export function WelcomeDialog({ onClose }: { onClose: () => void }) {
   const at = steps.indexOf(step);
   const last = at === steps.length - 1;
   const mac = capabilities.menu_bar;
+  // A desktop without a tray (GNOME) keeps the app «in the background»: the words Settings uses.
+  const [tray, setTray] = useState(true);
+  useEffect(() => {
+    if (capabilities.tray && !mac) void desktopApi?.getDesktop().then((desktop) => setTray(desktop.tray), () => {});
+  }, [mac]);
+  const footer = useRef<HTMLElement>(null);
   const safari = capabilities.app_store;
   const rows: Record<Step, Row[]> = {
     what: [
@@ -49,7 +56,7 @@ export function WelcomeDialog({ onClose }: { onClose: () => void }) {
       ...(capabilities.browser_capture ? [{ icon: Puzzle, title: t("welcome.later.browserTitle"), text: t("welcome.later.browserText") }] : []),
       { icon: FolderOpen, title: t("welcome.later.filesTitle"), text: t("welcome.later.filesText") },
       ...(capabilities.autostart
-        ? [{ icon: LogIn, title: t(mac ? "welcome.later.loginTitleMac" : "welcome.later.loginTitle"), text: t(mac ? "welcome.later.loginTextMac" : "welcome.later.loginText") }]
+        ? [{ icon: LogIn, title: t(mac ? "welcome.later.loginTitleMac" : "welcome.later.loginTitle"), text: t(mac ? "welcome.later.loginTextMac" : tray ? "welcome.later.loginText" : "welcome.later.loginTextBackground") }]
         : []),
       { icon: Globe, title: t("welcome.later.networkTitle"), text: t(capabilities.updates === "self" ? "welcome.later.networkText" : "welcome.later.networkTextStore") },
     ],
@@ -87,13 +94,18 @@ export function WelcomeDialog({ onClose }: { onClose: () => void }) {
           </>
         )}
       </TabPanels>
-      <footer className="mt-6 flex items-center gap-2">
+      <footer ref={footer} className="mt-6 flex items-center gap-2">
         <span className="flex flex-1 items-center gap-1.5" aria-label={t("welcome.progress", { step: at + 1, total: steps.length })} role="img">
           {steps.map((name, i) => (
             <span key={name} className={`h-1.5 rounded-full transition-[width,background-color] duration-150 ${i === at ? "w-4 bg-accent" : "w-1.5 bg-subtle"}`} />
           ))}
         </span>
-        <Button variant="ghost" className={at === 0 ? "invisible" : ""} disabled={at === 0} onClick={() => setStep(steps[at - 1])}>
+        <Button variant="ghost" className={at === 0 ? "invisible" : ""} disabled={at === 0} onClick={() => {
+            // Back leaves the first step without itself: the focus goes to the button that stays.
+            if (at === 1) footer.current?.querySelector<HTMLButtonElement>("button:last-of-type")?.focus();
+            setStep(steps[at - 1]);
+          }}
+        >
           {t("welcome.back")}
         </Button>
         <Button variant="primary" autoFocus onClick={() => (last ? onClose() : setStep(steps[at + 1]))} className="min-w-[96px]">

@@ -3074,7 +3074,8 @@
       "loginText": "Można to zmienić, tak jak pozostawanie aplikacji w zasobniku systemowym, w Ustawieniach.",
       "networkTitle": "Internet",
       "networkText": "Koona Pin łączy się z siecią, by pobrać dodane strony i kanały oraz sprawdzić aktualizacje.",
-      "networkTextStore": "Koona Pin łączy się z siecią, by pobrać dodane strony i kanały."
+      "networkTextStore": "Koona Pin łączy się z siecią, by pobrać dodane strony i kanały.",
+      "loginTextBackground": "Można to zmienić, tak jak działanie aplikacji w tle, w Ustawieniach."
     }
   }
 }

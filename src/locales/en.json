@@ -2802,7 +2802,8 @@
       "loginText": "You can change this, and whether the app stays in the tray, in Settings.",
       "networkTitle": "The internet",
       "networkText": "Koona Pin goes online for the pages and feeds you add, and to check for updates.",
-      "networkTextStore": "Koona Pin goes online for the pages and feeds you add."
+      "networkTextStore": "Koona Pin goes online for the pages and feeds you add.",
+      "loginTextBackground": "You can change this, and whether the app keeps running in the background, in Settings."
     }
   }
 }

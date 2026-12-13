@@ -2938,7 +2938,8 @@
       "loginText": "Ovo, kao i da li aplikacija ostaje u oblasti obaveštenja, možete promeniti u „Podešavanjima“.",
       "networkTitle": "Internet",
       "networkText": "Koona Pin ide na mrežu radi stranica i fidova koje dodate, kao i radi provere ažuriranja.",
-      "networkTextStore": "Koona Pin ide na mrežu radi stranica i fidova koje dodate."
+      "networkTextStore": "Koona Pin ide na mrežu radi stranica i fidova koje dodate.",
+      "loginTextBackground": "Ovo, kao i da li aplikacija nastavlja rad u pozadini, možete promeniti u „Podešavanjima“."
     }
   }
 }

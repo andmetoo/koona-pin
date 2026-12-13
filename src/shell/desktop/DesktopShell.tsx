@@ -33,25 +33,28 @@ export function DesktopShell() {
   const { surface, setSurface, say, copy, t } = app;
   const { update, appVersion, linux } = desktop;
   const offered = offer(update);
+  // Nothing is in the person's way: the only moment the app opens a dialog by itself.
+  const idle =
+    surface === null &&
+    !app.listOpen &&
+    !app.editing &&
+    !app.reading &&
+    !app.triage &&
+    !app.sheet &&
+    !app.deletingCollection &&
+    !app.purging &&
+    !app.dragging &&
+    !app.bulkBusy &&
+    !app.veil;
   useThanksPrompt({
     enabled: !app.damaged && !app.movedAside && app.supporter !== null,
-    idle:
-      surface === null &&
-      !app.listOpen &&
-      !app.editing &&
-      !app.reading &&
-      !app.triage &&
-      !app.sheet &&
-      !app.deletingCollection &&
-      !app.purging &&
-      !app.dragging &&
-      !app.bulkBusy &&
-      !app.veil,
+    idle,
     onOpen: () => setSurface((cur) => (cur === null ? "thanks" : cur)),
   });
-  // A new library's first run; an open dialog keeps its place and the welcome waits for the next start.
+  // A new library's first run; it waits for whatever is open (a link saved from the browser) to close.
   useWelcomePrompt({
     ready: !app.damaged && !app.movedAside && !app.library.loading,
+    idle,
     onOpen: () => setSurface((cur) => (cur === null ? "welcome" : cur)),
   });
   return (

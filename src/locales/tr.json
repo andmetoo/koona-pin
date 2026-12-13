@@ -2802,7 +2802,8 @@
       "loginText": "Bunu ve uygulamanın sistem tepsisinde kalıp kalmayacağını Ayarlar’dan değiştirebilirsiniz.",
       "networkTitle": "İnternet",
       "networkText": "Koona Pin, eklediğiniz sayfalar ve akışlar ile güncelleme denetimi için çevrimiçi olur.",
-      "networkTextStore": "Koona Pin, eklediğiniz sayfalar ve akışlar için çevrimiçi olur."
+      "networkTextStore": "Koona Pin, eklediğiniz sayfalar ve akışlar için çevrimiçi olur.",
+      "loginTextBackground": "Bunu ve uygulamanın arka planda çalışmaya devam edip etmeyeceğini Ayarlar’dan değiştirebilirsiniz."
     }
   }
 }

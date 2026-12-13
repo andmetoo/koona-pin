@@ -620,8 +620,8 @@ fn seed(tx: &Transaction) -> HookResult {
 /// - `menu_bar_icon` (`db::MENU_BAR_ICON`): the Mac's menu bar icon became the person's choice. A
 ///   library that was there keeps the icon it always had (`1`); a new one starts without it (`0`).
 ///   The value is the same on every system, and only a Mac reads it.
-/// - `welcome_seen` (`db::WELCOME_SEEN`): the first run's welcome is for a new library (`0`); a
-///   library that was there never gets it (`1`).
+/// - `welcome_seen` (`db::WELCOME_SEEN`): the first run's welcome is for a new library made on a
+///   computer (`0`); a library that was there, or one made on a phone, never gets it (`1`).
 ///
 /// A further setting of this kind is one more row in [`SETTINGS_17`].
 fn settings_17(tx: &Transaction) -> HookResult {
@@ -630,7 +630,10 @@ fn settings_17(tx: &Transaction) -> HookResult {
     let existing = tx.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))? > 0;
     let mut insert = tx.prepare("INSERT OR IGNORE INTO app_settings (key, value) VALUES (?1, ?2)")?;
     for (key, existing_value, new_value) in SETTINGS_17 {
-        insert.execute(params![key, if existing { existing_value } else { new_value }])?;
+        // The welcome is the desktop's: a phone's library is never left waiting for one that a
+        // copy restored on a computer would then show.
+        let seen = *key == crate::db::WELCOME_SEEN && cfg!(mobile);
+        insert.execute(params![key, if existing || seen { existing_value } else { new_value }])?;
     }
     Ok(())
 }

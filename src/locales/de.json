@@ -2802,7 +2802,8 @@
       "loginText": "Das und ob die App im Infobereich bleibt, ändern Sie in den Einstellungen.",
       "networkTitle": "Das Internet",
       "networkText": "Koona Pin geht online für Seiten und Feeds, die Sie hinzufügen, und um nach Updates zu suchen.",
-      "networkTextStore": "Koona Pin geht online für Seiten und Feeds, die Sie hinzufügen."
+      "networkTextStore": "Koona Pin geht online für Seiten und Feeds, die Sie hinzufügen.",
+      "loginTextBackground": "Das und ob die App im Hintergrund weiterläuft, ändern Sie in den Einstellungen."
     }
   }
 }

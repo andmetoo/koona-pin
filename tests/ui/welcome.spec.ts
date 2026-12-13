@@ -113,3 +113,30 @@ test("a build without browser capture has three steps and no browser rows", asyn
   await expect(dialog).not.toContainText("Your browser");
   await expect(dialog).not.toContainText("extension");
 });
+
+test("Back to the first step leaves the focus on the button that stays", async ({ page }) => {
+  await open(page);
+  const dialog = welcome(page);
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  await dialog.getByRole("button", { name: "Back" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("img", { name: "Step 1 of 4" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Continue" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("img", { name: "Step 2 of 4" })).toBeVisible();
+});
+
+test("a desktop without a tray reads “in the background”, as its Settings do", async ({ page }) => {
+  await page.addInitScript((info) => {
+    (window as { __KOONA__?: unknown }).__KOONA__ = info;
+  }, build({ menu_bar: false }));
+  const window = JSON.stringify({ native_frame: false, linux: true, left: [], right: [], tray: false, appimage: false });
+  await openApp(page, { settings: { "demo.desktop": window, "demo.welcome": "new" } });
+  const dialog = welcome(page);
+  const next = dialog.getByRole("button", { name: "Continue" });
+  await next.click();
+  await next.click();
+  await next.click();
+  await expect(dialog).toContainText("keeps running in the background");
+  await expect(dialog).not.toContainText("tray");
+});

@@ -2666,7 +2666,8 @@
       "loginText": "你可以在设置中更改这一项，以及是否让应用留在托盘。",
       "networkTitle": "互联网",
       "networkText": "为获取你添加的页面和订阅源，以及检查更新，Koona Pin 会联网。",
-      "networkTextStore": "为获取你添加的页面和订阅源，Koona Pin 会联网。"
+      "networkTextStore": "为获取你添加的页面和订阅源，Koona Pin 会联网。",
+      "loginTextBackground": "你可以在设置中更改这一项，以及是否让应用在后台继续运行。"
     }
   }
 }

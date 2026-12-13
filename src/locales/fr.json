@@ -2938,7 +2938,8 @@
       "loginText": "Vous pouvez modifier ceci, ainsi que la présence de l’app dans la zone de notification, dans Paramètres.",
       "networkTitle": "Internet",
       "networkText": "Koona Pin se connecte à Internet pour les pages et les flux que vous ajoutez, et pour chercher des mises à jour.",
-      "networkTextStore": "Koona Pin se connecte à Internet pour les pages et les flux que vous ajoutez."
+      "networkTextStore": "Koona Pin se connecte à Internet pour les pages et les flux que vous ajoutez.",
+      "loginTextBackground": "Vous pouvez modifier ceci, ainsi que le maintien de l’app en arrière-plan, dans Paramètres."
     }
   }
 }

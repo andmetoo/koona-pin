@@ -2938,7 +2938,8 @@
       "loginText": "Você pode mudar isso, e se o app fica na bandeja do sistema, em Configurações.",
       "networkTitle": "A internet",
       "networkText": "O Koona Pin se conecta à internet para as páginas e feeds que você adiciona e para buscar atualizações.",
-      "networkTextStore": "O Koona Pin se conecta à internet para as páginas e feeds que você adiciona."
+      "networkTextStore": "O Koona Pin se conecta à internet para as páginas e feeds que você adiciona.",
+      "loginTextBackground": "Você pode mudar isso, e se o app continua em segundo plano, em Configurações."
     }
   }
 }
