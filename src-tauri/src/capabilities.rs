@@ -54,7 +54,12 @@ pub struct Capabilities {
     pub file_manager: bool,
     /// A tray (or menu bar) icon, and closing the window into it.
     pub tray: bool,
-    /// The start at sign-in.
+    /// The tray is a Mac's menu bar: the icon is the person's choice in the settings (off for a
+    /// new library), closing the window without it leaves the app in the Dock, and the words say
+    /// «menu bar» and «Open at login».
+    pub menu_bar: bool,
+    /// The start at sign-in: on by default on Windows (the installer's checkbox) and Linux, off
+    /// on a Mac until the person turns «Open at login» on.
     pub autostart: bool,
     pub updates: UpdateSource,
     /// The browser extensions' host and the capture socket.
@@ -101,6 +106,7 @@ impl AppInfo {
             capabilities: Capabilities {
                 file_manager: desktop,
                 tray: desktop,
+                menu_bar: cfg!(target_os = "macos"),
                 autostart: desktop,
                 updates: if desktop { UpdateSource::Itself } else { UpdateSource::Store },
                 browser_capture: desktop,

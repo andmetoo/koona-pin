@@ -704,7 +704,8 @@
     "update_firefox": "Ricompila l’estensione e carica il nuovo release/koonapin-firefox.xpi. La versione firmata si aggiorna da sola.",
     "updateSite_firefox": "L’estensione si aggiorna da sola: Firefox cerca una nuova versione su koona.app una volta al giorno.",
     "update_safari": "L’estensione si aggiorna con Koona Pin: ogni nuova versione dell’app la porta con sé.",
-    "updateStore": "L’estensione dello store si aggiorna da sola: il browser cerca aggiornamenti più volte al giorno."
+    "updateStore": "L’estensione dello store si aggiorna da sola: il browser cerca aggiornamenti più volte al giorno.",
+    "save_mac_background": "Fai clic sul pulsante in qualsiasi pagina. Se Koona Pin è chiuso, si avvia in background e salva il link."
   },
   "backup": {
     "title": "Ripristina da un backup",
@@ -937,7 +938,10 @@
     "text": "Questo desktop non mostra l’icona nell’area di notifica, quindi chiudere la finestra la nasconde soltanto. I link dal browser continuano ad arrivare. Per riaprire la finestra, avvia Koona Pin dal menu delle applicazioni.",
     "hint": "Per uscire premi {{quit}} o scegli «Esci» nelle Impostazioni. Per vedere l’icona nella barra in alto, attiva l’estensione AppIndicator in «Estensioni».",
     "quit": "Esci",
-    "hide": "Nascondi finestra"
+    "hide": "Nascondi finestra",
+    "textDock": "Chiudere la finestra non chiude Koona Pin: resta nel Dock e i link dal browser continuano ad arrivare. Per riaprire la finestra, fai clic su Koona Pin nel Dock.",
+    "textMenuBar": "Chiudere la finestra non chiude Koona Pin: resta nella barra dei menu e i link dal browser continuano ad arrivare. Per riaprire la finestra, fai clic su Koona Pin nel Dock o usa la sua icona nella barra dei menu.",
+    "hintMac": "Per uscire premi {{quit}} o scegli «Esci» nelle Impostazioni."
   },
   "help": {
     "learnMore": "Scopri di più ↗",
@@ -1075,7 +1079,14 @@
     "summaryOffline": "Offline: {{articles}} · {{size}}",
     "summarySupport": "Aiuto, feedback, licenze",
     "summaryMarkRead": "segna come letto alla fine",
-    "removeCopiesHint": "I segnalibri restano; vengono rimosse solo le copie offline."
+    "removeCopiesHint": "I segnalibri restano; vengono rimosse solo le copie offline.",
+    "loginItem": "Apri al login",
+    "loginItemHint": "Si apre nella barra dei menu, senza finestra, così i link dal browser arrivano subito",
+    "loginItemHintDock": "Si apre nel Dock, senza finestra, così i link dal browser arrivano subito",
+    "menuBarIcon": "Mostra Koona Pin nella barra dei menu",
+    "menuBarIconHint": "Un’icona per aprire Koona Pin o uscire",
+    "trayMenuBar": "Tieni l’app nella barra dei menu quando la finestra è chiusa",
+    "trayMenuBarHint": "Per uscire del tutto usa l’icona di Koona Pin nella barra dei menu"
   },
   "notice": {
     "previewRefreshed": "Anteprima aggiornata",

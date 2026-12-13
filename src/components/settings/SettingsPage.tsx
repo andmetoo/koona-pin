@@ -135,8 +135,11 @@ export function SettingsPage({
   const [version, setVersion] = useState("");
   const [system, setSystem] = useState<Desktop | null>(null);
   const mcp = useMcpStatus(onNotice);
+  // A Mac: the tray is the menu bar's icon, which the person turns on here; the words say «menu
+  // bar» and «Open at login», and without the icon the closed app stays in the Dock.
+  const menuBar = capabilities.menu_bar;
   // Without a tray (NP-096) the app keeps running «in the background», not «in the tray».
-  const tray = system?.tray ?? true;
+  const tray = menuBar ? (settings?.menu_bar_icon ?? false) : (system?.tray ?? true);
   // Several actions can run at once; each keeps its own control disabled.
   const [running, setRunning] = useState<ReadonlySet<string>>(new Set());
   const busy = (name: string) => running.has(name);
@@ -242,9 +245,20 @@ export function SettingsPage({
           />
         </Row>
         {capabilities.autostart && (
-          <Row title={t("settings.autostart")} description={t(tray ? "settings.autostartHint" : "settings.autostartHintBackground")}>
+          <Row
+            title={t(menuBar ? "settings.loginItem" : "settings.autostart")}
+            description={t(
+              menuBar
+                ? tray
+                  ? "settings.loginItemHint"
+                  : "settings.loginItemHintDock"
+                : tray
+                  ? "settings.autostartHint"
+                  : "settings.autostartHintBackground",
+            )}
+          >
             <Switch
-              label={t("settings.autostart")}
+              label={t(menuBar ? "settings.loginItem" : "settings.autostart")}
               checked={autostart ?? false}
               disabled={autostart === null || busy("autostart")}
               onChange={(enabled) =>
@@ -256,13 +270,29 @@ export function SettingsPage({
             />
           </Row>
         )}
-        {capabilities.tray && (
+        {menuBar && (
+          <Row title={t("settings.menuBarIcon")} description={t("settings.menuBarIconHint")}>
+            <Switch
+              label={t("settings.menuBarIcon")}
+              checked={settings?.menu_bar_icon ?? false}
+              disabled={!settings || busy("menuBarIcon")}
+              onChange={(enabled) =>
+                void attempt("menuBarIcon", async () => {
+                  await desktopOnly().setMenuBarIcon(enabled);
+                  if (settings) onSettings({ ...settings, menu_bar_icon: enabled });
+                })
+              }
+            />
+          </Row>
+        )}
+        {/* A Mac without the icon has nothing to keep the app in: the closed window leaves it in the Dock. */}
+        {capabilities.tray && (!menuBar || tray) && (
           <Row
-            title={t(tray ? "settings.tray" : "settings.trayBackground")}
-            description={t(tray ? "settings.trayHint" : "settings.trayBackgroundHint")}
+            title={t(menuBar ? "settings.trayMenuBar" : tray ? "settings.tray" : "settings.trayBackground")}
+            description={t(menuBar ? "settings.trayMenuBarHint" : tray ? "settings.trayHint" : "settings.trayBackgroundHint")}
           >
             <Switch
-              label={t(tray ? "settings.tray" : "settings.trayBackground")}
+              label={t(menuBar ? "settings.trayMenuBar" : tray ? "settings.tray" : "settings.trayBackground")}
               checked={settings?.close_to_tray ?? true}
               disabled={!settings || busy("tray")}
               onChange={(enabled) =>

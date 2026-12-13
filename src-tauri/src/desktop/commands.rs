@@ -16,7 +16,7 @@ use crate::{
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager, State};
-#[cfg(not(target_os = "linux"))]
+#[cfg(windows)]
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -140,7 +140,8 @@ pub fn quit_app(app: AppHandle) {
     app.exit(0);
 }
 
-/// Linux keeps its own XDG autostart entry (`autostart::xdg`, NP-097).
+/// Linux keeps its own XDG autostart entry (`autostart::xdg`, NP-097), a Mac its login item
+/// (`autostart::login_item`); Windows has the plugin's `Run` value.
 #[tauri::command]
 pub fn get_autostart(app: AppHandle) -> Result<bool, CommandError> {
     #[cfg(target_os = "linux")]
@@ -148,7 +149,12 @@ pub fn get_autostart(app: AppHandle) -> Result<bool, CommandError> {
         let _ = app;
         Ok(super::autostart::xdg::is_enabled())
     };
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    return {
+        let _ = app;
+        Ok(super::autostart::login_item::is_enabled())
+    };
+    #[cfg(windows)]
     app.autolaunch()
         .is_enabled()
         .map_err(CommandError::internal)
@@ -166,7 +172,17 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), CommandError> 
         }
         .map_err(CommandError::internal)
     };
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    return {
+        let _ = app;
+        if enabled {
+            super::autostart::login_item::enable()
+        } else {
+            super::autostart::login_item::disable()
+        }
+        .map_err(CommandError::internal)
+    };
+    #[cfg(windows)]
     {
         let manager = app.autolaunch();
         if enabled {
@@ -176,6 +192,23 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), CommandError> 
         }
         .map_err(CommandError::internal)
     }
+}
+
+/// The Mac's menu bar icon (Settings → General): shown or removed at once. Elsewhere the tray is
+/// not a setting and only the value is kept.
+#[tauri::command]
+pub async fn set_menu_bar_icon(
+    app: AppHandle,
+    state: State<'_, Arc<DbState>>,
+    enabled: bool,
+) -> Result<(), CommandError> {
+    blocking(&state, move |conn| {
+        db::set_setting(conn, db::MENU_BAR_ICON, if enabled { "1" } else { "0" }).map_err(text)
+    })
+    .await?;
+    state.menu_bar_icon.store(enabled, Ordering::Relaxed);
+    super::tray::apply(&app, &state);
+    Ok(())
 }
 
 /// «Show» after a restore: Explorer with the copy of the replaced library selected.

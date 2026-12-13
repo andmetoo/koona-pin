@@ -5,7 +5,7 @@ test("Licenses lists what the app is built with, inside the app", async ({ page 
   await page.addInitScript(() => {
     (window as { __KOONA__?: unknown }).__KOONA__ = {
       platform: "desktop",
-      capabilities: { file_manager: true, tray: true, autostart: true, updates: "store", browser_capture: true, mcp: true, quit: true, folder_picker: true, share_intake: false, haptics: false, icon_service: true, purchase: "paddle", in_app_notices: true },
+      capabilities: { file_manager: true, tray: true, menu_bar: true, autostart: true, updates: "store", browser_capture: true, mcp: true, quit: true, folder_picker: true, share_intake: false, haptics: false, icon_service: true, purchase: "paddle", in_app_notices: true },
     };
   });
   await page.goto("/");

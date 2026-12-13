@@ -123,7 +123,6 @@ md-5 = "0.11"
 # stores update it), and handles `koonapin://` links and `.kpin` files natively without `tauri-plugin-deep-link`.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"
-tauri-plugin-autostart = "2"
 # The app updates itself (NP-038, NP-102, Р-60): checks latest.json, downloads and verifies the
 # minisign signature, runs the NSIS installer on Windows. No zip: releases carry the installer
 # itself. The system proxy, as feedback has (NP-088).
@@ -138,6 +137,12 @@ tauri-plugin-deep-link = "2.6"
 security-framework = { version = "3.7", default-features = false }
 # The App Store build only (feature `store-appstore`): StoreKit 2, under the commercial license.
 tauri-plugin-koona-appstore = { path = "commercial/koona-appstore", optional = true }
+
+# The start at sign-in on Windows (the `Run` value the installer also writes); Linux registers it
+# and writes its own XDG entry. A Mac registers a login item instead (below): the plugin's Launch
+# Agent is not allowed in the App Sandbox (App Review 2.4.5(iii)).
+[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
+tauri-plugin-autostart = "2"
 
 # Phones only (NP-151): our own plugin for system Back, the iOS edge swipe, renderer loss, the
 # insets, and (NP-072b) the signals of the phone's look and the haptics (plugins/koona-mobile).
@@ -192,3 +197,9 @@ libc = "0.2"
 # its code signature. Already in the tree through the updater's TLS verifier.
 security-framework = { version = "3.7", default-features = false }
 core-foundation = "0.10"
+# «Open at login» (desktop/autostart.rs): `SMAppService.mainApp`, macOS 13+. MIT. Already in the
+# tree through auto-launch, which the autostart plugin of the other desktops is built on.
+smappservice-rs = "0.1"
+# The Apple event of the start, to know a start at login from a start by the person. Already in
+# the tree through Tauri.
+objc2 = "0.6"

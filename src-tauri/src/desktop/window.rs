@@ -81,11 +81,14 @@ pub fn parse_layout(layout: &str) -> (Vec<WindowButton>, Vec<WindowButton>) {
 }
 
 /// A tray shows the icon: always on Windows, on Linux when a StatusNotifier
-/// host runs. Without it the window explains once that it only hides (NP-096).
+/// host runs, on a Mac when the person turned the menu bar icon on. Without it
+/// the window explains once that it only hides (NP-096).
 pub fn tray_shown() -> bool {
     #[cfg(target_os = "linux")]
     return linux::tray_shown();
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    return super::tray::shown();
+    #[cfg(windows)]
     true
 }
 
@@ -107,7 +110,7 @@ pub async fn get_desktop(app: AppHandle) -> Desktop {
             } else {
                 vec![WindowButton::Minimize, WindowButton::Maximize, WindowButton::Close]
             },
-            tray: true,
+            tray: tray_shown(),
             appimage: false,
         }
     }
