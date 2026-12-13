@@ -16,15 +16,15 @@ enum Relay {
     /// folder the extension may connect in without an App Group or an exception.
     /// The Mac App Store build (`MACSTORE`, scripts/build-macos.mjs --appstore): the app is sandboxed
     /// too and cannot open this container, so both meet in the App Group's.
-    static var socketPath: String {
+    static var socketPath: String? {
         #if MACSTORE
         if let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.app.koona.pin") {
             return group.appendingPathComponent("capture.sock").path
         }
-        // The app listens nowhere else: no path, so the exchange fails at once instead of waiting
-        // for an app that cannot be reached, and the log says why.
+        // The app listens nowhere else: no path, so `answer` fails at once instead of starting an
+        // app that cannot be reached and waiting for it, and the log says why.
         NSLog("Koona Pin Safari: the App Group group.app.koona.pin has no container")
-        return ""
+        return nil
         #else
         return NSHomeDirectory() + "/capture.sock"
         #endif
@@ -61,8 +61,10 @@ enum Relay {
     enum Outcome { case reply(Any), refused, broken }
 
     /// The whole answer to one message. `start` opens the app hidden; it is called at most once.
-    static func answer(_ message: Any?, socket: String = socketPath, start: () -> Bool) -> Any {
+    static func answer(_ message: Any?, socket: String? = socketPath, start: () -> Bool) -> Any {
         guard let line = envelope(message) else { return failure("invalid_request", "message is not JSON or too large") }
+        // No place to meet the app (the Mac App Store build without its App Group): starting it would not help.
+        guard let socket else { return unavailable }
         switch exchange(line, socket: socket) {
         case .reply(let reply): return reply
         case .broken: return unavailable

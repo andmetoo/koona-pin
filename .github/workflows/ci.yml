@@ -162,6 +162,10 @@ jobs:
           done
       - name: Rust tests
         run: cargo test --locked --workspace --manifest-path src-tauri/Cargo.toml
+      # The Mac App Store build (feature store-appstore, cfg(macstore); docs/macos-test.md): that it still
+      # compiles, and what it tells the page. Its bundle is not made here: scripts/build-macos.mjs --appstore.
+      - name: Mac App Store build's capabilities
+        run: cargo test --locked --features store-appstore --manifest-path src-tauri/Cargo.toml --lib -- capabilities::
       # The app bundle alone, so a packaging problem shows here; Tauri's beforeBuildCommand runs the
       # TypeScript and Vite build first. Nothing is zipped or uploaded.
       - name: TypeScript, Vite and the app bundle

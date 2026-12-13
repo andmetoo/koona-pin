@@ -102,15 +102,21 @@ fn group_container() -> io::Result<PathBuf> {
             return Err(missing());
         }
         let path: *mut AnyObject = msg_send![url, path];
-        if path.is_null() {
-            return Err(missing());
-        }
-        let text: *const std::ffi::c_char = msg_send![path, UTF8String];
-        if text.is_null() {
-            return Err(missing());
-        }
-        Ok(PathBuf::from(OsStr::from_bytes(CStr::from_ptr(text).to_bytes())))
+        nsstring_path(path).ok_or_else(missing)
     }
+}
+
+/// An `NSString`'s text as a path; none for nil.
+///
+/// # Safety
+/// `string` is nil or a valid `NSString`.
+#[cfg_attr(not(any(macstore, test)), allow(dead_code))]
+unsafe fn nsstring_path(string: *mut objc2::runtime::AnyObject) -> Option<PathBuf> {
+    if string.is_null() {
+        return None;
+    }
+    let text: *const std::ffi::c_char = objc2::msg_send![string, UTF8String];
+    (!text.is_null()).then(|| PathBuf::from(OsStr::from_bytes(CStr::from_ptr(text).to_bytes())))
 }
 
 #[cfg_attr(macstore, allow(dead_code))]
@@ -250,6 +256,21 @@ impl Admission {
 mod tests {
     use super::*;
 
+    /// What `group_container` reads the system's answer with, in every Mac build's tests: a debug
+    /// build checks the message's types against the method's.
+    #[test]
+    fn an_nsstring_reads_as_a_path_and_nil_as_none() {
+        let text = CFString::new("/Users/anna/Library/Group Containers/group.app.koona.pin");
+        let string = text.as_concrete_TypeRef() as *mut objc2::runtime::AnyObject;
+        assert_eq!(
+            unsafe { nsstring_path(string) },
+            Some(PathBuf::from("/Users/anna/Library/Group Containers/group.app.koona.pin"))
+        );
+        assert_eq!(unsafe { nsstring_path(std::ptr::null_mut()) }, None);
+    }
+
+    /// The Mac App Store build's is in the App Group's container, which only the system names.
+    #[cfg(not(macstore))]
     #[test]
     fn the_socket_is_in_the_appex_container() {
         let path = socket_path().unwrap();

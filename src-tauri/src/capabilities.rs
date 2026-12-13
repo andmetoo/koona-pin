@@ -192,12 +192,35 @@ mod tests {
         assert_eq!(serde_json::to_string(&Purchase::AppStore).unwrap(), r#""appstore""#);
     }
 
+    /// The Mac App Store build (`cargo test --features store-appstore` on a Mac, as CI's macOS job
+    /// runs it): the store updates it, it sells nothing through Paddle, links nowhere that sells,
+    /// and offers neither the MCP server nor backup folders.
+    #[cfg(macstore)]
+    #[test]
+    fn the_mac_app_store_build_updates_through_the_store_and_never_sells_with_paddle() {
+        let capabilities = AppInfo::current().capabilities;
+        assert_eq!(capabilities.updates, UpdateSource::Store);
+        assert!(capabilities.app_store);
+        assert!(capabilities.browser_capture);
+        assert!(!capabilities.mcp);
+        assert!(!capabilities.folder_picker);
+        assert_ne!(capabilities.purchase, Purchase::Paddle);
+        assert!(!sells_with_paddle());
+    }
+
+    #[cfg(not(any(appstore, macstore)))]
+    #[test]
+    fn a_build_outside_the_app_store_says_so() {
+        assert!(!AppInfo::current().capabilities.app_store);
+    }
+
     #[test]
     fn the_script_defines_the_object_once() {
         let script = script(&AppInfo::current());
         assert!(script.starts_with("Object.defineProperty(window, '__KOONA__'"), "{script}");
         assert!(script.contains(r#""platform":"desktop""#), "{script}");
-        assert!(script.contains(r#""updates":"self""#), "{script}");
+        let updates = if cfg!(macstore) { r#""updates":"store""# } else { r#""updates":"self""# };
+        assert!(script.contains(updates), "{script}");
         assert!(script.contains(r#""file_manager":true"#), "{script}");
     }
 }

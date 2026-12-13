@@ -29,7 +29,13 @@ import { Menu } from "./ui/Menu";
 export { POLL_MS, whole } from "./supporterFlow";
 
 /** What Supporter gives; «reading» is the themes and fonts of the Aa panel (NP-124). */
-const PERKS = ["sync", "backups", "reading", "badge"] as const;
+const ALL_PERKS = ["sync", "backups", "reading", "badge"] as const;
+/**
+ * A computer's build without the folder picker (the Mac App Store's, which keeps no access to a
+ * picked folder yet) has no backup folders to offer, so it does not list them. A phone, which has
+ * neither capability, names the perk as text: it is the computers'.
+ */
+const PERKS = ALL_PERKS.filter((perk) => perk !== "backups" || capabilities.folder_picker || !capabilities.file_manager);
 /**
  * «Support Koona Pin» (NP-066, sheet 45): the plan → the payment in the browser → thank you, one
  * height for all three (NP-118). The payment page asks for the email and the card; the server makes
