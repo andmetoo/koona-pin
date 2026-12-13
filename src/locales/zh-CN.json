@@ -2579,5 +2579,11 @@
     "supporter": "支持项目",
     "shareText": "Koona Pin — 快速、私密的书签库与阅读列表",
     "body2AppStore": "留一条反馈，或分享给朋友，对我都是莫大的支持。祝你今天愉快！"
+  },
+  "notices": {
+    "intro": "Koona Pin 使用了以下字体和库。它们各自适用自己的许可证。",
+    "website": "koona.app 上的许可证",
+    "project": "项目主页",
+    "source": "源代码"
   }
 }

@@ -3,7 +3,7 @@ import type { PhoneStack } from "../navigation/usePhoneStack";
 import type { Theme } from "../../../services/preferences";
 
 /** The phone's settings pages: the `page` of the `settings` route; none is the list. */
-export const SETTINGS_PAGES = ["appearance", "language", "layout", "reading", "sync", "backups", "about"] as const;
+export const SETTINGS_PAGES = ["appearance", "language", "layout", "reading", "sync", "backups", "about", "licences"] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number];
 
 export const settingsPage = (page: string | undefined): SettingsPage | null =>

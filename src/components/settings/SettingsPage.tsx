@@ -28,6 +28,7 @@ import { Button } from "../ui/Button";
 import { Dot, Segmented, Switch } from "../ui/Controls";
 import { Kbd } from "../ui/Hint";
 import { ConfirmDialog } from "../library/Dialogs";
+import { NoticesDialog } from "../NoticesDialog";
 import { Menu } from "../ui/Menu";
 import { helpUrl } from "../../services/help";
 import { cleanedDetails } from "./cleanedTags";
@@ -130,6 +131,7 @@ export function SettingsPage({
   /** Offline copies (NP-126): how many and how much, read again as the library changes. */
   const [offline, setOffline] = useState<OfflineStats | null>(null);
   const [removingCopies, setRemovingCopies] = useState(false);
+  const [notices, setNotices] = useState(false);
   const [version, setVersion] = useState("");
   const [system, setSystem] = useState<Desktop | null>(null);
   const mcp = useMcpStatus(onNotice);
@@ -528,6 +530,13 @@ export function SettingsPage({
         />
       )}
 
+      {notices && (
+        <NoticesDialog
+          onClose={() => setNotices(false)}
+          onOpen={(url) => void attempt("licenses", () => api.openUrl(url))}
+        />
+      )}
+
       <Group title={t("settings.support")} summary={t("settings.summarySupport")} {...group("support")}>
         <Row title={t("settings.help")} description={t("settings.helpHint")}>
           <Button onClick={() => void attempt("help", () => api.openUrl(helpUrl("home")))}>{t("settings.helpButton")}</Button>
@@ -539,7 +548,13 @@ export function SettingsPage({
           <Button onClick={() => void attempt("github", () => api.openUrl(GITHUB_ISSUES_URL))}>{t("common.open")}</Button>
         </Row>
         <Row title={t("settings.licenses")} description={t("settings.licensesHint")}>
-          <Button onClick={() => void attempt("licenses", () => api.openUrl(licensesUrl(i18n.language)))}>{t("common.open")}</Button>
+          <Button
+            onClick={() =>
+              capabilities.in_app_notices ? setNotices(true) : void attempt("licenses", () => api.openUrl(licensesUrl(i18n.language)))
+            }
+          >
+            {t("common.open")}
+          </Button>
         </Row>
       </Group>
     </div>

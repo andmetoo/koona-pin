@@ -45,4 +45,9 @@ haptics: boolean,
 /**
  * Site icons from Google's icon service; a phone asks only the site (`metadata::fetched_icon`).
  */
-icon_service: boolean, purchase: Purchase, };
+icon_service: boolean, purchase: Purchase, 
+/**
+ * The third-party notices inside the app: macOS and iOS, the builds the list of
+ * `bun run notices` is made from. The others link to the website's page.
+ */
+in_app_notices: boolean, };

@@ -2851,5 +2851,11 @@
     "supporter": "Podrži",
     "shareText": "Koona Pin — brza i privatna biblioteka obeleživača i lista za čitanje",
     "body2AppStore": "Kratak utisak ili preporuka prijateljima mnogo znače. Želim vam lep dan!"
+  },
+  "notices": {
+    "intro": "Koona Pin koristi ove fontove i biblioteke. Svaka ima svoju licencu.",
+    "website": "Licence na koona.app",
+    "project": "Stranica projekta",
+    "source": "Izvorni kod"
   }
 }

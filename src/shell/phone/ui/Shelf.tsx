@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, type LucideIcon } from "lucide-react";
 import { PhIcon } from "./icons";
 
 /**
@@ -32,6 +32,7 @@ export function ShelfRow({
   subtitle,
   detail,
   chevron = false,
+  expanded,
   trailing,
   onClick,
   children,
@@ -42,6 +43,8 @@ export function ShelfRow({
   subtitle?: ReactNode;
   detail?: ReactNode;
   chevron?: boolean;
+  /** A row that opens what follows it in place: its chevron points down, and up when open. */
+  expanded?: boolean;
   /** After the detail: a toggle, a checkbox. */
   trailing?: ReactNode;
   onClick?: () => void;
@@ -64,10 +67,13 @@ export function ShelfRow({
       {detail && <span className="ph-shelf-detail">{detail}</span>}
       {trailing}
       {chevron && <PhIcon icon={ChevronRight} at="field" className="shrink-0 text-[var(--ph-faint)]" />}
+      {expanded !== undefined && (
+        <PhIcon icon={ChevronDown} at="field" className={`shrink-0 text-[var(--ph-faint)] ${expanded ? "rotate-180" : ""}`} />
+      )}
     </>
   );
   return onClick ? (
-    <button type="button" className={`ph-shelf-row ${className}`} data-inset-icon={icon ? "" : undefined} onClick={onClick}>
+    <button type="button" className={`ph-shelf-row ${className}`} data-inset-icon={icon ? "" : undefined} aria-expanded={expanded} onClick={onClick}>
       {inner}
     </button>
   ) : (

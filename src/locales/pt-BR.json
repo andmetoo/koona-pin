@@ -2851,5 +2851,11 @@
     "supporter": "Apoiar",
     "shareText": "Koona Pin — uma biblioteca de favoritos e lista de leitura rápida e privada",
     "body2AppStore": "Um breve feedback ou compartilhar com amigos ajuda mais do que você imagina. Desejo um ótimo dia!"
+  },
+  "notices": {
+    "intro": "O Koona Pin é feito com estas fontes e bibliotecas. Cada uma mantém a própria licença.",
+    "website": "Licenças em koona.app",
+    "project": "Página do projeto",
+    "source": "Código-fonte"
   }
 }

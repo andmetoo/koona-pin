@@ -27,6 +27,7 @@ const desktop: AppInfo = {
     haptics: false,
     icon_service: true,
     purchase: "paddle",
+    in_app_notices: false,
   },
 };
 

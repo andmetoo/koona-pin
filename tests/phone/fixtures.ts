@@ -39,6 +39,7 @@ export const phoneCapabilities = {
   haptics: true,
   icon_service: false,
   purchase: "none",
+  in_app_notices: false,
 };
 
 /** What Android reports for the look (the bridge's `system()`): battery saver, low RAM, text scale. */
