@@ -2,7 +2,7 @@
 // PostgREST with the service role key, notifications through the owner's
 // Telegram bot. Secrets: FEEDBACK_IP_SALT, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID;
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set by Supabase itself.
-import { handle, type Row } from "./handler.ts";
+import { handle, type EmailMessage, type Row } from "./handler.ts";
 
 // Supabase's runtime: work that may finish after the response.
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
@@ -44,6 +44,13 @@ const token = Deno.env.get("TELEGRAM_BOT_TOKEN");
 const chat = Deno.env.get("TELEGRAM_CHAT_ID");
 if (!token || !chat) console.warn("feedback: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set — no notifications");
 
+// Optional EmailFlare delivery (POST /v1/send) straight into the support@koona.app inbox.
+const emailApiUrl = (Deno.env.get("EMAILFLARE_API_URL") ?? "").replace(/\/+$/, "");
+const emailApiKey = Deno.env.get("EMAILFLARE_API_KEY") ?? "";
+const emailFrom = Deno.env.get("EMAILFLARE_FROM") || "noreply@koona.app";
+const emailTo = Deno.env.get("FEEDBACK_TO_EMAIL") || "support@koona.app";
+if (!emailApiUrl || !emailApiKey) console.warn("feedback: EMAILFLARE_API_URL or EMAILFLARE_API_KEY is not set — no email delivery");
+
 async function telegram(text: string) {
   if (!token || !chat) return;
   let response: Response;
@@ -62,6 +69,31 @@ async function telegram(text: string) {
   if (!response.ok) throw new Error(`telegram: ${response.status}`);
 }
 
+async function emailflare(message: EmailMessage) {
+  if (!emailApiUrl || !emailApiKey) return;
+  let response: Response;
+  try {
+    response = await fetch(`${emailApiUrl}/v1/send`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${emailApiKey}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        from: emailFrom,
+        to: emailTo,
+        ...(message.replyTo ? { replyTo: message.replyTo } : {}),
+        subject: message.subject,
+        text: message.text,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (error) {
+    throw new Error(`emailflare: no response (${error instanceof Error ? error.name : typeof error})`);
+  }
+  if (!response.ok) throw new Error(`emailflare: ${response.status}`);
+}
+
 const deps = {
   hash: async (address: string) => {
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}:${address}`));
@@ -69,9 +101,14 @@ const deps = {
   },
   submit: async (addressHash: string, perHour: number, row: Row) =>
     (await rest("rpc/feedback_submit", { address_hash: addressHash, per_hour: perHour, entry: row }).then((r) => r.json())) === true,
-  // The row is stored: the sender is answered at once and Telegram is told afterwards.
+  // The row is stored: the sender is answered at once and Telegram/EmailFlare are told afterwards.
   notify: async (text: string) => {
     const sending = telegram(text).catch((error) => console.error("feedback notification:", error instanceof Error ? error.message : error));
+    if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(sending);
+    else await sending;
+  },
+  sendEmail: async (message: EmailMessage) => {
+    const sending = emailflare(message).catch((error) => console.error("feedback email:", error instanceof Error ? error.message : error));
     if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(sending);
     else await sending;
   },
