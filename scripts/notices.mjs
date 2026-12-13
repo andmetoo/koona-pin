@@ -39,7 +39,7 @@ function standardText(name, licence, authors) {
   const id = standard.find((candidate) => licence.includes(candidate));
   if (!id) throw new Error(`${name}: no licence file and no standard text for ${licence}`);
   const holder = authors.length
-    ? authors.map((a) => a.replace(/\s*<[^>]*>/, "")).join(", ")
+    ? authors.map((a) => a.split("<")[0].trim()).join(", ")
     : `the ${name} authors`;
   const template = readFileSync(path.join(root, "scripts/lib/license-texts", `${id}.txt`), "utf8");
   return clean(template.replace("{holder}", () => `Copyright (c) ${holder}`));
