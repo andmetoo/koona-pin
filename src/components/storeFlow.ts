@@ -314,16 +314,16 @@ export function usePlayPurchase(supporter: SupporterStatus | null, channel: Stor
       if (state === "sign_in" && status.email) unreachable();
       else show(state);
     });
-  /** «Try again»: the server again for a kept purchase, else Play's sheet for the last plan. */
-  const retry = () => {
-    if (!kept) return last ? buy(last) : Promise.resolve();
-    return run(async () => {
+  /** The server asked about the purchase the store lists: nothing is bought again. */
+  const ask = () =>
+    run(async () => {
       const state = await store.retry();
       if (!aliveRef.current) return;
       if (state === "sign_in" && supporter?.email) unreachable();
       else show(state);
     }, true, true);
-  };
+  /** «Try again»: the server again for a kept purchase, else the store's sheet for the last plan. */
+  const retry = () => (kept ? ask() : last ? buy(last) : Promise.resolve());
   const resend = () =>
     run(async () => {
       await api.sendSignInCode(email);
@@ -353,5 +353,5 @@ export function usePlayPurchase(supporter: SupporterStatus | null, channel: Stor
       if (aliveRef.current) show(state);
     }, true, true);
 
-  return { step, setStep, error, busy, offer, offerFailed, askOffer, last, kept, retry, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore };
+  return { step, setStep, error, busy, offer, offerFailed, askOffer, last, kept, retry, ask, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore };
 }

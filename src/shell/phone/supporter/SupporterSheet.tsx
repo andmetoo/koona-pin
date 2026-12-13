@@ -289,7 +289,7 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
   // on sync and keeps the purchase for the person's other devices, now or later.
   const entitled = apple && !supporter?.plan && storeEntitled(supporter);
   const purchase = usePlayPurchase(supporter, channel, { overview: entitled });
-  const { step, setStep, error, busy, offer, offerFailed, askOffer, last, kept, retry, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore } = purchase;
+  const { step, setStep, error, busy, offer, offerFailed, askOffer, last, kept, retry, ask, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore } = purchase;
   const words = (key: StoreWord) => (channel === "appstore" ? t(`phone.supporter.appstore.${key}`) : t(`phone.supporter.play.${key}`));
   const signIn = () => setSurface("signIn");
   /**
@@ -299,7 +299,7 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
    */
   const turnOnSync = () => {
     if (supporter?.appstore?.state === "email") setStep("email");
-    else if (supporter?.email) void retry();
+    else if (supporter?.email) void ask();
     else signIn();
   };
   // Asked from the sync card of You & sync: once, as the sheet opens.

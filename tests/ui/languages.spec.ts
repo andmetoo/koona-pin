@@ -477,8 +477,8 @@ for (const code of codes) {
     await check("store-email", ["supporter.notNow", "supporter.sendCode"]);
     await email.getByRole("contentinfo").getByRole("button", { name: exactly(t("supporter.notNow")) }).click();
 
-    // Owned by the Apple Account, no account here.
-    await row.click();
+    // Owned by the Apple Account, no account here: the row is a Supporter's, and opens this dialog.
+    await page.getByRole("button", { name: t("supporter.badge"), exact: true }).click();
     const active = page.locator("dialog[open]").last();
     await expect(active).toContainText(t("supporter.appstore.activeTitle"));
     await check("store-active", ["common.close", "phone.supporter.appstore.turnOnSync"]);

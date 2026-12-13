@@ -220,6 +220,8 @@ test("Mac App Store: nothing on sale, a subscription on hold, and what the Apple
 
 test("Mac App Store: owned by the Apple Account without an account here — active, and the email only turns on sync", async ({ page }, info) => {
   await openStore(page, { storeEntitled: "on", play: "email" });
+  // The sidebar's row is a Supporter's already; with no plan to show, it opens this dialog.
+  await expect(page.locator("[data-plan-row]")).toHaveAttribute("data-plan-row", "supporter");
   await page.locator("[data-plan-row]").click();
   const active = page.getByRole("dialog", { name: "Supporter", exact: true });
   await expect(active).toContainText("Supporter is active on this Mac");

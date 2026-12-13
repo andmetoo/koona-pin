@@ -32,7 +32,11 @@ fn macos_bridge() {
         other => panic!("no Mac App Store bridge for {other}"),
     };
     // StoreKit 2 is macOS 12's; the app's own minimum is higher (tauri.macos-release.conf.json).
-    let minimum = std::env::var("MACOSX_DEPLOYMENT_TARGET").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| "12.0".into());
+    // A lower target in the environment (Rust's own default is 11.0) would not compile StoreKit 2.
+    let minimum = std::env::var("MACOSX_DEPLOYMENT_TARGET")
+        .ok()
+        .filter(|v| v.split('.').next().and_then(|major| major.parse::<u32>().ok()).is_some_and(|major| major >= 12))
+        .unwrap_or_else(|| "12.0".into());
     let sdk = output("xcrun", &["--sdk", "macosx", "--show-sdk-path"]);
     let status = Command::new("xcrun")
         .args(["swiftc", "-swift-version", "5", "-parse-as-library", "-emit-library", "-static", "-O"])

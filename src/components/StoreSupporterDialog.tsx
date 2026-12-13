@@ -44,7 +44,7 @@ export function StoreSupporterDialog({
   // The Apple Account owns Supporter, with no plan here yet: nothing to buy, sync waits for the email.
   const entitled = !supporter?.plan && storeEntitled(supporter);
   const purchase = usePlayPurchase(supporter, "appstore", { overview: entitled, computer: true });
-  const { step, setStep, error, busy, offer, offerFailed, askOffer, kept, retry, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore } = purchase;
+  const { step, setStep, error, busy, offer, offerFailed, askOffer, kept, retry, ask, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore } = purchase;
   const [chosen, setChosen] = useState<PlanInterval>("year");
   const plans = playPlans(offer);
   const interval = plans.includes(chosen) ? chosen : (plans[0] ?? "year");
@@ -66,13 +66,13 @@ export function StoreSupporterDialog({
    */
   const turnOnSync = () => {
     if (supporter?.appstore?.state === "email") setStep("email");
-    else if (supporter?.email) void retry();
+    else if (supporter?.email) void ask();
     else onSignIn();
   };
 
   /** «Restore purchases», the Terms of Use and the Privacy Policy, quietly under the terms. */
-  const links = (
-    <p className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-[17px] text-muted" data-store-links>
+  const links = (sizing: boolean) => (
+    <p className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-[17px] text-muted" data-store-links={sizing ? undefined : true}>
       <button type="button" disabled={busy} onClick={() => void restore()} className="font-medium hover:text-ink">
         {t("phone.supporter.appstore.restore")}
       </button>
@@ -92,9 +92,9 @@ export function StoreSupporterDialog({
    * deletion sent and not answered), the account and deleting it, quietly.
    */
   const who = supporter?.email ?? supporter?.deletion_pending ?? null;
-  const account =
+  const account = (sizing: boolean) =>
     who && onDelete ? (
-      <p className="mr-auto flex min-w-0 items-center gap-1.5 text-xs leading-[17px] text-muted" data-account-line>
+      <p className="mr-auto flex min-w-0 items-center gap-1.5 text-xs leading-[17px] text-muted" data-account-line={sizing ? undefined : true}>
         <span className="truncate" title={who}>
           {supporter?.email ? t("deleteAccount.signedInAs", { email: supporter.email }) : t("deleteAccount.unknownTitle")}
         </span>
@@ -203,10 +203,10 @@ export function StoreSupporterDialog({
               {t("supporter.appstore.renews")} {(sizing || offer?.lifetime) && t("phone.supporter.play.once")}
             </p>
           )}
-          {links}
+          {links(sizing)}
         </div>
         <footer className="flex items-center justify-end gap-2 pt-5">
-          {account}
+          {account(sizing)}
           <Button variant="outline" size="lg" onClick={onClose}>
             {t(selling ? "supporter.notNow" : "common.close")}
           </Button>
@@ -239,11 +239,11 @@ export function StoreSupporterDialog({
       {!sizing && failureNote(error, false)}
       {!sizing && (
         <div className="mt-auto pt-3">
-          {links}
+          {links(sizing)}
         </div>
       )}
       <footer className={`flex items-center justify-end gap-2 pt-5 ${sizing ? "mt-auto" : ""}`}>
-        {who && onDelete && account}
+        {who && onDelete && account(sizing)}
         <Button variant="outline" size="lg" onClick={onClose}>
           {t("common.close")}
         </Button>
@@ -413,7 +413,7 @@ export function StoreSupporterDialog({
       <p className="text-sm text-muted">{t("phone.supporter.appstore.suspendedText")}</p>
       <p className="mt-3 text-xs leading-[17px] text-muted">{t("supporter.appstore.suspendedTerms")}</p>
       {!sizing && failureNote(error, false)}
-      {!sizing && <div className="mt-1">{links}</div>}
+      {!sizing && <div className="mt-1">{links(false)}</div>}
       <footer className="mt-auto flex items-center justify-end gap-2 pt-5">
         <Button variant="outline" size="lg" onClick={onClose}>
           {t("common.close")}
