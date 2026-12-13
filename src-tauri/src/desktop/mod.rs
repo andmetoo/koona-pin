@@ -101,6 +101,9 @@ pub fn library_paths(_app: &tauri::App) -> tauri::Result<library::Paths> {
 /// Before the shared starts: a file or a link the app was started with waits for the interface
 /// (cold start).
 pub fn prepare(app: &tauri::App) {
+    // First of all, and remembered: a Mac learns a start at login from the Apple event of the
+    // start, which is there only while the app finishes launching.
+    autostart::started_by_system();
     if let Some(request) = open_requests::from_args(std::env::args(), &std::env::current_dir().unwrap_or_default()) {
         let _ = app.state::<open_requests::PendingOpens>().offer(request);
     }
@@ -110,7 +113,7 @@ pub fn prepare(app: &tauri::App) {
 pub fn setup(app: &tauri::App, channel_state: Arc<ChannelState>) -> tauri::Result<()> {
     let handle = app.handle().clone();
     std::thread::spawn(move || capture_server::register_host(&handle, &channel_state));
-    // Before anything else asks: the Apple event of the start is only there while the app starts.
+    // Remembered since `prepare`.
     let by_system = autostart::started_by_system();
     #[cfg(target_os = "macos")]
     autostart::login_item::adopt_launch_agent();

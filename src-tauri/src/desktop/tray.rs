@@ -128,7 +128,7 @@ pub fn apply(app: &AppHandle, state: &crate::db::DbState) {
         // thread's to make and to drop.
         SHOWN.store(wanted, Ordering::Relaxed);
         let handle = app.clone();
-        let _ = app.run_on_main_thread(move || {
+        let asked = app.run_on_main_thread(move || {
             if !wanted {
                 drop(handle.remove_tray_by_id(ID));
             } else if let Err(error) = show(&handle) {
@@ -136,6 +136,10 @@ pub fn apply(app: &AppHandle, state: &crate::db::DbState) {
                 SHOWN.store(false, Ordering::Relaxed);
             }
         });
+        // The event loop is gone (the app is quitting): what is there is what `tray_by_id` says.
+        if asked.is_err() {
+            SHOWN.store(app.tray_by_id(ID).is_some(), Ordering::Relaxed);
+        }
     }
     #[cfg(not(target_os = "macos"))]
     let _ = (app, state);

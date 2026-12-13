@@ -522,6 +522,13 @@ pub fn restore_into(
 ) -> Result<Restored, RestoreFailure> {
     let bookmarks = check_copy(source).map_err(RestoreFailure::Rejected)?;
     let prepared = prepare(source, &paths.backups).map_err(RestoreFailure::Failed)?;
+    // The Mac's menu bar icon is this computer's choice (schema 17). A copy from before has no
+    // such row and would come in as «the icon it always had»; the open library's answer stays
+    // instead. A copy that has the row brings its own, as it brings every other setting.
+    let menu_bar_icon = match copy_has_setting(source, db::MENU_BAR_ICON) {
+        false => db::setting(conn, db::MENU_BAR_ICON).ok(),
+        true => None,
+    };
     let result = (|| {
         let previous = save_current(conn, paths).map_err(RestoreFailure::Backup)?;
         // A damaged library may not tell; it restores with sync off then.
@@ -540,6 +547,11 @@ pub fn restore_into(
         // The copy's keys may be in another language (NP-114); registering a
         // function only fails for a wrong name or argument count.
         let _ = crate::sorting::apply_stored_language(conn);
+        if let Some(value) = &menu_bar_icon {
+            if let Err(error) = db::set_setting(conn, db::MENU_BAR_ICON, value) {
+                eprintln!("The menu bar icon's setting was not kept over the restore: {error}");
+            }
+        }
         // The engine's state on this connection was the old library's.
         let _ = crate::sync_library::register(conn);
         // Sync on or off: the purges made since the copy stay purged, and a
@@ -604,6 +616,16 @@ fn move_files(from: &Path, to: &Path) -> std::io::Result<()> {
     }
     let _ = fs::remove_file(format!("{}-shm", from.display()));
     Ok(())
+}
+
+/// Whether the chosen copy, as it is before any migration, has this row of `app_settings`.
+fn copy_has_setting(source: &Path, key: &str) -> bool {
+    Connection::open_with_flags(source, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)
+        .and_then(|conn| {
+            conn.busy_timeout(BUSY_TIMEOUT)?;
+            db::setting(&conn, key)
+        })
+        .is_ok()
 }
 
 /// The same for a library that did not open (frame 12): its files go to the
@@ -1141,6 +1163,36 @@ mod tests {
         conn.pragma_update(None, "query_only", true).unwrap();
         restore_into(&mut conn, &paths, &copy).unwrap();
         capture(&conn, "https://example.com/writable", "writable");
+    }
+
+    /// Schema 17: a copy from before has no `menu_bar_icon`, and its migration would turn the
+    /// Mac's icon on. The open library's choice stays; a copy that has the row brings its own.
+    #[test]
+    fn a_restore_of_a_copy_from_before_schema_17_keeps_the_menu_bar_icons_choice() {
+        let paths = library("restore-menu-bar-icon");
+        build(&paths, 3);
+        let mut conn = open(&paths).unwrap().conn;
+        // The person turned the icon off here.
+        db::set_setting(&conn, db::MENU_BAR_ICON, "0").unwrap();
+        let old = paths.folder().join("old-copy.db");
+        let copy = fixtures::fresh_at(&old, 16);
+        fixtures::sample_rows(&copy);
+        fixtures::finish(copy);
+        restore_into(&mut conn, &paths, &old).unwrap();
+        assert_eq!(migrations::user_version(&conn).unwrap(), migrations::SCHEMA_VERSION);
+        assert_eq!(db::setting(&conn, db::MENU_BAR_ICON).unwrap(), "0", "the old copy did not turn it on");
+
+        // The other way round: turned on here, it stays on.
+        db::set_setting(&conn, db::MENU_BAR_ICON, "1").unwrap();
+        restore_into(&mut conn, &paths, &old).unwrap();
+        assert_eq!(db::setting(&conn, db::MENU_BAR_ICON).unwrap(), "1");
+
+        // A copy made since has the row and brings it, like the rest of its settings.
+        db::set_setting(&conn, db::MENU_BAR_ICON, "0").unwrap();
+        let off = back_up_now(&paths, Utc::now()).unwrap();
+        db::set_setting(&conn, db::MENU_BAR_ICON, "1").unwrap();
+        restore_into(&mut conn, &paths, &off).unwrap();
+        assert_eq!(db::setting(&conn, db::MENU_BAR_ICON).unwrap(), "0");
     }
 
     #[test]

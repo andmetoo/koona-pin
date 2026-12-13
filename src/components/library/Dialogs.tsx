@@ -850,14 +850,21 @@ export function BackgroundDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const { busy, error, run } = useAction();
   const mac = capabilities.menu_bar;
-  const [menuBarIcon, setMenuBarIcon] = useState(false);
+  // Asked once; until the answer the text keeps its place unseen, so no wrong word is shown.
+  const [menuBarIcon, setMenuBarIcon] = useState<boolean | null>(null);
   useEffect(() => {
-    if (mac) void desktopApi?.getDesktop().then((desktop) => setMenuBarIcon(desktop.tray)).catch(() => {});
+    if (!mac) return;
+    void (desktopApi?.getDesktop() ?? Promise.resolve(null)).then(
+      (desktop) => setMenuBarIcon(desktop?.tray ?? false),
+      () => setMenuBarIcon(false),
+    );
   }, [mac]);
   return (
     <Dialog title={t("background.title")} onClose={() => !busy && onClose()} width={440}>
       <div className="flex flex-col gap-4">
-        <p className="text-sm leading-[18px] text-muted">{t(mac ? (menuBarIcon ? "background.textMenuBar" : "background.textDock") : "background.text")}</p>
+        <p className={`text-sm leading-[18px] text-muted ${mac && menuBarIcon === null ? "invisible" : ""}`}>
+          {t(mac ? (menuBarIcon ? "background.textMenuBar" : "background.textDock") : "background.text")}
+        </p>
         <p className="rounded-lg bg-panel px-3 py-2.5 text-xs leading-[17px] text-muted dark:bg-hover">
           {t(mac ? "background.hintMac" : "background.hint", { quit: shortcut("Q") })}
         </p>

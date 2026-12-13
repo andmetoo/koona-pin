@@ -19,7 +19,7 @@ pub const ARG: &str = "--autostart";
 
 /// The system started the app at sign-in, or the host did for a link: the window stays hidden.
 /// A Mac's login item cannot pass arguments; there the Apple event of the start says so. Asked
-/// first while the app starts (`desktop::setup`) and remembered: the event is gone afterwards.
+/// first as the setup begins (`desktop::prepare`) and remembered: the event is gone afterwards.
 pub fn started_by_system() -> bool {
     static STARTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *STARTED.get_or_init(|| {
@@ -60,17 +60,23 @@ pub mod login_item {
         }
     }
 
+    /// Both are tried, whatever the first one answers: an old Launch Agent that cannot be
+    /// removed must not leave the login item on as well.
     pub fn disable() -> Result<(), String> {
-        if let Some(agent) = launch_agent() {
-            std::fs::remove_file(agent).map_err(|error| error.to_string())?;
-        }
+        let agent = match launch_agent().map(std::fs::remove_file) {
+            Some(Err(error)) if error.kind() != std::io::ErrorKind::NotFound => {
+                Err(format!("The old Launch Agent could not be removed: {error}"))
+            }
+            _ => Ok(()),
+        };
         let service = service();
-        match service.unregister() {
+        let item = match service.unregister() {
             Ok(()) => Ok(()),
             // Nothing was registered.
             Err(_) if service.status() != ServiceStatus::Enabled => Ok(()),
             Err(error) => Err(format!("SMAppService kept the login item: {error:?}")),
-        }
+        };
+        item.and(agent)
     }
 
     /// The App Sandbox (the Mac App Store build): the system sets this for every sandboxed process.
@@ -104,25 +110,32 @@ pub mod login_item {
     /// Launch Agent gets the login item instead, and the agent's file is removed. If the system
     /// refuses the login item (an unsigned build), the file stays and the next start tries again.
     /// Not in a debug build: it would register `target/debug` in place of the installed app.
+    /// On a thread of its own: the system's answer may take a while, and the window must not wait.
     pub fn adopt_launch_agent() {
         if cfg!(debug_assertions) {
             return;
         }
-        let Some(agent) = launch_agent() else {
-            return;
-        };
-        match enable() {
-            Ok(()) => {
-                if let Err(error) = std::fs::remove_file(&agent) {
-                    eprintln!("Removing the old Launch Agent failed: {error}");
+        std::thread::spawn(|| {
+            let Some(agent) = launch_agent() else {
+                return;
+            };
+            match enable() {
+                Ok(()) => {
+                    if let Err(error) = std::fs::remove_file(&agent) {
+                        eprintln!("Removing the old Launch Agent failed: {error}");
+                    }
                 }
+                Err(error) => eprintln!("Moving the start at login to a login item failed, will try again: {error}"),
             }
-            Err(error) => eprintln!("Moving the start at login to a login item failed, will try again: {error}"),
-        }
+        });
     }
 
     /// `keyAEPropData` of the event that opened the app is `keyAELaunchedAsLogInItem` when the
-    /// system opened it at login. Only on the main thread while the app starts; false afterwards.
+    /// system opened it at login. The event exists only while AppKit handles it, which is inside
+    /// `applicationDidFinishLaunching`: not before the event loop runs (nothing is there to read
+    /// at the top of `run`), and not after. tao raises `StartCause::Init` from that very call and
+    /// Tauri runs the setup hook on it, so the first line of the setup (`desktop::prepare`) is the
+    /// earliest place there is. Main thread only; false at any other time.
     pub fn opened_at_login() -> bool {
         use objc2::{class, msg_send, runtime::AnyObject};
         const PROP_DATA: u32 = u32::from_be_bytes(*b"prdt");
