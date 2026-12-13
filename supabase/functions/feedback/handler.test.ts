@@ -273,10 +273,10 @@ describe("feedback function", () => {
 
     // notes support localized redirect
     const notesRes = await handle(
-      site({ app: "notes", kind: "bug", message: "Dictation hiccup", lang: "ru", return_to: "notes-support" }),
+      site({ app: "notes", kind: "bug", message: "Dictation hiccup", lang: "de", return_to: "notes-support" }),
       deps,
     );
-    expect([notesRes.status, notesRes.headers.get("location")]).toEqual([303, "https://koona.app/notes/ru/support/sent"]);
+    expect([notesRes.status, notesRes.headers.get("location")]).toEqual([303, "https://koona.app/notes/de/support/sent"]);
 
     // unknown return_to safely falls back to /pin/feedback
     expect(sitePage("de", "sent", "evil" as never)).toBe("https://koona.app/pin/de/feedback/sent");
@@ -327,8 +327,8 @@ describe("feedback function", () => {
     const booksRes = await handle(oversized("https://koona.app/books/delete-data"), deps);
     expect([booksRes.status, booksRes.headers.get("location")]).toEqual([303, "https://koona.app/books/delete-data/error"]);
 
-    const notesRes = await handle(oversized("https://koona.app/notes/ru/support"), deps);
-    expect([notesRes.status, notesRes.headers.get("location")]).toEqual([303, "https://koona.app/notes/ru/support/error"]);
+    const notesRes = await handle(oversized("https://koona.app/notes/de/support"), deps);
+    expect([notesRes.status, notesRes.headers.get("location")]).toEqual([303, "https://koona.app/notes/de/support/error"]);
   });
 });
 
