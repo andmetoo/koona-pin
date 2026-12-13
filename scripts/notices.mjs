@@ -9,14 +9,13 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { javascript, lockHash, root, rust, tauri } from "./lib/dependencies.mjs";
+import { fonts, graphHash, javascript, root, rust, tauri } from "./lib/dependencies.mjs";
 
 const output = path.join(root, "src/data/third-party-notices.json");
 const licenceFile = /^(licen[cs]e|copying|copyright|notice|unlicense)([-._].*)?$/i;
 const sourceCode = /\.(rs|c|h|js|ts)$/i;
 /** Which standard text stands in for a missing file, the first the expression offers. */
 const standard = ["MIT", "Apache-2.0", "BSD-3-Clause", "MPL-2.0"];
-const fonts = { "@fontsource-variable/onest": "Onest", "@fontsource-variable/literata": "Literata" };
 
 const clean = (text) => text.replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").trim();
 
@@ -35,6 +34,8 @@ function licenceTexts(folder, inside = "") {
 }
 
 function standardText(name, licence, authors) {
+  // Every side of an AND has to be met, and one standard text would meet only one.
+  if (/\bAND\b/.test(licence)) throw new Error(`${name}: no licence file, and ${licence} asks for several texts`);
   const id = standard.find((candidate) => licence.includes(candidate));
   if (!id) throw new Error(`${name}: no licence file and no standard text for ${licence}`);
   const holder = authors.length
@@ -115,7 +116,7 @@ for (const item of sorted) {
     return renumbered.get(i);
   });
 }
-const json = `${JSON.stringify({ lockHash: lockHash(), packages: sorted, texts: used }, null, 1)}\n`;
+const json = `${JSON.stringify({ graphHash: graphHash(), packages: sorted, texts: used }, null, 1)}\n`;
 
 if (process.argv.includes("--check")) {
   let current = "";

@@ -15,6 +15,13 @@ export const settingsPage = (page: string | undefined): SettingsPage | null =>
  */
 export function openSettings(stack: PhoneStack, page?: SettingsPage) {
   const top = stack.top;
+  // The licences are two pages deep, over About: replacing the top alone would leave About under the list.
+  if (top?.name === "settings" && top.page === "licences" && page !== "licences") {
+    stack.prune("settings");
+    stack.push({ name: "settings" });
+    if (page) stack.push({ name: "settings", page });
+    return;
+  }
   if (top?.name === "settings") {
     if (!top.page) {
       if (page) stack.push({ name: "settings", page });

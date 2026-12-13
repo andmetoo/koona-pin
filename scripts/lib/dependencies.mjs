@@ -2,12 +2,14 @@
 // (scripts/licenses.mjs) and `bun run notices` (scripts/notices.mjs).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const root = realpathSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../.."));
 export const tauri = path.join(root, "src-tauri");
+/** The fonts' npm packages, by the names the notices give them. */
+export const fonts = { "@fontsource-variable/onest": "Onest", "@fontsource-variable/literata": "Literata" };
 
 /** `name version` → licence, for the third-party crates of one `cargo tree`. */
 function tree(target, features, edges) {
@@ -31,20 +33,22 @@ export function rust() {
   const found = new Map();
   for (const [system, target, features] of [
     ["macOS", "aarch64-apple-darwin", []],
+    // An Intel Mac's build (`build:macos` there) links a crate or two of its own.
+    ["macOS", "x86_64-apple-darwin", []],
     ["iOS", "aarch64-apple-ios", ["--features", "store-appstore"]],
   ]) {
     const linked = tree(target, features, "normal,no-proc-macro");
     for (const [name, licence] of tree(target, features, "normal,build")) {
-      const entry = found.get(name) ?? { name, licence, ships: [], build: [] };
-      (linked.has(name) ? entry.ships : entry.build).push(system);
+      const entry = found.get(name) ?? { name, licence, ships: new Set(), build: new Set() };
+      (linked.has(name) ? entry.ships : entry.build).add(system);
       found.set(name, entry);
     }
   }
   return [...found.values()].map(({ name, licence, ships, build }) => ({
     name,
     licence,
-    linked: ships.length > 0,
-    where: ships.length ? `linked: ${ships.join(", ")}` : `build only: ${build.join(", ")}`,
+    linked: ships.size > 0,
+    where: ships.size ? `linked: ${[...ships].join(", ")}` : `build only: ${[...build].join(", ")}`,
   }));
 }
 
@@ -78,12 +82,35 @@ export function javascript() {
   return [...found.values()];
 }
 
-/** Changes whenever Cargo.lock gains, loses or bumps a third-party crate, not with the app's version. */
-export function lockHash() {
-  const crates = readFileSync(path.join(tauri, "Cargo.lock"), "utf8")
+/** The workspace's manifests: the app's and its plugins'. */
+function manifests(folder = tauri) {
+  return readdirSync(folder, { withFileTypes: true }).flatMap((e) => {
+    if (e.isDirectory()) return e.name === "target" ? [] : manifests(path.join(folder, e.name));
+    return e.name === "Cargo.toml" ? [path.join(folder, e.name)] : [];
+  });
+}
+
+/**
+ * Changes whenever the crates of a build may have: Cargo.lock gains, loses or bumps a third-party
+ * crate, or a manifest changes outside `[package]` (a feature or a target can link a crate already
+ * locked). The app's version does not change it.
+ */
+export function graphHash() {
+  const read = (file) => readFileSync(file, "utf8").replace(/\r\n?/g, "\n");
+  const crates = read(path.join(tauri, "Cargo.lock"))
     .split(/^\[\[package\]\]$/m)
     .filter((block) => /^source = /m.test(block))
     .map((block) => `${/^name = "(.*)"/m.exec(block)[1]} ${/^version = "(.*)"/m.exec(block)[1]}`)
     .sort();
-  return createHash("sha256").update(crates.join("\n")).digest("hex");
+  const declared = manifests()
+    .sort()
+    .map((file) =>
+      read(file)
+        .split(/^(?=\[)/m)
+        .filter((table) => !/^\[(workspace\.)?package\]/.test(table))
+        .join("")
+        // Comments and blank lines say nothing to cargo.
+        .replace(/^\s*(#.*)?\n/gm, ""),
+    );
+  return createHash("sha256").update([...crates, ...declared].join("\n")).digest("hex");
 }

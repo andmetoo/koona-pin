@@ -1,5 +1,5 @@
 {
- "lockHash": "8a34ebf455ec2ece40e525b4be7a1d205c93ce3cb66eec380ca454fb96bb90f0",
+ "graphHash": "27f8a15d874212a3402543c9ec9cb979037de6022705db014371b30455ceeb94",
  "packages": [
   {
    "name": "@mixmark-io/domino",
@@ -496,6 +496,17 @@
    ]
   },
   {
+   "name": "core_detect",
+   "version": "1.0.0",
+   "licence": "MIT/Apache-2.0",
+   "kind": "crate",
+   "url": "https://github.com/thomcc/core_detect",
+   "texts": [
+    19,
+    51
+   ]
+  },
+  {
    "name": "core-foundation",
    "version": "0.10.1",
    "licence": "MIT OR Apache-2.0",
@@ -503,7 +514,7 @@
    "url": "https://github.com/servo/core-foundation-rs",
    "texts": [
     19,
-    51
+    52
    ]
   },
   {
@@ -514,7 +525,7 @@
    "url": "https://github.com/servo/core-foundation-rs",
    "texts": [
     19,
-    51
+    52
    ]
   },
   {
@@ -525,7 +536,7 @@
    "url": "https://github.com/servo/core-foundation-rs",
    "texts": [
     19,
-    51
+    52
    ]
   },
   {
@@ -535,9 +546,9 @@
    "kind": "crate",
    "url": "https://github.com/servo/core-foundation-rs",
    "texts": [
-    52,
+    53,
     19,
-    51
+    52
    ]
   },
   {
@@ -548,7 +559,7 @@
    "url": "https://github.com/servo/core-foundation-rs",
    "texts": [
     19,
-    51
+    52
    ]
   },
   {
@@ -559,7 +570,7 @@
    "url": "https://github.com/RustCrypto/utils",
    "texts": [
     10,
-    53
+    54
    ]
   },
   {
@@ -580,8 +591,8 @@
    "kind": "crate",
    "url": "https://github.com/srijs/rust-crc32fast",
    "texts": [
-    54,
-    55
+    55,
+    56
    ]
   },
   {
@@ -592,8 +603,8 @@
    "url": "https://github.com/crossbeam-rs/crossbeam",
    "texts": [
     19,
-    56,
-    57
+    57,
+    58
    ]
   },
   {
@@ -604,7 +615,7 @@
    "url": "https://github.com/crossbeam-rs/crossbeam",
    "texts": [
     19,
-    56
+    57
    ]
   },
   {
@@ -615,7 +626,7 @@
    "url": "https://github.com/RustCrypto/traits",
    "texts": [
     10,
-    58
+    59
    ]
   },
   {
@@ -626,7 +637,7 @@
    "url": "https://github.com/RustCrypto/traits",
    "texts": [
     10,
-    59
+    60
    ]
   },
   {
@@ -636,7 +647,7 @@
    "kind": "npm",
    "url": "git://github.com/fb55/css-select",
    "texts": [
-    60
+    61
    ]
   },
   {
@@ -646,7 +657,7 @@
    "kind": "npm",
    "url": "https://github.com/fb55/css-what",
    "texts": [
-    60
+    61
    ]
   },
   {
@@ -667,7 +678,7 @@
    "url": "https://github.com/servo/rust-cssparser",
    "source": "https://crates.io/api/v1/crates/cssparser/0.38.0/download",
    "texts": [
-    61
+    62
    ]
   },
   {
@@ -677,8 +688,8 @@
    "kind": "crate",
    "url": "https://github.com/mmastrac/linktime",
    "texts": [
-    54,
-    62
+    55,
+    63
    ]
   },
   {
@@ -689,7 +700,7 @@
    "url": "https://github.com/RustCrypto/utils",
    "texts": [
     42,
-    63
+    64
    ]
   },
   {
@@ -699,7 +710,7 @@
    "kind": "crate",
    "url": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek",
    "texts": [
-    64
+    65
    ]
   },
   {
@@ -709,7 +720,7 @@
    "kind": "crate",
    "url": "https://github.com/ia0/data-encoding",
    "texts": [
-    65
+    66
    ]
   },
   {
@@ -719,7 +730,7 @@
    "kind": "npm",
    "url": "https://github.com/kepano/defuddle",
    "texts": [
-    66
+    67
    ]
   },
   {
@@ -729,8 +740,8 @@
    "kind": "crate",
    "url": "https://github.com/jhpratt/deranged",
    "texts": [
-    67,
-    68
+    68,
+    69
    ]
   },
   {
@@ -740,7 +751,7 @@
    "kind": "crate",
    "url": "https://github.com/JelteF/derive_more",
    "texts": [
-    69
+    70
    ]
   },
   {
@@ -751,7 +762,7 @@
    "url": "https://github.com/RustCrypto/traits",
    "texts": [
     10,
-    70
+    71
    ]
   },
   {
@@ -762,7 +773,7 @@
    "url": "https://github.com/RustCrypto/traits",
    "texts": [
     10,
-    71
+    72
    ]
   },
   {
@@ -772,8 +783,8 @@
    "kind": "crate",
    "url": "https://github.com/soc/dirs-rs",
    "texts": [
-    72,
-    73
+    73,
+    74
    ]
   },
   {
@@ -783,8 +794,8 @@
    "kind": "crate",
    "url": "https://codeberg.org/dirs/dirs-rs",
    "texts": [
-    72,
-    73
+    73,
+    74
    ]
   },
   {
@@ -794,8 +805,8 @@
    "kind": "crate",
    "url": "https://github.com/dirs-dev/dirs-sys-rs",
    "texts": [
-    72,
-    73
+    73,
+    74
    ]
   },
   {
@@ -805,7 +816,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    74
+    75
    ]
   },
   {
@@ -815,7 +826,7 @@
    "kind": "npm",
    "url": "git://github.com/cheeriojs/dom-serializer",
    "texts": [
-    75
+    76
    ]
   },
   {
@@ -825,7 +836,7 @@
    "kind": "npm",
    "url": "git://github.com/cheeriojs/dom-serializer",
    "texts": [
-    76
+    77
    ]
   },
   {
@@ -835,7 +846,7 @@
    "kind": "npm",
    "url": "git://github.com/fb55/domelementtype",
    "texts": [
-    60
+    61
    ]
   },
   {
@@ -845,7 +856,7 @@
    "kind": "npm",
    "url": "git://github.com/fb55/domelementtype",
    "texts": [
-    60
+    61
    ]
   },
   {
@@ -855,7 +866,7 @@
    "kind": "npm",
    "url": "git://github.com/fb55/domhandler",
    "texts": [
-    60
+    61
    ]
   },
   {
@@ -865,7 +876,7 @@
    "kind": "npm",
    "url": "git://github.com/fb55/domhandler",
    "texts": [
-    60
+    61
    ]
   },
   {
@@ -876,8 +887,8 @@
    "url": "git://github.com/cure53/DOMPurify",
    "texts": [
     42,
-    61,
-    77
+    62,
+    78
    ]
   },
   {
@@ -887,7 +898,7 @@
    "kind": "npm",
    "url": "git://github.com/fb55/domutils",
    "texts": [
-    60
+    61
    ]
   },
   {
@@ -897,7 +908,7 @@
    "kind": "npm",
    "url": "git://github.com/fb55/domutils",
    "texts": [
-    60
+    61
    ]
   },
   {
@@ -907,8 +918,8 @@
    "kind": "crate",
    "url": "https://github.com/rust-windowing/winit",
    "texts": [
-    54,
-    78
+    55,
+    79
    ]
   },
   {
@@ -930,7 +941,7 @@
    "url": "https://github.com/upsuper/dtoa-short",
    "source": "https://crates.io/api/v1/crates/dtoa-short/0.3.5/download",
    "texts": [
-    61
+    62
    ]
   },
   {
@@ -961,7 +972,7 @@
    "kind": "crate",
    "url": "https://github.com/rust-scraper/ego-tree",
    "texts": [
-    79
+    80
    ]
   },
   {
@@ -972,7 +983,7 @@
    "url": "https://github.com/nvzqz/embed-plist-rs",
    "texts": [
     42,
-    80
+    81
    ]
   },
   {
@@ -982,10 +993,10 @@
    "kind": "crate",
    "url": "https://github.com/hsivonen/encoding_rs",
    "texts": [
-    81,
-    42,
     82,
-    83
+    42,
+    83,
+    84
    ]
   },
   {
@@ -995,7 +1006,7 @@
    "kind": "npm",
    "url": "git://github.com/fb55/entities",
    "texts": [
-    60
+    61
    ]
   },
   {
@@ -1005,7 +1016,7 @@
    "kind": "npm",
    "url": "https://github.com/fb55/entities",
    "texts": [
-    60
+    61
    ]
   },
   {
@@ -1015,7 +1026,7 @@
    "kind": "npm",
    "url": "https://github.com/fb55/entities",
    "texts": [
-    60
+    61
    ]
   },
   {
@@ -1026,7 +1037,7 @@
    "url": "https://github.com/indexmap-rs/equivalent",
    "texts": [
     19,
-    84
+    85
    ]
   },
   {
@@ -1048,7 +1059,7 @@
    "url": "https://github.com/lambda-fairy/rust-errno",
    "texts": [
     19,
-    85
+    86
    ]
   },
   {
@@ -1058,8 +1069,8 @@
    "kind": "crate",
    "url": "https://github.com/sfackler/rust-fallible-iterator",
    "texts": [
-    54,
-    86
+    55,
+    87
    ]
   },
   {
@@ -1069,8 +1080,8 @@
    "kind": "crate",
    "url": "https://github.com/sfackler/fallible-streaming-iterator",
    "texts": [
-    54,
-    87
+    55,
+    88
    ]
   },
   {
@@ -1092,7 +1103,7 @@
    "url": "https://github.com/image-rs/fdeflate",
    "texts": [
     2,
-    88
+    89
    ]
   },
   {
@@ -1102,7 +1113,7 @@
    "kind": "crate",
    "url": "https://github.com/feed-rs/feed-rs.git",
    "texts": [
-    89
+    90
    ]
   },
   {
@@ -1124,7 +1135,7 @@
    "url": "https://github.com/rust-lang/flate2-rs",
    "texts": [
     19,
-    90
+    91
    ]
   },
   {
@@ -1135,7 +1146,7 @@
    "url": "https://github.com/servo/rust-fnv",
    "texts": [
     19,
-    91
+    92
    ]
   },
   {
@@ -1145,7 +1156,7 @@
    "kind": "crate",
    "url": "https://github.com/orlp/foldhash",
    "texts": [
-    92
+    93
    ]
   },
   {
@@ -1155,8 +1166,8 @@
    "kind": "crate",
    "url": "https://github.com/sfackler/foreign-types",
    "texts": [
-    54,
-    93
+    55,
+    94
    ]
   },
   {
@@ -1166,8 +1177,8 @@
    "kind": "crate",
    "url": "https://github.com/sfackler/foreign-types",
    "texts": [
-    54,
-    93
+    55,
+    94
    ]
   },
   {
@@ -1178,7 +1189,7 @@
    "url": "https://github.com/servo/rust-url",
    "texts": [
     19,
-    94
+    95
    ]
   },
   {
@@ -1188,8 +1199,8 @@
    "kind": "crate",
    "url": "https://github.com/rust-lang/futures-rs",
    "texts": [
-    95,
-    96
+    96,
+    97
    ]
   },
   {
@@ -1199,8 +1210,8 @@
    "kind": "crate",
    "url": "https://github.com/rust-lang/futures-rs",
    "texts": [
-    95,
-    96
+    96,
+    97
    ]
   },
   {
@@ -1210,8 +1221,8 @@
    "kind": "crate",
    "url": "https://github.com/rust-lang/futures-rs",
    "texts": [
-    95,
-    96
+    96,
+    97
    ]
   },
   {
@@ -1221,8 +1232,8 @@
    "kind": "crate",
    "url": "https://github.com/rust-lang/futures-rs",
    "texts": [
-    95,
-    96
+    96,
+    97
    ]
   },
   {
@@ -1232,8 +1243,8 @@
    "kind": "crate",
    "url": "https://github.com/rust-lang/futures-rs",
    "texts": [
-    95,
-    96
+    96,
+    97
    ]
   },
   {
@@ -1243,8 +1254,8 @@
    "kind": "crate",
    "url": "https://github.com/rust-lang/futures-rs",
    "texts": [
-    95,
-    96
+    96,
+    97
    ]
   },
   {
@@ -1254,8 +1265,8 @@
    "kind": "crate",
    "url": "https://github.com/rust-lang/futures-rs",
    "texts": [
-    95,
-    96
+    96,
+    97
    ]
   },
   {
@@ -1265,8 +1276,8 @@
    "kind": "crate",
    "url": "https://github.com/rust-lang/futures-rs",
    "texts": [
-    95,
-    96
+    96,
+    97
    ]
   },
   {
@@ -1276,7 +1287,7 @@
    "kind": "crate",
    "url": "https://github.com/fizyk20/generic-array.git",
    "texts": [
-    97
+    98
    ]
   },
   {
@@ -1297,8 +1308,8 @@
    "kind": "crate",
    "url": "https://github.com/rust-random/getrandom",
    "texts": [
-    98,
-    99
+    99,
+    100
    ]
   },
   {
@@ -1308,8 +1319,8 @@
    "kind": "crate",
    "url": "https://github.com/rust-random/getrandom",
    "texts": [
-    98,
-    100
+    99,
+    101
    ]
   },
   {
@@ -1319,8 +1330,8 @@
    "kind": "crate",
    "url": "https://github.com/rust-random/getrandom",
    "texts": [
-    98,
-    101
+    99,
+    102
    ]
   },
   {
@@ -1331,7 +1342,7 @@
    "url": "https://github.com/image-rs/image-gif",
    "texts": [
     19,
-    102
+    103
    ]
   },
   {
@@ -1353,7 +1364,7 @@
    "url": "https://github.com/rust-lang/hashbrown",
    "texts": [
     19,
-    103
+    104
    ]
   },
   {
@@ -1363,8 +1374,8 @@
    "kind": "crate",
    "url": "https://github.com/djc/hashlink",
    "texts": [
-    104,
-    105
+    105,
+    106
    ]
   },
   {
@@ -1375,7 +1386,7 @@
    "url": "https://github.com/withoutboats/heck",
    "texts": [
     19,
-    106
+    107
    ]
   },
   {
@@ -1386,7 +1397,7 @@
    "url": "https://github.com/RustCrypto/KDFs/",
    "texts": [
     10,
-    107
+    108
    ]
   },
   {
@@ -1397,7 +1408,7 @@
    "url": "https://github.com/RustCrypto/MACs",
    "texts": [
     10,
-    70
+    71
    ]
   },
   {
@@ -1407,7 +1418,7 @@
    "kind": "npm",
    "url": "https://github.com/WebReflection/html-escaper",
    "texts": [
-    108
+    109
    ]
   },
   {
@@ -1417,7 +1428,7 @@
    "kind": "npm",
    "url": "https://github.com/i18next/html-parse-stringify",
    "texts": [
-    109
+    110
    ]
   },
   {
@@ -1428,7 +1439,7 @@
    "url": "https://github.com/servo/html5ever",
    "texts": [
     19,
-    110
+    111
    ]
   },
   {
@@ -1438,7 +1449,7 @@
    "kind": "npm",
    "url": "git://github.com/fb55/htmlparser2",
    "texts": [
-    111
+    112
    ]
   },
   {
@@ -1448,8 +1459,8 @@
    "kind": "crate",
    "url": "https://github.com/hyperium/http",
    "texts": [
-    112,
-    113
+    113,
+    114
    ]
   },
   {
@@ -1459,7 +1470,7 @@
    "kind": "crate",
    "url": "https://github.com/hyperium/http-body",
    "texts": [
-    114
+    115
    ]
   },
   {
@@ -1469,7 +1480,7 @@
    "kind": "crate",
    "url": "https://github.com/hyperium/http-body",
    "texts": [
-    114
+    115
    ]
   },
   {
@@ -1480,7 +1491,7 @@
    "url": "https://github.com/seanmonstar/httparse",
    "texts": [
     19,
-    115
+    116
    ]
   },
   {
@@ -1501,7 +1512,7 @@
    "kind": "crate",
    "url": "https://github.com/hyperium/hyper",
    "texts": [
-    116
+    117
    ]
   },
   {
@@ -1512,8 +1523,8 @@
    "url": "https://github.com/rustls/hyper-rustls",
    "texts": [
     19,
-    117,
-    118
+    118,
+    119
    ]
   },
   {
@@ -1523,7 +1534,7 @@
    "kind": "crate",
    "url": "https://github.com/hyperium/hyper-util",
    "texts": [
-    119
+    120
    ]
   },
   {
@@ -1533,7 +1544,7 @@
    "kind": "npm",
    "url": "https://github.com/i18next/i18next",
    "texts": [
-    120
+    121
    ]
   },
   {
@@ -1543,8 +1554,8 @@
    "kind": "crate",
    "url": "https://github.com/strawlab/iana-time-zone",
    "texts": [
-    121,
-    122
+    122,
+    123
    ]
   },
   {
@@ -1554,7 +1565,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -1564,7 +1575,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -1574,7 +1585,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -1584,7 +1595,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -1594,7 +1605,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -1604,7 +1615,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -1614,7 +1625,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -1624,7 +1635,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -1634,7 +1645,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -1644,7 +1655,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -1654,7 +1665,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -1665,7 +1676,7 @@
    "url": "https://github.com/servo/rust-url/",
    "texts": [
     19,
-    124
+    125
    ]
   },
   {
@@ -1676,7 +1687,7 @@
    "url": "https://github.com/hsivonen/idna_adapter",
    "texts": [
     19,
-    125
+    126
    ]
   },
   {
@@ -1687,7 +1698,7 @@
    "url": "https://github.com/image-rs/image",
    "texts": [
     2,
-    88
+    89
    ]
   },
   {
@@ -1698,7 +1709,7 @@
    "url": "https://github.com/image-rs/image-webp",
    "texts": [
     2,
-    88
+    89
    ]
   },
   {
@@ -1709,7 +1720,7 @@
    "url": "https://github.com/indexmap-rs/indexmap",
    "texts": [
     19,
-    126
+    127
    ]
   },
   {
@@ -1719,7 +1730,7 @@
    "kind": "crate",
    "url": "https://github.com/bojand/infer",
    "texts": [
-    127
+    128
    ]
   },
   {
@@ -1730,7 +1741,7 @@
    "url": "https://github.com/RustCrypto/utils",
    "texts": [
     10,
-    128
+    129
    ]
   },
   {
@@ -1740,7 +1751,7 @@
    "kind": "crate",
    "url": "https://github.com/djc/instant-xml",
    "texts": [
-    129
+    130
    ]
   },
   {
@@ -1750,8 +1761,8 @@
    "kind": "crate",
    "url": "https://github.com/krisprice/ipnet",
    "texts": [
-    130,
-    131
+    131,
+    132
    ]
   },
   {
@@ -1796,8 +1807,8 @@
    "kind": "crate",
    "url": "https://github.com/idubrov/json-patch",
    "texts": [
-    54,
-    132
+    55,
+    133
    ]
   },
   {
@@ -1807,8 +1818,8 @@
    "kind": "crate",
    "url": "https://github.com/chanced/jsonptr",
    "texts": [
-    133,
-    134
+    134,
+    135
    ]
   },
   {
@@ -1819,7 +1830,7 @@
    "url": "https://github.com/rust-windowing/keyboard-types",
    "texts": [
     19,
-    135
+    136
    ]
   },
   {
@@ -1830,7 +1841,7 @@
    "url": "https://github.com/rust-lang/libc",
    "texts": [
     17,
-    136
+    137
    ]
   },
   {
@@ -1840,7 +1851,7 @@
    "kind": "crate",
    "url": "https://github.com/rusqlite/rusqlite",
    "texts": [
-    137
+    138
    ]
   },
   {
@@ -1850,7 +1861,7 @@
    "kind": "npm",
    "url": "https://github.com/WebReflection/linkedom",
    "texts": [
-    138
+    139
    ]
   },
   {
@@ -1860,7 +1871,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -1870,7 +1881,7 @@
    "kind": "font",
    "url": "https://github.com/fontsource/font-files",
    "texts": [
-    139
+    140
    ]
   },
   {
@@ -1881,7 +1892,7 @@
    "url": "https://github.com/Amanieu/parking_lot",
    "texts": [
     19,
-    140
+    141
    ]
   },
   {
@@ -1902,9 +1913,9 @@
    "kind": "npm",
    "url": "https://github.com/lucide-icons/lucide",
    "texts": [
-    141,
     142,
-    143
+    143,
+    144
    ]
   },
   {
@@ -1915,7 +1926,7 @@
    "url": "https://github.com/servo/html5ever",
    "texts": [
     19,
-    110
+    111
    ]
   },
   {
@@ -1925,7 +1936,7 @@
    "kind": "npm",
    "url": "https://github.com/asnunes/mathml-to-latex",
    "texts": [
-    144
+    145
    ]
   },
   {
@@ -1936,7 +1947,7 @@
    "url": "https://github.com/RustCrypto/hashes",
    "texts": [
     10,
-    145
+    146
    ]
   },
   {
@@ -1946,7 +1957,7 @@
    "kind": "crate",
    "url": "https://github.com/picoHz/mediatype",
    "texts": [
-    146
+    147
    ]
   },
   {
@@ -1969,7 +1980,7 @@
    "url": "https://github.com/hyperium/mime",
    "texts": [
     19,
-    147
+    148
    ]
   },
   {
@@ -1979,7 +1990,7 @@
    "kind": "crate",
    "url": "https://github.com/jedisct1/rust-minisign-verify",
    "texts": [
-    148
+    149
    ]
   },
   {
@@ -1989,10 +2000,10 @@
    "kind": "crate",
    "url": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
    "texts": [
-    149,
-    2,
     150,
-    151
+    2,
+    151,
+    152
    ]
   },
   {
@@ -2002,10 +2013,10 @@
    "kind": "crate",
    "url": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
    "texts": [
-    149,
-    2,
     150,
-    151
+    2,
+    151,
+    152
    ]
   },
   {
@@ -2015,7 +2026,7 @@
    "kind": "crate",
    "url": "https://github.com/tokio-rs/mio",
    "texts": [
-    152
+    153
    ]
   },
   {
@@ -2025,8 +2036,8 @@
    "kind": "crate",
    "url": "https://github.com/awxkee/moxcms.git",
    "texts": [
-    153,
-    154
+    154,
+    155
    ]
   },
   {
@@ -2037,8 +2048,8 @@
    "url": "https://github.com/tauri-apps/muda",
    "texts": [
     19,
-    155,
-    156
+    156,
+    157
    ]
   },
   {
@@ -2048,7 +2059,7 @@
    "kind": "crate",
    "url": "https://github.com/mbrubeck/rust-debug-unreachable",
    "texts": [
-    157
+    158
    ]
   },
   {
@@ -2058,7 +2069,7 @@
    "kind": "crate",
    "url": "https://github.com/nix-rust/nix",
    "texts": [
-    158
+    159
    ]
   },
   {
@@ -2068,7 +2079,7 @@
    "kind": "npm",
    "url": "https://github.com/fb55/nth-check",
    "texts": [
-    60
+    61
    ]
   },
   {
@@ -2079,7 +2090,7 @@
    "url": "https://github.com/jhpratt/num-conv",
    "texts": [
     2,
-    159
+    160
    ]
   },
   {
@@ -2110,7 +2121,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    160
+    161
    ]
   },
   {
@@ -2120,7 +2131,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    161
+    162
    ]
   },
   {
@@ -2130,7 +2141,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    162
+    163
    ]
   },
   {
@@ -2140,7 +2151,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    163
+    164
    ]
   },
   {
@@ -2150,7 +2161,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    164
+    165
    ]
   },
   {
@@ -2160,7 +2171,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    165
+    166
    ]
   },
   {
@@ -2170,7 +2181,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    166
+    167
    ]
   },
   {
@@ -2180,7 +2191,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    167
+    168
    ]
   },
   {
@@ -2210,7 +2221,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    168
+    169
    ]
   },
   {
@@ -2220,7 +2231,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    169
+    170
    ]
   },
   {
@@ -2230,7 +2241,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    170
+    171
    ]
   },
   {
@@ -2240,7 +2251,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    171
+    172
    ]
   },
   {
@@ -2250,7 +2261,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    172
+    173
    ]
   },
   {
@@ -2260,7 +2271,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    173
+    174
    ]
   },
   {
@@ -2270,7 +2281,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    174
+    175
    ]
   },
   {
@@ -2280,7 +2291,7 @@
    "kind": "crate",
    "url": "https://github.com/madsmtm/objc2",
    "texts": [
-    175
+    176
    ]
   },
   {
@@ -2301,7 +2312,7 @@
    "kind": "font",
    "url": "https://github.com/fontsource/font-files",
    "texts": [
-    176
+    177
    ]
   },
   {
@@ -2311,7 +2322,7 @@
    "kind": "crate",
    "url": "https://github.com/Byron/open-rs",
    "texts": [
-    177
+    178
    ]
   },
   {
@@ -2322,7 +2333,7 @@
    "url": "https://github.com/soc/option-ext.git",
    "source": "https://crates.io/api/v1/crates/option-ext/0.2.0/download",
    "texts": [
-    178
+    179
    ]
   },
   {
@@ -2332,7 +2343,7 @@
    "kind": "crate",
    "url": "https://github.com/stanislav-tkach/os_info",
    "texts": [
-    179
+    180
    ]
   },
   {
@@ -2343,7 +2354,7 @@
    "url": "https://github.com/mdevils/rust-osakit",
    "texts": [
     17,
-    180
+    181
    ]
   },
   {
@@ -2354,7 +2365,7 @@
    "url": "https://github.com/Amanieu/parking_lot",
    "texts": [
     19,
-    140
+    141
    ]
   },
   {
@@ -2365,7 +2376,7 @@
    "url": "https://github.com/Amanieu/parking_lot",
    "texts": [
     19,
-    140
+    141
    ]
   },
   {
@@ -2376,7 +2387,7 @@
    "url": "https://github.com/servo/rust-url/",
    "texts": [
     19,
-    124
+    125
    ]
   },
   {
@@ -2386,7 +2397,7 @@
    "kind": "crate",
    "url": "https://github.com/rust-phf/rust-phf",
    "texts": [
-    181
+    182
    ]
   },
   {
@@ -2396,7 +2407,7 @@
    "kind": "crate",
    "url": "https://github.com/rust-phf/rust-phf",
    "texts": [
-    181
+    182
    ]
   },
   {
@@ -2406,7 +2417,7 @@
    "kind": "crate",
    "url": "https://github.com/rust-phf/rust-phf",
    "texts": [
-    181
+    182
    ]
   },
   {
@@ -2416,7 +2427,7 @@
    "kind": "crate",
    "url": "https://github.com/rust-phf/rust-phf",
    "texts": [
-    181
+    182
    ]
   },
   {
@@ -2437,7 +2448,7 @@
    "kind": "crate",
    "url": "https://github.com/ebarnard/rust-plist/",
    "texts": [
-    182
+    183
    ]
   },
   {
@@ -2448,7 +2459,7 @@
    "url": "https://github.com/image-rs/image-png",
    "texts": [
     19,
-    183
+    184
    ]
   },
   {
@@ -2459,7 +2470,7 @@
    "url": "https://github.com/RustCrypto/universal-hashes",
    "texts": [
     10,
-    184
+    185
    ]
   },
   {
@@ -2469,7 +2480,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -2479,8 +2490,8 @@
    "kind": "crate",
    "url": "https://github.com/jhpratt/powerfmt",
    "texts": [
-    185,
-    186
+    186,
+    187
    ]
   },
   {
@@ -2490,7 +2501,7 @@
    "kind": "crate",
    "url": "https://github.com/emilio/precomputed-hash",
    "texts": [
-    187
+    188
    ]
   },
   {
@@ -2500,8 +2511,8 @@
    "kind": "crate",
    "url": "https://github.com/awxkee/pxfm",
    "texts": [
-    153,
-    154
+    154,
+    155
    ]
   },
   {
@@ -2511,8 +2522,8 @@
    "kind": "crate",
    "url": "http://github.com/tailhook/quick-error",
    "texts": [
-    54,
-    188
+    55,
+    189
    ]
   },
   {
@@ -2522,7 +2533,7 @@
    "kind": "crate",
    "url": "https://github.com/tafia/quick-xml",
    "texts": [
-    189
+    190
    ]
   },
   {
@@ -2532,9 +2543,9 @@
    "kind": "crate",
    "url": "https://github.com/rust-random/rand",
    "texts": [
-    190,
     191,
-    192
+    192,
+    193
    ]
   },
   {
@@ -2544,9 +2555,9 @@
    "kind": "crate",
    "url": "https://github.com/rust-random/rand_core",
    "texts": [
-    193,
     194,
-    195
+    195,
+    196
    ]
   },
   {
@@ -2557,8 +2568,8 @@
    "url": "https://github.com/rust-windowing/raw-window-handle",
    "texts": [
     2,
-    196,
-    197
+    197,
+    198
    ]
   },
   {
@@ -2568,7 +2579,7 @@
    "kind": "npm",
    "url": "https://github.com/react/react",
    "texts": [
-    198
+    199
    ]
   },
   {
@@ -2578,7 +2589,7 @@
    "kind": "npm",
    "url": "https://github.com/react/react",
    "texts": [
-    198
+    199
    ]
   },
   {
@@ -2588,7 +2599,7 @@
    "kind": "npm",
    "url": "https://github.com/i18next/react-i18next",
    "texts": [
-    199
+    200
    ]
   },
   {
@@ -2633,7 +2644,7 @@
    "texts": [
     19,
     26,
-    200
+    201
    ]
   },
   {
@@ -2643,8 +2654,8 @@
    "kind": "crate",
    "url": "https://github.com/seanmonstar/reqwest",
    "texts": [
-    201,
-    202
+    202,
+    203
    ]
   },
   {
@@ -2654,8 +2665,8 @@
    "kind": "crate",
    "url": "https://github.com/seanmonstar/reqwest",
    "texts": [
-    201,
-    203
+    202,
+    204
    ]
   },
   {
@@ -2665,8 +2676,8 @@
    "kind": "crate",
    "url": "https://github.com/PolyMeilex/rfd",
    "texts": [
-    204,
-    205
+    205,
+    206
    ]
   },
   {
@@ -2676,12 +2687,12 @@
    "kind": "crate",
    "url": "https://github.com/briansmith/ring",
    "texts": [
-    206,
     207,
     208,
-    19,
     209,
-    210
+    19,
+    210,
+    211
    ]
   },
   {
@@ -2691,7 +2702,7 @@
    "kind": "crate",
    "url": "https://github.com/modelcontextprotocol/rust-sdk/",
    "texts": [
-    211
+    212
    ]
   },
   {
@@ -2701,7 +2712,7 @@
    "kind": "crate",
    "url": "https://github.com/rusqlite/rusqlite",
    "texts": [
-    137
+    138
    ]
   },
   {
@@ -2732,9 +2743,9 @@
    "kind": "crate",
    "url": "https://github.com/bytecodealliance/rustix",
    "texts": [
-    212,
-    19,
     213,
+    19,
+    214,
     9
    ]
   },
@@ -2746,8 +2757,8 @@
    "url": "https://github.com/rustls/rustls",
    "texts": [
     19,
-    117,
-    118
+    118,
+    119
    ]
   },
   {
@@ -2757,8 +2768,8 @@
    "kind": "crate",
    "url": "https://github.com/rustls/pki-types",
    "texts": [
-    214,
-    215
+    215,
+    216
    ]
   },
   {
@@ -2769,7 +2780,7 @@
    "url": "https://github.com/rustls/rustls-platform-verifier",
    "texts": [
     42,
-    216
+    217
    ]
   },
   {
@@ -2779,7 +2790,7 @@
    "kind": "crate",
    "url": "https://github.com/rustls/webpki",
    "texts": [
-    217
+    218
    ]
   },
   {
@@ -2789,7 +2800,7 @@
    "kind": "crate",
    "url": "https://github.com/paolobarbolini/rusty-s3",
    "texts": [
-    218
+    219
    ]
   },
   {
@@ -2800,7 +2811,7 @@
    "url": "https://github.com/dtolnay/ryu",
    "texts": [
     17,
-    219
+    220
    ]
   },
   {
@@ -2811,7 +2822,7 @@
    "url": "https://github.com/BurntSushi/same-file",
    "texts": [
     12,
-    220,
+    221,
     14
    ]
   },
@@ -2822,7 +2833,7 @@
    "kind": "npm",
    "url": "https://github.com/react/react",
    "texts": [
-    198
+    199
    ]
   },
   {
@@ -2832,7 +2843,7 @@
    "kind": "crate",
    "url": "https://github.com/GREsau/schemars",
    "texts": [
-    221
+    222
    ]
   },
   {
@@ -2843,7 +2854,7 @@
    "url": "https://github.com/bluss/scopeguard",
    "texts": [
     19,
-    222
+    223
    ]
   },
   {
@@ -2853,7 +2864,7 @@
    "kind": "crate",
    "url": "https://github.com/rust-scraper/scraper",
    "texts": [
-    223
+    224
    ]
   },
   {
@@ -2864,7 +2875,7 @@
    "url": "https://github.com/kornelski/rust-security-framework",
    "texts": [
     19,
-    224
+    225
    ]
   },
   {
@@ -2875,7 +2886,7 @@
    "url": "https://github.com/kornelski/rust-security-framework",
    "texts": [
     19,
-    224
+    225
    ]
   },
   {
@@ -2886,7 +2897,7 @@
    "url": "https://github.com/servo/stylo",
    "source": "https://crates.io/api/v1/crates/selectors/0.41.0/download",
    "texts": [
-    61
+    62
    ]
   },
   {
@@ -2940,8 +2951,8 @@
    "kind": "crate",
    "url": "https://github.com/toml-rs/toml",
    "texts": [
-    225,
-    226
+    226,
+    227
    ]
   },
   {
@@ -2952,7 +2963,7 @@
    "url": "https://github.com/nox/serde_urlencoded",
    "texts": [
     17,
-    227
+    228
    ]
   },
   {
@@ -2963,7 +2974,7 @@
    "url": "https://github.com/jonasbb/serde_with/",
    "texts": [
     19,
-    228
+    229
    ]
   },
   {
@@ -2985,7 +2996,7 @@
    "url": "https://github.com/chippers/serialize-to-javascript",
    "texts": [
     42,
-    229
+    230
    ]
   },
   {
@@ -3007,7 +3018,7 @@
    "url": "https://github.com/RustCrypto/hashes",
    "texts": [
     10,
-    145
+    146
    ]
   },
   {
@@ -3018,7 +3029,7 @@
    "url": "https://github.com/RustCrypto/hashes",
    "texts": [
     10,
-    230
+    231
    ]
   },
   {
@@ -3029,7 +3040,7 @@
    "url": "https://github.com/RustCrypto/hashes",
    "texts": [
     10,
-    145
+    146
    ]
   },
   {
@@ -3040,7 +3051,7 @@
    "url": "https://github.com/vorner/signal-hook",
    "texts": [
     19,
-    231
+    232
    ]
   },
   {
@@ -3050,7 +3061,7 @@
    "kind": "crate",
    "url": "https://github.com/mcountryman/simd-adler32",
    "texts": [
-    232
+    233
    ]
   },
   {
@@ -3061,7 +3072,7 @@
    "url": "https://github.com/rusticstuff/simdutf8",
    "texts": [
     2,
-    233
+    234
    ]
   },
   {
@@ -3071,9 +3082,9 @@
    "kind": "crate",
    "url": "https://github.com/jedisct1/rust-siphash",
    "texts": [
-    234,
+    235,
     42,
-    235
+    236
    ]
   },
   {
@@ -3083,7 +3094,7 @@
    "kind": "crate",
    "url": "https://github.com/tokio-rs/slab",
    "texts": [
-    236
+    237
    ]
   },
   {
@@ -3094,7 +3105,7 @@
    "url": "https://github.com/smallvec/smallvec",
    "texts": [
     19,
-    237
+    238
    ]
   },
   {
@@ -3104,7 +3115,7 @@
    "kind": "crate",
    "url": "https://github.com/gethopp/smappservice-rs",
    "texts": [
-    238
+    239
    ]
   },
   {
@@ -3126,7 +3137,7 @@
    "url": "https://github.com/storyyeller/stable_deref_trait",
    "texts": [
     19,
-    239
+    240
    ]
   },
   {
@@ -3137,7 +3148,7 @@
    "url": "https://github.com/servo/string-cache",
    "texts": [
     19,
-    51
+    52
    ]
   },
   {
@@ -3147,7 +3158,7 @@
    "kind": "crate",
    "url": "https://github.com/dalek-cryptography/subtle",
    "texts": [
-    240
+    241
    ]
   },
   {
@@ -3157,8 +3168,8 @@
    "kind": "crate",
    "url": "https://github.com/Brendonovich/swift-rs",
    "texts": [
-    241,
-    242
+    242,
+    243
    ]
   },
   {
@@ -3179,7 +3190,7 @@
    "url": "https://github.com/mullvad/system-configuration-rs",
    "texts": [
     19,
-    243
+    244
    ]
   },
   {
@@ -3190,7 +3201,7 @@
    "url": "https://github.com/mullvad/system-configuration-rs",
    "texts": [
     19,
-    243
+    244
    ]
   },
   {
@@ -3200,7 +3211,7 @@
    "kind": "npm",
    "url": "https://github.com/tailwindlabs/tailwindcss",
    "texts": [
-    244
+    245
    ]
   },
   {
@@ -3210,8 +3221,8 @@
    "kind": "crate",
    "url": "https://github.com/tauri-apps/tao",
    "texts": [
-    54,
-    245
+    55,
+    246
    ]
   },
   {
@@ -3222,7 +3233,7 @@
    "url": "https://github.com/composefs/tar-rs",
    "texts": [
     19,
-    246
+    247
    ]
   },
   {
@@ -3305,7 +3316,7 @@
    "texts": [
     4,
     2,
-    247
+    248
    ]
   },
   {
@@ -3360,7 +3371,7 @@
    "kind": "npm",
    "url": "git://github.com/ronkok/Temml",
    "texts": [
-    248
+    249
    ]
   },
   {
@@ -3371,7 +3382,7 @@
    "url": "https://github.com/Stebalien/tempfile",
    "texts": [
     19,
-    249
+    250
    ]
   },
   {
@@ -3382,7 +3393,7 @@
    "url": "https://github.com/servo/html5ever",
    "texts": [
     19,
-    250
+    251
    ]
   },
   {
@@ -3404,7 +3415,7 @@
    "url": "https://github.com/time-rs/time",
    "texts": [
     2,
-    251
+    252
    ]
   },
   {
@@ -3415,7 +3426,7 @@
    "url": "https://github.com/time-rs/time",
    "texts": [
     2,
-    251
+    252
    ]
   },
   {
@@ -3425,7 +3436,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -3436,7 +3447,7 @@
    "url": "https://github.com/Lokathor/tinyvec",
    "texts": [
     42,
-    62,
+    63,
     35
    ]
   },
@@ -3447,7 +3458,7 @@
    "kind": "crate",
    "url": "https://github.com/tokio-rs/tokio",
    "texts": [
-    252
+    253
    ]
   },
   {
@@ -3457,8 +3468,8 @@
    "kind": "crate",
    "url": "https://github.com/rustls/tokio-rustls",
    "texts": [
-    253,
-    254
+    254,
+    255
    ]
   },
   {
@@ -3468,7 +3479,7 @@
    "kind": "crate",
    "url": "https://github.com/snapview/tokio-tungstenite",
    "texts": [
-    255
+    256
    ]
   },
   {
@@ -3478,7 +3489,7 @@
    "kind": "crate",
    "url": "https://github.com/tokio-rs/tokio",
    "texts": [
-    252
+    253
    ]
   },
   {
@@ -3488,8 +3499,8 @@
    "kind": "crate",
    "url": "https://github.com/toml-rs/toml",
    "texts": [
-    225,
-    226
+    226,
+    227
    ]
   },
   {
@@ -3499,8 +3510,8 @@
    "kind": "crate",
    "url": "https://github.com/toml-rs/toml",
    "texts": [
-    225,
-    226
+    226,
+    227
    ]
   },
   {
@@ -3510,8 +3521,8 @@
    "kind": "crate",
    "url": "https://github.com/toml-rs/toml",
    "texts": [
-    225,
-    226
+    226,
+    227
    ]
   },
   {
@@ -3521,8 +3532,8 @@
    "kind": "crate",
    "url": "https://github.com/toml-rs/toml",
    "texts": [
-    225,
-    226
+    226,
+    227
    ]
   },
   {
@@ -3532,7 +3543,7 @@
    "kind": "crate",
    "url": "https://github.com/tower-rs/tower",
    "texts": [
-    256
+    257
    ]
   },
   {
@@ -3542,7 +3553,7 @@
    "kind": "crate",
    "url": "https://github.com/tower-rs/tower-http",
    "texts": [
-    257
+    258
    ]
   },
   {
@@ -3552,7 +3563,7 @@
    "kind": "crate",
    "url": "https://github.com/tower-rs/tower",
    "texts": [
-    256
+    257
    ]
   },
   {
@@ -3562,7 +3573,7 @@
    "kind": "crate",
    "url": "https://github.com/tower-rs/tower",
    "texts": [
-    256
+    257
    ]
   },
   {
@@ -3572,7 +3583,7 @@
    "kind": "crate",
    "url": "https://github.com/tokio-rs/tracing",
    "texts": [
-    258
+    259
    ]
   },
   {
@@ -3582,8 +3593,8 @@
    "kind": "crate",
    "url": "https://github.com/tokio-rs/tracing",
    "texts": [
-    258,
-    259
+    259,
+    260
    ]
   },
   {
@@ -3594,8 +3605,8 @@
    "url": "https://github.com/tauri-apps/tray-icon",
    "texts": [
     19,
-    155,
-    260
+    156,
+    261
    ]
   },
   {
@@ -3605,7 +3616,7 @@
    "kind": "crate",
    "url": "https://github.com/seanmonstar/try-lock",
    "texts": [
-    261
+    262
    ]
   },
   {
@@ -3615,7 +3626,7 @@
    "kind": "crate",
    "url": "https://github.com/Aleph-Alpha/ts-rs",
    "texts": [
-    262
+    263
    ]
   },
   {
@@ -3626,7 +3637,7 @@
    "url": "https://github.com/snapview/tungstenite-rs",
    "texts": [
     19,
-    263
+    264
    ]
   },
   {
@@ -3636,7 +3647,7 @@
    "kind": "npm",
    "url": "https://github.com/mixmark-io/turndown",
    "texts": [
-    264
+    265
    ]
   },
   {
@@ -3668,9 +3679,9 @@
    "kind": "crate",
    "url": "https://github.com/paholg/typenum",
    "texts": [
-    265,
     266,
-    267
+    267,
+    268
    ]
   },
   {
@@ -3680,7 +3691,7 @@
    "kind": "npm",
    "url": "https://github.com/WebReflection/uhyphen",
    "texts": [
-    268
+    269
    ]
   },
   {
@@ -3690,7 +3701,7 @@
    "kind": "crate",
    "url": "https://github.com/yeslogic/unicode-general-category",
    "texts": [
-    54
+    55
    ]
   },
   {
@@ -3700,10 +3711,10 @@
    "kind": "crate",
    "url": "https://github.com/unicode-rs/unicode-normalization",
    "texts": [
-    269,
+    270,
     19,
-    106,
-    270
+    107,
+    271
    ]
   },
   {
@@ -3713,9 +3724,9 @@
    "kind": "crate",
    "url": "https://github.com/unicode-rs/unicode-width",
    "texts": [
-    269,
+    270,
     19,
-    106
+    107
    ]
   },
   {
@@ -3726,7 +3737,7 @@
    "url": "https://github.com/RustCrypto/traits",
    "texts": [
     10,
-    271
+    272
    ]
   },
   {
@@ -3736,7 +3747,7 @@
    "kind": "crate",
    "url": "https://github.com/briansmith/untrusted",
    "texts": [
-    272
+    273
    ]
   },
   {
@@ -3747,7 +3758,7 @@
    "url": "https://github.com/servo/rust-url",
    "texts": [
     19,
-    124
+    125
    ]
   },
   {
@@ -3757,7 +3768,7 @@
    "kind": "crate",
    "url": "https://github.com/denoland/rust-urlpattern",
    "texts": [
-    273
+    274
    ]
   },
   {
@@ -3767,9 +3778,9 @@
    "kind": "crate",
    "url": "https://github.com/hsivonen/utf_types",
    "texts": [
-    274,
+    275,
     42,
-    82
+    83
    ]
   },
   {
@@ -3779,9 +3790,9 @@
    "kind": "crate",
    "url": "https://github.com/hsivonen/utf16_iter",
    "texts": [
-    275,
+    276,
     42,
-    82
+    83
    ]
   },
   {
@@ -3791,9 +3802,9 @@
    "kind": "crate",
    "url": "https://github.com/hsivonen/utf8_iter",
    "texts": [
-    276,
+    277,
     42,
-    82
+    83
    ]
   },
   {
@@ -3804,7 +3815,7 @@
    "url": "https://github.com/uuid-rs/uuid",
    "texts": [
     19,
-    277
+    278
    ]
   },
   {
@@ -3826,7 +3837,7 @@
    "kind": "crate",
    "url": "https://github.com/seanmonstar/want",
    "texts": [
-    278
+    279
    ]
   },
   {
@@ -3837,7 +3848,7 @@
    "url": "https://github.com/servo/html5ever",
    "texts": [
     19,
-    110
+    111
    ]
   },
   {
@@ -3847,8 +3858,8 @@
    "kind": "crate",
    "url": "https://github.com/daxpedda/web-time",
    "texts": [
-    279,
-    280
+    280,
+    281
    ]
   },
   {
@@ -3858,7 +3869,7 @@
    "kind": "crate",
    "url": "https://github.com/rustls/webpki-roots",
    "texts": [
-    281
+    282
    ]
   },
   {
@@ -3869,7 +3880,7 @@
    "url": "https://github.com/image-rs/weezl",
    "texts": [
     19,
-    282
+    283
    ]
   },
   {
@@ -3880,8 +3891,8 @@
    "url": "https://github.com/tauri-apps/tauri-plugin-vibrancy",
    "texts": [
     19,
-    283,
-    284
+    284,
+    285
    ]
   },
   {
@@ -3891,7 +3902,7 @@
    "kind": "crate",
    "url": "https://github.com/winnow-rs/winnow",
    "texts": [
-    285
+    286
    ]
   },
   {
@@ -3901,9 +3912,9 @@
    "kind": "crate",
    "url": "https://github.com/hsivonen/write16",
    "texts": [
-    274,
+    275,
     42,
-    82
+    83
    ]
   },
   {
@@ -3913,7 +3924,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -3924,8 +3935,8 @@
    "url": "https://github.com/tauri-apps/wry",
    "texts": [
     19,
-    286,
-    287
+    287,
+    288
    ]
   },
   {
@@ -3935,7 +3946,7 @@
    "kind": "crate",
    "url": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/x25519-dalek",
    "texts": [
-    288
+    289
    ]
   },
   {
@@ -3946,7 +3957,7 @@
    "url": "https://github.com/Stebalien/xattr",
    "texts": [
     19,
-    249
+    250
    ]
   },
   {
@@ -3957,7 +3968,7 @@
    "url": "https://github.com/RazrFalcon/xmlparser",
    "texts": [
     19,
-    289
+    290
    ]
   },
   {
@@ -3967,7 +3978,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -3977,7 +3988,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -3988,7 +3999,7 @@
    "url": "https://github.com/RustCrypto/utils",
    "texts": [
     42,
-    290
+    291
    ]
   },
   {
@@ -3998,7 +4009,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -4008,7 +4019,7 @@
    "kind": "crate",
    "url": "https://github.com/unicode-org/icu4x",
    "texts": [
-    123
+    124
    ]
   },
   {
@@ -4018,7 +4029,7 @@
    "kind": "crate",
    "url": "https://github.com/zip-rs/zip2",
    "texts": [
-    259
+    260
    ]
   },
   {
@@ -4039,8 +4050,8 @@
    "url": "https://github.com/etemesi254/zune-image",
    "texts": [
     42,
-    291,
-    292
+    292,
+    293
    ]
   },
   {
@@ -4051,8 +4062,8 @@
    "url": "https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg",
    "texts": [
     42,
-    291,
-    292
+    292,
+    293
    ]
   }
  ],
@@ -4108,6 +4119,7 @@
   "Permission is hereby granted, free of charge, to any person obtaining a\ncopy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS\nOR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
   "Apache License\n                        Version 2.0, January 2004\n                     http://www.apache.org/licenses/\n\nTERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n1. Definitions.\n\n   \"License\" shall mean the terms and conditions for use, reproduction,\n   and distribution as defined by Sections 1 through 9 of this document.\n\n   \"Licensor\" shall mean the copyright owner or entity authorized by\n   the copyright owner that is granting the License.\n\n   \"Legal Entity\" shall mean the union of the acting entity and all\n   other entities that control, are controlled by, or are under common\n   control with that entity. For the purposes of this definition,\n   \"control\" means (i) the power, direct or indirect, to cause the\n   direction or management of such entity, whether by contract or\n   otherwise, or (ii) ownership of fifty percent (50%) or more of the\n   outstanding shares, or (iii) beneficial ownership of such entity.\n\n   \"You\" (or \"Your\") shall mean an individual or Legal Entity\n   exercising permissions granted by this License.\n\n   \"Source\" form shall mean the preferred form for making modifications,\n   including but not limited to software source code, documentation\n   source, and configuration files.\n\n   \"Object\" form shall mean any form resulting from mechanical\n   transformation or translation of a Source form, including but\n   not limited to compiled object code, generated documentation,\n   and conversions to other media types.\n\n   \"Work\" shall mean the work of authorship, whether in Source or\n   Object form, made available under the License, as indicated by a\n   copyright notice that is included in or attached to the work\n   (an example is provided in the Appendix below).\n\n   \"Derivative Works\" shall mean any work, whether in Source or Object\n   form, that is based on (or derived from) the Work and for which the\n   editorial revisions, annotations, elaborations, or other modifications\n   represent, as a whole, an original work of authorship. For the purposes\n   of this License, Derivative Works shall not include works that remain\n   separable from, or merely link (or bind by name) to the interfaces of,\n   the Work and Derivative Works thereof.\n\n   \"Contribution\" shall mean any work of authorship, including\n   the original version of the Work and any modifications or additions\n   to that Work or Derivative Works thereof, that is intentionally\n   submitted to Licensor for inclusion in the Work by the copyright owner\n   or by an individual or Legal Entity authorized to submit on behalf of\n   the copyright owner. For the purposes of this definition, \"submitted\"\n   means any form of electronic, verbal, or written communication sent\n   to the Licensor or its representatives, including but not limited to\n   communication on electronic mailing lists, source code control systems,\n   and issue tracking systems that are managed by, or on behalf of, the\n   Licensor for the purpose of discussing and improving the Work, but\n   excluding communication that is conspicuously marked or otherwise\n   designated in writing by the copyright owner as \"Not a Contribution.\"\n\n   \"Contributor\" shall mean Licensor and any individual or Legal Entity\n   on behalf of whom a Contribution has been received by Licensor and\n   subsequently incorporated within the Work.\n\n2. Grant of Copyright License. Subject to the terms and conditions of\n   this License, each Contributor hereby grants to You a perpetual,\n   worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n   copyright license to reproduce, prepare Derivative Works of,\n   publicly display, publicly perform, sublicense, and distribute the\n   Work and such Derivative Works in Source or Object form.\n\n3. Grant of Patent License. Subject to the terms and conditions of\n   this License, each Contributor hereby grants to You a perpetual,\n   worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n   (except as stated in this section) patent license to make, have made,\n   use, offer to sell, sell, import, and otherwise transfer the Work,\n   where such license applies only to those patent claims licensable\n   by such Contributor that are necessarily infringed by their\n   Contribution(s) alone or by combination of their Contribution(s)\n   with the Work to which such Contribution(s) was submitted. If You\n   institute patent litigation against any entity (including a\n   cross-claim or counterclaim in a lawsuit) alleging that the Work\n   or a Contribution incorporated within the Work constitutes direct\n   or contributory patent infringement, then any patent licenses\n   granted to You under this License for that Work shall terminate\n   as of the date such litigation is filed.\n\n4. Redistribution. You may reproduce and distribute copies of the\n   Work or Derivative Works thereof in any medium, with or without\n   modifications, and in Source or Object form, provided that You\n   meet the following conditions:\n\n   (a) You must give any other recipients of the Work or\n       Derivative Works a copy of this License; and\n\n   (b) You must cause any modified files to carry prominent notices\n       stating that You changed the files; and\n\n   (c) You must retain, in the Source form of any Derivative Works\n       that You distribute, all copyright, patent, trademark, and\n       attribution notices from the Source form of the Work,\n       excluding those notices that do not pertain to any part of\n       the Derivative Works; and\n\n   (d) If the Work includes a \"NOTICE\" text file as part of its\n       distribution, then any Derivative Works that You distribute must\n       include a readable copy of the attribution notices contained\n       within such NOTICE file, excluding those notices that do not\n       pertain to any part of the Derivative Works, in at least one\n       of the following places: within a NOTICE text file distributed\n       as part of the Derivative Works; within the Source form or\n       documentation, if provided along with the Derivative Works; or,\n       within a display generated by the Derivative Works, if and\n       wherever such third-party notices normally appear. The contents\n       of the NOTICE file are for informational purposes only and\n       do not modify the License. You may add Your own attribution\n       notices within Derivative Works that You distribute, alongside\n       or as an addendum to the NOTICE text from the Work, provided\n       that such additional attribution notices cannot be construed\n       as modifying the License.\n\n   You may add Your own copyright statement to Your modifications and\n   may provide additional or different license terms and conditions\n   for use, reproduction, or distribution of Your modifications, or\n   for any such Derivative Works as a whole, provided Your use,\n   reproduction, and distribution of the Work otherwise complies with\n   the conditions stated in this License.\n\n5. Submission of Contributions. Unless You explicitly state otherwise,\n   any Contribution intentionally submitted for inclusion in the Work\n   by You to the Licensor shall be under the terms and conditions of\n   this License, without any additional terms or conditions.\n   Notwithstanding the above, nothing herein shall supersede or modify\n   the terms of any separate license agreement you may have executed\n   with Licensor regarding such Contributions.\n\n6. Trademarks. This License does not grant permission to use the trade\n   names, trademarks, service marks, or product names of the Licensor,\n   except as required for reasonable and customary use in describing the\n   origin of the Work and reproducing the content of the NOTICE file.\n\n7. Disclaimer of Warranty. Unless required by applicable law or\n   agreed to in writing, Licensor provides the Work (and each\n   Contributor provides its Contributions) on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n   implied, including, without limitation, any warranties or conditions\n   of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n   PARTICULAR PURPOSE. You are solely responsible for determining the\n   appropriateness of using or redistributing the Work and assume any\n   risks associated with Your exercise of permissions under this License.\n\n8. Limitation of Liability. In no event and under no legal theory,\n   whether in tort (including negligence), contract, or otherwise,\n   unless required by applicable law (such as deliberate and grossly\n   negligent acts) or agreed to in writing, shall any Contributor be\n   liable to You for damages, including any direct, indirect, special,\n   incidental, or consequential damages of any character arising as a\n   result of this License or out of the use or inability to use the\n   Work (including but not limited to damages for loss of goodwill,\n   work stoppage, computer failure or malfunction, or any and all\n   other commercial damages or losses), even if such Contributor\n   has been advised of the possibility of such damages.\n\n9. Accepting Warranty or Additional Liability. While redistributing\n   the Work or Derivative Works thereof, You may choose to offer,\n   and charge a fee for, acceptance of support, warranty, indemnity,\n   or other liability obligations and/or rights consistent with this\n   License. However, in accepting such obligations, You may act only\n   on Your own behalf and on Your sole responsibility, not on behalf\n   of any other Contributor, and only if You agree to indemnify,\n   defend, and hold each Contributor harmless for any liability\n   incurred by, or claims asserted against, such Contributor by reason\n   of your accepting any such warranty or additional liability.\n\nEND OF TERMS AND CONDITIONS\n\nAPPENDIX: How to apply the Apache License to your work.\n\n   To apply the Apache License to your work, attach the following\n   boilerplate notice, with the fields enclosed by brackets \"[]\"\n   replaced with your own identifying information. (Don't include\n   the brackets!)  The text should be enclosed in the appropriate\n   comment syntax for the file format. We also recommend that a\n   file or class name and description of purpose be included on the\n   same \"printed page\" as the copyright notice for easier\n   identification within third-party archives.\n\nCopyright 2017 Sergio Benitez\nCopyright 2014 Alex Chricton\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n\thttp://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.",
   "Copyright (c) 2017 Sergio Benitez\nCopyright (c) 2014 Alex Crichton\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.",
+  "Copyright (c) 2017-2020 The Rust Project Developers\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.",
   "Copyright (c) 2012-2013 Mozilla Foundation\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.",
   "Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or\nhttp://www.apache.org/licenses/LICENSE-2.0> or the MIT license\n<LICENSE-MIT or http://opensource.org/licenses/MIT>, at your\noption. All files in the project carrying such notice may not be\ncopied, modified, or distributed except according to those terms.",
   "Copyright (c) 2020-2025 The RustCrypto Project Developers\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.",

@@ -5,7 +5,7 @@
 
 [graph]
 # The Apple builds. The App Store build of the iPhone app has the feature store-appstore.
-targets = ["aarch64-apple-darwin", "aarch64-apple-ios"]
+targets = ["aarch64-apple-darwin", "x86_64-apple-darwin", "aarch64-apple-ios"]
 features = ["store-appstore"]
 exclude-dev = true
 

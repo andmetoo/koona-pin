@@ -86,7 +86,7 @@ Checks every third-party crate of the macOS and iOS builds, and every package th
 bun run notices
 ```
 
-Writes `src/data/third-party-notices.json`, the third-party notices the app carries: every crate linked into the macOS and iOS builds and every npm package above, the two fonts among them, with their licence texts and, under the MPL, where the source is. Run it after adding, updating or removing a dependency and commit the file; `bun run test` fails while it does not match `Cargo.lock` and the installed packages, and `-- --check` compares the whole file. A package published without a licence file gets the standard text from `scripts/lib/license-texts`; the script stops at a licence it has no text for.
+Writes `src/data/third-party-notices.json`, the third-party notices the app carries: every crate linked into the macOS and iOS builds and every npm package above, the two fonts among them, with their licence texts and, under the MPL, where the source is. Run it after adding, updating or removing a dependency and commit the file; `bun run test` fails while it does not match `Cargo.lock`, the Cargo manifests (outside `[package]`) and the installed packages, and `-- --check` compares the whole file. A package published without a licence file gets the standard text from `scripts/lib/license-texts`; the script stops at a licence it has no text for.
 
 The same list serves [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) for the Rust part, which also reads licence files:
 

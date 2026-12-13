@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { javascript, lockHash, root } from "../scripts/lib/dependencies.mjs";
+import { fonts, graphHash, javascript, root } from "../scripts/lib/dependencies.mjs";
 
 interface Notices {
-  lockHash: string;
+  graphHash: string;
   packages: { name: string; version: string; licence: string; kind: string; source?: string; texts: number[] }[];
   texts: string[];
 }
@@ -13,10 +13,13 @@ const notices: Notices = JSON.parse(readFileSync(path.join(root, "src/data/third
 const stale = "run `bun run notices`";
 
 describe("third-party notices", () => {
-  it("follow Cargo.lock and the installed npm packages", () => {
-    expect(notices.lockHash, stale).toBe(lockHash());
-    const listed = notices.packages.filter((p) => p.kind !== "crate").map((p) => p.version);
-    const installed = javascript().map((d) => d.name.split(" ")[1]);
+  it("follow the Cargo manifests, Cargo.lock and the installed npm packages", () => {
+    expect(notices.graphHash, stale).toBe(graphHash());
+    const listed = notices.packages.filter((p) => p.kind !== "crate").map((p) => `${p.name} ${p.version}`);
+    const installed = javascript().map((d) => {
+      const [name, version] = d.name.split(" ");
+      return `${fonts[name] ?? name} ${version}`;
+    });
     expect(listed.sort(), stale).toEqual(installed.sort());
   });
 
