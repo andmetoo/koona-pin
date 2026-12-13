@@ -105,11 +105,12 @@ test("a long press on the rail opens its popover: it moves the controls, and the
 
   // Escape and Back close it without a change.
   await longPress(page, rail(page), menu, { x: 36, y: 30 });
-  await expect(menu.getByRole("menuitem", { name: "Move controls to the right" })).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "Move controls to the right" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await longPress(page, rail(page), menu, { x: 36, y: 30 });
-  await expect(menu).toBeVisible();
+  // Focus comes after the menu has taken its place for Back: visible alone is a moment too early.
+  await expect(menu.getByRole("menuitem", { name: "Move controls to the right" })).toBeFocused();
   expect(await systemBack(page)).toBe(true);
   await expect(menu).toHaveCount(0);
   await expect(page.locator("[data-phone]")).toHaveAttribute("data-hand", "left");
