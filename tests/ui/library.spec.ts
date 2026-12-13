@@ -2323,14 +2323,15 @@ test("the heart: one per card and row, seen without hover, one click, Ctrl Z, ke
 });
 test("covers: no empty plates; hover geometry holds; a fresh link shimmers; hover lives; Refresh preview (NP-087)", async ({ page }) => {
   const cover = (id: number) => page.locator(`[data-bookmark-id="${id}"] [data-cover]`);
-  // Hover keeps card and preview geometry stable.
+  // Hover keeps card and ring geometry stable while the preview sinks to 90 % inside the frosted ring.
   const firstCard = page.locator('[data-bookmark-id="1"]');
   const beforeCard = await firstCard.boundingBox();
-  const beforePreview = await firstCard.locator("[data-preview]").boundingBox();
+  const beforeRing = await firstCard.locator("[data-ring]").boundingBox();
   await firstCard.hover();
   await waitForAnimations(page, firstCard);
   expect(await firstCard.boundingBox()).toEqual(beforeCard);
-  expect(await firstCard.locator("[data-preview]").boundingBox()).toEqual(beforePreview);
+  expect(await firstCard.locator("[data-ring]").boundingBox()).toEqual(beforeRing);
+  await expect(firstCard.locator("[data-preview]")).toHaveCSS("transform", "matrix(0.9, 0, 0, 0.9, 0, 0)");
   // The demo's pages without a picture get covers; no grey plate anywhere.
   await expect(cover(4)).toBeVisible();
   await expect(cover(6)).toBeVisible();
