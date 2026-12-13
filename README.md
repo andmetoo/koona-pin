@@ -1,12 +1,12 @@
 # Koona Pin
 
-Your bookmarks and reading list, in one file on your computer. Koona Pin is a bookmark library for Windows, macOS, Linux, Android and iPhone. On the computer, save the page you are on from Chrome, Edge, Firefox or Safari with one button; on a phone, paste a link or share one from another app. Read it later in reading mode, without menus or banners, and follow the sites you like through their feeds. It works offline.
+Your bookmarks, reading list, feeds and curated link lists, in one file on your device. Koona Pin is a local-first bookmark library and feed reader for Windows, macOS, Linux, Android and iPhone. Save any page in one click from Chrome, Edge, Firefox or Safari (or from your phone's Share sheet), read articles later in a calm serif column, follow sites through their feeds, and share curated `.kpin` lists. It works offline.
 
-- **Where your data lives:** in a SQLite file on your device, with automatic backups next to it ([paths](#privacy-and-where-your-data-lives)). No Koona server holds a copy of your library.
-- **What the app sends out:** no analytics, telemetry or crash reports. It connects to the sites you save, read and follow; on a computer, to Google's favicon service for missing site icons and to koona.app once a day for updates; with Supporter, to the Koona server about your plan, to the sync relay, which passes end-to-end encrypted changes and stores none of them, and to the S3-compatible storage you set up for archives ([full list](#privacy-and-where-your-data-lives)).
-- **What it costs:** nothing. Everything in [What it does](#what-it-does) is free, local backups included. [Supporter](#supporter), optional ($1.49 a month, $9.99 a year or $29.99 once), adds sync, backups to folders and S3-compatible storage you choose, and two more reading themes.
+- **Where your data lives:** in a SQLite file on your device, with free automatic daily backups next to it ([paths](#privacy-and-where-your-data-lives)). No Koona server holds a copy of your library.
+- **What the app sends out:** no analytics, telemetry or crash reports. It connects to the sites you save, read and follow; on desktop, to Google's favicon service for missing site icons and to `koona.app` once a day for updates; only when you explicitly publish or manage a shared list, to `addme.dev`; with Supporter, to the Koona server about your plan, to the zero-storage end-to-end encrypted sync relay, and to your own S3-compatible storage ([full list](#privacy-and-where-your-data-lives)).
+- **What it costs:** nothing. Everything in [What it does](#what-it-does) is free, local backups included. [Supporter](#supporter), optional ($1.49 a month, $9.99 a year or $29.99 once), adds sync between devices, automatic backup folders, S3-compatible archives, two extra reading themes, and up to 5 Author lists on `addme.dev/pin`.
 
-**[Download for Windows, macOS and Linux](https://koona.app/pin/downloads/)** · [Android on Google Play](https://play.google.com/store/apps/details?id=app.koona.pin) · [iPhone on the App Store](https://apps.apple.com/app/id6824566988) · [koona.app/pin](https://koona.app/pin/)
+**[Download for Windows, macOS and Linux](https://koona.app/pin/downloads/)** · [Android on Google Play](https://play.google.com/store/apps/details?id=app.koona.pin) · [iPhone on the App Store](https://apps.apple.com/app/id6824566988) · [Curated lists (`addme.dev/pin`)](https://addme.dev/pin/) · [koona.app/pin](https://koona.app/pin/)
 
 ![Koona Pin in the light theme: bookmarks in a compact grid with pictures, site names and titles; the Bookmarks and Feeds tabs, Inbox, Reading, collections and tags in the sidebar](docs/shots/app-en-light-grid-1280.webp)
 
@@ -16,35 +16,47 @@ Your bookmarks and reading list, in one file on your computer. Koona Pin is a bo
 
 ## What it does
 
-- **One-button capture.** The browser extension saves the current page to Koona Pin, even when the app window is closed. New links arrive in Inbox.
-- **Two modes.** Bookmarks and Feeds each have their own sidebar, switched at its top or with ⌘1 and ⌘2 (Ctrl 1 and Ctrl 2 elsewhere). The app opens in the mode you used last.
-- **New link, paste or drop.** «New link» at the top of the Bookmarks sidebar (⌘N on a Mac, Ctrl N elsewhere) shows the page's real title and picture before you save it, and offers to follow the site's feed. Paste a link anywhere in the library (⌘V or Ctrl V) or drop it onto the window to save it at once.
-- **Inbox as a stack of cards.** Each new link sits on top of the next ones: ← moves it to the Trash, → keeps it, the heart adds it to Favorites. The collection where links from that site usually go is suggested.
-- **Reading mode.** Saved articles open in one serif column, with the Reading queue beside them; J and K move between articles, Tab between the queue and the article, ⌫ takes an article out of Reading. The Aa panel sets text size, column width, font and theme. A title or Enter opens a bookmark in reading mode; when a page can't be shown as an article, it offers the browser instead.
-- **A Reading list without a limit.** Send links there with R, from the card menu, or with «Save to Reading» in the extension (right-click a page or a link, or Alt+Shift+R). Reading remembers where you stopped.
-- **Offline copies.** «Save for offline» keeps an article's text and pictures on your computer, to read without a connection; Settings can do it for every article you open from Reading (off by default). Copies are never uploaded or synced.
-- **Feeds.** Follow a site's RSS, Atom or JSON feed with «Follow a site» (⌘N in the Feeds mode) and read new posts in three columns: feeds in the sidebar, the posts, and the article on a card with next and previous story. Today gathers the day's posts; «Saved from feeds» keeps the posts you saved, after the feed drops them. S saves a post, R sends it to Reading, F to Favorites, O opens it in the browser. A post becomes a bookmark only when you save it; unsaved posts are kept for 30 days. The app fetches feeds itself, straight from the sites, about once an hour or as often as you choose. Feeds import and export as OPML.
-- **Collections three levels deep**, tags, favorites and a note on every link. Importing your browser's bookmarks keeps its folder tree as collections; folders deeper than that become tags.
-- **Grid, compact grid and list views**, a light and a dark theme. A link without a picture shows the site's name on its cover. A click selects; the arrow keys move the selection and Shift extends it. Drag selected links onto a collection, a tag, Favorites, Reading or Trash.
-- **Search** across titles, sites and tags as you type; Ctrl K (⌘K on a Mac) opens it from anywhere.
-- **Housekeeping.** Find and merge duplicates, check for links that no longer open, refresh previews, and undo with Ctrl Z (⌘Z on a Mac).
-- **Notifications** in one place: the bell in the sidebar collects new links waiting in Inbox, the offer to import from your browser and problems with saving from the browser.
-- **Trash** keeps deleted links for 30 days, so you can restore them.
-- **Import and export.** Import the bookmarks file your browser exports or an OPML file of feeds; export to HTML, JSON or CSV; keep a full JSON copy and restore from it. «Import a file…» in the ⋯ menu (drop a file on its window or click to choose one), or a file dropped on the list, works out which kind it is from what it holds.
-- **Shareable lists.** Open a `.kpin` list of links and feeds someone published, see what it holds and choose what to import; make one in the bundle: drag bookmarks, collections, tags or feeds to it (or open it with «Share as list…» in the ⋯ menu and add the view on screen), then save it as a `.kpin` or copy it as Markdown. The bundle lives only while the app is open. The format is open and public domain: [docs/kpin](docs/kpin/README.md).
-- **AI assistants.** Claude, Cursor and other assistants on your computer can search your links and, if you allow it, save, tag, file and star them, through MCP. It is off until you turn it on, and nothing deletes ([how it works](docs/architecture.md#ai-assistants-mcp)).
-- **Works offline.** The library is a file on your disk with free automatic backups next to it, once a day.
-- **Lives in the tray** (the menu bar on a Mac) and can start with the system.
-- **Updates** are checked once a day and installed only when you agree.
-- **15 interface languages** (see [Translations](#translations)).
+### Capture & organize
+
+- **One-button capture.** The browser extension saves the current page to Koona Pin even when the app window is closed. On desktop, «New link» (`⌘N` / `Ctrl N`) previews the page's title, cover image and feed before saving; paste a link anywhere (`⌘V` / `Ctrl V`) or drop it onto the window to save at once. On Android and iPhone, paste a link or save from any app's Share sheet.
+- **Inbox card stack.** New links arrive in Inbox as a stack of cards: `←` moves to Trash, `→` keeps, the heart adds to Favorites, and the collection where links from that site usually go is suggested.
+- **Collections, tags & views.** Nest collections up to three levels deep, add tags, favorites and personal notes on every link, and switch between grid, compact grid and list views in light or dark theme. Drag bookmark cards directly from anywhere on the card onto a collection, tag, Favorites, Reading, Trash or a bundle; use arrow keys + Shift for keyboard multi-select.
+- **Fast search & housekeeping.** Filter titles, sites and tags as you type (`⌘K` / `Ctrl K` from anywhere). Find and merge duplicates, check for broken links, refresh previews, undo with `⌘Z` / `Ctrl Z`, review sidebar notifications in one place, and restore deleted links from the 30-day Trash.
+
+### Reading mode & feeds
+
+- **Reading mode & unlimited Reading list.** Send links to Reading with `R`, the card menu, or «Save to Reading» in the extension (`Alt+Shift+R`). Opening a link shows its Bookmark Card right away while the article loads quietly into one serif column beside the Reading queue (`J`/`K` between articles, `Tab` between queue and article, `⌫` removes from Reading). The `Aa` panel adjusts text size, column width, font and theme, and Reading remembers where you stopped.
+- **Offline copies.** «Save for offline» keeps an article's text and pictures on your device for reading without a connection (or enable it automatically for every article opened from Reading in Settings). Offline copies are never uploaded or synced.
+- **Three-column feed reader.** Switch between Bookmarks (`⌘1` / `Ctrl 1`) and Feeds (`⌘2` / `Ctrl 2`) to follow RSS, Atom and JSON feeds directly from their sites (no Koona server). Read in three columns with Today and «Saved from feeds», navigate with `S` (save), `R` (Reading), `F` (Favorites) and `O` (open in browser). Unsaved posts are kept for 30 days; feeds import and export as OPML.
+
+### Shareable lists (`.kpin` 1.1 & `addme.dev/pin`)
+
+- **Open `.kpin` 1.1 format.** Share curated collections of links and RSS feeds with per-link curator notes, author profiles (URL, bio and links), section icons and descriptions, and your choice of reuse license (`CC-BY-4.0`, `CC0-1.0`, or all rights reserved). Backwards compatible with `.kpin` 1.0 and public domain: [docs/kpin](docs/kpin/README.md).
+- **Persistent multi-draft Bundles.** Open the Bundles drawer to keep multiple named local drafts in SQLite. Drag bookmarks, collections, tags or feeds into a draft—or right-click single or selected bookmarks and choose «Add to bundle»—write curator notes inline, and export as `.kpin`, Markdown or JSON.
+- **Publish & manage on `addme.dev/pin`.** Publish any bundle to [addme.dev/pin](https://addme.dev/pin/) in three tiers:
+  - **Unlisted** — anonymous, cookie-free, hidden from search (`noindex`), with optional client-side end-to-end encryption (`#k=`) and an instant delete token.
+  - **Community** — optional 6-digit email-code sign-in, 7-day search-indexing quarantine, public catalog listing.
+  - **Author** (Supporter) — immediate search indexing, verified badge, public `/pin/u/<handle>` profile, up to 5 active lists.
+- **My lists & one-click import.** Manage published lists from the **My lists** tab in the Bundles drawer (view aggregate stats, reopen into a draft, update in place or delete anytime). Open any `addme.dev/p/…` link or `koonapin://import` URL to preview and import selectively in one click, or build and edit lists right in the browser at [addme.dev/pin/new](https://addme.dev/pin/new).
+
+### Import, export & AI assistants
+
+- **Auto-detecting import & export.** Drop or choose a browser `bookmarks.html` file (keeping folders up to three levels deep as collections, deeper folders as tags), an OPML feed file, a `.kpin` list or a full JSON backup. Export to HTML, JSON, CSV, OPML, `.kpin` or Markdown.
+- **Local AI assistants (MCP).** Claude, Cursor and other local assistants can search your library, build `.kpin` lists (`build_kpin_list`), and—when you allow it—save, tag, file and star links through MCP. Off by default, local-only, and never deletes ([how it works](docs/architecture.md#ai-assistants-mcp)).
+
+### Local-first across platforms
+
+- **Works offline & stays out of the way.** Your library is a single SQLite file with free automatic daily backups next to it. On desktop, Koona Pin remembers window placement and your last section, offers a collapsible/resizable sidebar synced with Reading mode, lives in the tray / menu bar, and checks for updates once a day (installing only when you agree).
+- **15 interface languages** across desktop, mobile and extension (see [Translations](#translations)).
 
 ### Supporter
 
 Koona Pin is free, and everything above stays free. **Supporter**, an optional subscription ($1.49 or €1.49 a month, $9.99 or €9.99 a year, or $29.99 or €29.99 as a one-time purchase), funds the project and adds:
 
-- **Sync between your devices**: bookmarks, collections, tags, the Reading list and where you stopped reading, and the feeds you follow. Posts and read marks stay on each device. Sync is end-to-end encrypted and passes through a relay that stores nothing, so **it works only while Koona Pin is running on both devices at the same time**: changes wait on a device until another one is online. One device is the main one; another joins when you confirm a 6-digit code on the main one. Keep every device up to date: after some updates sync pauses until all of them have the new version.
-- **Automatic backups to folders you choose**, such as a cloud drive, an external disk and a network share.
-- **Archives in S3-compatible storage of your own**: the whole library, offline articles included, uploaded with every automatic backup to a bucket you set up, encrypted on your computer by default, and restorable on a new computer.
+- **Sync between your devices:** bookmarks, collections, tags, the Reading list and where you stopped reading, and the feeds you follow. Posts and read marks stay on each device. Sync is end-to-end encrypted and passes through a relay that stores nothing, so **it works only while Koona Pin is running on both devices at the same time**: changes wait on a device until another one is online. One device is the main one; another joins when you confirm a 6-digit code on the main one. Keep every device up to date: after some updates sync pauses until all of them have the new version.
+- **Automatic backups to folders you choose**, such as a cloud drive, an external disk or a network share.
+- **Archives in S3-compatible storage of your own:** the whole library, offline articles included, uploaded with every automatic backup to a bucket you set up, encrypted on your computer by default, and restorable on a new computer.
+- **Author lists on `addme.dev/pin`:** publish up to 5 active Author lists with immediate search indexing, a verified badge and a public `/pin/u/<handle>` profile. If Supporter expires, your existing Author lists remain readable and deletable.
 - **The Paper and Sepia reading themes** and a Supporter badge.
 
 See [pricing](https://koona.app/pin/pricing/).
@@ -74,11 +86,11 @@ The extension works in Chrome or Edge 120+, Firefox 140+ (including ESR 140) and
 - **Firefox:** "Add to Firefox" on the [downloads page](https://koona.app/pin/downloads/#extension).
 - **Safari:** comes with the Mac app; turn it on in Safari → Settings → Extensions and allow it on websites.
 
-The button saves the page you are on, «Save to Reading» (right-click, or Alt+Shift+R) sends it straight to Reading, and the popup searches your library. Every browser is built from one source in [`extension/src`](extension/src).
+The toolbar button saves the page you are on, «Save to Reading» (right-click, or `Alt+Shift+R`) sends it straight to Reading, and the popup searches your library and lets you export the current window's open tabs as a `.kpin` list. Every browser is built from one source in [`extension/src`](extension/src).
 
 ## Privacy and where your data lives
 
-Your library is a SQLite file on your computer:
+Your library is a SQLite file on your device:
 
 | OS | Library file |
 | --- | --- |
@@ -86,9 +98,16 @@ Your library is a SQLite file on your computer:
 | macOS | `~/Library/Application Support/Koona/Pin/koonapin.db` |
 | Linux | `~/.local/share/Koona/Pin/koonapin.db` (or `$XDG_DATA_HOME/Koona/Pin/`) |
 
-Automatic backups go to a `backups` folder next to it. Feed posts are kept in `feeds.db` and offline copies in an `offline` folder in the same place; neither is synced or exported. Uninstalling the Linux package keeps the library.
+Automatic backups go to a `backups` folder next to it (including an automatic backup before any schema upgrade). Feed posts are kept in `feeds.db` and offline copies in an `offline` folder in the same place; neither is synced or exported. Uninstalling the Linux package keeps the library.
 
-The app sends no analytics, telemetry or crash reports. It connects to the network only to read the title and preview of a link you save from that link's website, on a computer to ask Google's favicon service for missing site icons (phones ask only the site), and to ask koona.app once a day whether a new version is out. Reading mode requests the page you open from its website, and the next article in the queue ahead of time while reading mode is open. It also requests the feeds you follow from their websites, about once an hour while it runs (nothing goes through a Koona server), the links the link check tests, the pictures of an article you save for offline, and, when you paste a link into «New link» (or, on a phone, type one and press Go), that page, to show its preview and whether it has a feed, and, when that page names no feed, the same site's home page. With Supporter, the optional subscription, it also asks the Koona server about your plan: while a purchase waits for its payment, once a day in the last days of a paid period, when you sign in or out, and, while sync is on, for a sign-in token for the sync relay. Sync carries your library between your devices through that relay, end-to-end encrypted with a key only your devices have, so the relay can't read it. The relay keeps nothing of your library and only passes changes between devices that are online at the same time. Archives go only to the S3-compatible storage you set up, with your own keys, and never through a Koona server; encrypted (the default), they can be opened only with your passphrase, which the app does not keep. The extension reads only the address and title of the tab you save. Feedback reaches the developer only if you choose to send it; a Supporter purchase sends them the email you paid with. Details: [privacy policy](https://koona.app/pin/privacy).
+The app sends **no analytics, telemetry or crash reports**. Network requests happen only in these cases:
+
+- **Library & updates:** fetches the title and preview from the website of a link you save or paste into «New link» (plus its home page if the page names no feed); on desktop, asks Google's favicon service for missing site icons (phones ask only the site); checks `koona.app` once a day for app updates. The extension reads only the address and title of the tab(s) you save or export.
+- **Reading & feeds:** requests the article you open (and preloads the next article in the Reading queue), fetches pictures when you save an article for offline, tests links during link check, and polls the feeds you follow directly from their websites about once an hour (never through a Koona server).
+- **Optional list sharing (`addme.dev`):** nothing from your library is published on its own. Only when you explicitly publish a bundle does the app send that `.kpin` file to `addme.dev`. Unlisted links are anonymous, cookie-free, `noindex`, and expire after 180 days of inactivity; browser-encrypted links (`#k=`) keep their key strictly in the URL fragment. Public Community/Author publishing and editing use optional 6-digit email-code sign-in; site icons shown on `addme.dev/pin` are cached server-side, and anti-spam/stats use short-lived salted HMAC hashes with no raw IP storage.
+- **Optional Supporter & feedback:** checks your plan status with the Koona server and requests a sign-in token for the zero-storage end-to-end encrypted sync relay while sync is on; uploads encrypted archives only to your own S3-compatible bucket with your own keys (your passphrase is never kept). Feedback reaches the developer only if you choose to send it; a Supporter purchase sends them the email you paid with.
+
+Details: [privacy policy](https://koona.app/pin/privacy) and [addme.dev/pin terms](https://addme.dev/pin/terms).
 
 ## Building from source
 
@@ -131,7 +150,7 @@ Build output that leaves the repository (installers, packages, extension builds,
 | Folder | What is in it |
 | --- | --- |
 | [`src/`](src) | The app interface: React 19, TypeScript, Tailwind CSS, interface strings in `src/locales` |
-| [`src-tauri/`](src-tauri) | The Rust core: SQLite library, capture from the browser, feeds, reading mode, import and export, backups, updates; sync, backup folders and archives in `commercial` directories |
+| [`src-tauri/`](src-tauri) | The Rust core: SQLite library, capture from the browser, feeds, reading mode, `.kpin` bundles, import and export, backups, updates; sync, backup folders and archives in `commercial` directories |
 | [`extension/`](extension) | The browser extension for Chrome, Edge, Firefox and Safari (`extension/src`) and store assets |
 | [`changelog/`](changelog) | What changed in each version: the release notes, the update dialog and the site's changelog page. The website [koona.app/pin](https://koona.app/pin/) itself lives in its own repository |
 | [`supabase/`](supabase) | The backend that receives feedback sent from the app and the website |
