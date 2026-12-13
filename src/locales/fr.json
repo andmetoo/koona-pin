@@ -2862,5 +2862,11 @@
     "supporter": "Soutenir",
     "shareText": "Koona Pin — une bibliothèque de favoris et liste de lecture rapide et privée",
     "body2AppStore": "Un retour rapide ou un partage avec vos proches aide plus que vous ne le pensez. Très belle journée à vous !"
+  },
+  "notices": {
+    "intro": "Koona Pin est conçu avec ces polices et bibliothèques. Chacune conserve sa propre licence.",
+    "website": "Licences sur koona.app",
+    "project": "Page du projet",
+    "source": "Code source"
   }
 }

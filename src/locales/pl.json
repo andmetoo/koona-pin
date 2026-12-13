@@ -2998,5 +2998,11 @@
     "supporter": "Wesprzyj",
     "shareText": "Koona Pin — szybka, prywatna biblioteka zakładek i lista do czytania",
     "body2AppStore": "Krótka opinia lub polecenie znajomym pomagają bardziej, niż myślisz. Miłego dnia!"
+  },
+  "notices": {
+    "intro": "Koona Pin korzysta z tych krojów pisma i bibliotek. Każdy element ma własną licencję.",
+    "website": "Licencje na koona.app",
+    "project": "Strona projektu",
+    "source": "Kod źródłowy"
   }
 }

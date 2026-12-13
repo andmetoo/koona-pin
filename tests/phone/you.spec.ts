@@ -158,6 +158,25 @@ test("About in the App Store build: the Privacy Policy, and no GitHub row (its R
   await expect(about).not.toContainText("GitHub");
 });
 
+test("on an iPhone, Licenses lists what the app is built with, inside the app", async ({ page }) => {
+  await openPhone(page, { capabilities: { in_app_notices: true }, platform: "ios" });
+  await openYou(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await topScreen(page).getByRole("button", { name: /About & licenses/ }).click();
+  await topScreen(page).getByRole("button", { name: /^Licenses/ }).click();
+  const licences = topScreen(page);
+  await expect(licences.getByRole("heading", { level: 1 })).toHaveText("Licenses");
+  await expect(licences.getByRole("button", { name: /Licenses on koona\.app/ })).toBeVisible();
+  // An MPL-2.0 package: its text and where its source is.
+  const row = licences.getByRole("button", { name: /^cssparser / });
+  await row.click();
+  await expect(row).toHaveAttribute("aria-expanded", "true");
+  await expect(licences).toContainText("https://crates.io/api/v1/crates/cssparser/");
+  await expect(licences).toContainText("Mozilla Public License Version 2.0");
+  expect(await systemBack(page)).toBe(true);
+  await expect(topScreen(page).getByRole("heading", { level: 1 })).toHaveText("About & licenses");
+});
+
 test("on the Fold, Layout moves the controls to the other side, and it stays", async ({ page }) => {
   await openPhone(page, { viewport: FOLD });
   const root = page.locator("[data-phone]");

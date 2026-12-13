@@ -417,3 +417,48 @@
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------- Licences */
+/* Each package is a row and, when open, its notice under it. */
+.phone .st-licence + .st-licence {
+  border-top: 1px solid var(--ph-hairline);
+}
+.phone .st-licence-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0 16px 16px;
+}
+.phone .st-licence-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ph-accent);
+}
+.phone .st-licence-text + .st-licence-text {
+  margin-top: 8px;
+}
+.phone .st-licence-url,
+.phone .st-licence-text {
+  margin: 0 0 8px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--ph-meta);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.phone .st-licence-text {
+  align-self: stretch;
+  border-radius: 12px;
+  background: var(--ph-well);
+  padding: 12px;
+  font-family: inherit;
+  white-space: pre-wrap;
+}

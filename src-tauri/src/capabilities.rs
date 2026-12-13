@@ -77,6 +77,9 @@ pub struct Capabilities {
     /// Site icons from Google's icon service; a phone asks only the site (`metadata::fetched_icon`).
     pub icon_service: bool,
     pub purchase: Purchase,
+    /// The third-party notices inside the app: macOS and iOS, the builds the list of
+    /// `bun run notices` is made from. The others link to the website's page.
+    pub in_app_notices: bool,
 }
 
 /// What the page reads before its first render.
@@ -115,6 +118,7 @@ impl AppInfo {
                 haptics: !desktop,
                 icon_service: desktop,
                 purchase: purchase(desktop),
+                in_app_notices: cfg!(any(target_os = "macos", target_os = "ios")),
             },
         }
     }

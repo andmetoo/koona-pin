@@ -2726,5 +2726,11 @@
     "supporter": "Destekle",
     "shareText": "Koona Pin — hızlı ve gizli yer imi kitaplığı ve okuma listesi",
     "body2AppStore": "Kısa bir geri bildirim ya da arkadaşlarla paylaşmak düşündüğünüzden çok destek oluyor. Harika bir gün dilerim!"
+  },
+  "notices": {
+    "intro": "Koona Pin bu yazı tipleri ve kitaplıklarla geliştirildi. Her biri kendi lisansına tabidir.",
+    "website": "koona.app’teki lisanslar",
+    "project": "Proje sayfası",
+    "source": "Kaynak kodu"
   }
 }

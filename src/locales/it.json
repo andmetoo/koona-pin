@@ -2862,5 +2862,11 @@
     "supporter": "Sostieni",
     "shareText": "Koona Pin — una libreria di segnalibri e lista di lettura veloce e privata",
     "body2AppStore": "Un breve feedback o condividerlo con gli amici aiuta più di quanto pensi. Ti auguro una splendida giornata!"
+  },
+  "notices": {
+    "intro": "Koona Pin è realizzato con questi font e librerie. Ognuno mantiene la propria licenza.",
+    "website": "Licenze su koona.app",
+    "project": "Pagina del progetto",
+    "source": "Codice sorgente"
   }
 }
