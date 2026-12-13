@@ -1000,7 +1000,10 @@
     "text": "To środowisko nie pokazuje ikony w zasobniku systemowym, więc zamknięcie okna tylko je ukrywa. Linki z przeglądarki nadal docierają. Aby znów otworzyć okno, uruchom Koona Pin z menu aplikacji.",
     "hint": "Aby zamknąć aplikację, naciśnij {{quit}} lub wybierz „Zamknij” w ustawieniach. Aby zobaczyć ikonę na górnym pasku, włącz rozszerzenie AppIndicator w „Rozszerzeniach”.",
     "quit": "Zamknij",
-    "hide": "Ukryj okno"
+    "hide": "Ukryj okno",
+    "textDock": "Zamknięcie okna nie kończy pracy Koona Pin: aplikacja zostaje w Docku, a linki z przeglądarki nadal docierają. Aby znów otworzyć okno, kliknij Koona Pin w Docku.",
+    "textMenuBar": "Zamknięcie okna nie kończy pracy Koona Pin: aplikacja zostaje na pasku menu, a linki z przeglądarki nadal docierają. Aby znów otworzyć okno, kliknij Koona Pin w Docku albo użyj ikony na pasku menu.",
+    "hintMac": "Aby zamknąć aplikację, naciśnij {{quit}} lub wybierz „Zamknij” w ustawieniach."
   },
   "help": {
     "learnMore": "Dowiedz się więcej ↗",
@@ -1145,7 +1148,14 @@
     "summaryOffline": "Offline: {{articles}} · {{size}}",
     "summarySupport": "Pomoc, opinie, licencje",
     "summaryMarkRead": "oznacz jako przeczytane na końcu",
-    "removeCopiesHint": "Zakładki zostają; usuwane są tylko ich kopie offline."
+    "removeCopiesHint": "Zakładki zostają; usuwane są tylko ich kopie offline.",
+    "loginItem": "Otwieraj po zalogowaniu",
+    "loginItemHint": "Otwiera się na pasku menu, bez okna, żeby linki z przeglądarki docierały od razu",
+    "loginItemHintDock": "Otwiera się w Docku, bez okna, żeby linki z przeglądarki docierały od razu",
+    "menuBarIcon": "Pokazuj Koona Pin na pasku menu",
+    "menuBarIconHint": "Ikona do otwierania i zamykania Koona Pin",
+    "trayMenuBar": "Po zamknięciu okna zostaw aplikację na pasku menu",
+    "trayMenuBarHint": "Całkowicie zamkniesz ją ikoną Koona Pin na pasku menu"
   },
   "notice": {
     "previewRefreshed": "Podgląd odświeżony",

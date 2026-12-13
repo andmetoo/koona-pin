@@ -98,6 +98,7 @@ import {
   OpmlImport,
   SavePlace,
 } from "../types";
+import { capabilities } from "../platform/capabilities";
 import type { PageRequest } from "./api";
 import { demoLibrary, poster, posterOf } from "./demoData";
 import { DEMO_FEEDS, DEMO_POSTS, isFull, pictureOf, postHtml, postUrl } from "./demoFeeds";
@@ -1586,6 +1587,8 @@ const listOrder = (filters: Partial<FilterState>, sort: BookmarkSort): ListOrder
 export const DEMO_FEEDS_KEY = "koonapin.demo.feeds";
 const DEMO_FEEDS_STATE_KEY = "koonapin.demo.feeds.v1";
 const DEMO_FEEDS_REFRESH_KEY = "koonapin.demo.feedsRefreshMinutes";
+/** A Mac's menu bar icon (Settings → General); off until turned on, as in a new library. */
+const DEMO_MENU_BAR_ICON_KEY = "koonapin.demo.menuBarIcon";
 interface DemoFeedRow {
   uid: string;
   url: string;
@@ -2695,6 +2698,7 @@ export const demo = {
   async getAppSettings() {
     return {
       close_to_tray: true,
+      menu_bar_icon: demoSwitch(DEMO_MENU_BAR_ICON_KEY) === "true",
       reading_mark_at_end: demoMarkAtEnd(),
       reading_save_offline: demoSwitch(DEMO_SAVE_OFFLINE_KEY) === "true",
       // feeds (NP-128): an hour unless chosen.
@@ -2749,6 +2753,10 @@ export const demo = {
   async setCloseToTray(_enabled: boolean) {
     /* Desktop-only setting. */
   },
+  /** set_menu_bar_icon: kept across reloads, as app_settings is; off in a new library. */
+  async setMenuBarIcon(enabled: boolean) {
+    localStorage.setItem(DEMO_MENU_BAR_ICON_KEY, enabled ? "true" : "false");
+  },
   /** The preview has no browser extension: never connected. */
   async getCaptureStatus(): Promise<CaptureStatus> {
     return demoCapture();
@@ -2776,13 +2784,17 @@ export const demo = {
   },
   /** Windows buttons; a test or a look at the Linux bar puts a `Desktop` into localStorage. */
   async getDesktop(): Promise<Desktop> {
-    return storedDesktop() ?? { native_frame: false, linux: false, left: [], right: ["minimize", "maximize", "close"], tray: true, appimage: false };
+    const desktop = storedDesktop() ?? { native_frame: false, linux: false, left: [], right: ["minimize", "maximize", "close"], tray: true, appimage: false };
+    // A Mac's tray is its menu bar icon, there only when turned on in the settings.
+    return capabilities.menu_bar ? { ...desktop, tray: demoSwitch(DEMO_MENU_BAR_ICON_KEY) === "true" } : desktop;
   },
   async hideToBackground() {
     /* Desktop-only. */
   },
-  onCloseToBackground(_fn: () => void) {
-    return () => {};
+  /** The preview's window is the browser's; a test closes it with the `koonapin:demo-close` event. */
+  onCloseToBackground(fn: () => void) {
+    window.addEventListener("koonapin:demo-close", fn);
+    return () => window.removeEventListener("koonapin:demo-close", fn);
   },
   async getAutostart() {
     return false;

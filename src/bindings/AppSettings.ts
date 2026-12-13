@@ -2,6 +2,10 @@
 
 export type AppSettings = { close_to_tray: boolean, 
 /**
+ * «Show Koona Pin in the menu bar» of Settings → General, a Mac's only (`db::MENU_BAR_ICON`).
+ */
+menu_bar_icon: boolean, 
+/**
  * «Mark as read at the end» of Settings → Reading (NP-124); on by default.
  */
 reading_mark_at_end: boolean, 

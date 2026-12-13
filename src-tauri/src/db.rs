@@ -109,13 +109,22 @@ pub struct DbState {
     /// Without a tray the first close explains that the app keeps running
     /// (NP-096); once the window has been hidden that way, closing just hides.
     pub background_explained: AtomicBool,
+    /// The Mac's menu bar icon is shown ([`MENU_BAR_ICON`]); the tray of the other desktops is
+    /// not a setting.
+    pub menu_bar_icon: AtomicBool,
 }
+
+/// `app_settings.menu_bar_icon` (schema 17), `1` or `0`: the Mac's menu bar icon, the person's
+/// choice in Settings → General. Read on a Mac only. Local to the device like every row of
+/// `app_settings`: not synced, not in the JSON export, `.kpin` lists or MCP.
+pub const MENU_BAR_ICON: &str = "menu_bar_icon";
 
 impl DbState {
     pub fn new(conn: Connection) -> Self {
         let state = DbState {
             close_to_tray: AtomicBool::new(true),
             background_explained: AtomicBool::new(false),
+            menu_bar_icon: AtomicBool::new(false),
             conn: Mutex::new(conn),
             journal: Mutex::new(Journal::default()),
         };
@@ -131,6 +140,8 @@ impl DbState {
         self.close_to_tray.store(tray, Ordering::Relaxed);
         let explained = setting(conn, "background_explained").is_ok_and(|v| v == "true");
         self.background_explained.store(explained, Ordering::Relaxed);
+        let icon = setting(conn, MENU_BAR_ICON).is_ok_and(|v| v == "1");
+        self.menu_bar_icon.store(icon, Ordering::Relaxed);
     }
 }
 

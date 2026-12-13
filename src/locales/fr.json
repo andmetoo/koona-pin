@@ -937,7 +937,10 @@
     "text": "Ce bureau n’affiche pas d’icône dans la zone de notification : fermer la fenêtre ne fait que la masquer. Les liens du navigateur continuent d’arriver. Pour rouvrir la fenêtre, lancez Koona Pin depuis le menu des applications.",
     "hint": "Pour quitter, appuyez sur {{quit}} ou choisissez « Quitter » dans les paramètres. Pour voir l’icône dans la barre du haut, activez l’extension AppIndicator dans « Extensions ».",
     "quit": "Quitter",
-    "hide": "Masquer la fenêtre"
+    "hide": "Masquer la fenêtre",
+    "textDock": "Fermer la fenêtre ne quitte pas Koona Pin : il reste dans le Dock et les liens du navigateur continuent d’arriver. Pour rouvrir la fenêtre, cliquez sur Koona Pin dans le Dock.",
+    "textMenuBar": "Fermer la fenêtre ne quitte pas Koona Pin : il reste dans la barre des menus et les liens du navigateur continuent d’arriver. Pour rouvrir la fenêtre, cliquez sur Koona Pin dans le Dock ou utilisez son icône dans la barre des menus.",
+    "hintMac": "Pour quitter, appuyez sur {{quit}} ou choisissez « Quitter » dans les paramètres."
   },
   "help": {
     "learnMore": "En savoir plus ↗",
@@ -1075,7 +1078,14 @@
     "summaryOffline": "Hors ligne : {{articles}} · {{size}}",
     "summarySupport": "Aide, avis, licences",
     "summaryMarkRead": "marquer comme lu à la fin",
-    "removeCopiesHint": "Les signets restent ; seules leurs copies hors ligne sont supprimées."
+    "removeCopiesHint": "Les signets restent ; seules leurs copies hors ligne sont supprimées.",
+    "loginItem": "Ouvrir à l’ouverture de session",
+    "loginItemHint": "S’ouvre dans la barre des menus, sans fenêtre, pour que les liens du navigateur arrivent tout de suite",
+    "loginItemHintDock": "S’ouvre dans le Dock, sans fenêtre, pour que les liens du navigateur arrivent tout de suite",
+    "menuBarIcon": "Afficher Koona Pin dans la barre des menus",
+    "menuBarIconHint": "Une icône pour ouvrir ou quitter Koona Pin",
+    "trayMenuBar": "Garder l’application dans la barre des menus quand la fenêtre est fermée",
+    "trayMenuBarHint": "Pour quitter complètement, utilisez l’icône Koona Pin dans la barre des menus"
   },
   "notice": {
     "previewRefreshed": "Aperçu actualisé",

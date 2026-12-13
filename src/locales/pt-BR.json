@@ -937,7 +937,10 @@
     "text": "Este ambiente não mostra o ícone na bandeja do sistema, então fechar a janela só a esconde. Os links do navegador continuam chegando. Para abrir a janela de novo, inicie o Koona Pin pelo menu de aplicativos.",
     "hint": "Para sair, pressione {{quit}} ou escolha “Sair” nas Configurações. Para ver o ícone na barra superior, ative a extensão AppIndicator em “Extensões”.",
     "quit": "Sair",
-    "hide": "Esconder janela"
+    "hide": "Esconder janela",
+    "textDock": "Fechar a janela não encerra o Koona Pin: ele continua no Dock e os links do navegador continuam chegando. Para abrir a janela de novo, clique no Koona Pin no Dock.",
+    "textMenuBar": "Fechar a janela não encerra o Koona Pin: ele continua na barra de menus e os links do navegador continuam chegando. Para abrir a janela de novo, clique no Koona Pin no Dock ou use o ícone dele na barra de menus.",
+    "hintMac": "Para sair, pressione {{quit}} ou escolha “Sair” nas Configurações."
   },
   "help": {
     "learnMore": "Saiba mais ↗",
@@ -1075,7 +1078,14 @@
     "summaryOffline": "Offline: {{articles}} · {{size}}",
     "summarySupport": "Ajuda, feedback, licenças",
     "summaryMarkRead": "marcar como lido ao chegar ao fim",
-    "removeCopiesHint": "Os marcadores ficam; só as cópias offline são apagadas."
+    "removeCopiesHint": "Os marcadores ficam; só as cópias offline são apagadas.",
+    "loginItem": "Abrir ao iniciar sessão",
+    "loginItemHint": "Abre na barra de menus, sem janela, para que os links do navegador cheguem na hora",
+    "loginItemHintDock": "Abre no Dock, sem janela, para que os links do navegador cheguem na hora",
+    "menuBarIcon": "Mostrar o Koona Pin na barra de menus",
+    "menuBarIconHint": "Um ícone para abrir o Koona Pin ou sair dele",
+    "trayMenuBar": "Manter o aplicativo na barra de menus ao fechar a janela",
+    "trayMenuBarHint": "Para sair de vez, use o ícone do Koona Pin na barra de menus"
   },
   "notice": {
     "previewRefreshed": "Prévia atualizada",

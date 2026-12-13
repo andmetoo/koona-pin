@@ -18,7 +18,7 @@ AI assistant ──────MCP over stdio─────▶ koonapin-mcp ─
 | Browser extension | `extension/src` | One Manifest V3 source for Chrome, Edge, Firefox and Safari. Saves the current tab, keeps a queue, offers a quick search popup. In Safari it reaches the app through an app extension inside `Koona Pin.app` instead of the host ([Capture](#the-local-channel)). See [extension.md](extension.md). |
 | Release data | `changelog/`, `scripts/build-latest.mjs`, `scripts/build-release-data.mjs` | The changelog, the update feed and `release.json`, deployed to koona.app by the release workflow. The site itself lives in `andmetoo/koona-site`; `scripts/lib/site.mjs` holds the addresses the app relies on. |
 
-The app is single-instance (`tauri-plugin-single-instance`). The window is created hidden and shown at start; a start with `--autostart` (sign-in, or the host starting a closed app) stays in the tray.
+The app is single-instance (`tauri-plugin-single-instance`). The window is created hidden and shown at start; a start with `--autostart` (sign-in, or the host starting a closed app) stays in the tray. A Mac's login item cannot pass arguments: there the Apple event of the start tells a start at login (`desktop/autostart.rs`).
 
 ## The interface
 
@@ -53,7 +53,7 @@ Until the library is open, database commands are refused and the capture channel
 
 ### Schema and migrations
 
-- `src-tauri/src/migrations.rs` holds the schema steps, applied with [rusqlite_migration](https://crates.io/crates/rusqlite_migration). The schema number is `PRAGMA user_version` (currently 16, `SCHEMA_VERSION`); the file is marked with `application_id = 0x4E50494E` ("NPIN").
+- `src-tauri/src/migrations.rs` holds the schema steps, applied with [rusqlite_migration](https://crates.io/crates/rusqlite_migration). The schema number is `PRAGMA user_version` (currently 17, `SCHEMA_VERSION`); the file is marked with `application_id = 0x4E50494E` ("NPIN").
 - All pending steps and the new `user_version` run in one transaction. Before migrating an existing library the app writes a copy `backups/koonapin.before-vN.db` with `VACUUM INTO`; the last two are kept. If the copy fails the migration does not start; if a step fails the transaction rolls back and the screen points to the copy.
 - A released step is never edited; a change is a new step. A step that rebuilds a table must turn foreign keys off itself before the transaction.
 - Main tables: `bookmarks`, `collections` (nested up to three levels via `parent_id`, schema 15), `tags`, `bookmark_tags`, `capture_receipts`, `app_settings`, `tombstones`, `duplicates_dismissed`, `link_checks`, `offline_copies` (schema 12), `feeds` (schema 14), and local-only `published_lists` / `bundle_drafts` (schema 16, excluded from sync/export/MCP). Records have a UUIDv7 `uid` beside the integer `id`; times are UTC strings with milliseconds (`YYYY-MM-DDTHH:MM:SS.sssZ`).
@@ -166,6 +166,6 @@ The app accepts input from outside in one place, the capture channel above; the 
 ## Platform notes
 
 - **Windows:** NSIS installer per user (no administrator rights), WebView2 through the embedded bootstrapper, autostart with `tauri-plugin-autostart`.
-- **macOS:** 15 or later, Apple Silicon only. A signed and notarized DMG; the window keeps the system's traffic lights over the app's own toolbar (`tauri.macos.conf.json`); the tray icon is in the menu bar. Details in [macos-test.md](macos-test.md).
+- **macOS:** 15 or later, Apple Silicon only. A signed and notarized DMG; the window keeps the system's traffic lights over the app's own toolbar (`tauri.macos.conf.json`); the menu bar icon is the person's choice (Settings → General, `app_settings.menu_bar_icon`: on for libraries from before schema 17, off for new ones), and without it a closed window leaves the app in the Dock; the first close explains that the app keeps running. «Open at login» is off by default and registers the app as a login item with `SMAppService.mainApp`, never a Launch Agent; a Launch Agent left by an earlier build is replaced by the login item at the next start outside the sandbox. Details in [macos-test.md](macos-test.md).
 - **Linux:** `.deb`, `.rpm` and an AppImage. Window buttons follow the desktop's `gtk-decoration-layout` (`desktop/window.rs`); without a tray the first close explains that the app keeps running. Autostart is an XDG `.desktop` file in `~/.config/autostart`.
 - **Android and iOS:** share the same Rust SQLite core, sync engine and React state (`src/app/`), rendered through `src/shell/phone/PhoneShell.tsx` ([`mobile-design.md`](mobile-design.md), [`src/shell/phone/README.md`](../src/shell/phone/README.md)) and native Tauri plugins (`koona-mobile`, `koona-share`, `koona-secrets`, plus optional store billing plugins). Desktop-only crates and commands stay behind `#[cfg(desktop)]`; see [Phone builds: how the code is split](building.md#phone-builds-how-the-code-is-split).

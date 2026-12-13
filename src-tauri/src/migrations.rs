@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 /// The newest schema this build understands. A library with a larger
 /// `user_version` is not opened at all.
-pub const SCHEMA_VERSION: i64 = 16;
+pub const SCHEMA_VERSION: i64 = 17;
 /// "NPIN" in the database header; a file without it is not a library of
 /// this schema line (Р-10, point 11).
 pub const APPLICATION_ID: i32 = 0x4E50_494E;
@@ -613,6 +613,29 @@ fn seed(tx: &Transaction) -> HookResult {
     Ok(())
 }
 
+/// Schema 17: settings whose value depends on whether the library was there before this step.
+/// No table changes; `app_settings` is local to the device (not synced, not in the JSON export,
+/// `.kpin` lists or MCP), so there is no sync trigger to touch.
+///
+/// - `menu_bar_icon` (`db::MENU_BAR_ICON`): the Mac's menu bar icon became the person's choice. A
+///   library that was there keeps the icon it always had (`1`); a new one starts without it (`0`).
+///   The value is the same on every system, and only a Mac reads it.
+///
+/// A further setting of this kind is one more row in [`SETTINGS_17`].
+fn settings_17(tx: &Transaction) -> HookResult {
+    // Every pending step runs in one transaction that sets `user_version` at its end, so here it
+    // is still the version the library was opened with: 0 for a file made just now.
+    let existing = tx.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))? > 0;
+    let mut insert = tx.prepare("INSERT OR IGNORE INTO app_settings (key, value) VALUES (?1, ?2)")?;
+    for (key, existing_value, new_value) in SETTINGS_17 {
+        insert.execute(params![key, if existing { existing_value } else { new_value }])?;
+    }
+    Ok(())
+}
+
+/// Key, the value for a library that existed before schema 17, the value for a new library.
+const SETTINGS_17: &[(&str, &str, &str)] = &[(crate::db::MENU_BAR_ICON, "1", "0")];
+
 /// One step per schema version, in order; never edit a released step.
 pub fn steps() -> Vec<M<'static>> {
     vec![
@@ -632,6 +655,7 @@ pub fn steps() -> Vec<M<'static>> {
         M::up_with_hook(SCHEMA_14, sync_feeds),
         M::up_with_hook(SCHEMA_15, nest_collections),
         M::up(SCHEMA_16),
+        M::up_with_hook("", settings_17),
     ]
 }
 
@@ -1637,7 +1661,8 @@ mod tests {
         };
         let (objects_before, data_before) = (objects(&conn), data(&conn));
 
-        migrate(&mut conn, Some(&folder.join("backups"))).unwrap();
+        let to_16 = Migrations::new(steps().into_iter().take(16).collect());
+        migrate_with(&to_16, 16, &mut conn, Some(&folder.join("backups"))).unwrap();
         assert_eq!(user_version(&conn).unwrap(), 16);
         assert!(folder.join("backups/koonapin.before-v16.db").exists());
         let check: String = conn.query_row("PRAGMA integrity_check", [], |r| r.get(0)).unwrap();
@@ -1704,5 +1729,65 @@ mod tests {
         conn.execute("UPDATE published_lists SET title = 'Reads v2' WHERE id = 'abc123'", []).unwrap();
         conn.execute("UPDATE bundle_drafts SET title = 'Reading list v2' WHERE id = 'draft-1'", []).unwrap();
         assert_eq!(rows(&conn, "SELECT count(*) FROM sync_clock"), ["Integer(0)"]);
+    }
+
+    /// Schema 17: `menu_bar_icon` is `1` for a library that was there (the icon it always had)
+    /// and `0` for a new one; nothing else changes.
+    #[test]
+    fn schema_17_keeps_the_menu_bar_icon_of_an_existing_library_and_leaves_it_off_in_a_new_one() {
+        let folder = folder("schema-17");
+        let path = folder.join("koonapin.db");
+        let conn = fixtures::fresh_at(&path, 16);
+        fixtures::generated(&conn, 100, 17);
+        fixtures::finish(conn);
+        let mut conn = Connection::open(&path).unwrap();
+        library::configure(&conn).unwrap();
+        koona_sync::attach(&conn, uuid::Uuid::new_v4()).unwrap();
+        let objects = |conn: &Connection| rows(conn, "SELECT type, name, sql FROM sqlite_schema ORDER BY name");
+        let data = |conn: &Connection| {
+            ["bookmarks", "collections", "tags", "bookmark_tags", "tombstones", "offline_copies", "feeds", "sync_vector", "published_lists", "bundle_drafts"]
+                .iter()
+                .flat_map(|t| rows(conn, &format!("SELECT * FROM {t} ORDER BY rowid")))
+                .collect::<Vec<_>>()
+        };
+        let settings = |conn: &Connection| rows(conn, "SELECT key, value FROM app_settings WHERE key <> 'menu_bar_icon' ORDER BY key");
+        let (objects_before, data_before, settings_before) = (objects(&conn), data(&conn), settings(&conn));
+        assert!(db::setting(&conn, db::MENU_BAR_ICON).is_err(), "schema 16 has no such setting");
+
+        migrate(&mut conn, Some(&folder.join("backups"))).unwrap();
+        assert_eq!(user_version(&conn).unwrap(), 17);
+        assert!(folder.join("backups/koonapin.before-v17.db").exists());
+        let check: String = conn.query_row("PRAGMA integrity_check", [], |r| r.get(0)).unwrap();
+        assert_eq!(check, "ok");
+        assert!(rows(&conn, "PRAGMA foreign_key_check").is_empty());
+        assert_eq!(objects(&conn), objects_before, "no object changed");
+        assert_eq!(data(&conn), data_before, "no row changed");
+        assert_eq!(settings(&conn), settings_before, "no other setting changed");
+        assert_eq!(rows(&conn, "SELECT count(*) FROM sync_clock"), ["Integer(0)"]);
+        assert_eq!(db::setting(&conn, db::MENU_BAR_ICON).unwrap(), "1");
+        // The close handler and the tray read it through the state.
+        let state = db::DbState::new(conn);
+        assert!(state.menu_bar_icon.load(std::sync::atomic::Ordering::Relaxed));
+        assert!(state.close_to_tray.load(std::sync::atomic::Ordering::Relaxed));
+
+        // A new library: every step in one go, from an empty file.
+        let path = folder.join("new.db");
+        let mut conn = Connection::open(&path).unwrap();
+        library::configure(&conn).unwrap();
+        migrate(&mut conn, Some(&folder.join("backups"))).unwrap();
+        assert_eq!(user_version(&conn).unwrap(), 17);
+        assert_eq!(db::setting(&conn, db::MENU_BAR_ICON).unwrap(), "0");
+        let state = db::DbState::new(conn);
+        assert!(!state.menu_bar_icon.load(std::sync::atomic::Ordering::Relaxed));
+
+        // A choice already made is kept: the step never overwrites a row.
+        let path = folder.join("chosen.db");
+        let conn = fixtures::fresh_at(&path, 16);
+        db::set_setting(&conn, db::MENU_BAR_ICON, "0").unwrap();
+        fixtures::finish(conn);
+        let mut conn = Connection::open(&path).unwrap();
+        library::configure(&conn).unwrap();
+        migrate(&mut conn, None).unwrap();
+        assert_eq!(db::setting(&conn, db::MENU_BAR_ICON).unwrap(), "0");
     }
 }

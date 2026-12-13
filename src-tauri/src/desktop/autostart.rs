@@ -1,19 +1,174 @@
-//! Start with Windows (contract Р-8): on by default, the app then starts in
-//! the tray so links from the browser arrive without opening the window.
+//! The start at sign-in (contract Р-8). The app then starts without its window, so links from the
+//! browser arrive without opening it.
 //!
-//! The installer owns the default (NP-037): its checkbox writes the same `Run`
-//! value as `tauri-plugin-autostart`, and an update leaves it as it is. The app
-//! only changes it from the settings.
+//! Windows: the installer owns the default (NP-037). Its checkbox, ticked by default, writes the
+//! same `Run` value as `tauri-plugin-autostart`, and an update leaves it as it is. The app only
+//! changes it from the settings.
 //!
-//! Linux (Р-45, п. 10; NP-097) has no installer step that may write into the
-//! home folder: the app turns it on at its first start and writes the XDG
-//! autostart entry itself — see `linux`.
+//! Linux (Р-45, п. 10; NP-097) has no installer step that may write into the home folder: the
+//! app turns it on at its first start and writes the XDG autostart entry itself — see `xdg`.
+//!
+//! macOS: off by default, and the person turns «Open at login» on in the settings. The app is
+//! registered as a login item with `SMAppService.mainApp`, shown under System Settings → General
+//! → Login Items — see `login_item`. No Launch Agent: the App Sandbox forbids writing one (App
+//! Review 2.4.5(iii)), and both Mac builds behave the same.
 
-/// Passed by the system at sign-in; the window stays hidden.
+/// Passed by the system at sign-in (Windows, Linux) and by the browser host that starts a closed
+/// app to save a link; the window stays hidden.
 pub const ARG: &str = "--autostart";
 
+/// The system started the app at sign-in, or the host did for a link: the window stays hidden.
+/// A Mac's login item cannot pass arguments; there the Apple event of the start says so. Asked
+/// first while the app starts (`desktop::setup`) and remembered: the event is gone afterwards.
 pub fn started_by_system() -> bool {
-    std::env::args().any(|arg| arg == ARG)
+    static STARTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *STARTED.get_or_init(|| {
+        if std::env::args().any(|arg| arg == ARG) {
+            return true;
+        }
+        #[cfg(target_os = "macos")]
+        return login_item::opened_at_login();
+        #[cfg(not(target_os = "macos"))]
+        false
+    })
+}
+
+/// «Open at login» on a Mac: the app itself as a login item (`SMAppService.mainApp`, macOS 13+;
+/// the app needs 15). The system keeps the registration, shows it in Login Items and lets the
+/// person turn it off there, so the state is always asked from the system, never kept by the app.
+#[cfg(target_os = "macos")]
+pub mod login_item {
+    use smappservice_rs::{AppService, ServiceStatus, ServiceType};
+    use std::path::{Path, PathBuf};
+
+    fn service() -> AppService {
+        AppService::new(ServiceType::MainApp)
+    }
+
+    /// On in the system, or still on through the Launch Agent of the builds before (`adopt_launch_agent`).
+    pub fn is_enabled() -> bool {
+        service().status() == ServiceStatus::Enabled || launch_agent().is_some()
+    }
+
+    pub fn enable() -> Result<(), String> {
+        let service = service();
+        match service.register() {
+            Ok(()) => Ok(()),
+            // Registered already, by this build or by one before it.
+            Err(_) if service.status() == ServiceStatus::Enabled => Ok(()),
+            Err(error) => Err(format!("SMAppService refused the login item: {error:?}")),
+        }
+    }
+
+    pub fn disable() -> Result<(), String> {
+        if let Some(agent) = launch_agent() {
+            std::fs::remove_file(agent).map_err(|error| error.to_string())?;
+        }
+        let service = service();
+        match service.unregister() {
+            Ok(()) => Ok(()),
+            // Nothing was registered.
+            Err(_) if service.status() != ServiceStatus::Enabled => Ok(()),
+            Err(error) => Err(format!("SMAppService kept the login item: {error:?}")),
+        }
+    }
+
+    /// The App Sandbox (the Mac App Store build): the system sets this for every sandboxed process.
+    fn sandboxed() -> bool {
+        std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some()
+    }
+
+    /// The Launch Agent `tauri-plugin-autostart` wrote for the builds before: named after the
+    /// package, in the person's `~/Library/LaunchAgents`.
+    fn launch_agent_path(home: &Path) -> PathBuf {
+        home.join("Library/LaunchAgents").join(concat!(env!("CARGO_PKG_NAME"), ".plist"))
+    }
+
+    /// Ours only: it starts a program with `--autostart`. A file of that name written by anything
+    /// else is left alone.
+    fn is_ours(plist: &str) -> bool {
+        plist.contains(&format!("<string>{}</string>", super::ARG)) && plist.contains("<key>RunAtLoad</key>")
+    }
+
+    /// The old Launch Agent, if it is still there. Never in the sandbox: its home is the app's
+    /// container, and the real folder is out of reach.
+    fn launch_agent() -> Option<PathBuf> {
+        if sandboxed() {
+            return None;
+        }
+        let path = launch_agent_path(&dirs::home_dir()?);
+        std::fs::read_to_string(&path).is_ok_and(|text| is_ours(&text)).then_some(path)
+    }
+
+    /// At every start, done once in effect: whoever had the start at sign-in on through the old
+    /// Launch Agent gets the login item instead, and the agent's file is removed. If the system
+    /// refuses the login item (an unsigned build), the file stays and the next start tries again.
+    /// Not in a debug build: it would register `target/debug` in place of the installed app.
+    pub fn adopt_launch_agent() {
+        if cfg!(debug_assertions) {
+            return;
+        }
+        let Some(agent) = launch_agent() else {
+            return;
+        };
+        match enable() {
+            Ok(()) => {
+                if let Err(error) = std::fs::remove_file(&agent) {
+                    eprintln!("Removing the old Launch Agent failed: {error}");
+                }
+            }
+            Err(error) => eprintln!("Moving the start at login to a login item failed, will try again: {error}"),
+        }
+    }
+
+    /// `keyAEPropData` of the event that opened the app is `keyAELaunchedAsLogInItem` when the
+    /// system opened it at login. Only on the main thread while the app starts; false afterwards.
+    pub fn opened_at_login() -> bool {
+        use objc2::{class, msg_send, runtime::AnyObject};
+        const PROP_DATA: u32 = u32::from_be_bytes(*b"prdt");
+        const LAUNCHED_AS_LOGIN_ITEM: u32 = u32::from_be_bytes(*b"lgit");
+        // SAFETY: plain Foundation getters with the signatures of NSAppleEventManager and
+        // NSAppleEventDescriptor; a nil receiver is checked before each next message.
+        unsafe {
+            let manager: *mut AnyObject = msg_send![class!(NSAppleEventManager), sharedAppleEventManager];
+            if manager.is_null() {
+                return false;
+            }
+            let event: *mut AnyObject = msg_send![manager, currentAppleEvent];
+            if event.is_null() {
+                return false;
+            }
+            let property: *mut AnyObject = msg_send![event, paramDescriptorForKeyword: PROP_DATA];
+            if property.is_null() {
+                return false;
+            }
+            let code: u32 = msg_send![property, enumCodeValue];
+            code == LAUNCHED_AS_LOGIN_ITEM
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn the_old_launch_agent_is_found_by_its_name_and_its_argument() {
+            assert_eq!(
+                launch_agent_path(Path::new("/Users/anna")),
+                Path::new("/Users/anna/Library/LaunchAgents/koonapin.plist")
+            );
+            // As auto-launch 0.6 wrote it.
+            let ours = "<plist version=\"1.0\">\n  <dict>\n  <key>Label</key>\n  <string>koonapin</string>\n  <key>ProgramArguments</key>\n  <array><string>/Applications/Koona Pin.app/Contents/MacOS/koonapin</string><string>--autostart</string></array>\n  <key>RunAtLoad</key>\n  <true/>\n  </dict>\n</plist>";
+            assert!(is_ours(ours));
+            assert!(!is_ours("<plist><dict><key>RunAtLoad</key><true/></dict></plist>"));
+            assert!(!is_ours(""));
+        }
+
+        #[test]
+        fn outside_a_start_no_login_event_is_seen() {
+            assert!(!opened_at_login());
+        }
+    }
 }
 
 /// The XDG autostart entry, written by the app rather than by

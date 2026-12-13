@@ -937,7 +937,10 @@
     "text": "Ovo okruženje nema ikonu u oblasti obaveštenja, pa zatvaranje samo sakriva prozor. Linkovi iz pregledača i dalje stižu. Da biste ponovo otvorili prozor, pokrenite Koona Pin iz menija aplikacija.",
     "hint": "Izlaz: {{quit}} ili „Izađi“ u podešavanjima. Da bi se ikona videla na gornjoj traci, uključite proširenje AppIndicator u „Proširenjima“.",
     "quit": "Izađi",
-    "hide": "Sakrij prozor"
+    "hide": "Sakrij prozor",
+    "textDock": "Zatvaranje prozora ne gasi Koona Pin: on ostaje u Dock-u, a linkovi iz pregledača i dalje stižu. Da biste ponovo otvorili prozor, kliknite na Koona Pin u Dock-u.",
+    "textMenuBar": "Zatvaranje prozora ne gasi Koona Pin: on ostaje na traci menija, a linkovi iz pregledača i dalje stižu. Da biste ponovo otvorili prozor, kliknite na Koona Pin u Dock-u ili upotrebite njegovu ikonu na traci menija.",
+    "hintMac": "Izlaz: {{quit}} ili „Izađi“ u podešavanjima."
   },
   "help": {
     "learnMore": "Saznaj više ↗",
@@ -1075,7 +1078,14 @@
     "summaryOffline": "Van mreže: {{articles}} · {{size}}",
     "summarySupport": "Pomoć, komentari, licence",
     "summaryMarkRead": "označi kao pročitano na kraju",
-    "removeCopiesHint": "Obeleživači ostaju; brišu se samo njihove kopije van mreže."
+    "removeCopiesHint": "Obeleživači ostaju; brišu se samo njihove kopije van mreže.",
+    "loginItem": "Otvori pri prijavljivanju",
+    "loginItemHint": "Otvara se na traci menija, bez prozora, da bi linkovi iz pregledača odmah stizali",
+    "loginItemHintDock": "Otvara se u Dock-u, bez prozora, da bi linkovi iz pregledača odmah stizali",
+    "menuBarIcon": "Prikaži Koona Pin na traci menija",
+    "menuBarIconHint": "Ikona za otvaranje Koona Pin-a ili izlaz iz njega",
+    "trayMenuBar": "Zadrži aplikaciju na traci menija kad se prozor zatvori",
+    "trayMenuBarHint": "Potpuno se izlazi preko ikone Koona Pin na traci menija"
   },
   "notice": {
     "previewRefreshed": "Pregled je osvežen",

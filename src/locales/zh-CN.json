@@ -811,7 +811,10 @@
     "text": "此桌面不显示系统托盘图标，因此关闭窗口只会将其隐藏。浏览器中的链接仍会到达。要再次打开窗口，请从应用菜单启动 Koona Pin。",
     "hint": "要退出，请按 {{quit}} 或在设置中选择“退出”。要在顶栏显示图标，请在“扩展”中启用 AppIndicator 扩展。",
     "quit": "退出",
-    "hide": "隐藏窗口"
+    "hide": "隐藏窗口",
+    "textDock": "关闭窗口不会退出 Koona Pin：它会留在程序坞中，浏览器中的链接仍会到达。要再次打开窗口，请点击程序坞中的 Koona Pin。",
+    "textMenuBar": "关闭窗口不会退出 Koona Pin：它会留在菜单栏中，浏览器中的链接仍会到达。要再次打开窗口，请点击程序坞中的 Koona Pin，或使用菜单栏中的图标。",
+    "hintMac": "要退出，请按 {{quit}} 或在设置中选择“退出”。"
   },
   "help": {
     "learnMore": "了解更多 ↗",
@@ -935,7 +938,14 @@
     "summaryOffline": "离线：{{articles}} · {{size}}",
     "summarySupport": "帮助、反馈、许可证",
     "summaryMarkRead": "读到末尾时标为已读",
-    "removeCopiesHint": "书签会保留，只删除它们的离线副本。"
+    "removeCopiesHint": "书签会保留，只删除它们的离线副本。",
+    "loginItem": "登录时打开",
+    "loginItemHint": "在菜单栏中打开，不显示窗口，让浏览器中的链接立即到达",
+    "loginItemHintDock": "在程序坞中打开，不显示窗口，让浏览器中的链接立即到达",
+    "menuBarIcon": "在菜单栏中显示 Koona Pin",
+    "menuBarIconHint": "用于打开或退出 Koona Pin 的图标",
+    "trayMenuBar": "关闭窗口时将应用保留在菜单栏中",
+    "trayMenuBarHint": "通过菜单栏中的 Koona Pin 图标完全退出"
   },
   "notice": {
     "previewRefreshed": "预览已刷新",

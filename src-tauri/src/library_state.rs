@@ -104,6 +104,9 @@ pub fn start(app: AppHandle) {
                 crate::desktop::autostart::xdg::apply_default(&opened.conn);
                 let db = Arc::new(DbState::new(opened.conn));
                 app.manage(db.clone());
+                // A Mac shows its menu bar icon only when the library says so (Settings → General).
+                #[cfg(desktop)]
+                crate::desktop::tray::apply(&app, &db);
                 // The feed cache beside it (NP-128): its own file and lock.
                 crate::feeds::cache::start(&app, &library.paths.folder());
                 // The picture cache's sweep (NP-146): it needs both to know what is referred to.

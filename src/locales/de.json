@@ -874,7 +874,10 @@
     "text": "Diese Arbeitsumgebung zeigt kein Symbol im Infobereich, deshalb blendet das Schließen das Fenster nur aus. Links aus dem Browser kommen weiter an. Um das Fenster wieder zu öffnen, starten Sie Koona Pin über das Anwendungsmenü.",
     "hint": "Beenden mit {{quit}} oder über „Beenden“ in den Einstellungen. Für das Symbol in der oberen Leiste schalten Sie die Erweiterung AppIndicator unter „Erweiterungen“ ein.",
     "quit": "Beenden",
-    "hide": "Fenster ausblenden"
+    "hide": "Fenster ausblenden",
+    "textDock": "Das Schließen des Fensters beendet Koona Pin nicht: Es bleibt im Dock, und Links aus dem Browser kommen weiter an. Um das Fenster wieder zu öffnen, klicken Sie im Dock auf Koona Pin.",
+    "textMenuBar": "Das Schließen des Fensters beendet Koona Pin nicht: Es bleibt in der Menüleiste, und Links aus dem Browser kommen weiter an. Um das Fenster wieder zu öffnen, klicken Sie im Dock auf Koona Pin oder verwenden Sie das Symbol in der Menüleiste.",
+    "hintMac": "Beenden mit {{quit}} oder über „Beenden“ in den Einstellungen."
   },
   "help": {
     "learnMore": "Mehr erfahren ↗",
@@ -1005,7 +1008,14 @@
     "summaryOffline": "Offline: {{articles}} · {{size}}",
     "summarySupport": "Hilfe, Feedback, Lizenzen",
     "summaryMarkRead": "am Ende als gelesen markieren",
-    "removeCopiesHint": "Die Lesezeichen bleiben; nur ihre Offline-Kopien werden gelöscht."
+    "removeCopiesHint": "Die Lesezeichen bleiben; nur ihre Offline-Kopien werden gelöscht.",
+    "loginItem": "Bei der Anmeldung öffnen",
+    "loginItemHint": "Öffnet sich in der Menüleiste, ohne Fenster, damit Links aus dem Browser sofort ankommen",
+    "loginItemHintDock": "Öffnet sich im Dock, ohne Fenster, damit Links aus dem Browser sofort ankommen",
+    "menuBarIcon": "Koona Pin in der Menüleiste anzeigen",
+    "menuBarIconHint": "Ein Symbol, um Koona Pin zu öffnen oder zu beenden",
+    "trayMenuBar": "App beim Schließen des Fensters in der Menüleiste behalten",
+    "trayMenuBarHint": "Ganz beenden über das Koona-Pin-Symbol in der Menüleiste"
   },
   "notice": {
     "previewRefreshed": "Vorschau aktualisiert",

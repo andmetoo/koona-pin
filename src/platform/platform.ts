@@ -17,6 +17,7 @@ const desktop: AppInfo = {
   capabilities: {
     file_manager: true,
     tray: true,
+    menu_bar: false,
     autostart: true,
     updates: "self",
     browser_capture: true,

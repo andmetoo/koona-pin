@@ -937,7 +937,10 @@
     "text": "Este escritorio no muestra el icono en la bandeja del sistema, así que cerrar la ventana solo la oculta. Los enlaces del navegador siguen llegando. Para volver a abrir la ventana, inicia Koona Pin desde el menú de aplicaciones.",
     "hint": "Para salir, pulsa {{quit}} o elige «Salir» en Configuración. Para ver el icono en la barra superior, activa la extensión AppIndicator en «Extensiones».",
     "quit": "Salir",
-    "hide": "Ocultar ventana"
+    "hide": "Ocultar ventana",
+    "textDock": "Cerrar la ventana no cierra Koona Pin: sigue en el Dock y los enlaces del navegador siguen llegando. Para volver a abrir la ventana, haz clic en Koona Pin en el Dock.",
+    "textMenuBar": "Cerrar la ventana no cierra Koona Pin: sigue en la barra de menús y los enlaces del navegador siguen llegando. Para volver a abrir la ventana, haz clic en Koona Pin en el Dock o usa su icono de la barra de menús.",
+    "hintMac": "Para salir, pulsa {{quit}} o elige «Salir» en Configuración."
   },
   "help": {
     "learnMore": "Más información ↗",
@@ -1075,7 +1078,14 @@
     "summaryOffline": "Sin conexión: {{articles}} · {{size}}",
     "summarySupport": "Ayuda, comentarios, licencias",
     "summaryMarkRead": "marcar como leído al final",
-    "removeCopiesHint": "Los marcadores se quedan; solo se borran sus copias sin conexión."
+    "removeCopiesHint": "Los marcadores se quedan; solo se borran sus copias sin conexión.",
+    "loginItem": "Abrir al iniciar sesión",
+    "loginItemHint": "Se abre en la barra de menús, sin ventana, para que los enlaces del navegador lleguen al momento",
+    "loginItemHintDock": "Se abre en el Dock, sin ventana, para que los enlaces del navegador lleguen al momento",
+    "menuBarIcon": "Mostrar Koona Pin en la barra de menús",
+    "menuBarIconHint": "Un icono para abrir Koona Pin o salir",
+    "trayMenuBar": "Mantener la aplicación en la barra de menús al cerrar la ventana",
+    "trayMenuBarHint": "Para salir del todo, usa el icono de Koona Pin en la barra de menús"
   },
   "notice": {
     "previewRefreshed": "Vista previa actualizada",

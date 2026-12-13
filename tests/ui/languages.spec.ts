@@ -356,3 +356,56 @@ for (const code of codes) {
     });
   }
 }
+
+// A Mac's own words (`capabilities.menu_bar`): «Open at login», the menu bar icon and «keep in the
+// menu bar» in Settings → General, and the first close's dialog in its longer form, in the
+// smallest window.
+for (const code of codes) {
+  const t = (key: string) => text(catalog(code), key);
+  test(`${code} a Mac's settings and first close 800×550`, { tag: "@languages" }, async ({ page }, info) => {
+    await page.setViewportSize({ width: 800, height: 550 });
+    await page.addInitScript((language) => {
+      (window as { __KOONA__?: unknown }).__KOONA__ = {
+        platform: "desktop",
+        capabilities: { file_manager: true, tray: true, menu_bar: true, autostart: true, updates: "self", browser_capture: true, mcp: true, quit: true, folder_picker: true, share_intake: false, haptics: false, icon_service: true, purchase: "paddle" },
+      };
+      localStorage.removeItem("koonapin.demo.v4");
+      localStorage.setItem("koonapin.language", language);
+      localStorage.setItem("koonapin.demo.menuBarIcon", "true");
+    }, code);
+    await page.goto("/");
+    await expect(page.locator("[data-bookmark-id]").first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const attach = async (name: string) => {
+      if (!snapshots.includes(code)) return;
+      const file = info.outputPath(`${name}.png`);
+      await page.screenshot({ path: file, animations: "disabled" });
+      await info.attach(name, { path: file, contentType: "image/png" });
+    };
+
+    await page.getByRole("button", { name: t("nav.settings") }).first().click();
+    const general = page.locator('section[data-settings-group="general"]');
+    for (const key of ["settings.loginItem", "settings.menuBarIcon", "settings.trayMenuBar"]) {
+      await expect(general.getByRole("switch", { name: t(key), exact: true })).toBeVisible();
+    }
+    await expect(general).toContainText(t("settings.loginItemHint"));
+    const found: Record<string, string[]> = { settings: await cutLabels(page, '[data-settings-group="general"]') };
+    await attach("mac-settings");
+
+    await page.evaluate(() => window.dispatchEvent(new Event("koonapin:demo-close")));
+    const dialog = page.getByRole("dialog", { name: t("background.title") });
+    await expect(dialog).toContainText(t("background.textMenuBar"));
+    found.dialog = await cutLabels(page, "dialog[open]");
+    for (const key of ["background.quit", "background.hide"]) {
+      // The footer's button: in Polish «×» has the same name as «Quit».
+      if (await clipped(dialog.getByRole("contentinfo").getByRole("button", { name: t(key), exact: true }))) found.dialog.push(t(key));
+    }
+    // The whole dialog stays inside the smallest window.
+    const box = (await dialog.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(550);
+    await attach("mac-first-close");
+
+    expect(found).toEqual({ settings: [], dialog: [] });
+  });
+}
