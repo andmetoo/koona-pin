@@ -827,7 +827,7 @@ pub async fn send_feedback(app: AppHandle, feedback: feedback::Feedback) -> Resu
 #[tauri::command]
 pub fn open_url_external(app: AppHandle, url: String) -> Result<(), CommandError> {
     let url = capture::validate_url(&url).map_err(CommandError::from)?;
-    #[cfg(appstore)]
+    #[cfg(any(appstore, macstore))]
     let url = app_store_link(&url);
     app.opener()
         .open_url(url, None::<&str>)
@@ -836,7 +836,7 @@ pub fn open_url_external(app: AppHandle, url: String) -> Result<(), CommandError
 /// A koona.app page opened from the App Store build carries `from=appstore`: koona.app then hides
 /// everything that sells through the web for that visit (koona-site), since App Review refuses links
 /// from the app to a purchase outside in-app purchase. Other addresses pass unchanged.
-#[cfg(any(test, appstore))]
+#[cfg(any(test, appstore, macstore))]
 fn app_store_link(url: &str) -> String {
     let Ok(mut parsed) = url::Url::parse(url) else { return url.to_string() };
     let ours = parsed.scheme() == "https" && matches!(parsed.host_str(), Some("koona.app" | "www.koona.app" | "addme.dev" | "www.addme.dev"));

@@ -5,6 +5,9 @@
   "extensionDescription": {
     "message": "Sayfaları tek tıkla bilgisayarınızdaki Koona Pin uygulamasına kaydedin, makaleleri Okuma Listesi'ne gönderin, bağlantılarda arayın."
   },
+  "extensionDescriptionSafari": {
+    "message": "Sayfaları tek tıkla Koona Pin'e kaydedin, makaleleri Okuma Listesi'ne gönderin, bağlantılarda arayın."
+  },
   "menuOptions": {
     "message": "Ayarlar ve sıra"
   },

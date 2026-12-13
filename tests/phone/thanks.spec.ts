@@ -61,7 +61,7 @@ test("App Store build hides GitHub CTA/copy, promotes Feedback to primary, and s
   });
   await openPhone(page, {
     platform: "ios",
-    capabilities: { purchase: "appstore", share_intake: false },
+    capabilities: { purchase: "appstore", app_store: true, share_intake: false },
     settings: { "demo.supporter": "free", "demo.thanks": "on" },
   });
 
@@ -114,7 +114,7 @@ for (const [label, duo] of [
       viewport: duo.viewport,
       insets: duo.insets,
       bar: duo.bar,
-      capabilities: { purchase: "appstore", share_intake: false },
+      capabilities: { purchase: "appstore", app_store: true, share_intake: false },
       settings: { "demo.supporter": "free", "demo.thanks": "on" },
     });
     await expect(thanksSheet(page)).toBeVisible({ timeout: 5000 });

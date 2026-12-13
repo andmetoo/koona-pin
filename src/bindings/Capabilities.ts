@@ -57,4 +57,11 @@ icon_service: boolean, purchase: Purchase,
  * The third-party notices inside the app: macOS and iOS, the builds the list of
  * `bun run notices` is made from. The others link to the website's page.
  */
-in_app_notices: boolean, };
+in_app_notices: boolean, 
+/**
+ * An App Store build, iPhone or Mac: no link from the app to a page that sells outside in-app
+ * purchase (App Review 3.1.1(a)), so no GitHub links, the App Store listing in place of the
+ * site when sharing, and Help in place of the site among the starter links. Apart from
+ * `purchase`: the Mac build is an App Store build before it can sell through StoreKit.
+ */
+app_store: boolean, };

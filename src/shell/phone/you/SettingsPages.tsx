@@ -477,7 +477,7 @@ export function AboutPage() {
       <Shelf label={t("phone.settings.help")} className="st-shelf">
         <ShelfRow icon={MessageSquare} title={t("settings.feedback")} subtitle={t("settings.feedbackHint")} chevron onClick={() => setSurface("feedback")} />
         {/* GitHub's README lists other platforms' prices: not in the App Store build (App Review 3.1.1). */}
-        {capabilities.purchase !== "appstore" && (
+        {!capabilities.app_store && (
           <ShelfRow icon={Bug} title={t("settings.github")} subtitle={t("settings.githubHint")} chevron onClick={() => open(GITHUB_ISSUES_URL)} />
         )}
       </Shelf>

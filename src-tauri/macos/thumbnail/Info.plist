@@ -7,7 +7,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>Koona Pin list thumbnails</string>
 	<key>CFBundleExecutable</key>
-	<string>KoonaPinThumbnail</string>
+	<string>Koona Pin Thumbnail</string>
 	<key>CFBundleIdentifier</key>
 	<string>app.koona.pin.thumbnail</string>
 	<key>CFBundleInfoDictionaryVersion</key>

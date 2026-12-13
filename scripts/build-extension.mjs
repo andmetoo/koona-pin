@@ -110,6 +110,9 @@ export function manifest(browser, { dev = false, key } = {}) {
       // worker.js already runs as Firefox's event page: one tested path (NP-119).
       background: { scripts: ["worker.js"], type: "module", persistent: false },
       browser_specific_settings: { safari: { strict_min_version: safariMinVersion } },
+      // App Store Connect refuses a Safari extension's description over 112 characters (error 90862);
+      // the stores of the other browsers allow 132.
+      description: "__MSG_extensionDescriptionSafari__",
     };
   return {
     ...common,

@@ -105,6 +105,25 @@ Also seen: `storage.local.set` rejects small writes with «Exceeded storage quot
 
 - Whether macOS asks the ad hoc app in `/Applications` for access to the extension's container (tested only from the repository folder, where nothing asked). A Developer ID app of the same team should not be asked.
 
+## Mac App Store
+
+A second Mac channel beside the Developer ID download, not yet released. `bun scripts/build-macos.mjs --appstore` builds it with the feature `store-appstore`, which on macOS sets `cfg(macstore)` (`src-tauri/build.rs`). What differs from the download:
+
+- **Sandboxed.** The app is signed with `src-tauri/macos/KoonaPin.appstore.entitlements`: the App Sandbox, the network as a client, files the person picks, and the App Group `group.app.koona.pin`. The library lives in the app's container, `~/Library/Containers/app.koona.pin/Data/Library/Application Support/Koona/Pin`.
+- **No updater.** The store updates it: the updater plugin is not registered and `capabilities.updates` is `store`.
+- **Safari only.** `koonapin-host` and `koonapin-mcp` are not in the bundle, no native messaging manifest is written, and the host's socket is not opened. «Connect browser» shows Safari alone and `capabilities.mcp` is off.
+- **Safari through the App Group.** A sandboxed app cannot open the extension's container, so both sides meet at `capture.sock` in the group's container: the app asks the system for it (`safari_socket::group_container`), the extension is built with `MACSTORE` (`Relay.swift`) and signed with `KoonaPinSafari.appstore.entitlements`. A socket that does not open is capture's failure there, shown in the status.
+- **No selling outside the store.** `capabilities.app_store` is on: no GitHub links, the App Store listing when sharing, Help among the starter links, and `from=appstore` on links to koona.app. Paddle's commands refuse. StoreKit on the Mac is not built yet, so this build sells nothing (`purchase` is `none`).
+- **No backup folders yet.** `capabilities.folder_picker` is off until picked folders are kept as security-scoped bookmarks.
+
+The script takes the helpers out of the bundle, puts both extensions in, signs the app ad hoc with its entitlements and checks the result (one program in `Contents/MacOS`, the sandbox on the app and on both extensions) → `release/test/macos-appstore/<version>/<arch>/`. The build number (`CFBundleVersion` of the app and both extensions) is the commit count of `HEAD`, or `--build <n>`, as for the iPhone build.
+
+- `--sandbox-test` makes the same app under the id `app.koona.pin.sandboxtest`, without the extensions and the App Group, to run beside an installed Koona Pin in a container of its own. It is never exported.
+- `--export` makes the `.pkg`: the app goes into an archive by hand and Xcode's export signs it with the team's cloud-managed Apple Distribution certificate and an App Store profile, using the App Store Connect API key of `.env` (`APPLE_STORE_KEY`, `APPLE_STORE_ISSUER`, `APPLE_STORE_KEY_PATH`), as `build:ios` does.
+- `--validate` then asks App Store Connect to validate the `.pkg` (`altool --validate-app`). Nothing is uploaded.
+
+Not checked yet: the Safari channel on a build with the App Group granted (TestFlight), and whether the extension needs a profile of its own for the group.
+
 ## Remaining work from the documents and GitHub
 
 Reviewed the architecture decisions, [`release-checklist.md`](release-checklist.md), [`building.md`](building.md), [`testing.md`](testing.md), and GitHub Issues on 10 October 2026.

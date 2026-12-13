@@ -379,7 +379,7 @@ export function useLibrary(
       void api
         .createStarterLibrary(
           starters.map((key) => i18n.t(key)),
-          starterLinks(i18n.t, capabilities.purchase === "appstore"),
+          starterLinks(i18n.t, capabilities.app_store),
         )
         .then((made) => {
           if (made.links.length > 0 && alive.current) {

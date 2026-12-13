@@ -80,6 +80,11 @@ pub struct Capabilities {
     /// The third-party notices inside the app: macOS and iOS, the builds the list of
     /// `bun run notices` is made from. The others link to the website's page.
     pub in_app_notices: bool,
+    /// An App Store build, iPhone or Mac: no link from the app to a page that sells outside in-app
+    /// purchase (App Review 3.1.1(a)), so no GitHub links, the App Store listing in place of the
+    /// site when sharing, and Help in place of the site among the starter links. Apart from
+    /// `purchase`: the Mac build is an App Store build before it can sell through StoreKit.
+    pub app_store: bool,
 }
 
 /// What the page reads before its first render.
@@ -108,17 +113,21 @@ impl AppInfo {
                 tray: desktop,
                 menu_bar: cfg!(target_os = "macos"),
                 autostart: desktop,
-                updates: if desktop { UpdateSource::Itself } else { UpdateSource::Store },
+                updates: if desktop && !cfg!(macstore) { UpdateSource::Itself } else { UpdateSource::Store },
                 browser_capture: desktop,
-                mcp: desktop,
+                // koonapin-mcp is not in the Mac App Store bundle.
+                mcp: desktop && !cfg!(macstore),
                 quit: desktop,
-                folder_picker: desktop,
+                // The Mac App Store build keeps no access to a picked folder past its own run (no
+                // security-scoped bookmarks yet), so it offers no backup folders.
+                folder_picker: desktop && !cfg!(macstore),
                 share_intake: share_intake(platform),
                 // Played by the `haptic` command of koona-mobile, a plugin registered on phones only.
                 haptics: !desktop,
                 icon_service: desktop,
                 purchase: purchase(desktop),
                 in_app_notices: cfg!(any(target_os = "macos", target_os = "ios")),
+                app_store: cfg!(appstore) || cfg!(macstore),
             },
         }
     }
@@ -133,6 +142,10 @@ impl AppInfo {
 /// on a computer is a Supporter on the phone too.
 fn purchase(desktop: bool) -> Purchase {
     if crate::billing::service().is_none() {
+        Purchase::None
+    } else if cfg!(macstore) {
+        // Never Paddle in a store build (App Review 3.1.1). StoreKit on the Mac comes with its
+        // bridge; until then this build sells nothing.
         Purchase::None
     } else if desktop {
         Purchase::Paddle
@@ -179,12 +192,35 @@ mod tests {
         assert_eq!(serde_json::to_string(&Purchase::AppStore).unwrap(), r#""appstore""#);
     }
 
+    /// The Mac App Store build (`cargo test --features store-appstore` on a Mac, as CI's macOS job
+    /// runs it): the store updates it, it sells nothing through Paddle, links nowhere that sells,
+    /// and offers neither the MCP server nor backup folders.
+    #[cfg(macstore)]
+    #[test]
+    fn the_mac_app_store_build_updates_through_the_store_and_never_sells_with_paddle() {
+        let capabilities = AppInfo::current().capabilities;
+        assert_eq!(capabilities.updates, UpdateSource::Store);
+        assert!(capabilities.app_store);
+        assert!(capabilities.browser_capture);
+        assert!(!capabilities.mcp);
+        assert!(!capabilities.folder_picker);
+        assert_ne!(capabilities.purchase, Purchase::Paddle);
+        assert!(!sells_with_paddle());
+    }
+
+    #[cfg(not(any(appstore, macstore)))]
+    #[test]
+    fn a_build_outside_the_app_store_says_so() {
+        assert!(!AppInfo::current().capabilities.app_store);
+    }
+
     #[test]
     fn the_script_defines_the_object_once() {
         let script = script(&AppInfo::current());
         assert!(script.starts_with("Object.defineProperty(window, '__KOONA__'"), "{script}");
         assert!(script.contains(r#""platform":"desktop""#), "{script}");
-        assert!(script.contains(r#""updates":"self""#), "{script}");
+        let updates = if cfg!(macstore) { r#""updates":"store""# } else { r#""updates":"self""# };
+        assert!(script.contains(updates), "{script}");
         assert!(script.contains(r#""file_manager":true"#), "{script}");
     }
 }

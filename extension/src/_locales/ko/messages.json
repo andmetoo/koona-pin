@@ -5,6 +5,9 @@
   "extensionDescription": {
     "message": "클릭 한 번으로 페이지를 이 컴퓨터의 Koona Pin 앱에 저장하고, 글을 읽을거리로 보내고, 저장한 링크를 브라우저에서 검색하세요."
   },
+  "extensionDescriptionSafari": {
+    "message": "클릭 한 번으로 페이지를 이 컴퓨터의 Koona Pin 앱에 저장하고, 글을 읽을거리로 보내고, 저장한 링크를 브라우저에서 검색하세요."
+  },
   "menuOptions": {
     "message": "설정 및 대기열"
   },

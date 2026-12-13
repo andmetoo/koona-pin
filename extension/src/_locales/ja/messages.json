@@ -5,6 +5,9 @@
   "extensionDescription": {
     "message": "ワンクリックでページをこのコンピューターの Koona Pin アプリに保存。記事を「あとで読む」に送り、保存したリンクをブラウザーから検索できます。"
   },
+  "extensionDescriptionSafari": {
+    "message": "ワンクリックでページをこのコンピューターの Koona Pin アプリに保存。記事を「あとで読む」に送り、保存したリンクをブラウザーから検索できます。"
+  },
   "menuOptions": {
     "message": "設定とキュー"
   },

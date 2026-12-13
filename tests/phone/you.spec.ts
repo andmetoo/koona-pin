@@ -147,7 +147,7 @@ test("Settings lists what a phone has, and its pages work", async ({ page }) => 
 });
 
 test("About in the App Store build: the Privacy Policy, and no GitHub row (its README lists other platforms' prices)", async ({ page }) => {
-  await openPhone(page, { capabilities: { purchase: "appstore" }, platform: "ios" });
+  await openPhone(page, { capabilities: { purchase: "appstore", app_store: true }, platform: "ios" });
   await openYou(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await topScreen(page).getByRole("button", { name: /About & licenses/ }).click();

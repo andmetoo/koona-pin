@@ -89,8 +89,11 @@ pub fn plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry
         tauri_plugin_autostart::MacosLauncher::LaunchAgent,
         Some(vec![autostart::ARG]),
     ));
-    // Called from Rust only (updates.rs, NP-038): no permission for the interface.
-    builder.plugin(tauri_plugin_updater::Builder::new().build())
+    // Called from Rust only (updates.rs, NP-038): no permission for the interface. The Mac App
+    // Store build has no updater: the store updates it (App Review 2.4.5(vii)).
+    #[cfg(not(macstore))]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
 }
 
 /// Where the library lives: the brand folder it always had (`db::db_path`).
@@ -111,8 +114,15 @@ pub fn prepare(app: &tauri::App) {
 
 /// After the shared starts: the browsers pointed at the host, the window, the tray and the updater.
 pub fn setup(app: &tauri::App, channel_state: Arc<ChannelState>) -> tauri::Result<()> {
-    let handle = app.handle().clone();
-    std::thread::spawn(move || capture_server::register_host(&handle, &channel_state));
+    // The Mac App Store build writes nothing into the browsers' folders (App Review 2.4.5(i)): its
+    // capture is the Safari extension alone.
+    #[cfg(not(macstore))]
+    {
+        let handle = app.handle().clone();
+        std::thread::spawn(move || capture_server::register_host(&handle, &channel_state));
+    }
+    #[cfg(macstore)]
+    let _ = channel_state;
     // Remembered since `prepare`.
     let by_system = autostart::started_by_system();
     #[cfg(target_os = "macos")]

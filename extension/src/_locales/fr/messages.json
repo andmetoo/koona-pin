@@ -5,6 +5,9 @@
   "extensionDescription": {
     "message": "Enregistrez toute page dans l’app Koona Pin de votre ordinateur en un clic, mettez les articles dans « À lire », cherchez vos liens."
   },
+  "extensionDescriptionSafari": {
+    "message": "Enregistrez toute page dans Koona Pin en un clic, mettez les articles dans « À lire », cherchez vos liens."
+  },
   "menuOptions": {
     "message": "Paramètres et file d’attente"
   },

@@ -92,6 +92,10 @@ pub fn manifests(public_release: bool) -> [(&'static str, String); 2] {
 /// Release builds register themselves; development builds and isolated test
 /// runs only when asked, so they do not take over the installed app's host.
 pub fn should_register() -> bool {
+    // The Mac App Store build is sandboxed: the browsers' folders are not its to write.
+    if cfg!(macstore) {
+        return false;
+    }
     if std::env::var_os(REGISTER_ENV).is_some_and(|v| v == "1") {
         return true;
     }

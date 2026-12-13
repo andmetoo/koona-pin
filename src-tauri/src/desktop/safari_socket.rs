@@ -33,6 +33,9 @@ use std::{
 
 /// The appex's bundle id: its container is named after it.
 pub const APPEX_ID: &str = "app.koona.pin.safari";
+/// The App Group the Mac App Store build shares with its appex (and the iPhone app with its share
+/// extension): the entitlement `com.apple.security.application-groups` of both.
+const APP_GROUP: &str = "group.app.koona.pin";
 /// Where the build embeds it: `Koona Pin.app/Contents/PlugIns/…`.
 const APPEX: &str = "Koona Pin Safari.appex";
 /// `sun_path` on macOS, the terminating zero included.
@@ -61,11 +64,15 @@ pub fn embedded_appex() -> Option<PathBuf> {
 /// `~/Library/Containers/app.koona.pin.safari/Data/capture.sock`: inside the
 /// appex's sandbox that is `NSHomeDirectory() + "/capture.sock"`. The home
 /// folder of the user's record, not `$HOME`, which the appex does not share.
+///
+/// The Mac App Store build is sandboxed itself and cannot open another container, so there both
+/// sides meet in the App Group's: `~/Library/Group Containers/group.app.koona.pin/capture.sock`
+/// ([`APP_GROUP`], the iPhone app's group; Relay.swift built with `MACSTORE` connects there).
 pub fn socket_path() -> io::Result<PathBuf> {
-    let path = home()?
-        .join("Library/Containers")
-        .join(APPEX_ID)
-        .join("Data/capture.sock");
+    #[cfg(macstore)]
+    let path = group_container()?.join("capture.sock");
+    #[cfg(not(macstore))]
+    let path = home()?.join("Library/Containers").join(APPEX_ID).join("Data/capture.sock");
     if path.as_os_str().len() >= SUN_PATH {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -80,6 +87,39 @@ pub fn socket_path() -> io::Result<PathBuf> {
     Ok(path)
 }
 
+/// The App Group's container as the system gives it (`containerURLForSecurityApplicationGroupIdentifier`),
+/// which also makes the folder: the sandbox lets the app into that folder, not into the one above it.
+#[cfg(macstore)]
+fn group_container() -> io::Result<PathBuf> {
+    use objc2::{class, msg_send, runtime::AnyObject};
+    let group = CFString::new(APP_GROUP);
+    let missing = || io::Error::new(io::ErrorKind::PermissionDenied, format!("the App Group {APP_GROUP} has no container"));
+    unsafe {
+        let manager: *mut AnyObject = msg_send![class!(NSFileManager), defaultManager];
+        let url: *mut AnyObject =
+            msg_send![manager, containerURLForSecurityApplicationGroupIdentifier: group.as_concrete_TypeRef() as *const AnyObject];
+        if url.is_null() {
+            return Err(missing());
+        }
+        let path: *mut AnyObject = msg_send![url, path];
+        nsstring_path(path).ok_or_else(missing)
+    }
+}
+
+/// An `NSString`'s text as a path; none for nil.
+///
+/// # Safety
+/// `string` is nil or a valid `NSString`.
+#[cfg_attr(not(any(macstore, test)), allow(dead_code))]
+unsafe fn nsstring_path(string: *mut objc2::runtime::AnyObject) -> Option<PathBuf> {
+    if string.is_null() {
+        return None;
+    }
+    let text: *const std::ffi::c_char = objc2::msg_send![string, UTF8String];
+    (!text.is_null()).then(|| PathBuf::from(OsStr::from_bytes(CStr::from_ptr(text).to_bytes())))
+}
+
+#[cfg_attr(macstore, allow(dead_code))]
 fn home() -> io::Result<PathBuf> {
     let mut record = std::mem::MaybeUninit::<libc::passwd>::uninit();
     let mut buffer = vec![0 as libc::c_char; 16 * 1024];
@@ -111,7 +151,10 @@ fn home() -> io::Result<PathBuf> {
 /// folders of this user, not links put in the way.
 pub fn container_dir(data: &Path) -> io::Result<()> {
     fs::create_dir_all(data)?;
-    for dir in [data.parent(), Some(data)].into_iter().flatten() {
+    // The Mac App Store build's folder is the App Group's container itself: the folder above it
+    // is outside the sandbox and not the app's to look at.
+    let checked = if cfg!(macstore) { [None, Some(data)] } else { [data.parent(), Some(data)] };
+    for dir in checked.into_iter().flatten() {
         let meta = fs::symlink_metadata(dir)?;
         if !meta.is_dir() || meta.uid() != unsafe { libc::geteuid() } {
             return Err(io::Error::new(
@@ -213,6 +256,21 @@ impl Admission {
 mod tests {
     use super::*;
 
+    /// What `group_container` reads the system's answer with, in every Mac build's tests: a debug
+    /// build checks the message's types against the method's.
+    #[test]
+    fn an_nsstring_reads_as_a_path_and_nil_as_none() {
+        let text = CFString::new("/Users/anna/Library/Group Containers/group.app.koona.pin");
+        let string = text.as_concrete_TypeRef() as *mut objc2::runtime::AnyObject;
+        assert_eq!(
+            unsafe { nsstring_path(string) },
+            Some(PathBuf::from("/Users/anna/Library/Group Containers/group.app.koona.pin"))
+        );
+        assert_eq!(unsafe { nsstring_path(std::ptr::null_mut()) }, None);
+    }
+
+    /// The Mac App Store build's is in the App Group's container, which only the system names.
+    #[cfg(not(macstore))]
     #[test]
     fn the_socket_is_in_the_appex_container() {
         let path = socket_path().unwrap();

@@ -5,6 +5,9 @@
   "extensionDescription": {
     "message": "Speichert jede Seite mit einem Klick in der Koona-Pin-App auf Ihrem Computer, legt Artikel auf die Leseliste und durchsucht Links."
   },
+  "extensionDescriptionSafari": {
+    "message": "Speichert jede Seite mit einem Klick in Koona Pin, legt Artikel auf die Leseliste und durchsucht Links."
+  },
   "menuOptions": {
     "message": "Einstellungen und Warteschlange"
   },

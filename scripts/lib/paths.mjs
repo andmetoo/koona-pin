@@ -16,6 +16,7 @@
 //     firefox/             signed XPIs and updates.json; koona.app serves them (extension.yml)   bun run extension:sign:firefox
 //   release/test/      a test machine; never published
 //     macos/<version>/<arch>/  test .app, its ZIP, SHA256SUMS.txt, build.json   bun run build:macos:test
+//     macos-appstore/<version>/<arch>/  the sandboxed Mac App Store .app, signed ad hoc   bun run build:macos -- --appstore
 //     windows/<version>/   installer, unsigned                       bun run build:installer
 //     chrome-edge/<version>/  extension with the store id            bun run extension:build (CHROME_STORE_PUBLIC_KEY)
 //     android/<version>/   .aab and arm64 .apk not for Play (debug key, branch, changes), SHA256SUMS.txt   bun run build:android
@@ -53,6 +54,8 @@ export const publish = {
 
 export const test = {
   macos: (version, arch) => path.join(release, "test", "macos", version, arch),
+  /** The Mac App Store build before it is signed for the store (build-macos.mjs --appstore). */
+  macosAppstore: (version, arch) => path.join(release, "test", "macos-appstore", version, arch),
   windows: (version) => path.join(release, "test", "windows", version),
   chromeEdge: (version) => path.join(release, "test", "chrome-edge", version),
   android: (version) => path.join(release, "test", "android", version),

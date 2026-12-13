@@ -574,9 +574,12 @@ export function SettingsPage({
         <Row title={t("settings.feedback")} description={t("settings.feedbackHint")}>
           <Button onClick={onFeedback}>{t("settings.feedbackButton")}</Button>
         </Row>
-        <Row title={t("settings.github")} description={t("settings.githubHint")}>
-          <Button onClick={() => void attempt("github", () => api.openUrl(GITHUB_ISSUES_URL))}>{t("common.open")}</Button>
-        </Row>
+        {/* GitHub's pages name prices outside the App Store (App Review 3.1.1(a)). */}
+        {!capabilities.app_store && (
+          <Row title={t("settings.github")} description={t("settings.githubHint")}>
+            <Button onClick={() => void attempt("github", () => api.openUrl(GITHUB_ISSUES_URL))}>{t("common.open")}</Button>
+          </Row>
+        )}
         <Row title={t("settings.licenses")} description={t("settings.licensesHint")}>
           <Button
             onClick={() =>

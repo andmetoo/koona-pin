@@ -27,6 +27,9 @@ pub fn start(app: AppHandle, db: Arc<DbState>, state: Arc<ChannelState>) {
     if let Ok(conn) = db.conn.lock() {
         *lock(&state.connections) = Connections::load(&conn);
     }
+    // The host's socket serves koonapin-host and koonapin-mcp, which the Mac App Store build
+    // does not have: there only Safari's.
+    #[cfg(not(macstore))]
     serve(app.clone(), db.clone(), state.clone());
     #[cfg(target_os = "macos")]
     serve_safari(app, db, state);
@@ -92,7 +95,7 @@ fn serve(app: AppHandle, db: Arc<DbState>, state: Arc<ChannelState>) {
         }
     });
 }
-#[cfg(unix)]
+#[cfg(all(unix, not(macstore)))]
 fn serve(app: AppHandle, db: Arc<DbState>, state: Arc<ChannelState>) {
     // Bound before this returns, so «Повторить» answers with the real state.
     let listener = crate::desktop::pipe_name::socket_path()
@@ -139,12 +142,22 @@ fn serve(app: AppHandle, db: Arc<DbState>, state: Arc<ChannelState>) {
 /// The Safari socket (NP-119): opened once, and only when this bundle embeds
 /// the appex. It failing to open is logged, not a failure of capture: Chrome,
 /// Edge and Firefox still reach the app through the host's socket.
+///
+/// In the Mac App Store build Safari's is the only socket, so there a failure is capture's own:
+/// the status says so, and «Try again» (`repair_capture`) opens it once more.
 #[cfg(target_os = "macos")]
 fn serve_safari(app: AppHandle, db: Arc<DbState>, state: Arc<ChannelState>) {
     use crate::desktop::safari_socket;
-    static OPENED: std::sync::Once = std::sync::Once::new();
-    OPENED.call_once(|| {
-        let Some(appex) = safari_socket::embedded_appex() else { return };
+    static SETTLED: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
+    let mut settled = lock(&SETTLED);
+    if *settled {
+        return;
+    }
+    {
+        let Some(appex) = safari_socket::embedded_appex() else {
+            *settled = true;
+            return;
+        };
         let opened = safari_socket::Admission::for_appex(&appex)
             .map_err(std::io::Error::other)
             .and_then(|admission| Ok((admission, safari_socket::socket_path()?)))
@@ -156,13 +169,26 @@ fn serve_safari(app: AppHandle, db: Arc<DbState>, state: Arc<ChannelState>) {
             });
         match opened {
             Ok((admission, listener)) => {
+                *settled = true;
                 eprintln!("Safari socket: admitting {}", admission.text);
+                if cfg!(macstore) {
+                    state.set_channel(None);
+                    emit_status(&app, &state);
+                }
                 let respond = move |e| respond(e, app.clone(), db.clone(), state.clone());
                 tauri::async_runtime::spawn(serve_admitted(listener, Arc::new(admission), respond));
             }
-            Err(error) => eprintln!("Safari socket: {error}"),
+            Err(error) => {
+                eprintln!("Safari socket: {error}");
+                // Elsewhere one try, as before; the store build tries again on «Try again».
+                *settled = !cfg!(macstore);
+                if cfg!(macstore) {
+                    state.set_channel(Some(error.to_string()));
+                    emit_status(&app, &state);
+                }
+            }
         }
-    });
+    }
 }
 
 /// Accepts on the Safari socket: the user's own processes (as the host's
@@ -326,6 +352,7 @@ mod socket {
 
     /// The socket's folder: created `0700`, or one already there that is a
     /// real folder of this user, closed again if someone opened it.
+    #[cfg_attr(macstore, allow(dead_code))]
     pub fn private_dir(dir: &Path) -> io::Result<()> {
         match fs::DirBuilder::new().mode(0o700).create(dir) {
             Err(error) if error.kind() != io::ErrorKind::AlreadyExists => return Err(error),
@@ -346,6 +373,7 @@ mod socket {
 
     /// The first instance: a socket another process answers on is not taken
     /// over but reported; a file left by an app that crashed is replaced.
+    #[cfg_attr(macstore, allow(dead_code))]
     pub fn bind(path: &Path) -> io::Result<UnixListener> {
         private_dir(folder(path)?)?;
         listen(path)

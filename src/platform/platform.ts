@@ -29,6 +29,7 @@ const desktop: AppInfo = {
     icon_service: true,
     purchase: "paddle",
     in_app_notices: false,
+    app_store: false,
   },
 };
 

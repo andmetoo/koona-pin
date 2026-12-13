@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { Browser, BrowserStatus, CaptureStatus } from "../types";
 import { DOWNLOAD_PAGE } from "./update";
+import { capabilities } from "../platform/capabilities";
 
 export const browsers: Browser[] = ["chrome", "edge", "firefox", "safari"];
 export const browserName: Record<Browser, string> = { chrome: "Chrome", edge: "Edge", firefox: "Firefox", safari: "Safari" };
@@ -25,11 +26,15 @@ export const connectTabName: Record<ConnectTab, string> = {
   chromium: "Chromium",
 };
 export const connectTabs = (status: CaptureStatus | null): ConnectTab[] =>
-  status?.system === "macos"
-    ? ["safari", "chrome", "edge", "chromium", "firefox"]
-    : status?.system === "linux"
-      ? ["chrome", "edge", "chromium", "firefox"]
-      : ["chrome", "edge", "firefox"];
+  // The Mac App Store build has Safari alone: it registers no host for the other browsers. Known
+  // before the status is, so the dialog never opens on a tab it will not have.
+  capabilities.app_store
+    ? ["safari"]
+    : status?.system === "macos"
+      ? ["safari", "chrome", "edge", "chromium", "firefox"]
+      : status?.system === "linux"
+        ? ["chrome", "edge", "chromium", "firefox"]
+        : ["chrome", "edge", "firefox"];
 /** The browser whose texts a tab shows. */
 export const tabBrowser = (tab: ConnectTab): TabBrowser => (tab === "chromium" ? "chrome" : tab);
 

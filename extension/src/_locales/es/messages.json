@@ -5,6 +5,9 @@
   "extensionDescription": {
     "message": "Guarda cualquier página en la app Koona Pin de tu ordenador con un clic, envía artículos a Para leer y busca tus enlaces guardados."
   },
+  "extensionDescriptionSafari": {
+    "message": "Guarda cualquier página en Koona Pin con un clic, envía artículos a Para leer y busca tus enlaces guardados."
+  },
   "menuOptions": {
     "message": "Configuración y cola"
   },

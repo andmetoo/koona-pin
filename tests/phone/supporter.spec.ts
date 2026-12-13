@@ -250,7 +250,7 @@ test("the sign-in's action stays above the keyboard", async ({ page }) => {
 
 // ── The App Store build (StoreKit 2) ────────────────────────────────────────
 
-const APP_STORE = { purchase: "appstore" };
+const APP_STORE = { purchase: "appstore", app_store: true };
 const openAppStore = async (page: Page, settings: Record<string, string> = FREE) => {
   await openPhone(page, { settings, capabilities: APP_STORE, platform: "ios" });
   const you = await openYou(page);

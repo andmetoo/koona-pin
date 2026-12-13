@@ -29,7 +29,8 @@ public-release = []
 # Off for every other build, so the site's APK has no billing library and no BILLING permission.
 store-play = ["dep:tauri-plugin-koona-play"]
 # The App Store build: Supporter through StoreKit 2, on iOS only (`cfg(appstore)`, build.rs). Off for
-# the Simulator's build unless asked for (`build:ios:sim -- --appstore`).
+# the Simulator's build unless asked for (`build:ios:sim -- --appstore`). On macOS the same feature makes
+# the Mac App Store build (`cfg(macstore)`, build.rs): sandboxed, without the updater or the browser host.
 store-appstore = ["dep:tauri-plugin-koona-appstore"]
 
 [dependencies]
