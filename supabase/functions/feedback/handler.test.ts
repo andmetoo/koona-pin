@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handle, MAX_BODY, notification, parse, senderAddress, sitePage, TRAP, type Deps, type Row } from "./handler.ts";
+import { composeEmail, handle, MAX_BODY, notification, parse, senderAddress, sitePage, TRAP, type Deps, type EmailMessage, type Row } from "./handler.ts";
 import { languages } from "../../../scripts/lib/site.mjs";
 
 const URL = "https://project.supabase.co/functions/v1/feedback";
@@ -7,6 +7,7 @@ const URL = "https://project.supabase.co/functions/v1/feedback";
 function fakes(slots = 5) {
   const rows: Row[] = [];
   const notes: string[] = [];
+  const emails: EmailMessage[] = [];
   const hashes: string[] = [];
   let left = slots;
   const deps: Deps = {
@@ -18,8 +19,9 @@ function fakes(slots = 5) {
       return true;
     },
     notify: async (text) => void notes.push(text),
+    sendEmail: async (mail) => void emails.push(mail),
   };
-  return { deps, rows, notes, hashes };
+  return { deps, rows, notes, emails, hashes };
 }
 
 const app = (body: unknown, headers: Record<string, string> = {}) =>
@@ -196,7 +198,7 @@ describe("feedback function", () => {
     expect(limit.headers.get("location")).toBe("https://koona.app/pin/feedback/limit");
     const invalid = await handle(site({ kind: "bug", message: "", lang: "ru" }), fakes().deps);
     expect(invalid.status).toBe(303);
-    expect(invalid.headers.get("location")).toBe("https://koona.app/pin/ru/feedback/long");
+    expect(invalid.headers.get("location")).toBe("https://koona.app/pin/ru/feedback/error");
     const long = await handle(site({ kind: "bug", message: "x".repeat(5001), lang: "en" }), fakes().deps);
     expect(long.headers.get("location")).toBe("https://koona.app/pin/feedback/long");
     const badKind = await handle(site({ kind: "complaint", message: "x", lang: "en" }), fakes().deps);
@@ -227,11 +229,106 @@ describe("feedback function", () => {
   });
 
   it("tells a bot that filled the hidden field «sent» and keeps nothing", async () => {
-    const { deps, rows, hashes } = fakes();
+    const { deps, rows, hashes, emails } = fakes();
     const response = await handle(site({ kind: "bug", message: "buy now", [TRAP]: "https://spam.example", lang: "en" }), deps);
     expect(response.headers.get("location")).toBe("https://koona.app/pin/feedback/sent");
     expect(rows).toHaveLength(0);
     expect(hashes).toHaveLength(0);
+    expect(emails).toHaveLength(0);
+  });
+
+  it("supports unified /contact, /books/delete-data and /notes/support return_to + EmailFlare", async () => {
+    const { deps, rows, notes, emails } = fakes();
+    const contactRes = await handle(
+      site({ app: "lightcal", kind: "question", message: "Does it run on macOS 15?", email: "user@example.com", lang: "en", return_to: "contact" }),
+      deps,
+    );
+    expect([contactRes.status, contactRes.headers.get("location")]).toEqual([303, "https://koona.app/contact/sent"]);
+    expect(rows[0].kind).toBe("question");
+    expect(rows[0].message).toBe("[lightcal] Does it run on macOS 15?");
+    expect(notes[0]).toContain("Lightcal · Question");
+    expect(emails[0]).toEqual({
+      subject: "[Lightcal · Question]",
+      replyTo: "user@example.com",
+      text: expect.stringContaining("Does it run on macOS 15?"),
+    });
+
+    // delete_data requires email
+    const noEmail = await handle(
+      site({ app: "books", kind: "delete_data", message: "Delete my data", lang: "en", return_to: "books-delete" }),
+      deps,
+    );
+    expect([noEmail.status, noEmail.headers.get("location")]).toEqual([303, "https://koona.app/books/delete-data/error"]);
+
+    // delete_data with email maps DB kind to 'question' and redirects cleanly
+    const delRes = await handle(
+      site({ app: "books", kind: "delete_data", message: "Please erase my Koona Books cloud data.", email: "reader@example.com", lang: "en", return_to: "books-delete" }),
+      deps,
+    );
+    expect([delRes.status, delRes.headers.get("location")]).toEqual([303, "https://koona.app/books/delete-data/sent"]);
+    expect(rows[1].kind).toBe("question");
+    expect(rows[1].message).toBe("[books · delete_data] Please erase my Koona Books cloud data.");
+    expect(emails[1].subject).toBe("[Koona Books · Delete data]");
+    expect(emails[1].replyTo).toBe("reader@example.com");
+
+    // notes support localized redirect
+    const notesRes = await handle(
+      site({ app: "notes", kind: "bug", message: "Dictation hiccup", lang: "de", return_to: "notes-support" }),
+      deps,
+    );
+    expect([notesRes.status, notesRes.headers.get("location")]).toEqual([303, "https://koona.app/notes/de/support/sent"]);
+
+    // unknown return_to safely falls back to /pin/feedback
+    expect(sitePage("de", "sent", "evil" as never)).toBe("https://koona.app/pin/de/feedback/sent");
+  });
+
+  it("still succeeds when EmailFlare delivery fails", async () => {
+    const { deps, rows } = fakes();
+    deps.sendEmail = async () => {
+      throw new Error("emailflare down");
+    };
+    const res = await handle(site({ app: "koona", kind: "question", message: "Hello", return_to: "contact" }), deps);
+    expect([res.status, res.headers.get("location")]).toEqual([303, "https://koona.app/contact/sent"]);
+    expect(rows).toHaveLength(1);
+    const mail = composeEmail(rows[0], { app: "koona", rawKind: "question", rawMessage: "Hello" });
+    expect(mail.subject).toBe("[Koona · Question]");
+    expect(mail.replyTo).toBeUndefined();
+  });
+
+  it("redirects empty site messages to /error and over-limit messages to /long", async () => {
+    const { deps } = fakes();
+    const emptyPin = await handle(site({ kind: "question", message: "   ", lang: "en" }), deps);
+    expect([emptyPin.status, emptyPin.headers.get("location")]).toEqual([303, "https://koona.app/pin/feedback/error"]);
+
+    const emptyContact = await handle(site({ app: "koona", kind: "question", message: "   ", lang: "en", return_to: "contact" }), deps);
+    expect([emptyContact.status, emptyContact.headers.get("location")]).toEqual([303, "https://koona.app/contact/error"]);
+
+    const longContact = await handle(site({ app: "koona", kind: "question", message: "x".repeat(5001), lang: "en", return_to: "contact" }), deps);
+    expect([longContact.status, longContact.headers.get("location")]).toEqual([303, "https://koona.app/contact/long"]);
+  });
+
+  it("infers return_to from Referer when a site request exceeds MAX_BODY", async () => {
+    const { deps } = fakes();
+    const oversized = (referer: string) =>
+      new Request(URL, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          origin: "https://koona.app",
+          referer,
+          "cf-connecting-ip": "198.51.100.2",
+        },
+        body: `message=${"a".repeat(MAX_BODY + 10)}`,
+      });
+
+    const contactRes = await handle(oversized("https://koona.app/contact"), deps);
+    expect([contactRes.status, contactRes.headers.get("location")]).toEqual([303, "https://koona.app/contact/error"]);
+
+    const booksRes = await handle(oversized("https://koona.app/books/delete-data"), deps);
+    expect([booksRes.status, booksRes.headers.get("location")]).toEqual([303, "https://koona.app/books/delete-data/error"]);
+
+    const notesRes = await handle(oversized("https://koona.app/notes/de/support"), deps);
+    expect([notesRes.status, notesRes.headers.get("location")]).toEqual([303, "https://koona.app/notes/de/support/error"]);
   });
 });
 

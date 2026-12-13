@@ -31,7 +31,7 @@ Your bookmarks, reading list, feeds and curated link lists, in one file on your 
 
 ### Shareable lists (`.kpin` 1.1 & `addme.dev/pin`)
 
-- **Open `.kpin` 1.1 format.** Share curated collections of links and RSS feeds with per-link curator notes, author profiles (URL, bio and links), section icons and descriptions, and your choice of reuse license (`CC-BY-4.0`, `CC0-1.0`, or all rights reserved). Backwards compatible with `.kpin` 1.0 and public domain: [docs/kpin](docs/kpin/README.md).
+- **Open `.kpin` 1.1 format.** Share curated collections of links and RSS feeds with per-link curator notes, author profiles (URL, bio and links), section icons and descriptions, and your choice of reuse license (`CC-BY-4.0`, `CC0-1.0`, or all rights reserved). Backwards compatible with `.kpin` 1.0 and public domain: [koona-project/kpin](https://github.com/koona-project/kpin) ([docs/kpin](docs/kpin/README.md)).
 - **Persistent multi-draft Bundles.** Open the Bundles drawer to keep multiple named local drafts in SQLite. Drag bookmarks, collections, tags or feeds into a draft—or right-click single or selected bookmarks and choose «Add to bundle»—write curator notes inline, and export as `.kpin`, Markdown or JSON.
 - **Publish & manage on `addme.dev/pin`.** Publish any bundle to [addme.dev/pin](https://addme.dev/pin/) in three tiers:
   - **Unlisted** — anonymous, cookie-free, hidden from search (`noindex`), with optional client-side end-to-end encryption (`#k=`) and an instant delete token.
