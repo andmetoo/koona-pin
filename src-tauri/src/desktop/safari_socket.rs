@@ -33,6 +33,9 @@ use std::{
 
 /// The appex's bundle id: its container is named after it.
 pub const APPEX_ID: &str = "app.koona.pin.safari";
+/// The App Group the Mac App Store build shares with its appex (and the iPhone app with its share
+/// extension): the entitlement `com.apple.security.application-groups` of both.
+const APP_GROUP: &str = "group.app.koona.pin";
 /// Where the build embeds it: `Koona Pin.app/Contents/PlugIns/…`.
 const APPEX: &str = "Koona Pin Safari.appex";
 /// `sun_path` on macOS, the terminating zero included.
@@ -61,11 +64,16 @@ pub fn embedded_appex() -> Option<PathBuf> {
 /// `~/Library/Containers/app.koona.pin.safari/Data/capture.sock`: inside the
 /// appex's sandbox that is `NSHomeDirectory() + "/capture.sock"`. The home
 /// folder of the user's record, not `$HOME`, which the appex does not share.
+///
+/// The Mac App Store build is sandboxed itself and cannot open another container, so there both
+/// sides meet in the App Group's: `~/Library/Group Containers/group.app.koona.pin/capture.sock`
+/// ([`APP_GROUP`], the iPhone app's group; Relay.swift built with `MACSTORE` connects there).
 pub fn socket_path() -> io::Result<PathBuf> {
-    let path = home()?
-        .join("Library/Containers")
-        .join(APPEX_ID)
-        .join("Data/capture.sock");
+    let path = if cfg!(macstore) {
+        home()?.join("Library/Group Containers").join(APP_GROUP).join("capture.sock")
+    } else {
+        home()?.join("Library/Containers").join(APPEX_ID).join("Data/capture.sock")
+    };
     if path.as_os_str().len() >= SUN_PATH {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,

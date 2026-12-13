@@ -99,9 +99,10 @@ impl AppInfo {
                 file_manager: desktop,
                 tray: desktop,
                 autostart: desktop,
-                updates: if desktop { UpdateSource::Itself } else { UpdateSource::Store },
+                updates: if desktop && !cfg!(macstore) { UpdateSource::Itself } else { UpdateSource::Store },
                 browser_capture: desktop,
-                mcp: desktop,
+                // koonapin-mcp is not in the Mac App Store bundle.
+                mcp: desktop && !cfg!(macstore),
                 quit: desktop,
                 folder_picker: desktop,
                 share_intake: share_intake(platform),
@@ -123,6 +124,10 @@ impl AppInfo {
 /// on a computer is a Supporter on the phone too.
 fn purchase(desktop: bool) -> Purchase {
     if crate::billing::service().is_none() {
+        Purchase::None
+    } else if cfg!(macstore) {
+        // Never Paddle in a store build (App Review 3.1.1). StoreKit on the Mac comes with its
+        // bridge; until then this build sells nothing.
         Purchase::None
     } else if desktop {
         Purchase::Paddle

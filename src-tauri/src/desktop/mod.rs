@@ -66,7 +66,7 @@ pub fn hand_over(context: &tauri::Context<tauri::Wry>) -> bool {
 
 /// The desktop's plugins, registered before the shared ones: the single instance must come first.
 pub fn plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    builder
+    let builder = builder
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             // A `.kpin` file or a `koonapin://` link opened while the app runs (NP-139, NP-142):
             // Windows and Linux start a second copy with it, which hands its arguments over. One
@@ -86,9 +86,12 @@ pub fn plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec![autostart::ARG]),
-        ))
-        // Called from Rust only (updates.rs, NP-038): no permission for the interface.
-        .plugin(tauri_plugin_updater::Builder::new().build())
+        ));
+    // Called from Rust only (updates.rs, NP-038): no permission for the interface. The Mac App
+    // Store build has no updater: the store updates it (App Review 2.4.5(vii)).
+    #[cfg(not(macstore))]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
 }
 
 /// Where the library lives: the brand folder it always had (`db::db_path`).
@@ -106,8 +109,15 @@ pub fn prepare(app: &tauri::App) {
 
 /// After the shared starts: the browsers pointed at the host, the window, the tray and the updater.
 pub fn setup(app: &tauri::App, channel_state: Arc<ChannelState>) -> tauri::Result<()> {
-    let handle = app.handle().clone();
-    std::thread::spawn(move || capture_server::register_host(&handle, &channel_state));
+    // The Mac App Store build writes nothing into the browsers' folders (App Review 2.4.5(i)): its
+    // capture is the Safari extension alone.
+    #[cfg(not(macstore))]
+    {
+        let handle = app.handle().clone();
+        std::thread::spawn(move || capture_server::register_host(&handle, &channel_state));
+    }
+    #[cfg(macstore)]
+    let _ = channel_state;
     if let Some(window) = app.get_webview_window("main") {
         window_place::init_policy(&window);
         // The window is created hidden; a start at sign-in stays in the tray.

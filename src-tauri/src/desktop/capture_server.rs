@@ -27,6 +27,9 @@ pub fn start(app: AppHandle, db: Arc<DbState>, state: Arc<ChannelState>) {
     if let Ok(conn) = db.conn.lock() {
         *lock(&state.connections) = Connections::load(&conn);
     }
+    // The host's socket serves koonapin-host and koonapin-mcp, which the Mac App Store build
+    // does not have: there only Safari's.
+    #[cfg(not(macstore))]
     serve(app.clone(), db.clone(), state.clone());
     #[cfg(target_os = "macos")]
     serve_safari(app, db, state);
@@ -92,7 +95,7 @@ fn serve(app: AppHandle, db: Arc<DbState>, state: Arc<ChannelState>) {
         }
     });
 }
-#[cfg(unix)]
+#[cfg(all(unix, not(macstore)))]
 fn serve(app: AppHandle, db: Arc<DbState>, state: Arc<ChannelState>) {
     // Bound before this returns, so «Повторить» answers with the real state.
     let listener = crate::desktop::pipe_name::socket_path()
@@ -326,6 +329,7 @@ mod socket {
 
     /// The socket's folder: created `0700`, or one already there that is a
     /// real folder of this user, closed again if someone opened it.
+    #[cfg_attr(macstore, allow(dead_code))]
     pub fn private_dir(dir: &Path) -> io::Result<()> {
         match fs::DirBuilder::new().mode(0o700).create(dir) {
             Err(error) if error.kind() != io::ErrorKind::AlreadyExists => return Err(error),
@@ -346,6 +350,7 @@ mod socket {
 
     /// The first instance: a socket another process answers on is not taken
     /// over but reported; a file left by an app that crashed is replaced.
+    #[cfg_attr(macstore, allow(dead_code))]
     pub fn bind(path: &Path) -> io::Result<UnixListener> {
         private_dir(folder(path)?)?;
         listen(path)

@@ -14,7 +14,16 @@ enum Relay {
 
     /// `~/Library/Containers/app.koona.pin.safari/Data/capture.sock` inside the sandbox: the one
     /// folder the extension may connect in without an App Group or an exception.
-    static var socketPath: String { NSHomeDirectory() + "/capture.sock" }
+    /// The Mac App Store build (`MACSTORE`, scripts/build-macos.mjs --appstore): the app is sandboxed
+    /// too and cannot open this container, so both meet in the App Group's.
+    static var socketPath: String {
+        #if MACSTORE
+        if let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.app.koona.pin") {
+            return group.appendingPathComponent("capture.sock").path
+        }
+        #endif
+        return NSHomeDirectory() + "/capture.sock"
+    }
 
     /// The host's own replies, word for word, so the extension maps them the same way.
     static func failure(_ code: String, _ message: String) -> [String: Any] {

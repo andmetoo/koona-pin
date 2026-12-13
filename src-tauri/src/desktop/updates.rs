@@ -97,6 +97,9 @@ fn set(app: &AppHandle, next: UpdateStatus) {
 /// `KOONAPIN_UPDATE_ENDPOINT` points it at a test server.
 pub fn start(app: &AppHandle) {
     app.manage(Updates::default());
+    if cfg!(macstore) {
+        return;
+    }
     if cfg!(debug_assertions) && std::env::var_os("KOONAPIN_UPDATE_ENDPOINT").is_none() {
         return;
     }
@@ -146,6 +149,10 @@ fn mac_target() -> String {
 /// offered stays offered when a later check cannot reach the releases.
 pub async fn check(app: &AppHandle) -> UpdateStatus {
     let before = status(app);
+    // No updater plugin in the Mac App Store build: nothing to ask.
+    if cfg!(macstore) {
+        return before;
+    }
     if matches!(
         before,
         UpdateStatus::Checking | UpdateStatus::Downloading { .. } | UpdateStatus::Installing { .. }

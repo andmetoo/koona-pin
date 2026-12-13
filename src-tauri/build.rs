@@ -13,6 +13,7 @@ fn main() {
     collation_version();
     play();
     appstore();
+    macstore();
     tauri_build::build()
 }
 
@@ -23,6 +24,18 @@ fn appstore() {
     let ios = std::env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "ios");
     if ios && std::env::var_os("CARGO_FEATURE_STORE_APPSTORE").is_some() {
         println!("cargo:rustc-cfg=appstore");
+    }
+}
+
+/// `cfg(macstore)`: the Mac App Store build, the feature `store-appstore` on macOS. It runs in the App
+/// Sandbox and the store updates it, so it has no updater, registers no native messaging host for
+/// Chrome, Edge or Firefox, offers no MCP server, and talks to its Safari extension through the App
+/// Group's container (docs/macos-test.md, «Mac App Store»).
+fn macstore() {
+    println!("cargo:rustc-check-cfg=cfg(macstore)");
+    let macos = std::env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "macos");
+    if macos && std::env::var_os("CARGO_FEATURE_STORE_APPSTORE").is_some() {
+        println!("cargo:rustc-cfg=macstore");
     }
 }
 
