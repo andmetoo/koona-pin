@@ -5,6 +5,7 @@
 //     windows/<version>/   installer, signed, and SHA256SUMS.txt     bun run build:installer -- --sign
 //     linux/<version>/     .deb, .rpm and SHA256SUMS.txt             bun run build:linux (on Debian 13)
 //     macos/<version>/<arch>/  Koona Pin.app in a ZIP, .dmg and SHA256SUMS.txt   bun run build:macos
+//     macos-appstore/<version>/<arch>/  the Mac App Store .pkg of a clean commit of main   bun scripts/build-macos.mjs --appstore --export
 //     ios/<version>/       App Store IPAs, their dSYMs in ZIPs, SHA256SUMS.txt   bun run build:ios
 //     android/<version>/   App Bundles for Google Play (upload key), SHA256SUMS.txt   bun run build:android
 //       site/              the site's APK (its own key), SHA256SUMS.txt; the GitHub Release   bun run build:android -- --site
@@ -38,6 +39,8 @@ export const publish = {
   linux: (version) => path.join(release, "publish", "linux", version),
   /** arch is process.arch of the building Mac: arm64 or x64. */
   macos: (version, arch) => path.join(release, "publish", "macos", version, arch),
+  /** The Mac App Store .pkg of a clean commit of main, exported for App Store Connect (build-macos.mjs --appstore --export). */
+  macosAppstore: (version, arch) => path.join(release, "publish", "macos-appstore", version, arch),
   /** Every build number of the version side by side: KoonaPin-<version>-<build>.ipa (build-ios.mjs). */
   ios: (version) => path.join(release, "publish", "ios", version),
   /** Every build number of the version side by side: koona-pin-<version>-<build>.aab (build-android.mjs). */
