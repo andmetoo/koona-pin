@@ -11,13 +11,12 @@ import { Shelf, ShelfRow } from "../ui/Shelf";
 import { AccountWell, CodeForm, Note, Notice, SeasonHeart } from "./parts";
 import { api } from "../../../services/api";
 import { storeEntitled } from "../../../services/readerLook";
-import { playBadge, playPlans, playPriceLine, playUnavailable, takeTurnOnSync, usePlayPurchase, type StoreChannel } from "./playFlow";
+import { PRIVACY_URL, TERMS_URL, playBadge, playPlans, playPriceLine, playUnavailable, takeTurnOnSync, usePlayPurchase, type StoreChannel } from "../../../components/storeFlow";
 import { savePreference } from "../../../services/preferences";
 import { Toggle } from "../ui/controls";
 
 /** Apple's rules for subscriptions (App Review 3.1.2): the sheet links to both. */
-export const TERMS_URL = "https://koona.app/pin/terms";
-export const PRIVACY_URL = "https://koona.app/pin/privacy";
+export { PRIVACY_URL, TERMS_URL };
 
 /** The sheet's words that name the store: the App Store build has its own for these. */
 type StoreWord = "renews" | "notAvailable" | "offerFailed" | "emailText" | "pending" | "pendingText" | "alreadyText" | "otherText" | "ownerText" | "suspendedText" | "suspendedTerms";
@@ -290,7 +289,7 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
   // on sync and keeps the purchase for the person's other devices, now or later.
   const entitled = apple && !supporter?.plan && storeEntitled(supporter);
   const purchase = usePlayPurchase(supporter, channel, { overview: entitled });
-  const { step, setStep, error, busy, offer, offerFailed, askOffer, last, kept, retry, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore } = purchase;
+  const { step, setStep, error, busy, offer, offerFailed, askOffer, last, kept, retry, ask, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore } = purchase;
   const words = (key: StoreWord) => (channel === "appstore" ? t(`phone.supporter.appstore.${key}`) : t(`phone.supporter.play.${key}`));
   const signIn = () => setSurface("signIn");
   /**
@@ -300,7 +299,7 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
    */
   const turnOnSync = () => {
     if (supporter?.appstore?.state === "email") setStep("email");
-    else if (supporter?.email) void retry();
+    else if (supporter?.email) void ask(true);
     else signIn();
   };
   // Asked from the sync card of You & sync: once, as the sheet opens.

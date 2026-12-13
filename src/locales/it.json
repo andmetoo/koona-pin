@@ -1829,7 +1829,17 @@
       "stop": "Smetti di archiviare qui",
       "notMade": "Impossibile creare l’archivio per {{path}} su questo computer",
       "upToDate": "aggiornato"
-    }
+    },
+    "appstore": {
+      "renews": "I piani annuale e mensile si rinnovano automaticamente al loro prezzo finché non li annulli. Annulla quando vuoi negli abbonamenti del tuo Apple Account nell’App Store, almeno un giorno prima del rinnovo.",
+      "notAvailable": "L’App Store non può vendere Supporter su questo Mac in questo momento.",
+      "unavailable": "Gli acquisti non sono consentiti su questo Mac in questo momento.",
+      "emailOptional": "Supporter è attivo su questo Mac. La tua email serve solo ad attivare la sincronizzazione e a mantenere Supporter sugli altri dispositivi. Ti invieremo un codice di 6 cifre per confermarla, oppure fallo più tardi.",
+      "activeTitle": "Supporter è attivo su questo Mac",
+      "activeText": "Carta, Seppia e il cuore sono attivi. Aggiungi la tua email per sincronizzare con i tuoi altri dispositivi.",
+      "suspendedTerms": "Il tuo piano si rinnova appena il pagamento va a buon fine. Annulla quando vuoi negli abbonamenti del tuo Apple Account nell’App Store."
+    },
+    "alsoRenewsAppStoreComputer": "Il tuo abbonamento si rinnova ancora: annullalo negli abbonamenti del tuo Apple Account nell’App Store"
   },
   "deleteAccount": {
     "open": "Elimina account…",
@@ -1893,7 +1903,10 @@
     "unknownText": "La risposta non è arrivata, quindi non sappiamo ancora se il tuo account è stato eliminato. Controlla di nuovo.",
     "checkAgain": "Controlla di nuovo",
     "deleteNowInstead": "Elimina subito",
-    "signedInAs": "Accesso come {{email}}"
+    "signedInAs": "Accesso come {{email}}",
+    "paymentsAppStoreComputer": "Il tuo abbonamento App Store non si ferma con l’account: annullalo negli abbonamenti del tuo Apple Account nell’App Store.",
+    "eitherWayAppStoreComputer": "In entrambi i casi il tuo abbonamento App Store si rinnova finché non lo annulli negli abbonamenti del tuo Apple Account nell’App Store.",
+    "scheduledTextAppStoreComputer": "Il tuo abbonamento App Store non si ferma con l’account: annullalo negli abbonamenti del tuo Apple Account nell’App Store, altrimenti verrà addebitato di nuovo."
   },
   "plan": {
     "already": "Sono già Supporter",

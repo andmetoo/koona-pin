@@ -1829,7 +1829,17 @@
       "stop": "Parar de arquivar aqui",
       "notMade": "Não foi possível criar o arquivo para {{path}} neste computador",
       "upToDate": "em dia"
-    }
+    },
+    "appstore": {
+      "renews": "Os planos anual e mensal são renovados automaticamente pelo preço deles até você cancelar. Cancele quando quiser nas assinaturas da sua Conta Apple na App Store, pelo menos um dia antes da renovação.",
+      "notAvailable": "A App Store não pode vender o Supporter neste Mac agora.",
+      "unavailable": "Compras não são permitidas neste Mac agora.",
+      "emailOptional": "O Supporter está ativo neste Mac. Seu e-mail serve só para ativar a sincronização e manter o Supporter nos seus outros dispositivos. Enviaremos um código de 6 dígitos para confirmá-lo — ou faça isso depois.",
+      "activeTitle": "O Supporter está ativo neste Mac",
+      "activeText": "Papel, Sépia e o coração estão ativados. Adicione seu e-mail para sincronizar com seus outros dispositivos.",
+      "suspendedTerms": "Seu plano é renovado assim que o pagamento for aprovado. Cancele quando quiser nas assinaturas da sua Conta Apple na App Store."
+    },
+    "alsoRenewsAppStoreComputer": "Sua assinatura ainda é renovada — cancele-a nas assinaturas da sua Conta Apple na App Store"
   },
   "deleteAccount": {
     "open": "Excluir conta…",
@@ -1893,7 +1903,10 @@
     "unknownText": "A resposta não chegou, então ainda não sabemos se sua conta foi excluída. Verifique de novo.",
     "checkAgain": "Verificar de novo",
     "deleteNowInstead": "Excluir agora",
-    "signedInAs": "Conectado como {{email}}"
+    "signedInAs": "Conectado como {{email}}",
+    "paymentsAppStoreComputer": "Sua assinatura da App Store não para com a conta: cancele-a nas assinaturas da sua Conta Apple na App Store.",
+    "eitherWayAppStoreComputer": "De qualquer forma, sua assinatura da App Store continua sendo renovada até você cancelá-la nas assinaturas da sua Conta Apple na App Store.",
+    "scheduledTextAppStoreComputer": "Sua assinatura da App Store não para com a conta: cancele-a nas assinaturas da sua Conta Apple na App Store, ou ela será cobrada de novo."
   },
   "plan": {
     "already": "Já sou Supporter",

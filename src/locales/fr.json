@@ -1829,7 +1829,17 @@
       "stop": "Ne plus archiver ici",
       "notMade": "Impossible de créer l’archive pour {{path}} sur cet ordinateur",
       "upToDate": "à jour"
-    }
+    },
+    "appstore": {
+      "renews": "Les formules annuelle et mensuelle se renouvellent automatiquement à leur prix jusqu’à ce que vous les résiliiez. Résiliez à tout moment dans les abonnements de votre compte Apple, dans l’App Store, au moins un jour avant le renouvellement.",
+      "notAvailable": "L’App Store ne peut pas vendre Supporter sur ce Mac pour le moment.",
+      "unavailable": "Les achats ne sont pas autorisés sur ce Mac pour le moment.",
+      "emailOptional": "Supporter est actif sur ce Mac. Votre e-mail sert uniquement à activer la synchronisation et à garder Supporter sur vos autres appareils. Nous vous enverrons un code à 6 chiffres pour le confirmer — ou faites-le plus tard.",
+      "activeTitle": "Supporter est actif sur ce Mac",
+      "activeText": "Papier, Sépia et le cœur sont activés. Ajoutez votre e-mail pour synchroniser avec vos autres appareils.",
+      "suspendedTerms": "Votre formule se renouvelle dès que le paiement passe. Résiliez à tout moment dans les abonnements de votre compte Apple, dans l’App Store."
+    },
+    "alsoRenewsAppStoreComputer": "Votre abonnement se renouvelle encore — résiliez-le dans les abonnements de votre compte Apple, dans l’App Store"
   },
   "deleteAccount": {
     "open": "Supprimer le compte…",
@@ -1893,7 +1903,10 @@
     "unknownText": "La réponse n’est pas arrivée : nous ne savons pas encore si votre compte a été supprimé. Vérifiez de nouveau.",
     "checkAgain": "Vérifier de nouveau",
     "deleteNowInstead": "Supprimer maintenant",
-    "signedInAs": "Connecté en tant que {{email}}"
+    "signedInAs": "Connecté en tant que {{email}}",
+    "paymentsAppStoreComputer": "Votre abonnement App Store ne s’arrête pas avec le compte : résiliez-le dans les abonnements de votre compte Apple, dans l’App Store.",
+    "eitherWayAppStoreComputer": "Dans les deux cas, votre abonnement App Store se renouvelle jusqu’à ce que vous le résiliiez dans les abonnements de votre compte Apple, dans l’App Store.",
+    "scheduledTextAppStoreComputer": "Votre abonnement App Store ne s’arrête pas avec le compte : résiliez-le dans les abonnements de votre compte Apple, dans l’App Store, sinon il sera de nouveau prélevé."
   },
   "plan": {
     "already": "Je suis déjà Supporter",

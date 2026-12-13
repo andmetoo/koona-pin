@@ -5,6 +5,7 @@ import type { Notice } from "../../app/notices";
 import { inboxLine } from "../../app/notifications";
 import { noSection } from "../../app/sections";
 import { capabilities } from "../../platform/capabilities";
+import { supporterUnlocked } from "../../services/readerLook";
 import { reducedMotion } from "../../platform/motion";
 import { destinationOf } from "../../services/addLink";
 import { api, desktopApi, desktopOnly } from "../../services/api";
@@ -593,9 +594,10 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
         capture={capture}
         update={update}
         onUpdate={() => setSurface("update")}
-        plan={supporter?.available ? (supporter.plan ? "supporter" : "free") : null}
+        plan={supporter?.available ? (supporterUnlocked(supporter) ? "supporter" : "free") : null}
         onSupport={() => setSurface("supporter")}
-        onPlan={() => setSurface("plan")}
+        // A store purchase without an account has no plan to show yet: its own dialog says so.
+        onPlan={() => setSurface(supporter?.plan ? "plan" : "supporter")}
         badge={badge}
         onInbox={openInbox}
         onAll={() => navigate()}
@@ -1213,6 +1215,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
           paidAgain={!!supporter?.paid_again}
           paid={!!supporter?.plan}
           planUnknown={!!supporter?.plan_unknown}
+          supporter={supporter}
           onClose={() => setSurface(null)}
           onSignIn={() => setSurface("signIn")}
           pendingEmail={supporter?.deletion_pending ?? null}

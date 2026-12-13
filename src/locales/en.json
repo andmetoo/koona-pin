@@ -1722,7 +1722,17 @@
       "stop": "Stop archiving here",
       "notMade": "Couldn't make the archive for {{path}} on this computer",
       "upToDate": "up to date"
-    }
+    },
+    "appstore": {
+      "renews": "Yearly and monthly renew automatically at their price until you cancel. Cancel any time in your Apple Account's subscriptions in the App Store, at least a day before the renewal.",
+      "notAvailable": "The App Store can't sell Supporter on this Mac right now.",
+      "unavailable": "Purchases aren't allowed on this Mac right now.",
+      "emailOptional": "Supporter is active on this Mac. Your email is only for turning on sync and keeping Supporter on your other devices. We'll send a 6-digit code to confirm it — or do it later.",
+      "activeTitle": "Supporter is active on this Mac",
+      "activeText": "Paper, Sepia and the heart are on. Add your email to sync with your other devices.",
+      "suspendedTerms": "Your plan renews once the payment goes through. Cancel any time in your Apple Account's subscriptions in the App Store."
+    },
+    "alsoRenewsAppStoreComputer": "Your subscription still renews — cancel it in your Apple Account's subscriptions in the App Store"
   },
   "deleteAccount": {
     "open": "Delete account…",
@@ -1786,7 +1796,10 @@
     "unknownText": "The answer didn't arrive, so we don't know yet whether your account was deleted. Check again to find out.",
     "checkAgain": "Check again",
     "deleteNowInstead": "Delete now instead",
-    "signedInAs": "Signed in as {{email}}"
+    "signedInAs": "Signed in as {{email}}",
+    "paymentsAppStoreComputer": "Your App Store subscription doesn't stop with the account: cancel it in your Apple Account's subscriptions in the App Store.",
+    "eitherWayAppStoreComputer": "Either way, your App Store subscription keeps renewing until you cancel it in your Apple Account's subscriptions in the App Store.",
+    "scheduledTextAppStoreComputer": "Your App Store subscription doesn't stop with the account: cancel it in your Apple Account's subscriptions in the App Store, or it will be charged again."
   },
   "plan": {
     "already": "I'm already a Supporter",

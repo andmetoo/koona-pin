@@ -1722,7 +1722,17 @@
       "stop": "Hier nicht mehr archivieren",
       "notMade": "Das Archiv für {{path}} konnte auf diesem Computer nicht erstellt werden",
       "upToDate": "aktuell"
-    }
+    },
+    "appstore": {
+      "renews": "Jährlich und monatlich verlängern sich automatisch zu ihrem Preis, bis Sie kündigen. Kündigen Sie jederzeit in den Abonnements Ihres Apple Account im App Store, spätestens einen Tag vor der Verlängerung.",
+      "notAvailable": "Der App Store kann Supporter auf diesem Mac gerade nicht verkaufen.",
+      "unavailable": "Käufe sind auf diesem Mac gerade nicht erlaubt.",
+      "emailOptional": "Supporter ist auf diesem Mac aktiv. Ihre E-Mail-Adresse brauchen wir nur, um die Synchronisierung einzuschalten und Supporter auf Ihren anderen Geräten zu behalten. Wir senden einen 6-stelligen Code zur Bestätigung – oder Sie machen das später.",
+      "activeTitle": "Supporter ist auf diesem Mac aktiv",
+      "activeText": "Papier, Sepia und das Herz sind an. Geben Sie Ihre E-Mail-Adresse an, um mit Ihren anderen Geräten zu synchronisieren.",
+      "suspendedTerms": "Ihr Plan verlängert sich, sobald die Zahlung durchgeht. Kündigen Sie jederzeit in den Abonnements Ihres Apple Account im App Store."
+    },
+    "alsoRenewsAppStoreComputer": "Ihr Abo verlängert sich weiterhin – kündigen Sie es in den Abonnements Ihres Apple Account im App Store"
   },
   "deleteAccount": {
     "open": "Konto löschen…",
@@ -1786,7 +1796,10 @@
     "unknownText": "Die Antwort kam nicht an, daher wissen wir noch nicht, ob Ihr Konto gelöscht wurde. Prüfen Sie es erneut.",
     "checkAgain": "Erneut prüfen",
     "deleteNowInstead": "Stattdessen jetzt löschen",
-    "signedInAs": "Angemeldet als {{email}}"
+    "signedInAs": "Angemeldet als {{email}}",
+    "paymentsAppStoreComputer": "Ihr App Store-Abo endet nicht mit dem Konto: Kündigen Sie es in den Abonnements Ihres Apple Account im App Store.",
+    "eitherWayAppStoreComputer": "So oder so verlängert sich Ihr App Store-Abo, bis Sie es in den Abonnements Ihres Apple Account im App Store kündigen.",
+    "scheduledTextAppStoreComputer": "Ihr App Store-Abo endet nicht mit dem Konto: Kündigen Sie es in den Abonnements Ihres Apple Account im App Store, sonst wird es erneut abgebucht."
   },
   "plan": {
     "already": "Ich bin schon Supporter",

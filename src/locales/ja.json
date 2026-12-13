@@ -1615,7 +1615,17 @@
       "stop": "ここへのアーカイブを停止",
       "notMade": "このコンピューターで {{path}} のアーカイブを作成できませんでした",
       "upToDate": "最新"
-    }
+    },
+    "appstore": {
+      "renews": "年額プランと月額プランは、解約するまでその価格で自動更新されます。更新の1日前までに、App StoreのApple Accountのサブスクリプションからいつでも解約できます。",
+      "notAvailable": "現在、このMacではApp StoreでSupporterを販売できません。",
+      "unavailable": "現在、このMacでは購入が許可されていません。",
+      "emailOptional": "この Mac で Supporter が有効になりました。メールアドレスは、同期をオンにし、ほかのデバイスでも Supporter を使うためだけに使います。確認用の6桁のコードをお送りします。あとで行うこともできます。",
+      "activeTitle": "この Mac で Supporter が有効です",
+      "activeText": "ペーパー、セピア、ハートが使えます。ほかのデバイスと同期するには、メールアドレスを追加してください。",
+      "suspendedTerms": "支払いが完了するとプランが更新されます。App StoreのApple Accountのサブスクリプションからいつでも解約できます。"
+    },
+    "alsoRenewsAppStoreComputer": "サブスクリプションはまだ更新されます — App StoreのApple Accountのサブスクリプションで解約してください"
   },
   "deleteAccount": {
     "open": "アカウントを削除…",
@@ -1679,7 +1689,10 @@
     "unknownText": "応答が届かなかったため、アカウントが削除されたかどうかまだわかりません。もう一度確認してください。",
     "checkAgain": "もう一度確認",
     "deleteNowInstead": "今すぐ削除する",
-    "signedInAs": "{{email}} でサインイン中"
+    "signedInAs": "{{email}} でサインイン中",
+    "paymentsAppStoreComputer": "App Storeのサブスクリプションはアカウントと一緒には停止しません。App StoreのApple Accountのサブスクリプションで解約してください。",
+    "eitherWayAppStoreComputer": "どちらの場合も、App Store のサブスクリプションは App StoreのApple Accountのサブスクリプションで解約するまで更新されます。",
+    "scheduledTextAppStoreComputer": "App Store のサブスクリプションはアカウントと一緒には停止しません。App StoreのApple Accountのサブスクリプションで解約しないと、再び請求されます。"
   },
   "plan": {
     "already": "すでに Supporter です",

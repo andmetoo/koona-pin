@@ -93,6 +93,10 @@ pub fn plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry
     // Store build has no updater: the store updates it (App Review 2.4.5(vii)).
     #[cfg(not(macstore))]
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    // The Mac App Store build's purchases (billing/appstore.rs): StoreKit 2, under the commercial
+    // license. Called from Rust only: no permission for the interface.
+    #[cfg(macstore)]
+    let builder = builder.plugin(tauri_plugin_koona_appstore::init());
     builder
 }
 

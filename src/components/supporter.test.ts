@@ -80,8 +80,10 @@ describe("the plan's action by where it is paid", () => {
     expect(action({ store: "appstore", status: "past_due" })).toBe("fixInAppStore");
     // The one-time purchase bought over a live App Store subscription: cancel it in Settings.
     const both = planState(supporter({ store: "appstore", interval: "lifetime", renews_at: null, also_renews: true }), t, "en");
-    expect(both).toMatchObject({ status: t("supporter.alsoRenewsAppStore"), action: "manageInAppStore" });
-    expect(both.status).toMatch(/Settings/);
+    // Vitest runs as a computer: where «Manage in the App Store» leads, not an iPhone's Settings.
+    expect(both).toMatchObject({ status: t("supporter.alsoRenewsAppStoreComputer"), action: "manageInAppStore" });
+    expect(both.status).toMatch(/subscriptions in the App Store/);
+    expect(both.status).not.toMatch(/Settings/);
     expect(planState(supporter({ store: "appstore", status: "past_due" }), t, "en").status).toBe(t("supporter.pastDueAppStore"));
     // A Sandbox one-time purchase has its one day: the paid-until line, nothing to manage.
     const sandboxDay = planState(supporter({ store: "appstore", interval: "lifetime", renews_at: null }), t, "en");
@@ -159,20 +161,21 @@ describe("deleting the account", () => {
     expect(cancelsPlay(null)).toBe(false);
   });
 
-  it("says an App Store subscription is the person's to cancel in Settings: the server cannot stop it", () => {
-    expect(t(paymentsKey(plan({ store: "appstore" })))).toMatch(/Settings/);
-    expect(paymentsKey(plan({ store: "appstore", interval: "lifetime", renews_at: null, also_renews: true }))).toBe("deleteAccount.paymentsAppStore");
+  it("says an App Store subscription is the person's to cancel, on a computer in the App Store: the server cannot stop it", () => {
+    expect(t(paymentsKey(plan({ store: "appstore" })))).toMatch(/subscriptions in the App Store/);
+    expect(t(paymentsKey(plan({ store: "appstore" })))).not.toMatch(/Settings/);
+    expect(paymentsKey(plan({ store: "appstore", interval: "lifetime", renews_at: null, also_renews: true }))).toBe("deleteAccount.paymentsAppStoreComputer");
     expect(paymentsKey(plan({ store: "appstore", interval: "lifetime", renews_at: null }))).toBe("deleteAccount.payments");
     for (const store of [undefined, "paddle", "play"] as const) expect(paymentsKey(plan({ store }))).toBe("deleteAccount.payments");
     expect(paymentsKey(null)).toBe("deleteAccount.payments");
   });
 
-  it("never says payments stop for a plan that renews in the App Store: it is cancelled in Settings", () => {
+  it("never says payments stop for a plan that renews in the App Store: it is cancelled in the App Store", () => {
     const renewing = [plan({ store: "appstore" }), plan({ store: "appstore", interval: "lifetime", renews_at: null, also_renews: true })];
     for (const p of renewing) {
       for (const key of [eitherWayKey(p), scheduledTextKey(p), keptTextKey(p)] as const) expect(t(key, { date: "1 May" })).not.toMatch(/[Pp]ayments (stop|are stopped|stay stopped)/);
-      expect(t(eitherWayKey(p))).toMatch(/Settings/);
-      expect(t(scheduledTextKey(p))).toMatch(/Settings/);
+      expect(t(eitherWayKey(p))).toMatch(/subscriptions in the App Store/);
+      expect(t(scheduledTextKey(p))).toMatch(/subscriptions in the App Store/);
     }
     for (const p of [plan(), plan({ store: "play" }), plan({ store: "appstore", interval: "lifetime", renews_at: null }), null]) {
       expect([eitherWayKey(p), scheduledTextKey(p), keptTextKey(p)]).toEqual(["deleteAccount.eitherWay", "deleteAccount.scheduledText", "deleteAccount.keptText"]);

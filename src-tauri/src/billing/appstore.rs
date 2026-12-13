@@ -15,8 +15,12 @@
 //! approved, a renewal, a refund), and by «Restore purchases» (`AppStore.sync()`).
 //!
 //! The steps talk to the app through Play's [`Account`] seam and to StoreKit through [`Store`], so
-//! they are tested with fakes on a desktop. Only the App Store build (`cfg(appstore)`: the feature
-//! `store-appstore` on iOS) has the plugin and the commands.
+//! they are tested with fakes on a desktop. Only an App Store build (`cfg(appstore)`: the feature
+//! `store-appstore` on iOS, and on macOS for the Mac App Store build) has the plugin and the
+//! commands. The Mac sells the same three products under the same bundle id, so a purchase made on
+//! either is the Apple Account's on both; the plugin gives both the same `KoonaAppStore`. A Mac's
+//! window is never suspended, so there the look "each time the app comes back" is taken at the start
+//! and each time the window gets the focus again.
 
 // Outside the App Store build only the sign-in's part (`verify_waiting`) runs; the rest is its tests'.
 #![cfg_attr(not(appstore), allow(dead_code))]
@@ -756,6 +760,10 @@ mod commands {
     use super::*;
     use tauri::{Manager, Wry};
 
+    /// On a Mac, the window's focus asks StoreKit again no more often than this.
+    #[cfg(desktop)]
+    const FOCUS_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
+
     /// The plugin, as an owned handle a call can carry past its caller.
     pub(super) fn plugin(app: &AppHandle) -> Result<native::KoonaAppStore<Wry>, CommandError> {
         app.try_state::<native::KoonaAppStore<Wry>>()
@@ -817,7 +825,8 @@ mod commands {
         restore(&Live(&app), &AppStore(plugin(&app)?)).await
     }
 
-    /// «Manage in the App Store»: the system's sheet of this app's subscriptions.
+    /// «Manage in the App Store»: the system's sheet of this app's subscriptions on an iPhone, the
+    /// App Store app's subscriptions on a Mac.
     #[tauri::command]
     pub async fn manage_appstore_subscriptions(app: AppHandle) -> Result<(), CommandError> {
         let store = plugin(&app)?;
@@ -843,6 +852,32 @@ mod commands {
         });
         if let Err(error) = registered {
             eprintln!("Koona Pin: the App Store's transactions event is not heard: {error}");
+        }
+        // A Mac's window is never suspended, so nothing "comes back": the look is taken each time
+        // the window gets the focus again instead, at most once a minute (a purchase made on the
+        // iPhone meanwhile, one approved later).
+        #[cfg(desktop)]
+        if let Some(window) = app.get_webview_window("main") {
+            let (focused, mut focus) = tokio::sync::watch::channel(());
+            window.on_window_event(move |event| {
+                if let tauri::WindowEvent::Focused(true) = event {
+                    let _ = focused.send(());
+                }
+            });
+            let app = app.clone();
+            let store = AppStore(store.clone());
+            tauri::async_runtime::spawn(async move {
+                let mut last = std::time::Instant::now();
+                while focus.changed().await.is_ok() {
+                    if last.elapsed() < FOCUS_EVERY {
+                        continue;
+                    }
+                    last = std::time::Instant::now();
+                    if let Err(error) = resume(&Live(&app), &store, None, false).await {
+                        eprintln!("Koona Pin: App Store purchases could not be verified: {}", error.message);
+                    }
+                }
+            });
         }
         let app = app.clone();
         let mut foreground = crate::lifecycle::foreground(&app);

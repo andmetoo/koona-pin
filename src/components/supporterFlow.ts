@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { BackupFolder, Plan, PlanInterval, SupporterPrices, SupporterStatus } from "../types";
-import { api } from "../services/api";
+import { api, desktopApi } from "../services/api";
 import { capabilities } from "../platform/capabilities";
 import { describeError, toCommandError } from "../services/errors";
 import { savePreference, storedValue } from "../services/preferences";
@@ -393,7 +393,7 @@ function planStateOf(supporter: SupporterStatus, t: TFunction, language: string)
   if (plan.interval === "lifetime") {
     // Paid once: nothing to manage unless a subscription still renews too.
     if (plan.also_renews)
-      return { status: t(play ? "supporter.alsoRenewsPlay" : apple ? "supporter.alsoRenewsAppStore" : "supporter.alsoRenews"), tone: "amber", action: manage };
+      return { status: t(play ? "supporter.alsoRenewsPlay" : apple ? (desktopApi ? "supporter.alsoRenewsAppStoreComputer" : "supporter.alsoRenewsAppStore") : "supporter.alsoRenews"), tone: "amber", action: manage };
     // No end, but a license tester's test purchase on Play has its one day.
     const status = plan.valid_until ? t("supporter.paidUntil", { date: date(plan.valid_until) }) : t("supporter.lifetimeLine");
     return { status, tone: "muted", action: "close" };

@@ -17,12 +17,13 @@ fn main() {
     tauri_build::build()
 }
 
-/// `cfg(appstore)`: the App Store build, the feature `store-appstore` on iOS. StoreKit's plugin and
-/// the commands of billing/appstore.rs exist only there; the feature means nothing elsewhere.
+/// `cfg(appstore)`: an App Store build, the feature `store-appstore` on iOS or macOS (the Mac App
+/// Store build, which is also `cfg(macstore)`). StoreKit's plugin and the commands of
+/// billing/appstore.rs exist only there; the feature means nothing elsewhere.
 fn appstore() {
     println!("cargo:rustc-check-cfg=cfg(appstore)");
-    let ios = std::env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "ios");
-    if ios && std::env::var_os("CARGO_FEATURE_STORE_APPSTORE").is_some() {
+    let apple = std::env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "ios" || os == "macos");
+    if apple && std::env::var_os("CARGO_FEATURE_STORE_APPSTORE").is_some() {
         println!("cargo:rustc-cfg=appstore");
     }
 }
@@ -36,6 +37,10 @@ fn macstore() {
     let macos = std::env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "macos");
     if macos && std::env::var_os("CARGO_FEATURE_STORE_APPSTORE").is_some() {
         println!("cargo:rustc-cfg=macstore");
+        // StoreKit's bridge is Swift (commercial/koona-appstore): where the linker names the Swift
+        // runtime by `@rpath` (a deployment target below macOS 12), the system's copy is found here.
+        // A plugin's build script cannot add it to the app's own link.
+        println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
     }
 }
 

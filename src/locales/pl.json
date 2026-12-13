@@ -1936,7 +1936,17 @@
       "stop": "Przestań archiwizować tutaj",
       "notMade": "Nie udało się utworzyć archiwum dla {{path}} na tym komputerze",
       "upToDate": "aktualne"
-    }
+    },
+    "appstore": {
+      "renews": "Plany roczny i miesięczny odnawiają się automatycznie w swojej cenie, dopóki ich nie anulujesz. Anuluj w dowolnej chwili w subskrypcjach konta Apple w App Store, najpóźniej dzień przed odnowieniem.",
+      "notAvailable": "App Store nie może teraz sprzedać Supportera na tym Macu.",
+      "unavailable": "Zakupy są teraz niedozwolone na tym Macu.",
+      "emailOptional": "Supporter jest aktywny na tym Macu. E-mail jest potrzebny tylko do włączenia synchronizacji i zachowania Supportera na innych urządzeniach. Wyślemy 6-cyfrowy kod, żeby go potwierdzić — możesz też zrobić to później.",
+      "activeTitle": "Supporter jest aktywny na tym Macu",
+      "activeText": "Papier, Sepia i serce są włączone. Dodaj e-mail, żeby synchronizować z innymi urządzeniami.",
+      "suspendedTerms": "Plan odnowi się, gdy płatność przejdzie. Anuluj w dowolnej chwili w subskrypcjach konta Apple w App Store."
+    },
+    "alsoRenewsAppStoreComputer": "Subskrypcja nadal się odnawia — anuluj ją w subskrypcjach konta Apple w App Store"
   },
   "deleteAccount": {
     "open": "Usuń konto…",
@@ -2000,7 +2010,10 @@
     "unknownText": "Odpowiedź nie dotarła, więc jeszcze nie wiemy, czy konto zostało usunięte. Sprawdź ponownie.",
     "checkAgain": "Sprawdź ponownie",
     "deleteNowInstead": "Usuń od razu",
-    "signedInAs": "Zalogowano jako {{email}}"
+    "signedInAs": "Zalogowano jako {{email}}",
+    "paymentsAppStoreComputer": "Subskrypcja App Store nie kończy się razem z kontem: anuluj ją w subskrypcjach konta Apple w App Store.",
+    "eitherWayAppStoreComputer": "W obu przypadkach subskrypcja App Store odnawia się, dopóki nie anulujesz jej w subskrypcjach konta Apple w App Store.",
+    "scheduledTextAppStoreComputer": "Subskrypcja App Store nie kończy się razem z kontem: anuluj ją w subskrypcjach konta Apple w App Store, inaczej zostanie pobrana ponownie."
   },
   "plan": {
     "already": "Już jestem Supporterem",
