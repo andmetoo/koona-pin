@@ -16,6 +16,9 @@
 //   bun scripts/build-macos.mjs --appstore --export   then the .pkg, signed for the App Store by Xcode's export with
 //                                        the App Store Connect API key (APPLE_STORE_KEY, _ISSUER, _KEY_PATH)
 //   bun scripts/build-macos.mjs --appstore --export --validate   then App Store Connect's validation of the .pkg
+//   bun scripts/build-macos.mjs --appstore --export --upload     then the upload to App Store Connect (TestFlight;
+//                                        nothing is submitted for review). Only a clean commit of origin/main is
+//                                        uploaded, as for the iPhone build → release/publish/macos-appstore/<version>/<arch>/
 //   bun scripts/build-macos.mjs --appstore --sandbox-test   the same under the id app.koona.pin.sandboxtest, without
 //                                        the extensions and the App Group: runs beside an installed Koona Pin, in
 //                                        its own container, to see the app work inside the sandbox
@@ -34,7 +37,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import path from "node:path";
 import { loadEnv } from "./lib/env.mjs";
 import { publish, root, test } from "./lib/paths.mjs";
-import { buildNumber, option } from "./lib/store-build.mjs";
+import { buildNumber, cleanMain, option } from "./lib/store-build.mjs";
 
 if (process.platform !== "darwin") throw new Error("Build this on a Mac or the macOS Actions runner");
 const testBuild = process.argv.includes("--test");
@@ -46,6 +49,8 @@ const exportBuild = process.argv.includes("--export");
 const validateBuild = process.argv.includes("--validate");
 if ((exportBuild || validateBuild) && !storeBuild) throw new Error("--export and --validate go with --appstore");
 if (validateBuild && !exportBuild) throw new Error("--validate goes with --export: it validates the exported .pkg");
+const uploadBuild = process.argv.includes("--upload");
+if (uploadBuild && !exportBuild) throw new Error("--upload goes with --appstore --export: it uploads the exported .pkg");
 // The test id is not Apple's to know: an export would ask for an app id and a profile for it.
 if (sandboxTest && exportBuild) throw new Error("--sandbox-test is a local build: it is never exported");
 // A test build has Safari with --safari; a release build whenever it has a Developer ID (NP-119).
@@ -191,7 +196,7 @@ const entitlementsOf = (target) => execFileSync("codesign", ["-d", "--entitlemen
  * key, keeping the entitlements of the ad hoc signatures, then wraps it in a signed installer package.
  * With --validate, App Store Connect's validation of the package follows.
  */
-function exportForStore(bundle, output) {
+function exportForStore(bundle, output, build) {
   for (const name of ["APPLE_STORE_KEY", "APPLE_STORE_ISSUER", "APPLE_STORE_KEY_PATH"]) {
     if (!env[name]) throw new Error(`${name} is not set: the App Store Connect API key signs the build (docs/building.md)`);
   }
@@ -245,19 +250,23 @@ function exportForStore(bundle, output) {
   if (exportRun.status !== 0) throw new Error(`The export failed with status ${exportRun.status}`);
   const built = execFileSync("ls", [exported], { encoding: "utf8" }).split("\n").find((name) => name.endsWith(".pkg"));
   if (!built) throw new Error("The export left no .pkg");
-  const pkg = path.join(output, `KoonaPin-${version}-macos-${arch}-appstore.pkg`);
+  // Every build number of the version side by side, as the iPhone's IPAs.
+  const pkg = path.join(output, `KoonaPin-${version}-${build}-macos-${arch}-appstore.pkg`);
   cpSync(path.join(exported, built), pkg);
-  if (validateBuild) {
-    // The key under the name altool looks for (AuthKey_<id>.p8), in a folder of its own.
+  /** altool with the API key, which it looks for under its own name (AuthKey_<id>.p8) in a folder of its own. */
+  const altool = (command) => {
     const keys = path.join(work, "private_keys");
     mkdirSync(keys, { recursive: true });
     cpSync(path.resolve(env.APPLE_STORE_KEY_PATH), path.join(keys, `AuthKey_${env.APPLE_STORE_KEY}.p8`));
-    const result = spawnSync("xcrun", ["altool", "--validate-app", pkg, "--type", "macos",
+    const result = spawnSync("xcrun", ["altool", command, pkg, "--type", "macos",
       "--api-key", env.APPLE_STORE_KEY, "--api-issuer", env.APPLE_STORE_ISSUER],
     { stdio: "inherit", env: { ...env, API_PRIVATE_KEYS_DIR: keys } });
     rmSync(keys, { recursive: true, force: true });
-    if (result.status !== 0) throw new Error(`altool --validate-app failed with status ${result.status}`);
-  }
+    if (result.status !== 0) throw new Error(`altool ${command} failed with status ${result.status}`);
+  };
+  if (validateBuild) altool("--validate-app");
+  // To App Store Connect, where the build appears in TestFlight once processed. Nothing is submitted for review.
+  if (uploadBuild) altool("--upload-package");
   return pkg;
 }
 
@@ -273,7 +282,14 @@ if (storeBuild) {
     process.exit(1);
   }
   const macos = path.join(root, "src-tauri", "macos");
-  const output = test.macosAppstore(version, arch);
+  // Whether this commit may reach App Store Connect, as for the iPhone build (scripts/lib/store-build.mjs):
+  // only a clean commit of origin/main, so the build numbers of main keep rising. Anything else is a test build.
+  const { dirty, clean: publishable } = cleanMain();
+  if (uploadBuild && !publishable) {
+    throw new Error(dirty ? "The worktree has changes or new files: an upload is built from a commit as it is"
+      : "Upload builds of main only: HEAD is not on origin/main (--build is for a second upload of a commit of main)");
+  }
+  const output = publishable && exportBuild ? publish.macosAppstore(version, arch) : test.macosAppstore(version, arch);
   const overrides = { bundle: { macOS: { signingIdentity: "-" } }, ...(sandboxTest ? { identifier: "app.koona.pin.sandboxtest" } : {}) };
   rmSync(path.join(bundleDir, "macos", app), { recursive: true, force: true });
   if (!sandboxTest) run("bun", ["run", "extension:build"]);
@@ -326,10 +342,10 @@ if (storeBuild) {
     console.error(`\nNot a Mac App Store bundle:\n- ${problems.join("\n- ")}`);
     process.exit(1);
   }
-  const pkg = exportBuild ? exportForStore(bundle, output) : null;
+  const pkg = exportBuild ? exportForStore(bundle, output, build) : null;
   console.log(`\n${path.relative(root, bundle)}\n${version} (${build}), sandboxed, signed ad hoc${sandboxTest ? ", id app.koona.pin.sandboxtest, no extensions" : ", with Safari and thumbnails"}`);
   console.log(pkg
-    ? `${path.relative(root, pkg)}\nsigned for the App Store${validateBuild ? ", validated by App Store Connect" : ", not validated (--validate)"}; not uploaded`
+    ? `${path.relative(root, pkg)}\nsigned for the App Store${validateBuild ? ", validated by App Store Connect" : ", not validated (--validate)"}; ${uploadBuild ? "uploaded to App Store Connect (TestFlight)" : "not uploaded (--upload)"}`
     : "not signed for the App Store (--export)");
   process.exit(0);
 }
