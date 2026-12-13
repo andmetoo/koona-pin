@@ -11,6 +11,8 @@ const SCROLL_MAX = 16;
 export interface SelectionDrag {
   /** The bookmark under the pointer when the drag started: the top of the stack. */
   bookmark: Bookmark;
+  /** The bookmark ids being dragged (the selection, or just this bookmark when unselected). */
+  ids: number[];
   count: number;
   target: DropTarget | null;
 }
@@ -29,14 +31,14 @@ function swallowClick() {
 const targetAt = (x: number, y: number) => parseDrop(document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop]")?.dataset.drop);
 
 /**
- * Dragging the selection onto the sidebar (NP-030, frame 05, sheet 32). A press
- * on a selected bookmark becomes a drag after 4 px; until then it is a click.
+ * Dragging bookmarks onto the sidebar (NP-030, frame 05, sheet 32). A press
+ * on a bookmark (selected or unselected) becomes a drag after 4 px; until then it is a click.
  * The stack follows the pointer through `stack` without re-rendering; only a
  * new target under it re-renders. Releasing over a target calls `onDrop`,
  * releasing elsewhere or `Esc` does nothing; the click that ends a drag is
  * swallowed, so a card or a sidebar row under it does not open.
  */
-export function useSelectionDrag(onDrop: (target: DropTarget, at: { x: number; y: number }) => void) {
+export function useSelectionDrag(onDrop: (target: DropTarget, at: { x: number; y: number }, ids: number[]) => void) {
   const [drag, setDrag] = useState<SelectionDrag | null>(null);
   const stack = useRef<HTMLDivElement>(null);
   const pointer = useRef({ x: 0, y: 0 });
@@ -49,7 +51,7 @@ export function useSelectionDrag(onDrop: (target: DropTarget, at: { x: number; y
     if (stack.current) placeStack(stack.current, x, y);
   };
 
-  const start = useCallback((e: { clientX: number; clientY: number }, bookmark: Bookmark, count: number) => {
+  const start = useCallback((e: { clientX: number; clientY: number }, bookmark: Bookmark, ids: number[]) => {
     stop.current();
     const origin = { x: e.clientX, y: e.clientY };
     pointer.current = origin;
@@ -83,9 +85,9 @@ export function useSelectionDrag(onDrop: (target: DropTarget, at: { x: number; y
       if (!dragging) {
         if (Math.hypot(ev.clientX - origin.x, ev.clientY - origin.y) <= DRAG_START) return;
         dragging = true;
-        document.body.classList.add("select-none");
+        document.body.classList.add("select-none", "drag-grabbing");
         window.getSelection()?.removeAllRanges();
-        setDrag({ bookmark, count, target: null });
+        setDrag({ bookmark, ids, count: ids.length, target: null });
         animation = requestAnimationFrame(scroll);
       }
       place();
@@ -97,7 +99,7 @@ export function useSelectionDrag(onDrop: (target: DropTarget, at: { x: number; y
       end();
       if (!was) return;
       swallowClick();
-      if (dropped) latest.current(dropped, { x: ev.clientX, y: ev.clientY });
+      if (dropped) latest.current(dropped, { x: ev.clientX, y: ev.clientY }, ids);
     };
     const key = (ev: KeyboardEvent) => {
       if (!dragging || ev.key !== "Escape") return;
@@ -110,7 +112,7 @@ export function useSelectionDrag(onDrop: (target: DropTarget, at: { x: number; y
     };
     const end = () => {
       cancelAnimationFrame(animation);
-      document.body.classList.remove("select-none");
+      document.body.classList.remove("select-none", "drag-grabbing");
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", end);

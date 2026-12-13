@@ -110,7 +110,7 @@ export function useRowDrag(onDrop: (item: RowDragItem, at: { x: number; y: numbe
       if (!dragging) {
         if (Math.hypot(ev.clientX - origin.x, ev.clientY - origin.y) <= DRAG_START) return;
         dragging = true;
-        document.body.classList.add("select-none");
+        document.body.classList.add("select-none", "drag-grabbing");
         window.getSelection()?.removeAllRanges();
         setDrag({ item, over: false });
       }
@@ -135,7 +135,7 @@ export function useRowDrag(onDrop: (item: RowDragItem, at: { x: number; y: numbe
     const end = () => {
       cancelAnimationFrame(frame);
       frame = 0;
-      document.body.classList.remove("select-none");
+      document.body.classList.remove("select-none", "drag-grabbing");
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", end);

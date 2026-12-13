@@ -127,7 +127,8 @@ test("a click selects and never opens; focus and selection look different and ar
   await spot(silence).click({ modifiers: ["ControlOrMeta"] });
   await expect(announcer(page)).toHaveText(`${TITLES[1]}: not selected`);
 
-  // Focus from the keyboard: an ink ring around the whole card; the selection: the preview sunk into glass, a check.
+  // Focus from the keyboard: an ink ring around the whole card; the selection: an accent border and a glass check;
+  // hover: the preview sinks into frosted glass.
   const third = card(page, TITLES[3]);
   await third.focus();
   await page.keyboard.press("Tab");
@@ -138,14 +139,21 @@ test("a click selects and never opens; focus and selection look different and ar
   await expect(third).toHaveCSS("outline-offset", "4px");
   const ring = voice.locator("[data-ring]");
   await expect(ring).toHaveCSS("outline-style", "none");
-  await expect(voice.locator("[data-preview]")).toHaveCSS("transform", "matrix(0.9, 0, 0, 0.9, 0, 0)");
-  await expect(voice.locator(".card-halo")).toHaveCSS("opacity", "1");
+  // Move pointer off cards so hover does not overlap the resting selected check.
+  await page.mouse.move(5, 5);
+  await expect(voice.locator("[data-preview]")).toHaveCSS("transform", "none");
   await expect(voice.locator(".card-check")).toHaveCSS("opacity", "1");
   await expect(voice).toHaveCSS("outline-style", "none");
-  // The copy behind exists only for the selected: thousands of cards keep no blur.
+  await expect(page.locator(".card-halo")).toHaveCount(0);
+  // Hovering an unselected card sinks its preview into frosted glass; only the hovered card mounts a blur halo.
+  await third.locator("[data-ring]").hover();
+  await expect(third.locator("[data-preview]")).toHaveCSS("transform", "matrix(0.9, 0, 0, 0.9, 0, 0)");
+  await expect(third.locator(".card-halo")).toHaveCSS("opacity", "1");
   await expect(page.locator(".card-halo")).toHaveCount(1);
-  await expect(third.locator("[data-preview]")).toHaveCSS("transform", "none");
   await expect(third).not.toHaveAttribute("data-selected");
+  await page.mouse.move(5, 5);
+  await expect(third.locator("[data-preview]")).toHaveCSS("transform", "none");
+  await expect(page.locator(".card-halo")).toHaveCount(0);
 
   // The list: selected — accent border and soft fill; focused — the ink ring.
   await toList(page);

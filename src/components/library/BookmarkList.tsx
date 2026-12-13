@@ -34,8 +34,8 @@ const SCROLL_EDGE = 48;
 const SCROLL_MAX = 40;
 /** Where a press does not start a frame: controls, menus. */
 const INTERACTIVE = "button, a, input, textarea, select, [data-menu]";
-/** Where a press on a selected bookmark does not start a drag: its shutter (NP-123), heart (NP-086), menus, fields. */
-const NOT_DRAG = "[data-shutter], [data-favorite], [aria-haspopup], [data-menu], input, textarea, select";
+/** Where a press on a bookmark does not start a drag: buttons (shutter, heart, domain, tags, row actions), menus, fields. */
+const NOT_DRAG = "button, [data-shutter], [data-favorite], [aria-haspopup], [data-menu], input, textarea, select";
 
 type Rect = { left: number; top: number; right: number; bottom: number };
 type Geometry = {
@@ -88,7 +88,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  * Near the top or bottom edge the list scrolls, and the next page loads as
  * usual. Without a modifier the frame replaces the selection, with `Ctrl` or
  * `Shift` it adds. A click on an empty place clears the selection. A press on
- * a selected bookmark starts a drag instead (NP-030, Р-28): `onDrag`.
+ * any bookmark card or row starts a drag instead (NP-030, Р-28): `onDrag`.
  */
 function useSelectionFrame(
   scrollRef: RefObject<HTMLDivElement | null>,
@@ -111,7 +111,7 @@ function useSelectionFrame(
       if (e.button !== 0 || e.pointerType === "touch" || !inner.current) return;
       const card = target.closest<HTMLElement>("[data-bookmark-id]");
       const drag = latest.current.onDrag;
-      if (drag && card?.dataset.selected !== undefined && !(e.ctrlKey || e.metaKey || e.shiftKey) && !target.closest(NOT_DRAG)) {
+      if (drag && card && !(e.ctrlKey || e.metaKey || e.shiftKey) && !target.closest(NOT_DRAG)) {
         drag(e, Number(card.dataset.bookmarkId));
         return;
       }
@@ -235,6 +235,7 @@ export function BookmarkList({
   onClearSelection,
   onDragStart,
   dragging,
+  draggedIds,
   arrowsRef,
   fresh = null,
 }: {
@@ -255,10 +256,12 @@ export function BookmarkList({
   /** The selection the frame makes (NP-028). */
   onSelect: (ids: ReadonlySet<number>) => void;
   onClearSelection: () => void;
-  /** A press on a selected bookmark (NP-030); without it the selection is not dragged (the trash). */
+  /** A press on a bookmark (NP-030); without it bookmarks are not dragged (the trash). */
   onDragStart?: (e: PointerEvent, id: number) => void;
-  /** The selection is being dragged: the selected fade to 45 % (frame 05). */
+  /** Bookmarks are being dragged: the dragged cards fade to 45 % (frame 05). */
   dragging: boolean;
+  /** Which bookmark ids are part of the active drag. */
+  draggedIds?: ReadonlySet<number> | null;
   /** Filled with `arrows`: App calls it for the arrow keys of the library (#319). */
   arrowsRef: RefObject<Arrows | null>;
   /** A link just saved (2026-10-16): its card lands with a spring and a fading ink ring. */
@@ -386,7 +389,7 @@ export function BookmarkList({
                 style={{ ...style, height: cardHeight, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, columnGap: gapX }}
               >
                 {row.map((b, column) => (
-                  <BookmarkCard key={column} bookmark={b} collections={collections} actions={actions} selected={selected.has(b.id)} dense={dense} fresh={b.id === fresh} />
+                  <BookmarkCard key={column} bookmark={b} collections={collections} actions={actions} selected={selected.has(b.id)} dragged={draggedIds?.has(b.id) ?? false} dense={dense} fresh={b.id === fresh} />
                 ))}
               </div>
             );
@@ -408,6 +411,7 @@ export function BookmarkList({
                   compact={compact}
                   noteColumn={noteColumn}
                   selected={selected.has(entry.bookmark.id)}
+                  dragged={draggedIds?.has(entry.bookmark.id) ?? false}
                   fresh={entry.bookmark.id === fresh}
                 />
               )}

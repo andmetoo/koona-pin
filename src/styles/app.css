@@ -549,9 +549,14 @@
   dialog::backdrop {
     background: var(--np-scrim);
   }
-  /* The selected stay in place at 45 % while they are dragged (frame 05). */
-  [data-dragging] [data-selected] {
+  /* The dragged cards or rows stay in place at 45 % while they are dragged (frame 05). */
+  [data-dragging] [data-dragged] {
     opacity: 0.45;
+  }
+  /* Grabbing fist cursor across the whole window while dragging bookmarks or sidebar rows. */
+  body.drag-grabbing,
+  body.drag-grabbing * {
+    cursor: grabbing !important;
   }
 }
 
@@ -889,8 +894,8 @@
 }
 
 /* A grid card (frame 01, redesigned): the preview in a ring of radius 14 with a hairline;
-   on hover three glass buttons in its top-right corner; selected, the preview sinks into
-   a frosted copy of its own picture and a glass check marks it. */
+   on hover the preview sinks into a frosted copy of its own picture with three glass buttons
+   in its top-right corner; selected, an accent border and a glass check mark it. */
 @layer components {
   .card-ring {
     position: relative;
@@ -906,6 +911,10 @@
     border-radius: inherit;
     box-shadow: inset 0 0 0 1px var(--np-card-hairline);
     pointer-events: none;
+    transition: box-shadow 160ms var(--ease-standard);
+  }
+  [data-selected] .card-ring::after {
+    box-shadow: inset 0 0 0 2px var(--np-accent);
   }
   .card-preview {
     position: relative;
@@ -1022,7 +1031,7 @@
     visibility: hidden;
   }
 
-  /* Selected: a blurred, frosted copy of the picture behind it; the preview springs to 90 %. */
+  /* Hovered (or with its menu open): a blurred, frosted copy of the picture behind it; the preview springs to 90 %. */
   .card-halo {
     position: absolute;
     inset: -24px;
@@ -1043,7 +1052,7 @@
     inset: 0;
     background: var(--np-frost);
   }
-  [data-selected] .card-halo {
+  :is([data-bookmark-id]:hover, [data-bookmark-id][data-menu-open]) .card-halo {
     opacity: 1;
     transform: none;
     animation: card-halo-in 260ms var(--ease-standard);
@@ -1054,7 +1063,7 @@
       transform: scale(1.04);
     }
   }
-  [data-selected] .card-preview {
+  :is([data-bookmark-id]:hover, [data-bookmark-id][data-menu-open]) .card-preview {
     transform: scale(0.9);
     border-radius: 9px;
     box-shadow:
@@ -1070,12 +1079,22 @@
     opacity: 0;
     transition: opacity 160ms var(--ease-standard);
   }
-  [data-selected] .card-frost {
+  :is([data-bookmark-id]:hover, [data-bookmark-id][data-menu-open]) .card-frost {
     opacity: 1;
     box-shadow:
       inset 0 0 0 1px var(--np-frost-edge),
       inset 0 1px 0 1px var(--np-frost-edge),
       inset 0 3px 10px rgb(0 0 0 / 0.08);
+  }
+  /* While dragging, suppress hover shrink and frost on cards the pointer passes over. */
+  [data-dragging] [data-bookmark-id]:is(:hover, [data-menu-open]) .card-halo,
+  [data-dragging] [data-bookmark-id]:is(:hover, [data-menu-open]) .card-frost {
+    opacity: 0;
+  }
+  [data-dragging] [data-bookmark-id]:is(:hover, [data-menu-open]) .card-preview {
+    transform: none;
+    border-radius: 14px;
+    box-shadow: none;
   }
   .card-check {
     position: absolute;
@@ -1100,8 +1119,8 @@
     opacity: 0;
   }
   [data-selected] .card-check {
-    left: 7%;
-    top: 9%;
+    left: 10px;
+    top: 10px;
     width: 24px;
     height: 24px;
     opacity: 1;
