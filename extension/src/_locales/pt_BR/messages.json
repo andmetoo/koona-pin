@@ -5,6 +5,9 @@
   "extensionDescription": {
     "message": "Salve qualquer página no app Koona Pin do seu computador com um clique, envie artigos para Para ler e busque seus links salvos."
   },
+  "extensionDescriptionSafari": {
+    "message": "Salve qualquer página no Koona Pin com um clique, envie artigos para Para ler e busque seus links salvos."
+  },
   "menuOptions": {
     "message": "Configurações e fila"
   },

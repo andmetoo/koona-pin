@@ -108,6 +108,8 @@ describe("extension messages", () => {
     for (const messages of codes.map(catalog)) {
       expect(messages.extensionName.message.length).toBeLessThanOrEqual(75);
       expect(messages.extensionDescription.message.length).toBeLessThanOrEqual(132);
+      // Safari's, as App Store Connect validates it (error 90862).
+      expect(messages.extensionDescriptionSafari.message.length).toBeLessThanOrEqual(112);
     }
   });
 });

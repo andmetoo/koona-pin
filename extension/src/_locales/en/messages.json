@@ -5,6 +5,9 @@
   "extensionDescription": {
     "message": "Save any page to the Koona Pin app on your computer in one click, send articles to Reading, and search your saved links."
   },
+  "extensionDescriptionSafari": {
+    "message": "Save any page to Koona Pin in one click, send articles to Reading, and search your saved links."
+  },
   "menuOptions": {
     "message": "Settings and queue"
   },

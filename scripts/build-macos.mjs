@@ -115,7 +115,8 @@ function embedThumbnail(bundle, identity = "-", store = false) {
   const target = `${arch === "arm64" ? "arm64" : "x86_64"}-apple-macos15.0`;
   run("xcrun", ["swiftc", "-swift-version", "5", "-parse-as-library", "-O", "-target", target,
     "-module-name", "KoonaPinThumbnail", "-framework", "QuickLookThumbnailing", "-Xlinker", "-e", "-Xlinker", "_NSExtensionMain",
-    "-o", path.join(appex, "Contents", "MacOS", "KoonaPinThumbnail"), path.join(source, "ThumbnailProvider.swift")]);
+    // The program carries the bundle's name, as App Store Connect requires (error 90362).
+    "-o", path.join(appex, "Contents", "MacOS", "Koona Pin Thumbnail"), path.join(source, "ThumbnailProvider.swift")]);
   const plist = path.join(appex, "Contents", "Info.plist");
   cpSync(path.join(source, "Info.plist"), plist);
   for (const key of ["CFBundleShortVersionString", "CFBundleVersion"]) run("plutil", ["-replace", key, "-string", version, plist]);
