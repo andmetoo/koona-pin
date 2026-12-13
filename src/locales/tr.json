@@ -1731,7 +1731,8 @@
       "activeTitle": "Supporter bu Mac'te etkin",
       "activeText": "Kâğıt, Sepya ve kalp açık. Diğer cihazlarınızla eşitlemek için e-postanızı ekleyin.",
       "suspendedTerms": "Ödeme geçtiğinde planınız yenilenir. İstediğiniz zaman App Store'daki Apple Hesabınızın aboneliklerinden iptal edin."
-    }
+    },
+    "alsoRenewsAppStoreComputer": "Aboneliğiniz hâlâ yenileniyor — App Store'daki Apple Hesabınızın aboneliklerinden iptal edin"
   },
   "deleteAccount": {
     "open": "Hesabı sil…",
@@ -1795,7 +1796,10 @@
     "unknownText": "Yanıt gelmedi, bu yüzden hesabınızın silinip silinmediğini henüz bilmiyoruz. Yeniden kontrol edin.",
     "checkAgain": "Yeniden kontrol et",
     "deleteNowInstead": "Hemen sil",
-    "signedInAs": "{{email}} olarak oturum açık"
+    "signedInAs": "{{email}} olarak oturum açık",
+    "paymentsAppStoreComputer": "App Store aboneliğiniz hesapla birlikte durmaz: App Store'daki Apple Hesabınızın aboneliklerinden iptal edin.",
+    "eitherWayAppStoreComputer": "Her iki durumda da App Store aboneliğiniz, App Store'daki Apple Hesabınızın aboneliklerinden iptal edene kadar yenilenir.",
+    "scheduledTextAppStoreComputer": "App Store aboneliğiniz hesapla birlikte durmaz: App Store'daki Apple Hesabınızın aboneliklerinden iptal edin, aksi halde yeniden ücret alınır."
   },
   "plan": {
     "already": "Zaten Supporter’ım",

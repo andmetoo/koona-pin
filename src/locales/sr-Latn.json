@@ -1838,7 +1838,8 @@
       "activeTitle": "Supporter je aktivan na ovom Mac-u",
       "activeText": "Papir, Sepija i srce su uključeni. Dodajte imejl da biste sinhronizovali sa drugim uređajima.",
       "suspendedTerms": "Plan će se obnoviti čim uplata prođe. Otkažite kad god želite u pretplatama vašeg Apple naloga u App Store-u."
-    }
+    },
+    "alsoRenewsAppStoreComputer": "Pretplata se i dalje obnavlja — otkažite je u pretplatama vašeg Apple naloga u App Store-u"
   },
   "deleteAccount": {
     "open": "Obriši nalog…",
@@ -1902,7 +1903,10 @@
     "unknownText": "Odgovor nije stigao, pa još ne znamo da li je nalog obrisan. Proverite ponovo.",
     "checkAgain": "Proveri ponovo",
     "deleteNowInstead": "Obriši odmah",
-    "signedInAs": "Prijavljeni ste kao {{email}}"
+    "signedInAs": "Prijavljeni ste kao {{email}}",
+    "paymentsAppStoreComputer": "App Store pretplata se ne zaustavlja sa nalogom: otkažite je u pretplatama vašeg Apple naloga u App Store-u.",
+    "eitherWayAppStoreComputer": "U oba slučaja App Store pretplata se obnavlja dok je ne otkažete u pretplatama vašeg Apple naloga u App Store-u.",
+    "scheduledTextAppStoreComputer": "App Store pretplata se ne zaustavlja sa nalogom: otkažite je u pretplatama vašeg Apple naloga u App Store-u, inače će biti ponovo naplaćena."
   },
   "plan": {
     "already": "Već sam Supporter",

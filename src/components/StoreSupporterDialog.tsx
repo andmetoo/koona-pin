@@ -66,7 +66,7 @@ export function StoreSupporterDialog({
    */
   const turnOnSync = () => {
     if (supporter?.appstore?.state === "email") setStep("email");
-    else if (supporter?.email) void ask();
+    else if (supporter?.email) void ask(true);
     else onSignIn();
   };
 
@@ -154,9 +154,10 @@ export function StoreSupporterDialog({
             </Note>
           ) : unavailable ? (
             <Note tone="amber" role="status" className="mt-5">
-              {t("supporter.appstore.notAvailable")}
+              {error ?? t("supporter.appstore.notAvailable")}
             </Note>
           ) : noPrices ? (
+            // One note at a time: what «Restore purchases» answered takes the words' place; the prices can still be asked for.
             <Note
               tone="danger"
               role="alert"
@@ -167,7 +168,7 @@ export function StoreSupporterDialog({
                 </button>
               }
             >
-              {t("phone.supporter.appstore.offerFailed")}
+              {error ?? t("phone.supporter.appstore.offerFailed")}
             </Note>
           ) : (
             <div role="radiogroup" aria-label={sizing ? undefined : t("supporter.plan")} aria-busy={!offer || undefined} className="mt-5 grid grid-cols-2 gap-3">
@@ -187,7 +188,7 @@ export function StoreSupporterDialog({
               })}
             </div>
           )}
-          {failure && !waiting
+          {failure && !waiting && !unavailable && !noPrices
             ? failureNote(failure, sizing)
             : supporter?.plan_unknown &&
               supporter.email &&
@@ -210,7 +211,7 @@ export function StoreSupporterDialog({
           <Button variant="outline" size="lg" onClick={onClose}>
             {t(selling ? "supporter.notNow" : "common.close")}
           </Button>
-          {kept ? (
+          {waiting ? (
             // A paid purchase not confirmed yet: the server is asked again, never the App Store's
             // sheet — buying again would charge twice.
             <Button variant="primary" size="lg" disabled={busy} onClick={() => void retry()}>

@@ -1731,7 +1731,8 @@
       "activeTitle": "Supporter is active on this Mac",
       "activeText": "Paper, Sepia and the heart are on. Add your email to sync with your other devices.",
       "suspendedTerms": "Your plan renews once the payment goes through. Cancel any time in your Apple Account's subscriptions in the App Store."
-    }
+    },
+    "alsoRenewsAppStoreComputer": "Your subscription still renews — cancel it in your Apple Account's subscriptions in the App Store"
   },
   "deleteAccount": {
     "open": "Delete account…",
@@ -1795,7 +1796,10 @@
     "unknownText": "The answer didn't arrive, so we don't know yet whether your account was deleted. Check again to find out.",
     "checkAgain": "Check again",
     "deleteNowInstead": "Delete now instead",
-    "signedInAs": "Signed in as {{email}}"
+    "signedInAs": "Signed in as {{email}}",
+    "paymentsAppStoreComputer": "Your App Store subscription doesn't stop with the account: cancel it in your Apple Account's subscriptions in the App Store.",
+    "eitherWayAppStoreComputer": "Either way, your App Store subscription keeps renewing until you cancel it in your Apple Account's subscriptions in the App Store.",
+    "scheduledTextAppStoreComputer": "Your App Store subscription doesn't stop with the account: cancel it in your Apple Account's subscriptions in the App Store, or it will be charged again."
   },
   "plan": {
     "already": "I'm already a Supporter",

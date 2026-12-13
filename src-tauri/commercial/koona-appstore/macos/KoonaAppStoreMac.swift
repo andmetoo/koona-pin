@@ -49,7 +49,7 @@ private func parsed<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
 @MainActor private func confirm(_ product: Product, _ options: Set<Product.PurchaseOption>) async throws -> Product.PurchaseResult {
   // The call is the macOS 15.2 SDK's (Xcode 16.2, Swift 6.0.3): an older Xcode still builds the rest.
   #if compiler(>=6.0.3)
-    if #available(macOS 15.2, *), let window = NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.windows.first(where: { $0.isVisible }) {
+    if #available(macOS 15.2, *), let window = NSApp.mainWindow ?? NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) {
       return try await product.purchase(confirmIn: window, options: options)
     }
   #endif

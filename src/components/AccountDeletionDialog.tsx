@@ -140,7 +140,7 @@ export function AccountDeletionDialog({ supporter, onClose }: { supporter: Suppo
             hint={t("deleteAccount.periodEndHint", { date: until })}
           />
         </div>
-        <p className="mt-4 text-sm text-muted">{sizing ? longest(t("deleteAccount.eitherWay"), t("deleteAccount.eitherWayAppStore")) : t(eitherWayKey(plan))}</p>
+        <p className="mt-4 text-sm text-muted">{sizing ? longest(t("deleteAccount.eitherWay"), longest(t("deleteAccount.eitherWayAppStore"), t("deleteAccount.eitherWayAppStoreComputer"))) : t(eitherWayKey(plan))}</p>
         {failure && <FailureNote text={failure} live={!sizing} />}
         {footer(
           <>
@@ -237,7 +237,7 @@ export function AccountDeletionDialog({ supporter, onClose }: { supporter: Suppo
             </div>
           </div>
         )}
-        <p className="mt-4 text-sm text-muted">{sizing ? longest(t("deleteAccount.scheduledText"), t("deleteAccount.scheduledTextAppStore")) : t(scheduledTextKey(plan))}</p>
+        <p className="mt-4 text-sm text-muted">{sizing ? longest(t("deleteAccount.scheduledText"), longest(t("deleteAccount.scheduledTextAppStore"), t("deleteAccount.scheduledTextAppStoreComputer"))) : t(scheduledTextKey(plan))}</p>
         <p className="mt-2 text-sm text-muted">{t("deleteAccount.buyKeeps")}</p>
         {failure && <FailureNote text={failure} live={!sizing} />}
         {footer(

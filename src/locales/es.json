@@ -1838,7 +1838,8 @@
       "activeTitle": "Supporter está activo en este Mac",
       "activeText": "Papel, Sepia y el corazón ya están activos. Añade tu correo para sincronizar con tus otros dispositivos.",
       "suspendedTerms": "Tu plan se renueva en cuanto el pago se complete. Cancela cuando quieras en las suscripciones de tu cuenta de Apple en el App Store."
-    }
+    },
+    "alsoRenewsAppStoreComputer": "Tu suscripción todavía se renueva: cancélala en las suscripciones de tu cuenta de Apple en el App Store"
   },
   "deleteAccount": {
     "open": "Eliminar cuenta…",
@@ -1902,7 +1903,10 @@
     "unknownText": "La respuesta no llegó, así que aún no sabemos si tu cuenta se eliminó. Vuelve a comprobarlo.",
     "checkAgain": "Comprobar de nuevo",
     "deleteNowInstead": "Eliminar ahora",
-    "signedInAs": "Sesión iniciada como {{email}}"
+    "signedInAs": "Sesión iniciada como {{email}}",
+    "paymentsAppStoreComputer": "Tu suscripción del App Store no se detiene con la cuenta: cancélala en las suscripciones de tu cuenta de Apple en el App Store.",
+    "eitherWayAppStoreComputer": "En ambos casos, tu suscripción del App Store se renueva hasta que la canceles en las suscripciones de tu cuenta de Apple en el App Store.",
+    "scheduledTextAppStoreComputer": "Tu suscripción del App Store no se detiene con la cuenta: cancélala en las suscripciones de tu cuenta de Apple en el App Store o se volverá a cobrar."
   },
   "plan": {
     "already": "Ya soy Supporter",

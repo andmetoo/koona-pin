@@ -1731,7 +1731,8 @@
       "activeTitle": "Supporter ist auf diesem Mac aktiv",
       "activeText": "Papier, Sepia und das Herz sind an. Geben Sie Ihre E-Mail-Adresse an, um mit Ihren anderen Geräten zu synchronisieren.",
       "suspendedTerms": "Ihr Plan verlängert sich, sobald die Zahlung durchgeht. Kündigen Sie jederzeit in den Abonnements Ihres Apple Account im App Store."
-    }
+    },
+    "alsoRenewsAppStoreComputer": "Ihr Abo verlängert sich weiterhin – kündigen Sie es in den Abonnements Ihres Apple Account im App Store"
   },
   "deleteAccount": {
     "open": "Konto löschen…",
@@ -1795,7 +1796,10 @@
     "unknownText": "Die Antwort kam nicht an, daher wissen wir noch nicht, ob Ihr Konto gelöscht wurde. Prüfen Sie es erneut.",
     "checkAgain": "Erneut prüfen",
     "deleteNowInstead": "Stattdessen jetzt löschen",
-    "signedInAs": "Angemeldet als {{email}}"
+    "signedInAs": "Angemeldet als {{email}}",
+    "paymentsAppStoreComputer": "Ihr App Store-Abo endet nicht mit dem Konto: Kündigen Sie es in den Abonnements Ihres Apple Account im App Store.",
+    "eitherWayAppStoreComputer": "So oder so verlängert sich Ihr App Store-Abo, bis Sie es in den Abonnements Ihres Apple Account im App Store kündigen.",
+    "scheduledTextAppStoreComputer": "Ihr App Store-Abo endet nicht mit dem Konto: Kündigen Sie es in den Abonnements Ihres Apple Account im App Store, sonst wird es erneut abgebucht."
   },
   "plan": {
     "already": "Ich bin schon Supporter",

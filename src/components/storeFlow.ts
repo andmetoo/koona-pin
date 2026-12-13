@@ -314,13 +314,17 @@ export function usePlayPurchase(supporter: SupporterStatus | null, channel: Stor
       if (state === "sign_in" && status.email) unreachable();
       else show(state);
     });
-  /** The server asked about the purchase the store lists: nothing is bought again. */
-  const ask = () =>
+  /**
+   * The server asked about the purchase the store lists: nothing is bought again. `found`: asked
+   * without a purchase made here («Turn on sync»), so nothing left to confirm is not a purchase
+   * that failed — the store has none for this account.
+   */
+  const ask = (found = false) =>
     run(async () => {
       const state = await store.retry();
       if (!aliveRef.current) return;
       if (state === "sign_in" && supporter?.email) unreachable();
-      else show(state);
+      else show(found && state === "error" ? "nothing_to_restore" : state);
     }, true, true);
   /** «Try again»: the server again for a kept purchase, else the store's sheet for the last plan. */
   const retry = () => (kept ? ask() : last ? buy(last) : Promise.resolve());

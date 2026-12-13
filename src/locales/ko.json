@@ -1624,7 +1624,8 @@
       "activeTitle": "이 Mac에서 Supporter가 활성화되어 있어요",
       "activeText": "페이퍼, 세피아, 하트가 켜져 있어요. 다른 기기와 동기화하려면 이메일을 추가하세요.",
       "suspendedTerms": "결제가 완료되면 플랜이 갱신돼요. App Store의 Apple 계정 구독에서 언제든지 취소하세요."
-    }
+    },
+    "alsoRenewsAppStoreComputer": "구독이 아직 갱신돼요 — App Store의 Apple 계정 구독에서 취소하세요"
   },
   "deleteAccount": {
     "open": "계정 삭제…",
@@ -1688,7 +1689,10 @@
     "unknownText": "응답이 오지 않아 계정이 삭제되었는지 아직 알 수 없어요. 다시 확인하세요.",
     "checkAgain": "다시 확인",
     "deleteNowInstead": "지금 바로 삭제",
-    "signedInAs": "로그인 계정: {{email}}"
+    "signedInAs": "로그인 계정: {{email}}",
+    "paymentsAppStoreComputer": "App Store 구독은 계정과 함께 중지되지 않아요. App Store의 Apple 계정 구독에서 취소하세요.",
+    "eitherWayAppStoreComputer": "어느 쪽이든 App Store 구독은 App Store의 Apple 계정 구독에서 취소할 때까지 갱신돼요.",
+    "scheduledTextAppStoreComputer": "App Store 구독은 계정과 함께 중지되지 않아요. App Store의 Apple 계정 구독에서 취소하지 않으면 다시 청구돼요."
   },
   "plan": {
     "already": "이미 Supporter예요",

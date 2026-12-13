@@ -1624,7 +1624,8 @@
       "activeTitle": "Supporter 已在这台 Mac 上生效",
       "activeText": "纸张、棕褐和心形标志已开启。添加邮箱即可与其他设备同步。",
       "suspendedTerms": "付款成功后你的方案会续订。你可以随时在 App Store 中你的 Apple 账户的订阅里取消。"
-    }
+    },
+    "alsoRenewsAppStoreComputer": "你的订阅仍会续订——请在 App Store 中你的 Apple 账户的订阅里取消"
   },
   "deleteAccount": {
     "open": "删除账户…",
@@ -1688,7 +1689,10 @@
     "unknownText": "没有收到回复，因此我们还不知道你的账户是否已删除。请再次检查。",
     "checkAgain": "再次检查",
     "deleteNowInstead": "改为立即删除",
-    "signedInAs": "已登录为 {{email}}"
+    "signedInAs": "已登录为 {{email}}",
+    "paymentsAppStoreComputer": "App Store 订阅不会随账户一起停止：请在 App Store 中你的 Apple 账户的订阅里取消。",
+    "eitherWayAppStoreComputer": "无论哪种方式，App Store 订阅都会继续续订，直到你在 App Store 中你的 Apple 账户的订阅里取消。",
+    "scheduledTextAppStoreComputer": "App Store 订阅不会随账户一起停止：请在 App Store 中你的 Apple 账户的订阅里取消，否则会再次扣费。"
   },
   "plan": {
     "already": "我已是 Supporter",

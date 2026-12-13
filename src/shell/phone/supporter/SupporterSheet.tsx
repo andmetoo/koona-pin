@@ -299,7 +299,7 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
    */
   const turnOnSync = () => {
     if (supporter?.appstore?.state === "email") setStep("email");
-    else if (supporter?.email) void ask();
+    else if (supporter?.email) void ask(true);
     else signIn();
   };
   // Asked from the sync card of You & sync: once, as the sheet opens.

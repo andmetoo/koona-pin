@@ -1945,7 +1945,8 @@
       "activeTitle": "Supporter включён на этом Mac",
       "activeText": "Бумага, Сепия и сердечко включены. Добавьте почту, чтобы синхронизироваться с другими устройствами.",
       "suspendedTerms": "План продлится, как только платёж пройдёт. Отменить можно в любой момент в подписках вашего Apple Account в App Store."
-    }
+    },
+    "alsoRenewsAppStoreComputer": "Подписка всё ещё продлевается — отмените её в подписках вашего Apple Account в App Store"
   },
   "deleteAccount": {
     "open": "Удалить аккаунт…",
@@ -2009,7 +2010,10 @@
     "unknownText": "Ответ не пришёл, поэтому мы пока не знаем, удалён ли аккаунт. Проверьте ещё раз.",
     "checkAgain": "Проверить ещё раз",
     "deleteNowInstead": "Удалить сейчас",
-    "signedInAs": "Вы вошли как {{email}}"
+    "signedInAs": "Вы вошли как {{email}}",
+    "paymentsAppStoreComputer": "Подписка App Store не останавливается вместе с аккаунтом: отмените её в подписках вашего Apple Account в App Store.",
+    "eitherWayAppStoreComputer": "В любом случае подписка App Store продлевается, пока вы не отмените её в подписках вашего Apple Account в App Store.",
+    "scheduledTextAppStoreComputer": "Подписка App Store не останавливается вместе с аккаунтом: отмените её в подписках вашего Apple Account в App Store, иначе она спишется снова."
   },
   "plan": {
     "already": "Я уже Supporter",
