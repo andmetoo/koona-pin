@@ -704,7 +704,8 @@
     "update_firefox": "Recompilez l’extension et chargez le nouveau release/koonapin-firefox.xpi. La version signée se met à jour toute seule.",
     "updateSite_firefox": "L’extension se met à jour toute seule : Firefox cherche une nouvelle version sur koona.app une fois par jour.",
     "update_safari": "L’extension se met à jour avec Koona Pin : chaque nouvelle version de l’app l’apporte.",
-    "updateStore": "L’extension du store se met à jour toute seule : le navigateur cherche des mises à jour plusieurs fois par jour."
+    "updateStore": "L’extension du store se met à jour toute seule : le navigateur cherche des mises à jour plusieurs fois par jour.",
+    "save_mac_background": "Cliquez sur le bouton sur n’importe quelle page. Si Koona Pin est fermé, il démarre en arrière-plan et enregistre le lien."
   },
   "backup": {
     "title": "Restaurer depuis une sauvegarde",

@@ -907,9 +907,14 @@ export function ConnectDialog({
   const linux = capture?.system === "linux";
   const mac = capture?.system === "macos";
   const [tray, setTray] = useState(true);
+  // A Mac's menu bar icon is a setting (Settings → General); without it the app starts in the Dock.
+  // Until it is known, the step that names it keeps its place unseen.
+  const [trayKnown, setTrayKnown] = useState(false);
   useEffect(() => {
-    // A Mac's menu bar icon is a setting (Settings → General); without it the app starts in the Dock.
-    if (linux || mac) void desktopApi?.getDesktop().then((desktop) => setTray(desktop.tray)).catch(() => {});
+    if (!linux && !mac) return;
+    void (desktopApi?.getDesktop() ?? Promise.resolve(null))
+      .then((desktop) => desktop && setTray(desktop.tray), () => {})
+      .then(() => setTrayKnown(true));
   }, [linux, mac]);
   const status =
     capture?.state === "connected"
@@ -934,7 +939,7 @@ export function ConnectDialog({
       },
       { title: t(safari ? "connect.allowTitle" : "connect.pinTitle"), text: t(`connect.pin_${browser}`), action: null },
       // Without a tray the closed app starts «in the background» (NP-096); on a Mac it starts in the menu bar.
-      { title: t("connect.saveTitle"), text: t(tray ? (mac ? "connect.save_menubar" : "connect.save") : "connect.save_background"), action: null },
+      { title: t("connect.saveTitle"), text: t(mac ? (tray ? "connect.save_menubar" : "connect.save_mac_background") : tray ? "connect.save" : "connect.save_background"), action: null, unseen: mac && !trayKnown },
     ];
     return (
       <>
@@ -946,7 +951,7 @@ export function ConnectDialog({
               </span>
               <div>
                 <div className="font-medium">{step.title}</div>
-                <p className="mt-0.5 leading-[18px] text-muted">{step.text}</p>
+                <p className={`mt-0.5 leading-[18px] text-muted ${"unseen" in step && step.unseen ? "invisible" : ""}`}>{step.text}</p>
                 {step.action}
               </div>
             </li>

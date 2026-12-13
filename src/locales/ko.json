@@ -620,7 +620,8 @@
     "update_firefox": "확장 프로그램을 다시 빌드하고 새 release/koonapin-firefox.xpi를 로드하세요. 서명된 버전은 자동으로 업데이트돼요.",
     "updateSite_firefox": "확장 프로그램은 자동으로 업데이트돼요. Firefox가 하루에 한 번 koona.app에서 새 버전을 확인해요.",
     "update_safari": "확장 프로그램은 Koona Pin과 함께 업데이트돼요. 앱의 새 버전마다 함께 제공돼요.",
-    "updateStore": "스토어에서 받은 확장 프로그램은 자동으로 업데이트돼요. 브라우저가 하루에 여러 번 업데이트를 확인해요."
+    "updateStore": "스토어에서 받은 확장 프로그램은 자동으로 업데이트돼요. 브라우저가 하루에 여러 번 업데이트를 확인해요.",
+    "save_mac_background": "아무 페이지에서나 버튼을 클릭하세요. Koona Pin이 닫혀 있으면 백그라운드에서 시작되어 링크를 저장해요."
   },
   "backup": {
     "title": "백업에서 복원",

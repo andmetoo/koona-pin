@@ -80,5 +80,8 @@ test("the first close on a Mac explains that the app stays in the Dock, or in th
 test("Connect browser on a Mac without the menu bar icon says the closed app starts in the background", async ({ page }) => {
   await openMac(page);
   await page.getByRole("button", { name: "Connect browser" }).click();
-  await expect(page.getByRole("dialog", { name: "Connect browser" })).toContainText("it starts in the background and saves the link");
+  // The Mac's own wording of the step (the toolbar's button), without the menu bar.
+  const dialog = page.getByRole("dialog", { name: "Connect browser" });
+  await expect(dialog.getByText("Click the button on any page. If Koona Pin is closed, it starts in the background and saves the link.").first()).toBeVisible();
+  await expect(dialog).not.toContainText("menu bar");
 });

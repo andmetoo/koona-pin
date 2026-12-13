@@ -704,7 +704,8 @@
     "update_firefox": "Vuelve a compilar la extensión y carga el nuevo release/koonapin-firefox.xpi. La versión firmada se actualiza sola.",
     "updateSite_firefox": "La extensión se actualiza sola: Firefox busca una versión nueva en koona.app una vez al día.",
     "update_safari": "La extensión se actualiza con Koona Pin: cada nueva versión de la app la trae.",
-    "updateStore": "La extensión de la tienda se actualiza sola: el navegador busca actualizaciones varias veces al día."
+    "updateStore": "La extensión de la tienda se actualiza sola: el navegador busca actualizaciones varias veces al día.",
+    "save_mac_background": "Haz clic en el botón en cualquier página. Si Koona Pin está cerrado, se inicia en segundo plano y guarda el enlace."
   },
   "backup": {
     "title": "Restaurar desde una copia de seguridad",

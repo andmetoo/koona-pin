@@ -620,7 +620,8 @@
     "update_firefox": "重新构建扩展，然后加载新的 release/koonapin-firefox.xpi。签名版本会自动更新。",
     "updateSite_firefox": "扩展会自动更新：Firefox 每天在 koona.app 检查一次新版本。",
     "update_safari": "扩展随 Koona Pin 一起更新：每个新版本的应用都会带来它。",
-    "updateStore": "来自商店的扩展会自动更新：浏览器每天会检查几次更新。"
+    "updateStore": "来自商店的扩展会自动更新：浏览器每天会检查几次更新。",
+    "save_mac_background": "在任意页面上点击按钮。如果 Koona Pin 未运行，它会在后台启动并保存链接。"
   },
   "backup": {
     "title": "从备份恢复",

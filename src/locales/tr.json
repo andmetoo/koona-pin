@@ -662,7 +662,8 @@
     "update_firefox": "Uzantıyı yeniden derleyin ve yeni release/koonapin-firefox.xpi dosyasını yükleyin. İmzalı sürüm kendiliğinden güncellenir.",
     "updateSite_firefox": "Uzantı kendiliğinden güncellenir: Firefox günde bir kez koona.app'te yeni sürümü denetler.",
     "update_safari": "Uzantı Koona Pin ile birlikte güncellenir: uygulamanın her yeni sürümü onu getirir.",
-    "updateStore": "Mağazadaki uzantı kendiliğinden güncellenir: tarayıcı günde birkaç kez güncelleme denetler."
+    "updateStore": "Mağazadaki uzantı kendiliğinden güncellenir: tarayıcı günde birkaç kez güncelleme denetler.",
+    "save_mac_background": "Herhangi bir sayfada düğmeye tıklayın. Koona Pin kapalıysa arka planda başlar ve bağlantıyı kaydeder."
   },
   "backup": {
     "title": "Yedekten geri yükle",

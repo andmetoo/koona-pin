@@ -704,7 +704,8 @@
     "update_firefox": "Ponovo izgradite proširenje i učitajte novi release/koonapin-firefox.xpi. Potpisana verzija se ažurira sama.",
     "updateSite_firefox": "Proširenje se ažurira samo: Firefox jednom dnevno proverava novu verziju na koona.app.",
     "update_safari": "Proširenje se ažurira zajedno sa programom Koona Pin: donosi ga svaka nova verzija aplikacije.",
-    "updateStore": "Proširenje iz prodavnice se ažurira samo: pregledač proverava ažuriranja nekoliko puta dnevno."
+    "updateStore": "Proširenje iz prodavnice se ažurira samo: pregledač proverava ažuriranja nekoliko puta dnevno.",
+    "save_mac_background": "Kliknite na dugme na bilo kojoj stranici. Ako je Koona Pin zatvoren, pokreće se u pozadini i čuva link."
   },
   "backup": {
     "title": "Vraćanje iz rezervne kopije",

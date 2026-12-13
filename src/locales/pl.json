@@ -746,7 +746,8 @@
     "update_firefox": "Zbuduj rozszerzenie ponownie i wczytaj nowy release/koonapin-firefox.xpi. Podpisana wersja aktualizuje się sama.",
     "updateSite_firefox": "Rozszerzenie aktualizuje się samo: Firefox raz dziennie sprawdza nową wersję na koona.app.",
     "update_safari": "Rozszerzenie aktualizuje się razem z Koona Pin: każda nowa wersja aplikacji je przynosi.",
-    "updateStore": "Rozszerzenie ze sklepu aktualizuje się samo: przeglądarka sprawdza aktualizacje kilka razy dziennie."
+    "updateStore": "Rozszerzenie ze sklepu aktualizuje się samo: przeglądarka sprawdza aktualizacje kilka razy dziennie.",
+    "save_mac_background": "Kliknij przycisk na dowolnej stronie. Jeśli Koona Pin jest zamknięty, uruchomi się w tle i zapisze link."
   },
   "backup": {
     "title": "Przywracanie z kopii zapasowej",

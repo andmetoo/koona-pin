@@ -620,7 +620,8 @@
     "update_firefox": "拡張機能をビルドし直し、新しい release/koonapin-firefox.xpi を読み込んでください。署名版は自動的に更新されます。",
     "updateSite_firefox": "拡張機能は自動的に更新されます。Firefox が 1 日に 1 回 koona.app で新しいバージョンを確認します。",
     "update_safari": "拡張機能は Koona Pin と一緒に更新されます。アプリの新しいバージョンごとに届きます。",
-    "updateStore": "ストアからの拡張機能は自動的に更新されます。ブラウザーが 1 日に数回更新を確認します。"
+    "updateStore": "ストアからの拡張機能は自動的に更新されます。ブラウザーが 1 日に数回更新を確認します。",
+    "save_mac_background": "どのページでもボタンをクリックしてください。Koona Pin が閉じていても、バックグラウンドで起動してリンクを保存します。"
   },
   "backup": {
     "title": "バックアップから復元",
