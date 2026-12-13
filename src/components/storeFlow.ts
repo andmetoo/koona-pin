@@ -1,19 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { failureText, PLAY_SUBSCRIPTIONS_URL, useResendWait } from "../../../components/supporterFlow";
-import { api } from "../../../services/api";
-import { toCommandError } from "../../../services/errors";
-import type { PlanInterval, PlayOffer, PlayPrice, PlayProgress, PlayState, SupporterStatus } from "../../../types";
+import { failureText, PLAY_SUBSCRIPTIONS_URL, useResendWait } from "./supporterFlow";
+import { api } from "../services/api";
+import { toCommandError } from "../services/errors";
+import type { PlanInterval, PlayOffer, PlayPrice, PlayProgress, PlayState, SupporterStatus } from "../types";
 
-// Supporter through Google Play Billing in the Play build (NP-154, flow B), apart from how its
-// sheet looks (./SupporterSheet.tsx): Play's sheet first, then the server's verdict
+// Supporter through Google Play Billing in the Play build (NP-154, flow B), apart from how it
+// looks (the phone's sheet, src/shell/phone/supporter/SupporterSheet.tsx; the Mac App Store build's
+// dialog, ./StoreSupporterDialog.tsx): Play's sheet first, then the server's verdict
 // (src-tauri/src/billing/play.rs) — paid when signed in, else the email that claims the purchase
 // and the code sent to it. Nothing here names where else Supporter is sold. The App Store build
 // (`purchase: "appstore"`, billing/appstore.rs) takes the same steps through StoreKit, with
 // «Restore purchases» besides: its `StoreChannel` is "appstore".
 
-/** The store a phone build sells through: Google Play, or the App Store. */
+/** Apple's rules for subscriptions (App Review 3.1.2): where Supporter is sold through the App Store, both are linked. */
+export const TERMS_URL = "https://koona.app/pin/terms";
+export const PRIVACY_URL = "https://koona.app/pin/privacy";
+
+/** The store a build sells through: Google Play, or the App Store (an iPhone, or the Mac App Store build). */
 export type StoreChannel = "play" | "appstore";
 
 /**
@@ -118,8 +123,12 @@ export function playBadge(value: PlanInterval, offer: PlayOffer | null, t: TFunc
   return null;
 }
 
-/** The words of a failure under the plans, naming the store it happened in. */
-export function failureLine(failure: PlayFailure, t: TFunction, channel: StoreChannel = "play"): string {
+/**
+ * The words of a failure under the plans, naming the store it happened in. `computer`: the Mac App
+ * Store build's dialog, where the device is not an iPhone.
+ */
+export function failureLine(failure: PlayFailure, t: TFunction, channel: StoreChannel = "play", computer = false): string {
+  if (computer && channel === "appstore" && failure === "unavailable") return t("supporter.appstore.unavailable");
   const keys = {
     play: {
       invalid: "phone.supporter.play.invalid",
@@ -181,9 +190,9 @@ export const takeTurnOnSync = () => {
 /**
  * `overview`: the App Store build's owner without an account. A purchase waiting for its email
  * does not open the sheet on the email step: the email is optional there (App Review 5.1.1(v)),
- * and «Turn on sync» leads to it.
+ * and «Turn on sync» leads to it. `computer`: the Mac App Store build ([`failureLine`]).
  */
-export function usePlayPurchase(supporter: SupporterStatus | null, channel: StoreChannel = "play", { overview = false } = {}) {
+export function usePlayPurchase(supporter: SupporterStatus | null, channel: StoreChannel = "play", { overview = false, computer = false } = {}) {
   const { t } = useTranslation();
   const store = STORES[channel];
   const play = store.progress(supporter);
@@ -193,7 +202,7 @@ export function usePlayPurchase(supporter: SupporterStatus | null, channel: Stor
   });
   const [error, setError] = useState<string | null>(() => {
     const failure = resumedFailure(play);
-    return failure ? failureLine(failure, t, channel) : null;
+    return failure ? failureLine(failure, t, channel, computer) : null;
   });
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -232,7 +241,7 @@ export function usePlayPurchase(supporter: SupporterStatus | null, channel: Stor
   const show = (state: PlayState) => {
     const next = playStep(state);
     setStep(next.step);
-    setError(next.failure ? failureLine(next.failure, t, channel) : null);
+    setError(next.failure ? failureLine(next.failure, t, channel, computer) : null);
     setKept(next.failure === "kept");
   };
 

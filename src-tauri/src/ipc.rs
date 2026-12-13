@@ -164,8 +164,8 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         billing::play::play_claim_email,
         #[cfg(play)]
         billing::play::retry_play_purchase,
-        // The App Store (StoreKit 2): the App Store build only (`cfg(appstore)`, the feature
-        // `store-appstore` on iOS). `verify_sign_in_code` binds its purchases waiting too.
+        // The App Store (StoreKit 2): the App Store builds only (`cfg(appstore)`, the feature
+        // `store-appstore` on iOS and macOS). `verify_sign_in_code` binds its purchases waiting too.
         #[cfg(appstore)]
         billing::appstore::get_appstore_offer,
         #[cfg(appstore)]

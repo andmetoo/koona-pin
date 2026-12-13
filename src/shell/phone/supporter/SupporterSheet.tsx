@@ -11,13 +11,12 @@ import { Shelf, ShelfRow } from "../ui/Shelf";
 import { AccountWell, CodeForm, Note, Notice, SeasonHeart } from "./parts";
 import { api } from "../../../services/api";
 import { storeEntitled } from "../../../services/readerLook";
-import { playBadge, playPlans, playPriceLine, playUnavailable, takeTurnOnSync, usePlayPurchase, type StoreChannel } from "./playFlow";
+import { PRIVACY_URL, TERMS_URL, playBadge, playPlans, playPriceLine, playUnavailable, takeTurnOnSync, usePlayPurchase, type StoreChannel } from "../../../components/storeFlow";
 import { savePreference } from "../../../services/preferences";
 import { Toggle } from "../ui/controls";
 
 /** Apple's rules for subscriptions (App Review 3.1.2): the sheet links to both. */
-export const TERMS_URL = "https://koona.app/pin/terms";
-export const PRIVACY_URL = "https://koona.app/pin/privacy";
+export { PRIVACY_URL, TERMS_URL };
 
 /** The sheet's words that name the store: the App Store build has its own for these. */
 type StoreWord = "renews" | "notAvailable" | "offerFailed" | "emailText" | "pending" | "pendingText" | "alreadyText" | "otherText" | "ownerText" | "suspendedText" | "suspendedTerms";

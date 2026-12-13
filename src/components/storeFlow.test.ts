@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import i18n from "../../../i18n";
-import type { PlayOffer, PlayState } from "../../../types";
-import { failureLine, playBadge, playPlans, playPriceLine, playStep, playUnavailable, resumedFailure, resumedStep } from "./playFlow";
+import i18n from "../i18n";
+import type { PlayOffer, PlayState } from "../types";
+import { failureLine, playBadge, playPlans, playPriceLine, playStep, playUnavailable, resumedFailure, resumedStep } from "./storeFlow";
 
 const t = i18n.getFixedT("en");
 

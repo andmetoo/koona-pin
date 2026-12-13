@@ -1722,6 +1722,15 @@
       "stop": "Hier nicht mehr archivieren",
       "notMade": "Das Archiv für {{path}} konnte auf diesem Computer nicht erstellt werden",
       "upToDate": "aktuell"
+    },
+    "appstore": {
+      "renews": "Jährlich und monatlich verlängern sich automatisch zu ihrem Preis, bis Sie kündigen. Kündigen Sie jederzeit in den Abonnements Ihres Apple Account im App Store, spätestens einen Tag vor der Verlängerung.",
+      "notAvailable": "Der App Store kann Supporter auf diesem Mac gerade nicht verkaufen.",
+      "unavailable": "Käufe sind auf diesem Mac gerade nicht erlaubt.",
+      "emailOptional": "Supporter ist auf diesem Mac aktiv. Ihre E-Mail-Adresse brauchen wir nur, um die Synchronisierung einzuschalten und Supporter auf Ihren anderen Geräten zu behalten. Wir senden einen 6-stelligen Code zur Bestätigung – oder Sie machen das später.",
+      "activeTitle": "Supporter ist auf diesem Mac aktiv",
+      "activeText": "Papier, Sepia und das Herz sind an. Geben Sie Ihre E-Mail-Adresse an, um mit Ihren anderen Geräten zu synchronisieren.",
+      "suspendedTerms": "Ihr Plan verlängert sich, sobald die Zahlung durchgeht. Kündigen Sie jederzeit in den Abonnements Ihres Apple Account im App Store."
     }
   },
   "deleteAccount": {

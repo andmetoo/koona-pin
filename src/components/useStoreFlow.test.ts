@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { SupporterStatus } from "../../../types";
+import type { SupporterStatus } from "../types";
 
 const fake = vi.hoisted(() => ({
   getPlayOffer: vi.fn(async () => null),
@@ -25,9 +25,9 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
-vi.mock("../../../services/api", () => ({ api: fake }));
+vi.mock("../services/api", () => ({ api: fake }));
 
-import { usePlayPurchase } from "./playFlow";
+import { usePlayPurchase } from "./storeFlow";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

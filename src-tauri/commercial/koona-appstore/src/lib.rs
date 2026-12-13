@@ -1,20 +1,25 @@
 //! Koona Pin Commercial License (LICENSE-COMMERCIAL.md, see NOTICE.md in `commercial`).
 //!
-//! Supporter through the App Store (StoreKit 2), in the App Store build only: the app's feature
-//! `store-appstore` brings this crate in on iOS, so the Simulator's build without it has no
-//! purchase at all.
+//! Supporter through the App Store (StoreKit 2), in the App Store builds only: the app's feature
+//! `store-appstore` brings this crate in on iOS and, with the feature `macos`, on a Mac (the Mac App
+//! Store build), so a build without it has no purchase at all.
 //!
-//! The Swift side (`ios/Sources/KoonaAppStorePlugin.swift`) answers the app's Rust side
-//! (billing/appstore.rs), never the page: the prices ([`KoonaAppStore::products`]), a purchase
-//! made with the purchase's `appAccountToken` ([`KoonaAppStore::buy`]), the transactions not
-//! finished and what the Apple Account owns ([`KoonaAppStore::transactions`], after
-//! `AppStore.sync()` for «Restore purchases»), [`KoonaAppStore::finish`] once the server has bound
-//! a purchase, the system's subscriptions sheet ([`KoonaAppStore::manage`]) and the `transactions`
-//! event ([`KoonaAppStore::on_transactions`]) for what `Transaction.updates` brings: a purchase
-//! approved later (Ask to Buy), a renewal, a refund.
+//! The Swift side answers the app's Rust side (billing/appstore.rs), never the page: the prices
+//! ([`KoonaAppStore::products`]), a purchase made with the purchase's `appAccountToken`
+//! ([`KoonaAppStore::buy`]), the transactions not finished and what the Apple Account owns
+//! ([`KoonaAppStore::transactions`], after `AppStore.sync()` for «Restore purchases»),
+//! [`KoonaAppStore::finish`] once the server has bound a purchase, the subscriptions
+//! ([`KoonaAppStore::manage`]: the system's sheet on an iPhone, the App Store app on a Mac) and
+//! what `Transaction.updates` brings ([`KoonaAppStore::on_transactions`]): a purchase approved
+//! later (Ask to Buy), a renewal, a refund.
 //!
-//! The types are on every platform, so the app's code that reads them is checked on a desktop too;
-//! only the plugin itself is iOS's.
+//! The StoreKit logic is one Swift file for both platforms (`ios/Sources/KoonaStore.swift`). An
+//! iPhone reaches it through Tauri's mobile plugin (`ios/Sources/KoonaAppStorePlugin.swift`, the
+//! module `ios` here); a Mac through a C interface (`macos/KoonaAppStoreMac.swift`, the module
+//! `macos`), compiled by `build.rs`. Both give the same [`KoonaAppStore`].
+//!
+//! The types are on every platform, so the app's code that reads them is checked on any desktop;
+//! only the plugin itself is the App Store builds'.
 
 use serde::{Deserialize, Serialize};
 use tauri::plugin::{Builder, TauriPlugin};
@@ -243,7 +248,14 @@ mod ios {
 #[cfg(target_os = "ios")]
 pub use ios::KoonaAppStore;
 
-/// Registered by the app on iOS in the App Store build; nothing elsewhere.
+#[cfg(all(target_os = "macos", feature = "macos"))]
+mod macos;
+
+#[cfg(all(target_os = "macos", feature = "macos"))]
+pub use macos::KoonaAppStore;
+
+/// Registered by the app in the App Store builds (iOS, and macOS with the feature `macos`);
+/// nothing elsewhere.
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("koona-appstore")
         .setup(|_app, _api| {
@@ -252,6 +264,11 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
                 use tauri::Manager;
                 let handle = ios::register(&_api)?;
                 _app.manage(KoonaAppStore(handle));
+            }
+            #[cfg(all(target_os = "macos", feature = "macos"))]
+            {
+                use tauri::Manager;
+                _app.manage(KoonaAppStore::<R>::new());
             }
             Ok(())
         })

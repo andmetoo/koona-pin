@@ -1722,6 +1722,15 @@
       "stop": "Buraya arşivlemeyi durdur",
       "notMade": "{{path}} için arşiv bu bilgisayarda oluşturulamadı",
       "upToDate": "güncel"
+    },
+    "appstore": {
+      "renews": "Yıllık ve aylık planlar siz iptal edene kadar kendi fiyatlarıyla otomatik olarak yenilenir. İstediğiniz zaman, yenilemeden en az bir gün önce App Store'daki Apple Hesabınızın aboneliklerinden iptal edin.",
+      "notAvailable": "App Store şu anda bu Mac'te Supporter satamıyor.",
+      "unavailable": "Bu Mac'te şu anda satın almaya izin verilmiyor.",
+      "emailOptional": "Supporter bu Mac'te etkin. E-postanız yalnızca eşitlemeyi açmak ve Supporter'ı diğer cihazlarınızda korumak için gerekli. Onaylamak için 6 haneli bir kod göndereceğiz; isterseniz bunu sonra yapın.",
+      "activeTitle": "Supporter bu Mac'te etkin",
+      "activeText": "Kâğıt, Sepya ve kalp açık. Diğer cihazlarınızla eşitlemek için e-postanızı ekleyin.",
+      "suspendedTerms": "Ödeme geçtiğinde planınız yenilenir. İstediğiniz zaman App Store'daki Apple Hesabınızın aboneliklerinden iptal edin."
     }
   },
   "deleteAccount": {

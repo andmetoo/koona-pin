@@ -1936,6 +1936,15 @@
       "stop": "Przestań archiwizować tutaj",
       "notMade": "Nie udało się utworzyć archiwum dla {{path}} na tym komputerze",
       "upToDate": "aktualne"
+    },
+    "appstore": {
+      "renews": "Plany roczny i miesięczny odnawiają się automatycznie w swojej cenie, dopóki ich nie anulujesz. Anuluj w dowolnej chwili w subskrypcjach konta Apple w App Store, najpóźniej dzień przed odnowieniem.",
+      "notAvailable": "App Store nie może teraz sprzedać Supportera na tym Macu.",
+      "unavailable": "Zakupy są teraz niedozwolone na tym Macu.",
+      "emailOptional": "Supporter jest aktywny na tym Macu. E-mail jest potrzebny tylko do włączenia synchronizacji i zachowania Supportera na innych urządzeniach. Wyślemy 6-cyfrowy kod, żeby go potwierdzić — możesz też zrobić to później.",
+      "activeTitle": "Supporter jest aktywny na tym Macu",
+      "activeText": "Papier, Sepia i serce są włączone. Dodaj e-mail, żeby synchronizować z innymi urządzeniami.",
+      "suspendedTerms": "Plan odnowi się, gdy płatność przejdzie. Anuluj w dowolnej chwili w subskrypcjach konta Apple w App Store."
     }
   },
   "deleteAccount": {

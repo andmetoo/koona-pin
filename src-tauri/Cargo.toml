@@ -28,9 +28,10 @@ public-release = []
 # The Google Play build (NP-154): Supporter through Play Billing, on Android only (`cfg(play)`, build.rs).
 # Off for every other build, so the site's APK has no billing library and no BILLING permission.
 store-play = ["dep:tauri-plugin-koona-play"]
-# The App Store build: Supporter through StoreKit 2, on iOS only (`cfg(appstore)`, build.rs). Off for
-# the Simulator's build unless asked for (`build:ios:sim -- --appstore`). On macOS the same feature makes
-# the Mac App Store build (`cfg(macstore)`, build.rs): sandboxed, without the updater or the browser host.
+# The App Store builds: Supporter through StoreKit 2 (`cfg(appstore)`, build.rs), on iOS and macOS only.
+# Off for the Simulator's build unless asked for (`build:ios:sim -- --appstore`). On macOS the same
+# feature makes the Mac App Store build (also `cfg(macstore)`, build.rs): sandboxed, without the updater
+# or the browser host.
 store-appstore = ["dep:tauri-plugin-koona-appstore"]
 
 [dependencies]
@@ -204,3 +205,7 @@ smappservice-rs = "0.1"
 # The Apple event of the start, to know a start at login from a start by the person. Already in
 # the tree through Tauri.
 objc2 = "0.6"
+# The Mac App Store build only (feature `store-appstore`): the App Store plugin with its macOS side,
+# whose Swift its build script compiles. Without the feature a Mac gets only the types, as a
+# dev-dependency.
+tauri-plugin-koona-appstore = { path = "commercial/koona-appstore", optional = true, features = ["macos"] }

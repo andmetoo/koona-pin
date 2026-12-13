@@ -1,6 +1,6 @@
 # App Store listing
 
-What App Store Connect asks for, for the iPhone app `app.koona.pin` (English (U.S.), the primary and only language; free with in-app purchases). The owner fills App Store Connect; this folder keeps the texts to paste, the answers and the pictures. Counterpart of [Google Play's](../play/README.md). Written for the first iPhone release (app 2.22.0) and checked against the iPhone build on 10 November 2026. When the app changes what it does, change the texts here and in App Store Connect together.
+What App Store Connect asks for, for the iPhone app `app.koona.pin` (and, under "In-app purchases", what the Mac App Store build shares with it) (English (U.S.), the primary and only language; free with in-app purchases). The owner fills App Store Connect; this folder keeps the texts to paste, the answers and the pictures. Counterpart of [Google Play's](../play/README.md). Written for the first iPhone release (app 2.22.0) and checked against the iPhone build on 10 November 2026. When the app changes what it does, change the texts here and in App Store Connect together.
 
 The review information (the review account, its code, the contact and the notes for App Review) is kept privately, not here.
 
@@ -105,6 +105,25 @@ Three products, made by hand in App Store Connect; their ids are the app's (`src
 - `src-tauri/gen/apple/Supporter.storekit` (the test products of a Debug Run from Xcode) names them "Supporter · Monthly", "Supporter · Yearly" and "Supporter · One-time"; the store's display names above are the ones App Store Connect shows to buyers.
 - No introductory offer or free trial: the app and the terms promise none.
 - Each product needs a **review screenshot**: the same one for all three, the app's Supporter sheet with the three plans and their prices, [`review/supporter.png`](review/supporter.png) (below), and review notes ("Sandbox purchase; see the app review notes").
+
+### The Mac app
+
+The Mac App Store build (`bun scripts/build-macos.mjs --appstore`, [docs/macos-test.md](../../../docs/macos-test.md#mac-app-store)) sells the same Supporter through StoreKit 2. Nothing new is made in App Store Connect for it:
+
+- **The products are shared.** The Mac app is the macOS platform of the same app record, with the same bundle id `app.koona.pin`, so the three in-app purchases above are its own too and a purchase is universal: bought on an iPhone it is owned on the Mac and the other way round (StoreKit lists it on both, «Restore purchases» finds it). The server verifies a Mac transaction as an iPhone's: same bundle id, same product ids, the same App Store Server Notifications.
+- **The macOS version needs the purchases attached** when it is first submitted, as the iPhone's did, and its own review screenshot of the Supporter dialog if App Review asks for one (the dialog with the three plans; no price or "Free" in any caption).
+- **Managing a subscription** opens the App Store's subscriptions page (`https://apps.apple.com/account/subscriptions`): macOS has no in-app sheet for it.
+
+What to test on a store-signed build from TestFlight, signed in to a sandbox Apple Account (StoreKit answers nowhere else; nothing of this could be run from a local build):
+
+1. «Support Koona Pin» shows three plans with the sandbox storefront's prices and periods, what renews, «Restore purchases», Terms of Use and Privacy Policy; nothing mentions another way to pay.
+2. Subscribe to the yearly plan signed out: the App Store's sheet appears over the window; after it the dialog says Supporter is active and asks for the email as optional; Paper, Sepia and the heart are on at once. Give the email, enter the code: the plan is bound and sync can be turned on.
+3. Buy while signed in to a Koona Pin account: thanks at once, the plan dialog shows «Manage in the App Store», which opens the App Store's subscriptions.
+4. On a second Mac or an iPhone with the same Apple Account: «Restore purchases» finds the purchase and asks to sign in to its account.
+5. Ask to Buy (a child's sandbox account): «Payment pending», then the purchase arrives by itself once approved, with the app open and after a restart.
+6. Cancel in the App Store's sheet: back to the plans without a word. Purchases switched off in Screen Time: the dialog says they aren't allowed on this Mac.
+7. Let the sandbox subscription renew, then expire (billing retry can be forced in the sandbox account's settings): the dialog says Supporter is on hold and offers to fix the payment in the App Store.
+8. Quit the app between the App Store's sheet and the email step: the next start resumes the purchase; nothing is charged twice.
 
 ## Age rating
 

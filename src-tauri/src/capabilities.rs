@@ -133,26 +133,22 @@ impl AppInfo {
     }
 }
 
-/// How this build sells Supporter, with the billing service. A computer: Paddle's checkout. The
-/// Play build (`cfg(play)`, the feature `store-play` on Android): only Play Billing, never a link to
-/// the Paddle checkout (Google Play's payments policy; NP-154). The App Store build (`cfg(appstore)`,
-/// the feature `store-appstore` on iOS): only StoreKit, never a Paddle link (App Review 3.1.1). Any
-/// other phone, the Simulator's build among them: nothing; the site's APK gets `Paddle` through its
-/// own flavour (NP-074, NP-078). Signing in with the email code stays on phones, so someone who pays
-/// on a computer is a Supporter on the phone too.
+/// How this build sells Supporter, with the billing service. An App Store build (`cfg(appstore)`,
+/// the feature `store-appstore` on iOS or macOS): only StoreKit, never a Paddle link (App Review
+/// 3.1.1), on a Mac too. Any other computer: Paddle's checkout. The Play build (`cfg(play)`, the
+/// feature `store-play` on Android): only Play Billing, never a link to the Paddle checkout (Google
+/// Play's payments policy; NP-154). Any other phone, the Simulator's build among them: nothing; the
+/// site's APK gets `Paddle` through its own flavour (NP-074, NP-078). Signing in with the email code
+/// stays everywhere, so someone who pays on a computer is a Supporter on the phone too.
 fn purchase(desktop: bool) -> Purchase {
     if crate::billing::service().is_none() {
         Purchase::None
-    } else if cfg!(macstore) {
-        // Never Paddle in a store build (App Review 3.1.1). StoreKit on the Mac comes with its
-        // bridge; until then this build sells nothing.
-        Purchase::None
+    } else if cfg!(appstore) {
+        Purchase::AppStore
     } else if desktop {
         Purchase::Paddle
     } else if cfg!(play) {
         Purchase::Play
-    } else if cfg!(appstore) {
-        Purchase::AppStore
     } else {
         Purchase::None
     }
@@ -185,26 +181,34 @@ pub fn plugin<R: Runtime>() -> TauriPlugin<R> {
 mod tests {
     use super::*;
 
+    #[cfg(not(appstore))]
     #[test]
     fn a_phone_sells_nothing_outside_the_store_builds() {
         assert_eq!(purchase(false), Purchase::None);
+    }
+
+    #[test]
+    fn the_stores_are_named_as_the_interface_reads_them() {
         assert_eq!(serde_json::to_string(&Purchase::Play).unwrap(), r#""play""#);
         assert_eq!(serde_json::to_string(&Purchase::AppStore).unwrap(), r#""appstore""#);
     }
 
     /// The Mac App Store build (`cargo test --features store-appstore` on a Mac, as CI's macOS job
-    /// runs it): the store updates it, it sells nothing through Paddle, links nowhere that sells,
-    /// and offers neither the MCP server nor backup folders.
+    /// runs it): the store updates it, it sells Supporter through StoreKit alone and never through
+    /// Paddle, links nowhere that sells, and offers neither the MCP server nor backup folders.
     #[cfg(macstore)]
     #[test]
-    fn the_mac_app_store_build_updates_through_the_store_and_never_sells_with_paddle() {
+    fn the_mac_app_store_build_updates_through_the_store_and_sells_only_with_storekit() {
         let capabilities = AppInfo::current().capabilities;
         assert_eq!(capabilities.updates, UpdateSource::Store);
         assert!(capabilities.app_store);
         assert!(capabilities.browser_capture);
         assert!(!capabilities.mcp);
         assert!(!capabilities.folder_picker);
-        assert_ne!(capabilities.purchase, Purchase::Paddle);
+        // StoreKit where the build has the account service, nothing where it has none; Paddle never.
+        let expected = if crate::billing::service().is_some() { Purchase::AppStore } else { Purchase::None };
+        assert_eq!(capabilities.purchase, expected);
+        assert_eq!(purchase(true), expected);
         assert!(!sells_with_paddle());
     }
 

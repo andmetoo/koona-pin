@@ -1829,6 +1829,15 @@
       "stop": "Prestani sa arhiviranjem ovde",
       "notMade": "Arhiva za {{path}} nije mogla da se napravi na ovom računaru",
       "upToDate": "ažurno"
+    },
+    "appstore": {
+      "renews": "Godišnji i mesečni plan se automatski obnavljaju po svojoj ceni dok ih ne otkažete. Otkažite kad god želite u pretplatama vašeg Apple naloga u App Store-u, najkasnije dan pre obnove.",
+      "notAvailable": "App Store trenutno ne može da proda Supporter na ovom Mac-u.",
+      "unavailable": "Kupovine trenutno nisu dozvoljene na ovom Mac-u.",
+      "emailOptional": "Supporter je aktivan na ovom Mac-u. Imejl je potreban samo da uključite sinhronizaciju i zadržite Supporter na drugim uređajima. Poslaćemo vam šestocifreni kod da ga potvrdite — ili to uradite kasnije.",
+      "activeTitle": "Supporter je aktivan na ovom Mac-u",
+      "activeText": "Papir, Sepija i srce su uključeni. Dodajte imejl da biste sinhronizovali sa drugim uređajima.",
+      "suspendedTerms": "Plan će se obnoviti čim uplata prođe. Otkažite kad god želite u pretplatama vašeg Apple naloga u App Store-u."
     }
   },
   "deleteAccount": {

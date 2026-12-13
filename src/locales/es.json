@@ -1829,6 +1829,15 @@
       "stop": "Dejar de archivar aquí",
       "notMade": "No se pudo crear el archivo para {{path}} en este ordenador",
       "upToDate": "al día"
+    },
+    "appstore": {
+      "renews": "Los planes anual y mensual se renuevan automáticamente a su precio hasta que los canceles. Cancela cuando quieras en las suscripciones de tu cuenta de Apple en el App Store, al menos un día antes de la renovación.",
+      "notAvailable": "El App Store no puede vender Supporter en este Mac ahora mismo.",
+      "unavailable": "Las compras no están permitidas en este Mac ahora mismo.",
+      "emailOptional": "Supporter está activo en este Mac. Tu correo solo sirve para activar la sincronización y conservar Supporter en tus otros dispositivos. Te enviaremos un código de 6 dígitos para confirmarlo, o hazlo más tarde.",
+      "activeTitle": "Supporter está activo en este Mac",
+      "activeText": "Papel, Sepia y el corazón ya están activos. Añade tu correo para sincronizar con tus otros dispositivos.",
+      "suspendedTerms": "Tu plan se renueva en cuanto el pago se complete. Cancela cuando quieras en las suscripciones de tu cuenta de Apple en el App Store."
     }
   },
   "deleteAccount": {

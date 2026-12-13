@@ -1213,6 +1213,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
           paidAgain={!!supporter?.paid_again}
           paid={!!supporter?.plan}
           planUnknown={!!supporter?.plan_unknown}
+          supporter={supporter}
           onClose={() => setSurface(null)}
           onSignIn={() => setSurface("signIn")}
           pendingEmail={supporter?.deletion_pending ?? null}

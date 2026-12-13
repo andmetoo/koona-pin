@@ -409,3 +409,80 @@ for (const code of codes) {
     expect(found).toEqual({ settings: [], dialog: [] });
   });
 }
+
+// The Mac App Store build's «Support Koona Pin» (`capabilities.purchase` "appstore",
+// src/components/StoreSupporterDialog.tsx): the plans with what renews and the legal links, a failure
+// under them, and what the Apple Account owns already, in the smallest window.
+for (const code of codes) {
+  const t = (key: string) => text(catalog(code), key);
+  test(`${code} the Mac App Store's Supporter dialog 800×550`, { tag: "@languages" }, async ({ page }, info) => {
+    await page.setViewportSize({ width: 800, height: 550 });
+    await page.addInitScript((language) => {
+      (window as { __KOONA__?: unknown }).__KOONA__ = {
+        platform: "desktop",
+        capabilities: { file_manager: true, tray: true, menu_bar: true, autostart: true, updates: "store", browser_capture: true, mcp: false, quit: true, folder_picker: false, share_intake: false, haptics: false, icon_service: true, purchase: "appstore", app_store: true, in_app_notices: true },
+      };
+      if (sessionStorage.getItem("store-languages")) return;
+      sessionStorage.setItem("store-languages", "1");
+      localStorage.removeItem("koonapin.demo.v4");
+      localStorage.setItem("koonapin.language", language);
+      localStorage.setItem("koonapin.demo.supporter", "free");
+    }, code);
+    await page.goto("/");
+    await expect(page.locator("[data-bookmark-id]").first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const attach = async (name: string) => {
+      if (!snapshots.includes(code)) return;
+      const file = info.outputPath(`${name}.png`);
+      await page.screenshot({ path: file, animations: "disabled" });
+      await info.attach(name, { path: file, contentType: "image/png" });
+    };
+    const found: Record<string, string[]> = {};
+    /** The open dialog: nothing cut, its footer's buttons whole, and all of it inside the window. */
+    const check = async (name: string, buttons: string[]) => {
+      const dialog = page.locator("dialog[open]").last();
+      found[name] = await cutLabels(page, "dialog[open]");
+      for (const key of buttons) {
+        if (await clipped(dialog.getByRole("contentinfo").getByRole("button", { name: exactly(t(key), false) }))) found[name].push(t(key));
+      }
+      for (const link of await dialog.locator("[data-store-links] button").all()) {
+        if (await clipped(link)) found[name].push((await link.textContent()) ?? "");
+      }
+      const box = (await dialog.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(550);
+      // The footer's action is in sight without scrolling, however low the window.
+      await expect(dialog.getByRole("contentinfo").getByRole("button").last()).toBeInViewport({ ratio: 1 });
+      await attach(name);
+    };
+
+    // The narrow sidebar names its Supporter row by its hint.
+    const row = page.getByRole("button", { name: t("supporter.rowHint"), exact: true });
+    await row.click();
+    const plans = page.getByRole("dialog", { name: t("supporter.title"), exact: true });
+    await expect(plans.getByRole("radio").first()).toContainText("$9.99");
+    await expect(plans.locator("[data-store-terms]")).toContainText(t("supporter.appstore.renews"));
+    await check("store-plans", ["plan.already", "supporter.notNow", "phone.supporter.play.subscribe"]);
+
+    // Nothing to restore: the failure under the plans, with the terms still in sight.
+    await plans.getByRole("button", { name: t("phone.supporter.appstore.restore"), exact: true }).click();
+    await expect(plans.getByRole("alert")).toHaveText(t("phone.supporter.appstore.nothingToRestore"));
+    await expect(plans.locator("[data-store-terms]")).toBeVisible();
+    await check("store-failure", ["plan.already", "supporter.notNow", "phone.supporter.play.subscribe"]);
+
+    // Bought signed out: it is on already, and the email is optional.
+    await plans.getByRole("button", { name: exactly(t("phone.supporter.play.subscribe")) }).click();
+    const email = page.getByRole("dialog", { name: t("phone.supporter.appstore.unlockedTitle"), exact: true });
+    await expect(email).toContainText(t("supporter.appstore.emailOptional"));
+    await check("store-email", ["supporter.notNow", "supporter.sendCode"]);
+    await email.getByRole("contentinfo").getByRole("button", { name: exactly(t("supporter.notNow")) }).click();
+
+    // Owned by the Apple Account, no account here.
+    await row.click();
+    const active = page.locator("dialog[open]").last();
+    await expect(active).toContainText(t("supporter.appstore.activeTitle"));
+    await check("store-active", ["common.close", "phone.supporter.appstore.turnOnSync"]);
+
+    expect(found).toEqual(Object.fromEntries(Object.keys(found).map((k) => [k, []])));
+  });
+}
