@@ -1156,7 +1156,10 @@
     "menuBarIcon": "Pokazuj Koona Pin na pasku menu",
     "menuBarIconHint": "Ikona do otwierania i zamykania Koona Pin",
     "trayMenuBar": "Po zamknięciu okna zostaw aplikację na pasku menu",
-    "trayMenuBarHint": "Całkowicie zamkniesz ją ikoną Koona Pin na pasku menu"
+    "trayMenuBarHint": "Całkowicie zamkniesz ją ikoną Koona Pin na pasku menu",
+    "welcome": "Powitanie",
+    "welcomeHint": "Krótkie wprowadzenie do Koona Pin",
+    "welcomeButton": "Pokaż"
   },
   "notice": {
     "previewRefreshed": "Podgląd odświeżony",
@@ -3017,5 +3020,61 @@
     "website": "Licencje na koona.app",
     "project": "Strona projektu",
     "source": "Kod źródłowy"
+  },
+  "welcome": {
+    "title": "Witaj w Koona Pin",
+    "progress": "Krok {{step}} z {{total}}",
+    "back": "Wstecz",
+    "continue": "Dalej",
+    "start": "Zaczynamy",
+    "what": {
+      "heading": "Spokojne miejsce na Twoje linki",
+      "lead": "Zapisuj, co warto zachować, znajduj to znów, czytaj później.",
+      "privateTitle": "Twoje, na tym komputerze",
+      "privateText": "Biblioteka to plik na Twoim komputerze. Nic go nie opuszcza, dopóki nie włączysz synchronizacji między urządzeniami.",
+      "inboxTitle": "Zapisz teraz, uporządkuj później",
+      "inboxText": "Nowe linki czekają w Skrzynce odbiorczej. Posortuj je w kolekcje i tagi w wolnej chwili.",
+      "readingTitle": "Czytaj bez zbędnych rzeczy",
+      "readingText": "Tryb czytania pokazuje sam artykuł i pamięta miejsce, w którym czytanie się skończyło."
+    },
+    "save": {
+      "heading": "Dodawanie linków i ich wyszukiwanie",
+      "lead": "Kilka sposobów, by dodać linki i znów je znaleźć.",
+      "importTitle": "Masz już zakładki?",
+      "importText": "Zaimportuj je z przeglądarki lub pliku. Dzwonek u góry paska bocznego to podpowie.",
+      "newTitle": "Nowy link",
+      "newText": "Wklej adres i wybierz, gdzie ma trafić.",
+      "pasteTitle": "Wklejanie w bibliotece",
+      "pasteText": "Skopiowany link zapisuje się od razu. Możesz też upuścić link na okno.",
+      "searchTitle": "Szukaj",
+      "searchText": "Przeszukuje tytuły, adresy, notatki i tagi."
+    },
+    "browser": {
+      "heading": "Zapisywanie z przeglądarki",
+      "lead": "Jedno kliknięcie przycisku na pasku zapisuje bieżącą stronę.",
+      "addTitle": "Dodaj rozszerzenie",
+      "addText": "Zainstaluj je ze sklepu z rozszerzeniami przeglądarki. Kroki pokazuje „Połącz przeglądarkę” na dole paska bocznego.",
+      "addTitleSafari": "Rozszerzenie dla Safari",
+      "addTextSafari": "Jest w zestawie z aplikacją. Włącz je w ustawieniach Safari. Kroki pokazuje „Połącz przeglądarkę” na dole paska bocznego.",
+      "menuTitle": "Nie tylko zapisywanie",
+      "menuText": "Menu przycisku wysyła stronę do „Do przeczytania” albo znajduje zapisany link.",
+      "closedTitle": "Działa też przy zamkniętej aplikacji",
+      "closedText": "Link zapisany w przeglądarce otwiera Koona Pin w tle, aby go zapisać."
+    },
+    "later": {
+      "heading": "O co Koona Pin może zapytać później",
+      "lead": "Teraz o nic nie pytamy. Jeśli skorzystasz z któregoś z nich, pytanie może pojawić się raz.",
+      "browserTitle": "Twoja przeglądarka",
+      "browserText": "Przeglądarka zapyta, zanim rozszerzenie zacznie działać na stronach.",
+      "filesTitle": "Pliki",
+      "filesText": "Okno wyboru pliku otworzy się przy imporcie, eksporcie lub przywracaniu kopii zapasowej.",
+      "loginTitleMac": "Otwieraj po zalogowaniu, ikona na pasku menu",
+      "loginTextMac": "Otwieranie po zalogowaniu i ikona na pasku menu są wyłączone. Włączysz je w Ustawieniach.",
+      "loginTitle": "Uruchamianie z systemem",
+      "loginText": "Można to zmienić, tak jak pozostawanie aplikacji w zasobniku systemowym, w Ustawieniach.",
+      "networkTitle": "Internet",
+      "networkText": "Koona Pin łączy się z siecią, by pobrać dodane strony i kanały oraz sprawdzić aktualizacje.",
+      "networkTextStore": "Koona Pin łączy się z siecią, by pobrać dodane strony i kanały."
+    }
   }
 }

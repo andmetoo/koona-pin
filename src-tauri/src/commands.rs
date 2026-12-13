@@ -1065,6 +1065,8 @@ pub struct AppSettings {
     pub close_to_tray: bool,
     /// «Show Koona Pin in the menu bar» of Settings → General, a Mac's only (`db::MENU_BAR_ICON`).
     pub menu_bar_icon: bool,
+    /// The first run's welcome was closed, or the library is not a new one (`db::WELCOME_SEEN`).
+    pub welcome_seen: bool,
     /// «Mark as read at the end» of Settings → Reading (NP-124); on by default.
     pub reading_mark_at_end: bool,
     /// «Save articles I open in Reading» (NP-126); off by default.
@@ -1079,12 +1081,19 @@ pub async fn get_app_settings(state: State<'_, Arc<DbState>>) -> Result<AppSetti
         Ok(AppSettings {
             close_to_tray: db::setting(conn, "close_to_tray").map_err(text)? == "true",
             menu_bar_icon: db::setting(conn, db::MENU_BAR_ICON).is_ok_and(|v| v == "1"),
+            // Only a new library's `0` asks for the welcome; a missing row never does.
+            welcome_seen: !db::setting(conn, db::WELCOME_SEEN).is_ok_and(|v| v == "0"),
             reading_mark_at_end: crate::reading::mark_at_end(conn),
             reading_save_offline: offline::save_on_open(conn),
             feeds_refresh_minutes: crate::feeds::refresh_minutes(conn),
         })
     })
     .await
+}
+/// The first run's welcome was closed: it does not open by itself again.
+#[tauri::command]
+pub async fn set_welcome_seen(state: State<'_, Arc<DbState>>) -> Result<(), CommandError> {
+    blocking(&state, |conn| db::set_setting(conn, db::WELCOME_SEEN, "1").map_err(text)).await
 }
 /// «Save articles I open in Reading» (NP-126): the reader saves a copy of
 /// what it opened from Reading.

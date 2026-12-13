@@ -620,6 +620,8 @@ fn seed(tx: &Transaction) -> HookResult {
 /// - `menu_bar_icon` (`db::MENU_BAR_ICON`): the Mac's menu bar icon became the person's choice. A
 ///   library that was there keeps the icon it always had (`1`); a new one starts without it (`0`).
 ///   The value is the same on every system, and only a Mac reads it.
+/// - `welcome_seen` (`db::WELCOME_SEEN`): the first run's welcome is for a new library (`0`); a
+///   library that was there never gets it (`1`).
 ///
 /// A further setting of this kind is one more row in [`SETTINGS_17`].
 fn settings_17(tx: &Transaction) -> HookResult {
@@ -634,7 +636,7 @@ fn settings_17(tx: &Transaction) -> HookResult {
 }
 
 /// Key, the value for a library that existed before schema 17, the value for a new library.
-const SETTINGS_17: &[(&str, &str, &str)] = &[(crate::db::MENU_BAR_ICON, "1", "0")];
+const SETTINGS_17: &[(&str, &str, &str)] = &[(crate::db::MENU_BAR_ICON, "1", "0"), (crate::db::WELCOME_SEEN, "1", "0")];
 
 /// One step per schema version, in order; never edit a released step.
 pub fn steps() -> Vec<M<'static>> {
@@ -1750,7 +1752,7 @@ mod tests {
                 .flat_map(|t| rows(conn, &format!("SELECT * FROM {t} ORDER BY rowid")))
                 .collect::<Vec<_>>()
         };
-        let settings = |conn: &Connection| rows(conn, "SELECT key, value FROM app_settings WHERE key <> 'menu_bar_icon' ORDER BY key");
+        let settings = |conn: &Connection| rows(conn, "SELECT key, value FROM app_settings WHERE key NOT IN ('menu_bar_icon', 'welcome_seen') ORDER BY key");
         let (objects_before, data_before, settings_before) = (objects(&conn), data(&conn), settings(&conn));
         assert!(db::setting(&conn, db::MENU_BAR_ICON).is_err(), "schema 16 has no such setting");
 
@@ -1765,6 +1767,7 @@ mod tests {
         assert_eq!(settings(&conn), settings_before, "no other setting changed");
         assert_eq!(rows(&conn, "SELECT count(*) FROM sync_clock"), ["Integer(0)"]);
         assert_eq!(db::setting(&conn, db::MENU_BAR_ICON).unwrap(), "1");
+        assert_eq!(db::setting(&conn, db::WELCOME_SEEN).unwrap(), "1", "no welcome for a library that was there");
         // The close handler and the tray read it through the state.
         let state = db::DbState::new(conn);
         assert!(state.menu_bar_icon.load(std::sync::atomic::Ordering::Relaxed));
@@ -1777,6 +1780,7 @@ mod tests {
         migrate(&mut conn, Some(&folder.join("backups"))).unwrap();
         assert_eq!(user_version(&conn).unwrap(), 17);
         assert_eq!(db::setting(&conn, db::MENU_BAR_ICON).unwrap(), "0");
+        assert_eq!(db::setting(&conn, db::WELCOME_SEEN).unwrap(), "0", "a new library gets the welcome");
         let state = db::DbState::new(conn);
         assert!(!state.menu_bar_icon.load(std::sync::atomic::Ordering::Relaxed));
 

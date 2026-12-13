@@ -1086,7 +1086,10 @@
     "menuBarIcon": "Mostrar o Koona Pin na barra de menus",
     "menuBarIconHint": "Um ícone para abrir o Koona Pin ou sair dele",
     "trayMenuBar": "Manter o aplicativo na barra de menus ao fechar a janela",
-    "trayMenuBarHint": "Para sair de vez, use o ícone do Koona Pin na barra de menus"
+    "trayMenuBarHint": "Para sair de vez, use o ícone do Koona Pin na barra de menus",
+    "welcome": "Boas-vindas",
+    "welcomeHint": "Uma breve introdução ao Koona Pin",
+    "welcomeButton": "Mostrar"
   },
   "notice": {
     "previewRefreshed": "Prévia atualizada",
@@ -2881,5 +2884,61 @@
     "website": "Licenças em koona.app",
     "project": "Página do projeto",
     "source": "Código-fonte"
+  },
+  "welcome": {
+    "title": "Boas-vindas ao Koona Pin",
+    "progress": "Etapa {{step}} de {{total}}",
+    "back": "Voltar",
+    "continue": "Continuar",
+    "start": "Começar",
+    "what": {
+      "heading": "Um lugar tranquilo para seus links",
+      "lead": "Salve o que vale a pena, encontre de novo, leia depois.",
+      "privateTitle": "Sua, neste computador",
+      "privateText": "A biblioteca é um arquivo no seu computador. Nada sai dele, a menos que você ative a sincronização entre seus dispositivos.",
+      "inboxTitle": "Salve agora, organize depois",
+      "inboxText": "Links novos esperam na Caixa de entrada. Organize-os em coleções e tags quando tiver um momento.",
+      "readingTitle": "Leia sem distrações",
+      "readingText": "O modo de leitura mostra só o artigo e lembra onde você parou."
+    },
+    "save": {
+      "heading": "Adicionar links e encontrá-los",
+      "lead": "Algumas formas de adicionar links e encontrá-los de novo.",
+      "importTitle": "Já tem marcadores?",
+      "importText": "Importe-os de um navegador ou de um arquivo. O sino no topo da barra lateral oferece isso.",
+      "newTitle": "Novo link",
+      "newText": "Cole um endereço e escolha para onde ele vai.",
+      "pasteTitle": "Colar na biblioteca",
+      "pasteText": "Um link copiado é salvo na hora. Você também pode soltar um link na janela.",
+      "searchTitle": "Pesquisa",
+      "searchText": "Procura em títulos, endereços, notas e tags."
+    },
+    "browser": {
+      "heading": "Salve pelo navegador",
+      "lead": "Um clique no botão da barra de ferramentas salva a página atual.",
+      "addTitle": "Adicionar a extensão",
+      "addText": "Instale-a pela loja de extensões do seu navegador. “Conectar navegador”, na parte inferior da barra lateral, mostra os passos.",
+      "addTitleSafari": "A extensão do Safari",
+      "addTextSafari": "Ela vem com o app. Ative-a nas configurações do Safari. “Conectar navegador”, na parte inferior da barra lateral, mostra os passos.",
+      "menuTitle": "Mais que salvar",
+      "menuText": "O menu do botão envia uma página para Para ler ou encontra um link salvo.",
+      "closedTitle": "Funciona com o app fechado",
+      "closedText": "Um link salvo no navegador abre o Koona Pin em segundo plano para salvá-lo."
+    },
+    "later": {
+      "heading": "O que o Koona Pin pode pedir depois",
+      "lead": "Nada é pedido agora. Se você usar uma destas funções, talvez seja perguntado uma vez.",
+      "browserTitle": "Seu navegador",
+      "browserText": "Seu navegador pergunta antes de a extensão poder atuar em sites.",
+      "filesTitle": "Arquivos",
+      "filesText": "Uma janela de arquivos abre quando você importa, exporta ou restaura um backup.",
+      "loginTitleMac": "Abrir ao iniciar sessão, ícone na barra de menus",
+      "loginTextMac": "“Abrir ao iniciar sessão” e o ícone na barra de menus estão desativados. Você pode ativá-los em Configurações.",
+      "loginTitle": "Iniciar com o sistema",
+      "loginText": "Você pode mudar isso, e se o app fica na bandeja do sistema, em Configurações.",
+      "networkTitle": "A internet",
+      "networkText": "O Koona Pin se conecta à internet para as páginas e feeds que você adiciona e para buscar atualizações.",
+      "networkTextStore": "O Koona Pin se conecta à internet para as páginas e feeds que você adiciona."
+    }
   }
 }

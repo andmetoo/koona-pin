@@ -62,6 +62,7 @@ export function SettingsPage({
   onSaveCopy,
   onRestoreBackup,
   onFeedback,
+  onWelcome,
   update,
   onUpdate,
   onCheckUpdates,
@@ -112,6 +113,8 @@ export function SettingsPage({
   onRestoreBackup: () => void;
   /** «Send feedback…» (NP-088): the dialog is the caller's, it keeps the draft. */
   onFeedback: () => void;
+  /** «Show» of the welcome row: the first run's welcome again. Without it (a phone) the row is not there. */
+  onWelcome?: () => void;
   /** The app's own update (NP-038, sheet 42) and «Update…», which opens the same dialog as the sidebar row. */
   update: UpdateStatus | null;
   onUpdate: () => void;
@@ -571,6 +574,11 @@ export function SettingsPage({
         <Row title={t("settings.help")} description={t("settings.helpHint")}>
           <Button onClick={() => void attempt("help", () => api.openUrl(helpUrl("home")))}>{t("settings.helpButton")}</Button>
         </Row>
+        {onWelcome && (
+          <Row title={t("settings.welcome")} description={t("settings.welcomeHint")}>
+            <Button onClick={onWelcome}>{t("settings.welcomeButton")}</Button>
+          </Row>
+        )}
         <Row title={t("settings.feedback")} description={t("settings.feedbackHint")}>
           <Button onClick={onFeedback}>{t("settings.feedbackButton")}</Button>
         </Row>

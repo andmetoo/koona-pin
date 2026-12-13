@@ -410,6 +410,49 @@ for (const code of codes) {
   });
 }
 
+// The first run's welcome (src/components/WelcomeDialog.tsx): every step in the smallest window, in a
+// Mac's words, with no label cut and the buttons whole.
+for (const code of codes) {
+  const t = (key: string) => text(catalog(code), key);
+  test(`${code} the welcome's steps 800×550`, { tag: "@languages" }, async ({ page }, info) => {
+    await page.setViewportSize({ width: 800, height: 550 });
+    await page.addInitScript((language) => {
+      (window as { __KOONA__?: unknown }).__KOONA__ = {
+        platform: "desktop",
+        capabilities: { file_manager: true, tray: true, menu_bar: true, autostart: true, updates: "self", browser_capture: true, mcp: true, quit: true, folder_picker: true, share_intake: false, haptics: false, icon_service: true, purchase: "paddle" },
+      };
+      localStorage.removeItem("koonapin.demo.v4");
+      localStorage.setItem("koonapin.language", language);
+      localStorage.setItem("koonapin.demo.welcome", "new");
+    }, code);
+    await page.goto("/");
+    const dialog = page.getByRole("dialog", { name: t("welcome.title") });
+    await expect(dialog).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const found: string[] = [];
+    for (const [i, step] of ["what", "save", "browser", "later"].entries()) {
+      await expect(dialog.getByRole("heading", { name: t(`welcome.${step}.heading`), exact: true })).toBeVisible();
+      found.push(...(await cutLabels(page, "dialog[open]")));
+      const main = t(i === 3 ? "welcome.start" : "welcome.continue");
+      for (const key of i === 0 ? [main] : [t("welcome.back"), main]) {
+        if (await clipped(dialog.getByRole("contentinfo").getByRole("button", { name: key, exact: true }))) found.push(key);
+      }
+      // The whole dialog stays inside the smallest window, with nothing to scroll.
+      const box = (await dialog.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(550);
+      expect(await dialog.evaluate((el) => [...el.querySelectorAll("*")].some((node) => node.scrollHeight > node.clientHeight + 1 && getComputedStyle(node).overflowY !== "visible"))).toBe(false);
+      if (snapshots.includes(code)) {
+        const file = info.outputPath(`welcome-${step}.png`);
+        await page.screenshot({ path: file, animations: "disabled" });
+        await info.attach(`welcome-${step}`, { path: file, contentType: "image/png" });
+      }
+      if (i < 3) await dialog.getByRole("contentinfo").getByRole("button", { name: main, exact: true }).click();
+    }
+    expect(found).toEqual([]);
+  });
+}
+
 // The Mac App Store build's «Support Koona Pin» (`capabilities.purchase` "appstore",
 // src/components/StoreSupporterDialog.tsx): the plans with what renews and the legal links, a failure
 // under them, and what the Apple Account owns already, in the smallest window.

@@ -1086,7 +1086,10 @@
     "menuBarIcon": "Afficher Koona Pin dans la barre des menus",
     "menuBarIconHint": "Une icône pour ouvrir ou quitter Koona Pin",
     "trayMenuBar": "Garder l’application dans la barre des menus quand la fenêtre est fermée",
-    "trayMenuBarHint": "Pour quitter complètement, utilisez l’icône Koona Pin dans la barre des menus"
+    "trayMenuBarHint": "Pour quitter complètement, utilisez l’icône Koona Pin dans la barre des menus",
+    "welcome": "Bienvenue",
+    "welcomeHint": "Une courte présentation de Koona Pin",
+    "welcomeButton": "Afficher"
   },
   "notice": {
     "previewRefreshed": "Aperçu actualisé",
@@ -2881,5 +2884,61 @@
     "website": "Licences sur koona.app",
     "project": "Page du projet",
     "source": "Code source"
+  },
+  "welcome": {
+    "title": "Bienvenue dans Koona Pin",
+    "progress": "Étape {{step}} sur {{total}}",
+    "back": "Retour",
+    "continue": "Continuer",
+    "start": "Commencer",
+    "what": {
+      "heading": "Un endroit calme pour vos liens",
+      "lead": "Enregistrez ce qui compte, retrouvez-le, lisez-le plus tard.",
+      "privateTitle": "À vous, sur cet ordinateur",
+      "privateText": "La bibliothèque est un fichier sur votre ordinateur. Rien n’en sort, sauf si vous activez la synchronisation entre vos appareils.",
+      "inboxTitle": "Enregistrez d’abord, triez ensuite",
+      "inboxText": "Les nouveaux liens attendent dans la boîte de réception. Classez-les dans des collections et des étiquettes quand vous avez un moment.",
+      "readingTitle": "Lisez sans distraction",
+      "readingText": "Le mode lecture n’affiche que l’article et retient où vous en étiez."
+    },
+    "save": {
+      "heading": "Ajouter des liens et les retrouver",
+      "lead": "Quelques façons d’ajouter des liens et de les retrouver.",
+      "importTitle": "Vous avez déjà des signets ?",
+      "importText": "Importez-les depuis un navigateur ou un fichier. La cloche en haut de la barre latérale le propose.",
+      "newTitle": "Nouveau lien",
+      "newText": "Collez une adresse et choisissez où elle va.",
+      "pasteTitle": "Coller dans la bibliothèque",
+      "pasteText": "Un lien copié est enregistré aussitôt. Vous pouvez aussi déposer un lien sur la fenêtre.",
+      "searchTitle": "Recherche",
+      "searchText": "Cherche dans les titres, les adresses, les notes et les étiquettes."
+    },
+    "browser": {
+      "heading": "Enregistrer depuis votre navigateur",
+      "lead": "Un clic sur le bouton de la barre d’outils enregistre la page ouverte.",
+      "addTitle": "Ajouter l’extension",
+      "addText": "Installez-la depuis la boutique d’extensions de votre navigateur. « Connecter navigateur », en bas de la barre latérale, montre les étapes.",
+      "addTitleSafari": "L’extension Safari",
+      "addTextSafari": "Elle est fournie avec l’app. Activez-la dans les réglages de Safari. « Connecter navigateur », en bas de la barre latérale, montre les étapes.",
+      "menuTitle": "Plus qu’enregistrer",
+      "menuText": "Le menu du bouton envoie une page dans À lire ou retrouve un lien enregistré.",
+      "closedTitle": "Fonctionne app fermée",
+      "closedText": "Un lien enregistré dans le navigateur ouvre Koona Pin en arrière-plan pour l’enregistrer."
+    },
+    "later": {
+      "heading": "Ce que Koona Pin peut demander plus tard",
+      "lead": "Rien n’est demandé maintenant. Si vous utilisez l’une de ces fonctions, on peut vous le demander une fois.",
+      "browserTitle": "Votre navigateur",
+      "browserText": "Votre navigateur demande l’autorisation avant que l’extension agisse sur les sites web.",
+      "filesTitle": "Fichiers",
+      "filesText": "Une fenêtre de fichiers s’ouvre quand vous importez, exportez ou restaurez une sauvegarde.",
+      "loginTitleMac": "Ouvrir à l’ouverture de session, icône de la barre des menus",
+      "loginTextMac": "« Ouvrir à l’ouverture de session » et l’icône de la barre des menus sont désactivés. Vous pouvez les activer dans Paramètres.",
+      "loginTitle": "Démarrer avec le système",
+      "loginText": "Vous pouvez modifier ceci, ainsi que la présence de l’app dans la zone de notification, dans Paramètres.",
+      "networkTitle": "Internet",
+      "networkText": "Koona Pin se connecte à Internet pour les pages et les flux que vous ajoutez, et pour chercher des mises à jour.",
+      "networkTextStore": "Koona Pin se connecte à Internet pour les pages et les flux que vous ajoutez."
+    }
   }
 }

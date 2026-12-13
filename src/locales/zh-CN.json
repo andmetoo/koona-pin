@@ -946,7 +946,10 @@
     "menuBarIcon": "在菜单栏中显示 Koona Pin",
     "menuBarIconHint": "用于打开或退出 Koona Pin 的图标",
     "trayMenuBar": "关闭窗口时将应用保留在菜单栏中",
-    "trayMenuBarHint": "通过菜单栏中的 Koona Pin 图标完全退出"
+    "trayMenuBarHint": "通过菜单栏中的 Koona Pin 图标完全退出",
+    "welcome": "欢迎",
+    "welcomeHint": "Koona Pin 简介",
+    "welcomeButton": "查看"
   },
   "notice": {
     "previewRefreshed": "预览已刷新",
@@ -2609,5 +2612,61 @@
     "website": "koona.app 上的许可证",
     "project": "项目主页",
     "source": "源代码"
+  },
+  "welcome": {
+    "title": "欢迎使用 Koona Pin",
+    "progress": "第 {{step}} 步，共 {{total}} 步",
+    "back": "返回",
+    "continue": "继续",
+    "start": "开始",
+    "what": {
+      "heading": "收纳链接的安静角落",
+      "lead": "保存值得留下的内容，随时找回，稍后再读。",
+      "privateTitle": "只属于你，存在这台电脑上",
+      "privateText": "资料库就是你电脑上的一个文件。除非你开启设备间同步，否则不会离开这台电脑。",
+      "inboxTitle": "先保存，之后再整理",
+      "inboxText": "新链接会先放在收件箱。有空时再整理到合集和标签中。",
+      "readingTitle": "清爽阅读",
+      "readingText": "阅读模式只显示文章本身，并记住你读到的位置。"
+    },
+    "save": {
+      "heading": "添加链接与查找",
+      "lead": "几种添加链接、再次找到链接的方式。",
+      "importTitle": "已经有书签了？",
+      "importText": "可以从浏览器或文件导入。点击侧边栏顶部的铃铛即可。",
+      "newTitle": "添加链接",
+      "newText": "粘贴地址，再选择存放位置。",
+      "pasteTitle": "直接粘贴到资料库",
+      "pasteText": "复制的链接会立即保存。也可以把链接拖到窗口里。",
+      "searchTitle": "搜索",
+      "searchText": "在标题、地址、备注和标签中查找。"
+    },
+    "browser": {
+      "heading": "从浏览器保存",
+      "lead": "点一下工具栏按钮，就能保存当前页面。",
+      "addTitle": "添加扩展",
+      "addText": "从浏览器的扩展商店安装。侧边栏底部的“连接浏览器”会显示步骤。",
+      "addTitleSafari": "Safari 扩展",
+      "addTextSafari": "它已包含在应用中。在 Safari 的设置里开启即可。侧边栏底部的“连接浏览器”会显示步骤。",
+      "menuTitle": "不止能保存",
+      "menuText": "按钮的菜单可以把页面送到“稍后读”，也能查找已保存的链接。",
+      "closedTitle": "应用关闭时也能用",
+      "closedText": "在浏览器中保存的链接，会由 Koona Pin 在后台打开并保存。"
+    },
+    "later": {
+      "heading": "Koona Pin 之后可能会请求的权限",
+      "lead": "现在不会请求任何权限。使用下面的功能时，可能会询问你一次。",
+      "browserTitle": "浏览器",
+      "browserText": "扩展要在网站上运行前，浏览器会先征求你的同意。",
+      "filesTitle": "文件",
+      "filesText": "导入、导出或恢复备份时，会打开文件对话框。",
+      "loginTitleMac": "登录时打开、菜单栏图标",
+      "loginTextMac": "“登录时打开”和菜单栏图标默认关闭。你可以在设置中开启。",
+      "loginTitle": "随系统启动",
+      "loginText": "你可以在设置中更改这一项，以及是否让应用留在托盘。",
+      "networkTitle": "互联网",
+      "networkText": "为获取你添加的页面和订阅源，以及检查更新，Koona Pin 会联网。",
+      "networkTextStore": "为获取你添加的页面和订阅源，Koona Pin 会联网。"
+    }
   }
 }

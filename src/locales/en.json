@@ -1016,7 +1016,10 @@
     "menuBarIcon": "Show Koona Pin in the menu bar",
     "menuBarIconHint": "An icon to open Koona Pin or quit it",
     "trayMenuBar": "Keep the app in the menu bar when the window is closed",
-    "trayMenuBarHint": "Quit completely from the Koona Pin menu bar icon"
+    "trayMenuBarHint": "Quit completely from the Koona Pin menu bar icon",
+    "welcome": "Welcome",
+    "welcomeHint": "A short introduction to Koona Pin",
+    "welcomeButton": "Show"
   },
   "notice": {
     "previewRefreshed": "Preview refreshed",
@@ -2745,5 +2748,61 @@
     "website": "Licenses on koona.app",
     "project": "Project page",
     "source": "Source code"
+  },
+  "welcome": {
+    "title": "Welcome to Koona Pin",
+    "progress": "Step {{step}} of {{total}}",
+    "back": "Back",
+    "continue": "Continue",
+    "start": "Start",
+    "what": {
+      "heading": "A calm place for your links",
+      "lead": "Save what’s worth keeping, find it again, read it later.",
+      "privateTitle": "Yours, on this computer",
+      "privateText": "The library is a file on your computer. Nothing leaves it unless you turn on sync between your devices.",
+      "inboxTitle": "Save now, sort later",
+      "inboxText": "New links wait in Inbox. Sort them into collections and tags when you have a minute.",
+      "readingTitle": "Read without the clutter",
+      "readingText": "Reading mode shows the article alone and remembers where you stopped."
+    },
+    "save": {
+      "heading": "Getting links in, and finding them",
+      "lead": "A few ways to bring links in and find them again.",
+      "importTitle": "Already have bookmarks?",
+      "importText": "Import them from a browser or a file. The bell at the top of the sidebar offers it.",
+      "newTitle": "New link",
+      "newText": "Paste an address and choose where it goes.",
+      "pasteTitle": "Paste in the library",
+      "pasteText": "A copied link is saved at once. You can also drop a link onto the window.",
+      "searchTitle": "Search",
+      "searchText": "Looks through titles, addresses, notes and tags."
+    },
+    "browser": {
+      "heading": "Save from your browser",
+      "lead": "One click on the toolbar button saves the page you’re on.",
+      "addTitle": "Add the extension",
+      "addText": "Install it from your browser’s extension store. Connect browser, at the bottom of the sidebar, shows the steps.",
+      "addTitleSafari": "The Safari extension",
+      "addTextSafari": "It comes with the app. Turn it on in Safari’s settings. Connect browser, at the bottom of the sidebar, shows the steps.",
+      "menuTitle": "More than saving",
+      "menuText": "The button’s menu sends a page to Reading or finds a link you saved.",
+      "closedTitle": "Works when the app is closed",
+      "closedText": "A link saved in the browser opens Koona Pin in the background to save it."
+    },
+    "later": {
+      "heading": "What Koona Pin may ask for later",
+      "lead": "Nothing is asked now. If you use one of these, you may be asked once.",
+      "browserTitle": "Your browser",
+      "browserText": "Your browser asks before the extension can work on websites.",
+      "filesTitle": "Files",
+      "filesText": "A file dialog opens when you import, export or restore a backup.",
+      "loginTitleMac": "Open at login, menu bar icon",
+      "loginTextMac": "Open at login and the menu bar icon are off. You can turn them on in Settings.",
+      "loginTitle": "Starting with the system",
+      "loginText": "You can change this, and whether the app stays in the tray, in Settings.",
+      "networkTitle": "The internet",
+      "networkText": "Koona Pin goes online for the pages and feeds you add, and to check for updates.",
+      "networkTextStore": "Koona Pin goes online for the pages and feeds you add."
+    }
   }
 }

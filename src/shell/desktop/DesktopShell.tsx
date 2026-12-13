@@ -1,3 +1,4 @@
+import { WelcomeDialog } from "../../components/WelcomeDialog";
 import { useAppState } from "../../app/appState";
 import { useCloseToBackground, useDesktopStatus } from "../../app/desktopStatus";
 import { useShortcuts } from "../../app/shortcuts";
@@ -9,6 +10,7 @@ import { ThanksDialog } from "../../components/ThanksDialog";
 import { desktopOnly } from "../../services/api";
 import { describeError } from "../../services/errors";
 import { useThanksPrompt } from "../../services/thanks";
+import { useWelcomePrompt, welcomeSeen } from "../../services/welcome";
 import { offer } from "../../services/update";
 import { WindowBar } from "./WindowBar";
 import { useWindowActive } from "./useWindowActive";
@@ -19,7 +21,7 @@ import { opener } from "../../services/opener";
  * The desktop's window (NP-072a): the library with the sidebar and the toolbar, under the window bar
  * of a frameless window, with what only a desktop has: the app's own update and its dialog, the
  * browsers' capture status, the dialog of the first close without a tray (NP-096), the AI
- * assistants' dialog (NP-091) and the window's keys, `Ctrl Q` among them.
+ * assistants' dialog (NP-091), the first run's welcome and the window's keys, `Ctrl Q` among them.
  */
 export function DesktopShell() {
   useWindowActive();
@@ -47,6 +49,11 @@ export function DesktopShell() {
       !app.veil,
     onOpen: () => setSurface((cur) => (cur === null ? "thanks" : cur)),
   });
+  // A new library's first run; an open dialog keeps its place and the welcome waits for the next start.
+  useWelcomePrompt({
+    ready: !app.damaged && !app.movedAside && !app.library.loading,
+    onOpen: () => setSurface((cur) => (cur === null ? "welcome" : cur)),
+  });
   return (
     <Workspace
       app={app}
@@ -67,6 +74,14 @@ export function DesktopShell() {
           )}
           {surface === "assistant" && (
             <AssistantDialog onCopy={(text) => void copy(text)} onNotice={say} onClose={() => setSurface(null)} />
+          )}
+          {surface === "welcome" && (
+            <WelcomeDialog
+              onClose={() => {
+                welcomeSeen();
+                setSurface(null);
+              }}
+            />
           )}
           {surface === "thanks" && (
             <ThanksDialog

@@ -35,6 +35,7 @@ use std::{
 pub const APPEX_ID: &str = "app.koona.pin.safari";
 /// The App Group the Mac App Store build shares with its appex (and the iPhone app with its share
 /// extension): the entitlement `com.apple.security.application-groups` of both.
+#[cfg(macstore)]
 const APP_GROUP: &str = "group.app.koona.pin";
 /// Where the build embeds it: `Koona Pin.app/Contents/PlugIns/…`.
 const APPEX: &str = "Koona Pin Safari.appex";

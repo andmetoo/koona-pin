@@ -1016,7 +1016,10 @@
     "menuBarIcon": "Koona Pin in der Menüleiste anzeigen",
     "menuBarIconHint": "Ein Symbol, um Koona Pin zu öffnen oder zu beenden",
     "trayMenuBar": "App beim Schließen des Fensters in der Menüleiste behalten",
-    "trayMenuBarHint": "Ganz beenden über das Koona-Pin-Symbol in der Menüleiste"
+    "trayMenuBarHint": "Ganz beenden über das Koona-Pin-Symbol in der Menüleiste",
+    "welcome": "Willkommen",
+    "welcomeHint": "Eine kurze Einführung in Koona Pin",
+    "welcomeButton": "Anzeigen"
   },
   "notice": {
     "previewRefreshed": "Vorschau aktualisiert",
@@ -2745,5 +2748,61 @@
     "website": "Lizenzen auf koona.app",
     "project": "Projektseite",
     "source": "Quellcode"
+  },
+  "welcome": {
+    "title": "Willkommen bei Koona Pin",
+    "progress": "Schritt {{step}} von {{total}}",
+    "back": "Zurück",
+    "continue": "Weiter",
+    "start": "Starten",
+    "what": {
+      "heading": "Ein ruhiger Ort für Ihre Links",
+      "lead": "Speichern Sie, was sich lohnt, finden Sie es wieder, lesen Sie es später.",
+      "privateTitle": "Ihre Daten, auf diesem Computer",
+      "privateText": "Die Bibliothek ist eine Datei auf Ihrem Computer. Nichts verlässt sie, solange Sie die Synchronisierung zwischen Ihren Geräten nicht einschalten.",
+      "inboxTitle": "Erst speichern, später sortieren",
+      "inboxText": "Neue Links warten im Eingang. Ordnen Sie sie in Sammlungen und Tags ein, wenn Sie Zeit haben.",
+      "readingTitle": "Lesen ohne Ablenkung",
+      "readingText": "Der Lesemodus zeigt nur den Artikel und merkt sich, wo Sie aufgehört haben."
+    },
+    "save": {
+      "heading": "Links hinzufügen und wiederfinden",
+      "lead": "Einige Wege, Links hinzuzufügen und wiederzufinden.",
+      "importTitle": "Schon Lesezeichen vorhanden?",
+      "importText": "Importieren Sie sie aus einem Browser oder einer Datei. Die Glocke oben in der Seitenleiste bietet das an.",
+      "newTitle": "Neuer Link",
+      "newText": "Fügen Sie eine Adresse ein und wählen Sie, wohin sie kommt.",
+      "pasteTitle": "In die Bibliothek einfügen",
+      "pasteText": "Ein kopierter Link wird sofort gespeichert. Sie können einen Link auch auf das Fenster ziehen.",
+      "searchTitle": "Suche",
+      "searchText": "Durchsucht Titel, Adressen, Notizen und Tags."
+    },
+    "browser": {
+      "heading": "Aus dem Browser speichern",
+      "lead": "Ein Klick auf die Symbolleisten-Schaltfläche speichert die aktuelle Seite.",
+      "addTitle": "Erweiterung hinzufügen",
+      "addText": "Installieren Sie sie aus dem Erweiterungsstore Ihres Browsers. „Browser verbinden“ unten in der Seitenleiste zeigt die Schritte.",
+      "addTitleSafari": "Die Safari-Erweiterung",
+      "addTextSafari": "Sie ist in der App enthalten. Schalten Sie sie in den Safari-Einstellungen ein. „Browser verbinden“ unten in der Seitenleiste zeigt die Schritte.",
+      "menuTitle": "Mehr als Speichern",
+      "menuText": "Das Menü der Schaltfläche schickt eine Seite in die Leseliste oder findet einen gespeicherten Link.",
+      "closedTitle": "Funktioniert bei geschlossener App",
+      "closedText": "Ein im Browser gespeicherter Link öffnet Koona Pin im Hintergrund, um ihn zu speichern."
+    },
+    "later": {
+      "heading": "Was Koona Pin später anfragen kann",
+      "lead": "Jetzt wird nichts abgefragt. Nutzen Sie eine dieser Funktionen, werden Sie einmal gefragt.",
+      "browserTitle": "Ihr Browser",
+      "browserText": "Ihr Browser fragt nach, bevor die Erweiterung auf Websites arbeiten darf.",
+      "filesTitle": "Dateien",
+      "filesText": "Ein Dateidialog öffnet sich, wenn Sie importieren, exportieren oder eine Sicherung wiederherstellen.",
+      "loginTitleMac": "Bei der Anmeldung öffnen, Menüleistensymbol",
+      "loginTextMac": "„Bei der Anmeldung öffnen“ und das Menüleistensymbol sind aus. Sie können sie in den Einstellungen einschalten.",
+      "loginTitle": "Mit dem System starten",
+      "loginText": "Das und ob die App im Infobereich bleibt, ändern Sie in den Einstellungen.",
+      "networkTitle": "Das Internet",
+      "networkText": "Koona Pin geht online für Seiten und Feeds, die Sie hinzufügen, und um nach Updates zu suchen.",
+      "networkTextStore": "Koona Pin geht online für Seiten und Feeds, die Sie hinzufügen."
+    }
   }
 }

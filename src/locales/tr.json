@@ -1016,7 +1016,10 @@
     "menuBarIcon": "Koona Pin’i menü çubuğunda göster",
     "menuBarIconHint": "Koona Pin’i açmak veya ondan çıkmak için bir simge",
     "trayMenuBar": "Pencere kapatılınca uygulamayı menü çubuğunda tut",
-    "trayMenuBarHint": "Tamamen çıkmak için menü çubuğundaki Koona Pin simgesini kullanın"
+    "trayMenuBarHint": "Tamamen çıkmak için menü çubuğundaki Koona Pin simgesini kullanın",
+    "welcome": "Karşılama",
+    "welcomeHint": "Koona Pin’e kısa bir giriş",
+    "welcomeButton": "Göster"
   },
   "notice": {
     "previewRefreshed": "Önizleme yenilendi",
@@ -2745,5 +2748,61 @@
     "website": "koona.app’teki lisanslar",
     "project": "Proje sayfası",
     "source": "Kaynak kodu"
+  },
+  "welcome": {
+    "title": "Koona Pin’e hoş geldiniz",
+    "progress": "Adım {{step}} / {{total}}",
+    "back": "Geri",
+    "continue": "Devam",
+    "start": "Başla",
+    "what": {
+      "heading": "Bağlantılarınız için sakin bir yer",
+      "lead": "Değerli olanı kaydedin, yeniden bulun, sonra okuyun.",
+      "privateTitle": "Sizin, bu bilgisayarda",
+      "privateText": "Kitaplık, bilgisayarınızdaki bir dosyadır. Cihazlar arası eşitlemeyi açmadıkça hiçbir şey dışarı çıkmaz.",
+      "inboxTitle": "Şimdi kaydedin, sonra düzenleyin",
+      "inboxText": "Yeni bağlantılar Gelen Kutusu’nda bekler. Bir dakikanız olunca onları koleksiyonlara ve etiketlere ayırın.",
+      "readingTitle": "Dağınıklık olmadan okuyun",
+      "readingText": "Okuma modu yalnızca makaleyi gösterir ve nerede kaldığınızı hatırlar."
+    },
+    "save": {
+      "heading": "Bağlantı ekleme ve bulma",
+      "lead": "Bağlantıları eklemenin ve yeniden bulmanın birkaç yolu.",
+      "importTitle": "Yer imleriniz zaten var mı?",
+      "importText": "Bir tarayıcıdan ya da dosyadan içe aktarın. Kenar çubuğunun üstündeki zil bunu sunar.",
+      "newTitle": "Yeni bağlantı",
+      "newText": "Bir adres yapıştırın ve nereye gideceğini seçin.",
+      "pasteTitle": "Kitaplığa yapıştırma",
+      "pasteText": "Kopyalanan bağlantı hemen kaydedilir. Bir bağlantıyı pencereye de sürükleyebilirsiniz.",
+      "searchTitle": "Arama",
+      "searchText": "Başlıklara, adreslere, notlara ve etiketlere bakar."
+    },
+    "browser": {
+      "heading": "Tarayıcıdan kaydetme",
+      "lead": "Araç çubuğundaki düğmeye tek tıklama, açık sayfayı kaydeder.",
+      "addTitle": "Uzantıyı ekleyin",
+      "addText": "Tarayıcınızın uzantı mağazasından yükleyin. Adımları kenar çubuğunun altındaki “Tarayıcıyı bağlayın” gösterir.",
+      "addTitleSafari": "Safari uzantısı",
+      "addTextSafari": "Uygulamayla birlikte gelir. Safari ayarlarından açın. Adımları kenar çubuğunun altındaki “Tarayıcıyı bağlayın” gösterir.",
+      "menuTitle": "Kaydetmekten fazlası",
+      "menuText": "Düğmenin menüsü bir sayfayı Okuma Listesi’ne gönderir veya kaydettiğiniz bir bağlantıyı bulur.",
+      "closedTitle": "Uygulama kapalıyken de çalışır",
+      "closedText": "Tarayıcıda kaydedilen bağlantı, onu kaydetmek için Koona Pin’i arka planda açar."
+    },
+    "later": {
+      "heading": "Koona Pin’in sonradan isteyebilecekleri",
+      "lead": "Şimdi hiçbir şey sorulmaz. Bunlardan birini kullanırsanız bir kez sorulabilir.",
+      "browserTitle": "Tarayıcınız",
+      "browserText": "Uzantı web sitelerinde çalışmadan önce tarayıcınız izin ister.",
+      "filesTitle": "Dosyalar",
+      "filesText": "İçe aktarırken, dışa aktarırken veya yedekten geri yüklerken bir dosya penceresi açılır.",
+      "loginTitleMac": "Oturum açılışında aç, menü çubuğu simgesi",
+      "loginTextMac": "Oturum açılışında açma ve menü çubuğu simgesi kapalıdır. Bunları Ayarlar’dan açabilirsiniz.",
+      "loginTitle": "Sistemle başlatma",
+      "loginText": "Bunu ve uygulamanın sistem tepsisinde kalıp kalmayacağını Ayarlar’dan değiştirebilirsiniz.",
+      "networkTitle": "İnternet",
+      "networkText": "Koona Pin, eklediğiniz sayfalar ve akışlar ile güncelleme denetimi için çevrimiçi olur.",
+      "networkTextStore": "Koona Pin, eklediğiniz sayfalar ve akışlar için çevrimiçi olur."
+    }
   }
 }

@@ -1086,7 +1086,10 @@
     "menuBarIcon": "Mostra Koona Pin nella barra dei menu",
     "menuBarIconHint": "Un’icona per aprire Koona Pin o uscire",
     "trayMenuBar": "Tieni l’app nella barra dei menu quando la finestra è chiusa",
-    "trayMenuBarHint": "Per uscire del tutto usa l’icona di Koona Pin nella barra dei menu"
+    "trayMenuBarHint": "Per uscire del tutto usa l’icona di Koona Pin nella barra dei menu",
+    "welcome": "Benvenuto in Koona Pin",
+    "welcomeHint": "Una breve introduzione a Koona Pin",
+    "welcomeButton": "Mostra"
   },
   "notice": {
     "previewRefreshed": "Anteprima aggiornata",
@@ -2881,5 +2884,61 @@
     "website": "Licenze su koona.app",
     "project": "Pagina del progetto",
     "source": "Codice sorgente"
+  },
+  "welcome": {
+    "title": "Ti diamo il benvenuto in Koona Pin",
+    "progress": "Passo {{step}} di {{total}}",
+    "back": "Indietro",
+    "continue": "Continua",
+    "start": "Inizia",
+    "what": {
+      "heading": "Un posto tranquillo per i tuoi link",
+      "lead": "Salva ciò che vale la pena, ritrovalo, leggilo più tardi.",
+      "privateTitle": "Tua, su questo computer",
+      "privateText": "La libreria è un file sul tuo computer. Nulla ne esce, a meno che tu non attivi la sincronizzazione tra i tuoi dispositivi.",
+      "inboxTitle": "Salva ora, ordina dopo",
+      "inboxText": "I nuovi link aspettano in In arrivo. Sistemali in raccolte e tag quando hai un momento.",
+      "readingTitle": "Leggi senza distrazioni",
+      "readingText": "La modalità lettura mostra solo l’articolo e ricorda il punto in cui hai interrotto."
+    },
+    "save": {
+      "heading": "Aggiungere link e ritrovarli",
+      "lead": "Alcuni modi per aggiungere link e ritrovarli.",
+      "importTitle": "Hai già dei segnalibri?",
+      "importText": "Importali da un browser o da un file. La campanella in alto nella barra laterale lo propone.",
+      "newTitle": "Nuovo link",
+      "newText": "Incolla un indirizzo e scegli dove va.",
+      "pasteTitle": "Incolla nella libreria",
+      "pasteText": "Un link copiato viene salvato subito. Puoi anche trascinare un link sulla finestra.",
+      "searchTitle": "Cerca",
+      "searchText": "Cerca in titoli, indirizzi, note e tag."
+    },
+    "browser": {
+      "heading": "Salva dal browser",
+      "lead": "Un clic sul pulsante nella barra degli strumenti salva la pagina aperta.",
+      "addTitle": "Aggiungi l’estensione",
+      "addText": "Installala dallo store di estensioni del browser. «Collega il browser», in fondo alla barra laterale, mostra i passaggi.",
+      "addTitleSafari": "L’estensione di Safari",
+      "addTextSafari": "È inclusa nell’app. Attivala nelle impostazioni di Safari. «Collega il browser», in fondo alla barra laterale, mostra i passaggi.",
+      "menuTitle": "Più che salvare",
+      "menuText": "Il menu del pulsante invia una pagina a Da leggere o trova un link salvato.",
+      "closedTitle": "Funziona a app chiusa",
+      "closedText": "Un link salvato nel browser apre Koona Pin in background per salvarlo."
+    },
+    "later": {
+      "heading": "Cosa può chiedere Koona Pin più avanti",
+      "lead": "Ora non viene chiesto nulla. Se usi una di queste funzioni, potrebbe esserti chiesto una volta.",
+      "browserTitle": "Il tuo browser",
+      "browserText": "Il browser chiede conferma prima che l’estensione possa agire sui siti web.",
+      "filesTitle": "File",
+      "filesText": "Si apre una finestra di file quando importi, esporti o ripristini un backup.",
+      "loginTitleMac": "Apri al login, icona nella barra dei menu",
+      "loginTextMac": "«Apri al login» e l’icona nella barra dei menu sono disattivati. Puoi attivarli in Impostazioni.",
+      "loginTitle": "Avvio con il sistema",
+      "loginText": "Puoi cambiarlo, e anche se l’app resta nell’area di notifica, in Impostazioni.",
+      "networkTitle": "Internet",
+      "networkText": "Koona Pin si collega a internet per le pagine e i feed che aggiungi e per cercare aggiornamenti.",
+      "networkTextStore": "Koona Pin si collega a internet per le pagine e i feed che aggiungi."
+    }
   }
 }
