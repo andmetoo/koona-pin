@@ -46,7 +46,7 @@
     "newInside": "안에 새 컬렉션",
     "moveTo": "이동",
     "topLevel": "최상위",
-    "moveKeys": "Alt ← → ↑ ↓ 로 사이드바에서 옮겨요",
+    "moveKeys": "{{alt}} ← → ↑ ↓ 로 사이드바에서 옮겨요",
     "tooDeep": "컬렉션은 최대 3단계까지예요",
     "deleteMenu": "삭제…",
     "dropInto": "{{name}} 안으로",
@@ -319,7 +319,7 @@
   },
   "import": {
     "title": "북마크 가져오기",
-    "lead": "Chrome, Edge 또는 Firefox에서 북마크를 HTML로 내보낸 다음 파일을 선택하세요. 이미 있는 링크는 그대로 유지돼요.",
+    "lead": "Safari, Chrome, Edge 또는 Firefox에서 북마크를 HTML로 내보낸 다음 파일을 선택하세요. 이미 있는 링크는 그대로 유지돼요.",
     "file": "북마크 파일 .html",
     "links_other": "링크 {{count, number}}개",
     "inFolders_other": "폴더 {{count}}개에",
@@ -1506,7 +1506,7 @@
   },
   "importOffer": {
     "label": "북마크 가져오기",
-    "text": "Chrome, Edge, Firefox의 북마크를 가져오세요 — 폴더는 컬렉션이 돼요",
+    "text": "Safari, Chrome, Edge, Firefox의 북마크를 가져오세요 — 폴더는 컬렉션이 돼요",
     "action": "북마크 가져오기…",
     "hide": "숨기기"
   },
@@ -1832,7 +1832,9 @@
       "noServiceBody": "컴퓨터를 동기화하려면 koona.app에서 Koona Pin을 설치하세요.",
       "askingMain": "{{name}}의 응답을 기다리는 중",
       "askingMainBody": "이 컴퓨터를 메인 컴퓨터로 지정하려면 {{name}}에서 허용하세요.",
-      "startOver": "새로 시작…"
+      "startOver": "새로 시작…",
+      "alone": "이 컴퓨터에서 동기화가 켜져 있어요",
+      "aloneBody": "동기화를 시작하려면 다른 컴퓨터나 휴대폰을 추가하세요."
     },
     "problem": {
       "pairing_rejected": "{{name}}에서 이 컴퓨터를 승인하지 않았어요",

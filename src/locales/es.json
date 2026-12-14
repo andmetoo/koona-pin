@@ -48,7 +48,7 @@
     "newInside": "Nueva colección dentro",
     "moveTo": "Mover a",
     "topLevel": "Nivel superior",
-    "moveKeys": "Alt ← → ↑ ↓ la mueven en la barra lateral",
+    "moveKeys": "{{alt}} ← → ↑ ↓ la mueven en la barra lateral",
     "tooDeep": "Las colecciones llegan como máximo a tres niveles",
     "deleteMenu": "Eliminar…",
     "dropInto": "Dentro de {{name}}",
@@ -349,7 +349,7 @@
   },
   "import": {
     "title": "Importar marcadores",
-    "lead": "Exporta los marcadores de Chrome, Edge o Firefox como HTML y elige el archivo. Los enlaces que ya tienes se quedan como están.",
+    "lead": "Exporta los marcadores de Safari, Chrome, Edge o Firefox como HTML y elige el archivo. Los enlaces que ya tienes se quedan como están.",
     "file": "Archivo de marcadores .html",
     "links_one": "{{count, number}} enlace",
     "links_many": "{{count, number}} de enlaces",
@@ -1720,7 +1720,7 @@
   },
   "importOffer": {
     "label": "Importar marcadores",
-    "text": "Trae tus marcadores de Chrome, Edge o Firefox: sus carpetas se convierten en colecciones",
+    "text": "Trae tus marcadores de Safari, Chrome, Edge o Firefox: sus carpetas se convierten en colecciones",
     "action": "Importar marcadores…",
     "hide": "Ocultar"
   },
@@ -2048,7 +2048,9 @@
       "noServiceBody": "Instala Koona Pin desde koona.app para sincronizar tus ordenadores.",
       "askingMain": "Esperando a {{name}}",
       "askingMainBody": "Permítelo en {{name}} para que este pase a ser el ordenador principal.",
-      "startOver": "Empezar de nuevo…"
+      "startOver": "Empezar de nuevo…",
+      "alone": "La sincronización está activada en este ordenador",
+      "aloneBody": "Añade otro ordenador o teléfono para empezar a sincronizar."
     },
     "problem": {
       "pairing_rejected": "{{name}} no aprobó este ordenador",

@@ -29,6 +29,13 @@ pub fn write_copy(conn: &Connection, target: &Path) -> Result<(), String> {
     fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     let partial = target.with_extension("db.partial");
     let _ = fs::remove_file(&partial);
+    // A folder that takes no new file beside the target: the Mac App Store build's sandbox grants
+    // the file chosen in a Save panel and nothing else. The copy is made in the app's own
+    // temporary folder then, and its bytes go into the chosen file.
+    match fs::OpenOptions::new().write(true).create_new(true).open(&partial) {
+        Err(error) if cfg!(macstore) && error.kind() == std::io::ErrorKind::PermissionDenied => return write_copy_through_temp(conn, target),
+        _ => {}
+    }
     let written = conn
         .execute("VACUUM INTO ?1", [partial.to_string_lossy()])
         .map_err(|e| e.to_string())
@@ -36,6 +43,17 @@ pub fn write_copy(conn: &Connection, target: &Path) -> Result<(), String> {
     if written.is_err() {
         let _ = fs::remove_file(&partial);
     }
+    written
+}
+
+#[cfg_attr(not(macstore), allow(dead_code))]
+fn write_copy_through_temp(conn: &Connection, target: &Path) -> Result<(), String> {
+    let temporary = std::env::temp_dir().join(format!("koonapin-copy-{}.db", uuid::Uuid::new_v4().simple()));
+    let written = conn
+        .execute("VACUUM INTO ?1", [temporary.to_string_lossy()])
+        .map_err(|e| e.to_string())
+        .and_then(|_| fs::copy(&temporary, target).map(|_| ()).map_err(|e| e.to_string()));
+    let _ = fs::remove_file(&temporary);
     written
 }
 
@@ -339,6 +357,28 @@ mod tests {
 
     fn at(text: &str) -> NaiveDateTime {
         NaiveDateTime::parse_from_str(text, "%Y-%m-%d %H:%M").unwrap()
+    }
+
+    /// The sandbox of the Mac App Store build: the chosen file may be written, its folder may not.
+    #[cfg(all(unix, macstore))]
+    #[test]
+    fn in_the_sandbox_a_copy_is_written_where_its_folder_takes_no_neighbour() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = std::env::temp_dir().join(format!("koonapin-copy-test-{}", uuid::Uuid::new_v4().simple()));
+        fs::create_dir_all(&folder).unwrap();
+        let conn = Connection::open(folder.join("library.db")).unwrap();
+        conn.execute_batch("CREATE TABLE t (x); INSERT INTO t VALUES (7);").unwrap();
+        let target = folder.join("copy.db");
+        fs::write(&target, "").unwrap();
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o555)).unwrap();
+        let result = write_copy(&conn, &target);
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o755)).unwrap();
+        result.unwrap();
+        let copy = Connection::open(&target).unwrap();
+        assert_eq!(copy.query_row("SELECT x FROM t", [], |r| r.get::<_, i64>(0)).unwrap(), 7);
+        assert!(!folder.join("copy.db.partial").exists());
+        drop((conn, copy));
+        fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

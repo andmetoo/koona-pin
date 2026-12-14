@@ -46,7 +46,7 @@
     "newInside": "中に新しいコレクション",
     "moveTo": "移動先",
     "topLevel": "最上位",
-    "moveKeys": "Alt ← → ↑ ↓ でサイドバー内を移動します",
+    "moveKeys": "{{alt}} ← → ↑ ↓ でサイドバー内を移動します",
     "tooDeep": "コレクションは最大 3 階層までです",
     "deleteMenu": "削除…",
     "dropInto": "{{name}} の中へ",
@@ -319,7 +319,7 @@
   },
   "import": {
     "title": "ブックマークをインポート",
-    "lead": "Chrome、Edge、Firefox からブックマークを HTML としてエクスポートし、そのファイルを選んでください。すでにあるリンクはそのままです。",
+    "lead": "Safari、Chrome、Edge、Firefox からブックマークを HTML としてエクスポートし、そのファイルを選んでください。すでにあるリンクはそのままです。",
     "file": "ブックマークファイル .html",
     "links_other": "{{count, number}} 件のリンク",
     "inFolders_other": "{{count}} 個のフォルダー内",
@@ -1506,7 +1506,7 @@
   },
   "importOffer": {
     "label": "ブックマークをインポート",
-    "text": "Chrome、Edge、Firefox のブックマークを取り込めます — フォルダーはコレクションになります",
+    "text": "Safari、Chrome、Edge、Firefox のブックマークを取り込めます — フォルダーはコレクションになります",
     "action": "ブックマークをインポート…",
     "hide": "隠す"
   },
@@ -1832,7 +1832,9 @@
       "noServiceBody": "コンピューターを同期するには koona.app から Koona Pin をインストールしてください。",
       "askingMain": "{{name}} を待っています",
       "askingMainBody": "これをメインのコンピューターにするには、{{name}} で許可してください。",
-      "startOver": "やり直す…"
+      "startOver": "やり直す…",
+      "alone": "このコンピューターで同期がオンです",
+      "aloneBody": "同期を始めるには、別のコンピューターかスマートフォンを追加してください。"
     },
     "problem": {
       "pairing_rejected": "{{name}} はこのコンピューターを承認しませんでした",

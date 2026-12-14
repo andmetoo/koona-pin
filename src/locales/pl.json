@@ -49,7 +49,7 @@
     "newInside": "Nowa kolekcja w środku",
     "moveTo": "Przenieś do",
     "topLevel": "Najwyższy poziom",
-    "moveKeys": "Alt ← → ↑ ↓ przenosi ją na pasku bocznym",
+    "moveKeys": "{{alt}} ← → ↑ ↓ przenosi ją na pasku bocznym",
     "tooDeep": "Kolekcje mogą sięgać najwyżej trzech poziomów",
     "deleteMenu": "Usuń…",
     "dropInto": "Do: {{name}}",
@@ -364,7 +364,7 @@
   },
   "import": {
     "title": "Import zakładek",
-    "lead": "Wyeksportuj zakładki z Chrome, Edge lub Firefoksa jako HTML i wybierz plik. Linki, które już masz, pozostaną bez zmian.",
+    "lead": "Wyeksportuj zakładki z Safari, Chrome, Edge lub Firefoksa jako HTML i wybierz plik. Linki, które już masz, pozostaną bez zmian.",
     "file": "Plik zakładek .html",
     "links_one": "{{count, number}} link",
     "links_few": "{{count, number}} linki",
@@ -1827,7 +1827,7 @@
   },
   "importOffer": {
     "label": "Import zakładek",
-    "text": "Przenieś zakładki z Chrome, Edge lub Firefox — ich foldery staną się kolekcjami",
+    "text": "Przenieś zakładki z Safari, Chrome, Edge lub Firefox — ich foldery staną się kolekcjami",
     "action": "Importuj zakładki…",
     "hide": "Ukryj"
   },
@@ -2156,7 +2156,9 @@
       "noServiceBody": "Zainstaluj Koona Pin z koona.app, aby synchronizować komputery.",
       "askingMain": "Czekamy na {{name}}",
       "askingMainBody": "Zezwól na to na komputerze głównym ({{name}}), aby ten komputer stał się głównym.",
-      "startOver": "Zacznij od nowa…"
+      "startOver": "Zacznij od nowa…",
+      "alone": "Synchronizacja jest włączona na tym komputerze",
+      "aloneBody": "Dodaj kolejny komputer lub telefon, aby zacząć synchronizację."
     },
     "problem": {
       "pairing_rejected": "{{name}} nie zatwierdził tego komputera",

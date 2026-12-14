@@ -672,9 +672,13 @@ function UpdateRow({
   return (
     <div data-settings-update={state}>
       <Row title={`Koona Pin ${version}`} description={description}>
-        <button type="button" onClick={() => onOpen(changelogUrl(version))} className="px-1 text-sm font-medium text-accent hover:underline">
-          {t("settings.changelog")} ↗
-        </button>
+        {/* Not in an App Store build: the store lists what is new, and the site's changelog speaks of
+            the other systems' builds and of the app updating itself (App Review 2.3.10). */}
+        {!capabilities.app_store && (
+          <button type="button" onClick={() => onOpen(changelogUrl(version))} className="px-1 text-sm font-medium text-accent hover:underline">
+            {t("settings.changelog")} ↗
+          </button>
+        )}
         {controls}
       </Row>
     </div>
@@ -769,7 +773,10 @@ function BrowserRows({
         title={status(state === "connected" ? t("browser.connectedTo", { browsers: connectedNames(capture) }) : statusLabel(capture, t))}
         description={state === "connected" ? lastSaved(capture, t, i18n.language) : state === "none" ? t("browser.notConnectedHint") : ""}
       >
-        <Button onClick={onConnect}>{state === "connected" ? t("settings.connectBrowser") : t("browser.connect")}</Button>
+        {/* One browser only (the Mac App Store build's Safari): there is no other to connect, the dialog shows the steps. */}
+        <Button onClick={onConnect}>
+          {state !== "connected" ? t("browser.connect") : capabilities.app_store ? t("assistants.howToConnect") : t("settings.connectBrowser")}
+        </Button>
       </Row>
     </div>
   );

@@ -140,3 +140,11 @@ test("a desktop without a tray reads “in the background”, as its Settings do
   await expect(dialog).toContainText("keeps running in the background");
   await expect(dialog).not.toContainText("tray");
 });
+
+test("the Mac App Store build's Settings: no changelog link, and «How to connect…» for its one browser", async ({ page }) => {
+  await open(page, store, true);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const general = page.locator('section[data-settings-group="general"]');
+  await expect(general).toContainText("Koona Pin");
+  await expect(general.getByRole("button", { name: /Changelog/ })).toHaveCount(0);
+});

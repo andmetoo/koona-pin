@@ -160,7 +160,7 @@ test("the row menu renames in place, styles the collection and makes one inside"
   const moveTo = page.getByRole("menu", { name: "Move to" });
   // Without itself and its own, its parent ticked, the hint of the keys at the end.
   await expect(moveTo.getByRole("menuitem")).toHaveText([/Top level/, /Design/, /Development/, /Rust/, /Tools/, /Inspiration/, /To read/]);
-  await expect(moveTo).toContainText("Alt ← → ↑ ↓ move it in the sidebar");
+  await expect(moveTo).toContainText(/(Alt|⌥) ← → ↑ ↓ move it in the sidebar/);
   await page.screenshot({ path: "test-results/tree-n4.png" });
   await menu.getByRole("menuitem", { name: /Rename/ }).click();
   const field = sidebar(page).getByRole("textbox", { name: "New name for Web" });

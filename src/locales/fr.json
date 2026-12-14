@@ -48,7 +48,7 @@
     "newInside": "Nouvelle collection à l’intérieur",
     "moveTo": "Déplacer vers",
     "topLevel": "Premier niveau",
-    "moveKeys": "Alt ← → ↑ ↓ la déplacent dans la barre latérale",
+    "moveKeys": "{{alt}} ← → ↑ ↓ la déplacent dans la barre latérale",
     "tooDeep": "Les collections vont au plus sur trois niveaux",
     "deleteMenu": "Supprimer…",
     "dropInto": "Dans {{name}}",
@@ -349,7 +349,7 @@
   },
   "import": {
     "title": "Importer des signets",
-    "lead": "Exportez les signets de Chrome, Edge ou Firefox en HTML et choisissez le fichier. Les liens que vous avez déjà restent tels quels.",
+    "lead": "Exportez les signets de Safari, Chrome, Edge ou Firefox en HTML et choisissez le fichier. Les liens que vous avez déjà restent tels quels.",
     "file": "Fichier de signets .html",
     "links_one": "{{count, number}} lien",
     "links_many": "{{count, number}} de liens",
@@ -1720,7 +1720,7 @@
   },
   "importOffer": {
     "label": "Importer des signets",
-    "text": "Apportez vos signets de Chrome, Edge ou Firefox — leurs dossiers deviennent des collections",
+    "text": "Apportez vos signets de Safari, Chrome, Edge ou Firefox — leurs dossiers deviennent des collections",
     "action": "Importer des signets…",
     "hide": "Masquer"
   },
@@ -2048,7 +2048,9 @@
       "noServiceBody": "Installez Koona Pin depuis koona.app pour synchroniser vos ordinateurs.",
       "askingMain": "En attente de {{name}}",
       "askingMainBody": "Autorisez-le sur {{name}} pour faire de cet ordinateur l’ordinateur principal.",
-      "startOver": "Réinitialiser…"
+      "startOver": "Réinitialiser…",
+      "alone": "La synchronisation est activée sur cet ordinateur",
+      "aloneBody": "Ajoutez un autre ordinateur ou téléphone pour commencer à synchroniser."
     },
     "problem": {
       "pairing_rejected": "{{name}} n’a pas approuvé cet ordinateur",

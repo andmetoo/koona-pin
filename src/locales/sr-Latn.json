@@ -48,7 +48,7 @@
     "newInside": "Nova kolekcija unutra",
     "moveTo": "Premesti u",
     "topLevel": "Najviši nivo",
-    "moveKeys": "Alt ← → ↑ ↓ je premeštaju u bočnoj traci",
+    "moveKeys": "{{alt}} ← → ↑ ↓ je premeštaju u bočnoj traci",
     "tooDeep": "Kolekcije se ugnežđuju najviše tri nivoa duboko",
     "deleteMenu": "Obriši…",
     "dropInto": "U „{{name}}“",
@@ -349,7 +349,7 @@
   },
   "import": {
     "title": "Uvoz obeleživača",
-    "lead": "Izvezite obeleživače iz pregledača Chrome, Edge ili Firefox kao HTML i izaberite datoteku. Linkovi koje već imate ostaju kakvi jesu.",
+    "lead": "Izvezite obeleživače iz pregledača Safari, Chrome, Edge ili Firefox kao HTML i izaberite datoteku. Linkovi koje već imate ostaju kakvi jesu.",
     "file": "Datoteka obeleživača .html",
     "links_one": "{{count, number}} link",
     "links_few": "{{count, number}} linka",
@@ -1720,7 +1720,7 @@
   },
   "importOffer": {
     "label": "Uvoz obeleživača",
-    "text": "Prenesite obeleživače iz Chrome, Edge ili Firefox — njihove fascikle postaju kolekcije",
+    "text": "Prenesite obeleživače iz Safari, Chrome, Edge ili Firefox — njihove fascikle postaju kolekcije",
     "action": "Uvezi obeleživače…",
     "hide": "Sakrij"
   },
@@ -2048,7 +2048,9 @@
       "noServiceBody": "Instalirajte Koona Pin sa koona.app da biste sinhronizovali računare.",
       "askingMain": "Čeka se računar {{name}}",
       "askingMainBody": "Dozvolite to na računaru {{name}} da bi ovaj računar postao glavni.",
-      "startOver": "Počni iznova…"
+      "startOver": "Počni iznova…",
+      "alone": "Sinhronizacija je uključena na ovom računaru",
+      "aloneBody": "Dodajte još jedan računar ili telefon da biste počeli sinhronizaciju."
     },
     "problem": {
       "pairing_rejected": "{{name}}: povezivanje nije odobreno",

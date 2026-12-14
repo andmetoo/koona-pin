@@ -149,6 +149,8 @@ export const hubName = (status: SyncStatus, t: TFunction) =>
   status.pairing?.role === "asking" ? status.pairing.peer_name : (hubDevice(status)?.name ?? t("sync.pair.mainComputer"));
 
 const computers = (status: SyncStatus, t: TFunction) => t("sync.computers", { count: Math.max(1, activeDevices(status).length) });
+/** Sync is on with this computer alone: there is nobody to sync with, and «Sync now» has nothing to do. */
+export const aloneInSync = (status: SyncStatus) => activeDevices(status).length <= 1;
 /** Others exist and none of them is online: changes wait here. */
 const othersAway = (status: SyncStatus) => {
   const others = activeDevices(status).filter((d) => d.id !== status.device.id);
@@ -284,6 +286,7 @@ const banner = (id: string, tone: SyncTone, title: string, body?: string, kind?:
 
 /** Banners with a title and a line of the same name. */
 type BannerKey =
+  | "alone"
   | "offline"
   | "clock"
   | "update"
@@ -361,13 +364,16 @@ export function statusBanner(status: SyncStatus, t: TFunction, language: string)
   if (status.hub_change?.role === "asking") return b("hub_change:asking", "sync", "askingMain", undefined, { name: status.hub_change.peer_name });
   if (othersAway(status)) return b("online:others_offline", "warn", "othersOffline");
   const when = status.last_sync_at ? ago(Date.parse(status.last_sync_at), t, language) : null;
+  // Nothing has synced and nothing can: not a green «done», but what to do next.
+  if (!when && aloneInSync(status)) return b("online:alone", "sync", "alone");
   const title = when ? t("sync.banner.synced", { when }) : t("sync.banner.notSynced");
   const hub = hubDevice(status);
   // Another computer, the main one away: the others still sync with each other.
   if (!status.is_hub && hub && !hub.online) return banner("online:main_offline", "ok", title, t("sync.banner.mainOffline", { name: hub.name }));
   // «3 computers · 12,480 bookmarks» while the library is open.
   const body = status.bookmarks === null ? computers(status, t) : t("sync.banner.syncedBody", { computers: computers(status, t), bookmarks: t("restore.bookmarks", { count: status.bookmarks }) });
-  return banner("online", "ok", title, body);
+  // The check mark is for a sync that happened.
+  return banner("online", when ? "ok" : "sync", title, body);
 }
 
 /** A notice until the person dismisses it: a computer added, sync started over elsewhere. */

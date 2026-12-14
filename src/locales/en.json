@@ -47,7 +47,7 @@
     "newInside": "New collection inside",
     "moveTo": "Move to",
     "topLevel": "Top level",
-    "moveKeys": "Alt ← → ↑ ↓ move it in the sidebar",
+    "moveKeys": "{{alt}} ← → ↑ ↓ move it in the sidebar",
     "tooDeep": "Collections go at most three levels deep",
     "deleteMenu": "Delete…",
     "dropInto": "Into {{name}}",
@@ -334,7 +334,7 @@
   },
   "import": {
     "title": "Import bookmarks",
-    "lead": "Export bookmarks from Chrome, Edge or Firefox as HTML and pick the file. Links you already have stay as they are.",
+    "lead": "Export bookmarks from Safari, Chrome, Edge or Firefox as HTML and pick the file. Links you already have stay as they are.",
     "file": "Bookmarks file .html",
     "links_one": "{{count, number}} link",
     "links_other": "{{count, number}} links",
@@ -1613,7 +1613,7 @@
   },
   "importOffer": {
     "label": "Import bookmarks",
-    "text": "Bring your bookmarks from Chrome, Edge or Firefox — their folders become collections",
+    "text": "Bring your bookmarks from Safari, Chrome, Edge or Firefox — their folders become collections",
     "action": "Import bookmarks…",
     "hide": "Hide"
   },
@@ -1940,7 +1940,9 @@
       "noServiceBody": "Install Koona Pin from koona.app to sync your computers.",
       "askingMain": "Waiting for {{name}}",
       "askingMainBody": "Allow it on {{name}} to make this the main computer.",
-      "startOver": "Start over…"
+      "startOver": "Start over…",
+      "alone": "Sync is on for this computer",
+      "aloneBody": "Add another computer or phone to start syncing."
     },
     "problem": {
       "pairing_rejected": "{{name}} didn't approve this computer",
