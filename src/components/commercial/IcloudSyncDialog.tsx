@@ -56,13 +56,15 @@ export function SyncSurface({
   // the build's own sync is never passed over for the relay's dialog.
   const { t } = useTranslation();
   // A computer to approve, or the main computer asked for, when the dialog opens: the relay's own
-  // screen, whatever else is on, once a prompt. Opened again while it still waits, or asked while
-  // iCloud's dialog is open (a command may be under way), the dialog is iCloud's, which says the
-  // relay is on too and leads to it.
-  const [promptHere] = useState(() => {
+  // screen, whatever else is on, once a prompt, and the relay's dialog from then until it closes
+  // (what follows the answer is its to show). Opened again while the prompt still waits, the
+  // dialog is iCloud's, which says the relay is on too and leads to it. Asked while iCloud's
+  // dialog is open (a command may be under way), it waits for that dialog to close.
+  const untaken = () => {
     const prompt = syncPrompt(status);
     return prompt && prompt !== promptShown ? prompt : null;
-  });
+  };
+  const [promptHere, setPromptHere] = useState(untaken);
   useEffect(() => {
     if (promptHere) promptShown = promptHere;
   }, [promptHere]);
@@ -110,7 +112,13 @@ export function SyncSurface({
     );
   }
   const mode = syncMode(icloud, relayOn);
-  if ((mode === "relay" || relayOpen || (promptHere && syncPrompt(status) === promptHere)) && relay) return relay;
+  if ((mode === "relay" || relayOpen || promptHere) && relay) return relay;
+  // Closing iCloud's dialog over a prompt nobody saw yet: the relay's screen comes instead.
+  const close = () => {
+    const prompt = untaken();
+    if (prompt) setPromptHere(prompt);
+    else rest.onClose();
+  };
   return (
     <IcloudDialog
       status={icloud}
@@ -122,7 +130,7 @@ export function SyncSurface({
       onRelay={() => setRelayOpen(true)}
       onAddEmail={onAddEmail}
       onShowBookmark={onShowBookmark}
-      onClose={rest.onClose}
+      onClose={close}
       onOpen={rest.onOpen}
       onUpdate={rest.onUpdate}
       onSupporter={rest.onRenew}

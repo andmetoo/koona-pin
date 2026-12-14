@@ -533,11 +533,12 @@ function demoIcloudState(kind: string | null): IcloudStatus {
 }
 let demoIcloud: IcloudStatus | null = null;
 /** The switch the state was made from: changed under the open app, the state follows and is announced, as a status event is. */
-let demoIcloudKind: string | null = null;
+let demoIcloudKind: string | null | undefined;
 /** The status as asked now: who may use iCloud sync follows Supporter as it stands, as the app asks it each time. */
 function currentDemoIcloud(): IcloudStatus {
   const kind = demoSwitch(DEMO_ICLOUD_KEY);
-  if (demoIcloud && kind !== demoIcloudKind) {
+  // Not on the first read: a state set before it is not one the switch replaced.
+  if (demoIcloud && demoIcloudKind !== undefined && kind !== demoIcloudKind) {
     demoIcloudKind = kind;
     setDemoIcloud(demoIcloudState(kind));
   }
@@ -731,10 +732,10 @@ function demoSyncAccount(): SyncAccount {
   return { main_name: hub?.name ?? null, main_online: hub ? hub.online : null, main_last_seen: hub?.last_seen ?? null };
 }
 /** The switch the state was made from: changed under the open app, the state follows and is announced, as a status event is. */
-let demoSyncKind: string | null = null;
+let demoSyncKind: string | null | undefined;
 function currentDemoSync(): SyncStatus {
   const kind = demoSwitch(DEMO_SYNC_KEY);
-  if (demoSync && kind !== demoSyncKind) {
+  if (demoSync && demoSyncKind !== undefined && kind !== demoSyncKind) {
     demoSyncKind = kind;
     setDemoSync(demoSyncState(kind));
   }

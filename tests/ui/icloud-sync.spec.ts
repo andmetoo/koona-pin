@@ -610,10 +610,12 @@ test("a relay prompt that comes while iCloud's dialog is open does not take it o
     localStorage.setItem("koonapin.demo.sync", "pairing");
     await (await import("/src/services/api.ts")).api.getSyncStatus();
   });
-  await page.waitForTimeout(300);
-  await expect(view(dialog)).toHaveAttribute("data-icloud-view", "turnOff");
-  // Back on the overview it is said, with the way to the relay's screen.
+  // Still iCloud's dialog: its own Cancel leads back to its overview, where the relay is named.
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await dialog.locator('[data-icloud-banner="relay"] [data-icloud-action="manageRelay"]').click();
+  await expect(view(dialog)).toHaveAttribute("data-icloud-view", "overview");
+  await expect(dialog.locator('[data-icloud-banner="relay"]')).toBeVisible();
+  // Closed, the prompt nobody saw yet comes instead of nothing, and stays the relay's dialog once answered.
+  await dialog.getByRole("button", { name: "Done" }).click();
   await expect(dialog.locator("[data-sync-view]")).toHaveAttribute("data-sync-view", "pairHub");
+  await expect(dialog.locator("[data-icloud-view]")).toHaveCount(0);
 });
