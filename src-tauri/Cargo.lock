@@ -2682,6 +2682,7 @@ dependencies = [
  "tauri-plugin-deep-link",
  "tauri-plugin-dialog",
  "tauri-plugin-koona-appstore",
+ "tauri-plugin-koona-icloud",
  "tauri-plugin-koona-mobile",
  "tauri-plugin-koona-play",
  "tauri-plugin-koona-share",
@@ -5251,6 +5252,18 @@ dependencies = [
  "tauri",
  "tauri-plugin",
  "tokio",
+]
+
+[[package]]
+name = "tauri-plugin-koona-icloud"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+ "tauri-plugin-koona-icloud",
 ]
 
 [[package]]
