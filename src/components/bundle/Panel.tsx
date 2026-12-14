@@ -74,6 +74,7 @@ export function Panel({
   over,
   add,
   isSupporter = false,
+  storeOwner = false,
   onOpenSupporter,
   onOpen,
   onFlushDraft,
@@ -89,6 +90,8 @@ export function Panel({
   /** «Add {view} · N», while the view on screen can be added. */
   add: { label: string; onAdd: () => void } | null;
   isSupporter?: boolean;
+  /** An App Store purchase without an account: Supporter is theirs, and Author lists still need the email that verifies the author. */
+  storeOwner?: boolean;
   onOpenSupporter?: () => void;
   /** Opens a created shortlink in the browser. */
   onOpen?: (url: string) => void;
@@ -620,8 +623,8 @@ export function Panel({
       }
       if (cmdErr.detail === "publish_supporter_required" && onOpenSupporter) {
         setNotice({
-          text: t("bundle.supporterHint"),
-          actions: [{ label: t("bundle.openSupporter"), run: onOpenSupporter }],
+          text: t(storeOwner ? "icloud.supporter.authorHint" : "bundle.supporterHint"),
+          actions: [{ label: t(storeOwner ? "icloud.supporter.addEmail" : "bundle.openSupporter"), run: onOpenSupporter }],
         });
         return;
       }
@@ -680,8 +683,8 @@ export function Panel({
       }
       if (cmdErr.detail === "publish_supporter_required" && onOpenSupporter) {
         setNotice({
-          text: t("bundle.supporterHint"),
-          actions: [{ label: t("bundle.openSupporter"), run: onOpenSupporter }],
+          text: t(storeOwner ? "icloud.supporter.authorHint" : "bundle.supporterHint"),
+          actions: [{ label: t(storeOwner ? "icloud.supporter.addEmail" : "bundle.openSupporter"), run: onOpenSupporter }],
         });
         return;
       }
@@ -1454,8 +1457,8 @@ export function Panel({
                       onSelect: () => {
                         if (!isSupporter && !addmeAuth?.is_supporter) {
                           setNotice({
-                            text: t("bundle.supporterHint"),
-                            actions: onOpenSupporter ? [{ label: t("bundle.openSupporter"), run: onOpenSupporter }] : [],
+                            text: t(storeOwner ? "icloud.supporter.authorHint" : "bundle.supporterHint"),
+                            actions: onOpenSupporter ? [{ label: t(storeOwner ? "icloud.supporter.addEmail" : "bundle.openSupporter"), run: onOpenSupporter }] : [],
                           });
                           return;
                         }

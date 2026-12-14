@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, Check, ChevronDown, Folder, Heart, Lock, RefreshCw, TriangleAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { BackupFolder, Plan, SupporterStatus, SyncStatus } from "../types";
+import type { BackupFolder, IcloudStatus, Plan, SupporterStatus, SyncStatus } from "../types";
 import { api, desktopOnly } from "../services/api";
 import { capabilities } from "../platform/capabilities";
 import { SyncPerkRow } from "./commercial/SyncRows";
@@ -52,6 +52,9 @@ type SupporterDialogProps = {
   onSignIn: () => void;
   /** The whole status, for the App Store build's dialog: its purchase waiting here, what the Apple Account owns. */
   supporter?: SupporterStatus | null;
+  /** iCloud sync, where the build has it, and the way to its dialog: the App Store build's owner sets it up without an account. */
+  icloud?: IcloudStatus | null;
+  onSync?: () => void;
 };
 
 /**
@@ -71,6 +74,8 @@ export function SupporterDialog(props: SupporterDialogProps) {
         onClose={props.onClose}
         onSignIn={props.onSignIn}
         onDelete={props.onDelete}
+        icloud={props.icloud ?? null}
+        onSync={props.onSync}
       />
     );
   return <PaddleSupporterDialog {...props} />;
@@ -641,11 +646,14 @@ export function PlanDialog({
   onUpgrade,
   onDelete,
   sync,
+  icloud = null,
   onSync,
 }: {
   supporter: SupporterStatus;
   /** Sync between the Supporter's computers: its row in place of «Soon» (sheet 46). */
   sync: SyncStatus | null;
+  /** iCloud sync, where the build has it: the sync perk says which sync is on. */
+  icloud?: IcloudStatus | null;
   /** «Set up…» and «Manage…»: the Sync dialog instead of this one. */
   onSync: () => void;
   /** The heart of the badge in the colour of the season; off, the row stays plain. */
@@ -738,7 +746,7 @@ export function PlanDialog({
                 {perk === "backups" && plan && capabilities.folder_picker ? (
                   <FoldersRow onError={setError} />
                 ) : perk === "sync" ? (
-                  <SyncPerkRow status={sync} onOpen={onSync} />
+                  <SyncPerkRow status={sync} icloud={icloud} onOpen={onSync} />
                 ) : (
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">{t(`supporter.perk.${perk}`)}</span>

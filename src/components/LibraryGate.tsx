@@ -9,6 +9,7 @@ import { describeError } from "../services/errors";
 import { LibraryStatus, OpenFailure } from "../types";
 import { Icon } from "./icons";
 import { BackupRestoreDialog } from "./BackupRestoreDialog";
+import { IcloudOffNote } from "./IcloudOffNote";
 import { Button } from "./ui/Button";
 import { HelpLink } from "./ui/HelpLink";
 import { opener } from "../services/opener";
@@ -89,6 +90,8 @@ export function LibraryGate({ children, windowBar }: { children: ReactNode; wind
       </main>
       {restoring && (
         <BackupRestoreDialog
+          // A restored library starts with iCloud sync off; whether this one synced is not known here.
+          after={capabilities.icloud_sync ? <IcloudOffNote /> : undefined}
           onRestored={() => {
             restored.current = true;
             if (storedValue(BOOKMARKS_PLACE_KEY) !== null) {

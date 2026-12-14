@@ -2730,7 +2730,9 @@
       "footer": "Koona Pin {{version}} · tu biblioteca se queda en tus dispositivos",
       "activeHere": "Gracias · activo en este iPhone",
       "claimTitle": "La sincronización aún no está activa",
-      "claimText": "Añade tu correo para sincronizar con tus ordenadores y conservar Supporter en tus otros dispositivos."
+      "claimText": "Añade tu correo para sincronizar con tus ordenadores y conservar Supporter en tus otros dispositivos.",
+      "icloudDevices": "Tus dispositivos Apple",
+      "icloudOffText": "Sincroniza con iCloud en tus dispositivos Apple, o con Koona relay en todas las plataformas."
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2944,6 +2946,175 @@
       "networkText": "Koona Pin se conecta a internet para las páginas y los feeds que añades, y para buscar actualizaciones.",
       "networkTextStore": "Koona Pin se conecta a internet para las páginas y los feeds que añades.",
       "loginTextBackground": "Puedes cambiar esto, y si la app sigue en segundo plano, en Configuración."
+    }
+  },
+  "icloud": {
+    "action": {
+      "manageRelay": "Gestionar la sincronización de relay",
+      "show": "Mostrar",
+      "supporter": "Ver Supporter",
+      "turnOff": "Desactivar…",
+      "turnOffIcloud": "Desactivar la sincronización de iCloud…",
+      "turnOnAgain": "Volver a activar…",
+      "useAccount": "Usar esta cuenta…"
+    },
+    "mode": {
+      "addEmail": "Añadir correo…",
+      "continue": "Continuar",
+      "group": "Cómo se sincroniza esta biblioteca",
+      "icloudHint": "Tus dispositivos Apple. No hace falta cuenta.",
+      "lead": "Elige cómo se sincroniza esta biblioteca. Solo funciona una forma a la vez. Puedes cambiar más tarde y no se duplica nada.",
+      "leadOnly": "Mantén esta biblioteca igual en tus dispositivos Apple. No hace falta cuenta.",
+      "relay": "Koona relay",
+      "relayHint": "Todas las plataformas en las que funciona Koona Pin. Necesita una cuenta de correo.",
+      "relayNeedsEmail": "Tu compra funciona sin cuenta. Al añadir tu correo se vincula a una, para que el relay sepa cuáles son tus dispositivos."
+    },
+    "notice": {
+      "account": {
+        "title": "iCloud no está disponible ahora",
+        "body": "Comprueba que este dispositivo haya iniciado sesión en iCloud y que iCloud esté activado para Koona Pin. La sincronización sigue sola."
+      },
+      "failed": {
+        "title": "No se pudo sincronizar con iCloud",
+        "body": "Koona Pin lo intenta de nuevo solo."
+      },
+      "move_blocked": {
+        "title": "Unirse a otra biblioteca espera una actualización",
+        "body": "Esta biblioteca se está uniendo a otra de tu iCloud. Actualiza Koona Pin para terminar. Mientras tanto, la sincronización sigue."
+      },
+      "newer_records": {
+        "title": "De una versión más reciente de Koona Pin: {{count}}",
+        "body": "Los marcadores u otros elementos que guardó una versión más reciente se conservan tal cual. Aparecerán aquí después de actualizar."
+      },
+      "offline": {
+        "body": "Los cambios esperan en este dispositivo y se envían cuando vuelva a tener conexión."
+      },
+      "quota_full": {
+        "title": "El almacenamiento de iCloud está lleno",
+        "body": "Los cambios esperan en este dispositivo hasta que haya espacio. Libera espacio o consigue más almacenamiento de iCloud."
+      },
+      "too_large": {
+        "title": "Notas demasiado grandes para sincronizar: {{count}}",
+        "body": "{{names}}. Acorta la nota y el marcador se sincroniza.",
+        "bodyUnnamed": "Acorta las notas más largas y esos marcadores se sincronizan.",
+        "others": "{{count}} más",
+        "quoted": "«{{title}}»"
+      }
+    },
+    "off": {
+      "title": "¿Desactivar la sincronización de iCloud?",
+      "lead": "En ambos casos, esta biblioteca se queda en este dispositivo.",
+      "keep": "Desactivar y conservar la copia de iCloud",
+      "keepHint": "Solo este dispositivo deja de sincronizarse. Tus otros dispositivos siguen, y puedes volver a unirte más tarde.",
+      "delete": "Desactivar y eliminar la copia de iCloud",
+      "deleteHint": "La sincronización se detiene en todos tus dispositivos. Cada uno conserva sus marcadores.",
+      "confirm": "Desactivar",
+      "deleteNext": "Eliminar de iCloud…",
+      "deleteTitle": "¿Eliminar la copia de iCloud?",
+      "deleteText": "Tus marcadores se quedan en cada uno de tus dispositivos. La sincronización se detiene en todos hasta que la vuelvas a activar. Esta acción no se puede deshacer.",
+      "deleteConfirm": "Eliminar de iCloud",
+      "deleteFailed": "No se pudo eliminar la copia de iCloud, así que la sincronización sigue activada. Comprueba la conexión e inténtalo de nuevo, o conserva la copia y desactiva.",
+      "otherAccount": "La copia está en la otra cuenta de iCloud y no se puede eliminar desde aquí.",
+      "signedOut": "Inicia sesión en iCloud para eliminar la copia, o consérvala y desactiva."
+    },
+    "pause": {
+      "signed_out": {
+        "title": "Sin sesión iniciada en iCloud",
+        "body": "Inicia sesión en iCloud en este dispositivo y la sincronización sigue sola. No se eliminó nada."
+      },
+      "account_switched": {
+        "title": "Otra cuenta de iCloud",
+        "body": "Este dispositivo tiene la sesión iniciada en una cuenta de iCloud distinta de aquella con la que se sincroniza esta biblioteca. No se eliminó nada. Si usas esta cuenta, tus otros dispositivos se quedan en la anterior."
+      },
+      "zone_deleted": {
+        "title": "Se eliminó la copia de iCloud",
+        "body": "Se eliminó desde otro dispositivo. Esta biblioteca no se ha tocado. Al volver a activar, se envía a iCloud como una copia nueva."
+      },
+      "zone_purged": {
+        "title": "Se borraron los datos de Koona Pin en iCloud",
+        "body": "Se eliminaron en los ajustes de iCloud, o se restablecieron los datos de iCloud. Tus marcadores en este dispositivo están a salvo. Al volver a activar, se envían a iCloud como una copia nueva."
+      },
+      "update_needed": {
+        "title": "Actualiza Koona Pin para seguir sincronizando",
+        "body": "Otro de tus dispositivos tiene una versión más reciente y movió esta biblioteca adonde solo llega esa versión. No se eliminó nada."
+      },
+      "not_supporter": {
+        "title": "La sincronización está en pausa",
+        "body": "Supporter no está activo en este dispositivo. No se eliminó nada, ni aquí ni en iCloud. La sincronización sigue sola cuando Supporter vuelva."
+      },
+      "relay_sync_on": {
+        "title": "Hay dos formas de sincronizar activadas",
+        "body": "La sincronización de Koona relay también está activada para esta biblioteca, así que iCloud espera. Desactiva una de las dos."
+      }
+    },
+    "perkOff": "Desactivada · iCloud en tus dispositivos Apple, o Koona relay en todas partes",
+    "refused": {
+      "failed": "No se pudo conectar con iCloud. Comprueba que este dispositivo haya iniciado sesión en iCloud y tenga conexión, e inténtalo de nuevo.",
+      "offline": "Este dispositivo está sin conexión. Conéctate a internet e inténtalo de nuevo.",
+      "library_opening": "La biblioteca todavía se está abriendo. Inténtalo de nuevo en un momento.",
+      "no_such_library": "Esa biblioteca ya no está en iCloud.",
+      "not_supporter": "La sincronización de iCloud viene con Supporter.",
+      "off": "La sincronización de iCloud está desactivada.",
+      "paused": "La sincronización de iCloud espera algo de ti. Mira el aviso de arriba.",
+      "relay_sync_on": "La sincronización de Koona relay está activada para esta biblioteca. Desactívala primero: una biblioteca se sincroniza de una sola forma a la vez."
+    },
+    "relayConflict": "La sincronización de iCloud está activada para esta biblioteca. Desactívala primero: una biblioteca se sincroniza de una sola forma a la vez.",
+    "restore": {
+      "off": "La sincronización de iCloud está desactivada tras la restauración. Tu copia en iCloud no se ha modificado. Activa la sincronización para elegir si te unes a ella.",
+      "turnOn": "Activar la sincronización de iCloud…",
+      "offMaybe": "Si esta biblioteca se sincronizaba con iCloud, esa sincronización está desactivada ahora. Tu copia en iCloud no ha cambiado. Vuelve a activarla en Configuración."
+    },
+    "row": {
+      "heading": "Se sincroniza mediante",
+      "devices": "Tus dispositivos Apple con sesión iniciada en esta cuenta de iCloud",
+      "lastSync": "Última sincronización",
+      "never": "Todavía no",
+      "unsent": "Por subir",
+      "inbox": "Aún llegando",
+      "kept": "Necesita una versión más reciente"
+    },
+    "settingsOff": "Desactivada · iCloud en tus dispositivos Apple, o Koona relay en todas partes",
+    "setup": {
+      "looking": "Buscando en tu iCloud…",
+      "found": "Koona Pin ya está en tu iCloud. Únete a esa biblioteca o empieza una nueva.",
+      "group": "Unirse o empezar de nuevo",
+      "join": "Unirse a la biblioteca del {{date}}",
+      "joinUndated": "Unirse a la biblioteca de iCloud",
+      "joinHint": "Esta biblioteca y aquella se convierten en una. Se conservan los marcadores de ambas, y una dirección guardada en las dos pasa a ser un solo marcador.",
+      "fresh": "Empezar una biblioteca nueva en iCloud",
+      "freshHint": "Queda separada de lo que hay ahora en iCloud.",
+      "joinAction": "Unirse",
+      "freshAction": "Empezar de nuevo",
+      "turnOn": "Activar la sincronización de iCloud"
+    },
+    "status": {
+      "first": "Primera sincronización con iCloud…",
+      "firstBody": "Mantén Koona Pin abierto hasta que termine. Continúa mientras la app esté abierta.",
+      "on": "La sincronización de iCloud está activada",
+      "synced": "Sincronizada con iCloud {{when}}",
+      "syncing": "Sincronizando con iCloud…"
+    },
+    "summary": {
+      "on": "iCloud · activada",
+      "synced": "iCloud · sincronizada {{when}}",
+      "syncing": "iCloud · sincronizando…",
+      "waiting": "iCloud · {{what}}"
+    },
+    "supporter": {
+      "activeText": "Papel, Sepia, el corazón y la sincronización de iCloud son tuyos. No hace falta cuenta.",
+      "emailTitle": "Opcional: añade tu correo",
+      "emailAdds": "Solo hace falta para sincronizar con Koona relay en otras plataformas y para publicar listas como autor verificado. Puedes omitirlo.",
+      "addEmail": "Añadir correo",
+      "emailStep": "Supporter y la sincronización de iCloud funcionan sin esto. Tu correo solo sirve para sincronizar con Koona relay en otras plataformas y para las listas de autor verificado. Te enviaremos un código de 6 dígitos para confirmarlo — o hazlo más tarde.",
+      "authorHint": "Tu compra funciona sin cuenta. Las listas de autor se verifican por correo: añade el tuyo para publicar como autor. También abre la sincronización con Koona relay en otras plataformas.",
+      "setUp": "Configurar la sincronización de iCloud",
+      "manage": "Gestionar la sincronización"
+    },
+    "turnOff": "Desactivar…",
+    "name": "iCloud",
+    "relayOn": {
+      "title": "La sincronización de Koona relay está activada para esta biblioteca",
+      "body": "Una biblioteca se sincroniza de una sola forma a la vez."
     }
   }
 }

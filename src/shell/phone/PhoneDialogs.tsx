@@ -1,5 +1,7 @@
 import { BackupRestoreDialog } from "../../components/BackupRestoreDialog";
-import { SyncDialog } from "../../components/commercial/SyncDialog";
+import { SyncSurface } from "../../components/commercial/IcloudSyncDialog";
+import { IcloudOffNote } from "../../components/IcloudOffNote";
+import { askTurnOnSync } from "../../components/storeFlow";
 import { FeedbackDialog } from "../../components/FeedbackDialog";
 import { CollectionDialog, ConfirmDialog, ImportDialog, RestoreDialog } from "../../components/library/Dialogs";
 import { SupporterDialog } from "../../components/SupporterDialog";
@@ -48,6 +50,10 @@ export function PhoneDialogs() {
     upgradeFrom,
     sync,
     setSync,
+    icloud,
+    setIcloud,
+    icloudRestore,
+    setEditing,
     copy,
     deletingCollection,
     setDeletingCollection,
@@ -95,12 +101,14 @@ export function PhoneDialogs() {
       )}
       {surface === "restore" && (
         <RestoreDialog
+          after={icloudRestore.turnedOff ? <IcloudOffNote onTurnOn={() => setSurface("sync")} /> : undefined}
           key={droppedFile?.surface === "restore" ? droppedFile.name : ""}
           file={droppedFile?.surface === "restore" ? droppedFile : undefined}
           onClose={() => setSurface(null)}
           onRestore={async (content, mode) => {
             const outcome = await api.restoreLibrary(content, mode);
             if (outcome.outcome === "restored") {
+              void icloudRestore.restored();
               closeEditor();
               selection.clear();
               if (mode === "replace") {
@@ -115,9 +123,11 @@ export function PhoneDialogs() {
       )}
       {surface === "backup" && (
         <BackupRestoreDialog
+          after={icloudRestore.turnedOff ? <IcloudOffNote onTurnOn={() => setSurface("sync")} /> : undefined}
           current={counts.total}
           onClose={() => setSurface(null)}
           onRestored={async () => {
+            void icloudRestore.restored();
             closeEditor();
             selection.clear();
             library.replaced();
@@ -138,8 +148,19 @@ export function PhoneDialogs() {
           }}
         />
       )}
-      {surface === "sync" && sync && (
-        <SyncDialog
+      {surface === "sync" && (sync || icloud || capabilities.icloud_sync) && (
+        <SyncSurface
+          icloud={icloud}
+          onIcloud={setIcloud}
+          supporter={supporter}
+          onAddEmail={() => {
+            askTurnOnSync();
+            setSurface("supporter");
+          }}
+          onShowBookmark={(bookmark) => {
+            setSurface(null);
+            setEditing(bookmark, "notes");
+          }}
           status={sync}
           plan={supporter?.plan ?? null}
           onStatus={setSync}

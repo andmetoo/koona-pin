@@ -2594,7 +2594,9 @@
       "footer": "Koona Pin {{version}} · your library stays on your devices",
       "activeHere": "Thank you · active on this iPhone",
       "claimTitle": "Sync isn't on yet",
-      "claimText": "Add your email to sync with your computers and keep Supporter on your other devices."
+      "claimText": "Add your email to sync with your computers and keep Supporter on your other devices.",
+      "icloudDevices": "Your Apple devices",
+      "icloudOffText": "Sync with iCloud on your Apple devices, or with Koona relay on every platform."
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2808,6 +2810,175 @@
       "networkText": "Koona Pin goes online for the pages and feeds you add, and to check for updates.",
       "networkTextStore": "Koona Pin goes online for the pages and feeds you add.",
       "loginTextBackground": "You can change this, and whether the app keeps running in the background, in Settings."
+    }
+  },
+  "icloud": {
+    "action": {
+      "manageRelay": "Manage relay sync",
+      "show": "Show",
+      "supporter": "See Supporter",
+      "turnOff": "Turn off…",
+      "turnOffIcloud": "Turn off iCloud sync…",
+      "turnOnAgain": "Turn on again…",
+      "useAccount": "Use this account…"
+    },
+    "mode": {
+      "addEmail": "Add email…",
+      "continue": "Continue",
+      "group": "How this library syncs",
+      "icloudHint": "Your Apple devices. No account needed.",
+      "lead": "Choose how this library syncs. It syncs one way at a time. You can switch later, and nothing is duplicated.",
+      "leadOnly": "Keep this library the same on your Apple devices. No account needed.",
+      "relay": "Koona relay",
+      "relayHint": "Every platform Koona Pin runs on. Needs an email account.",
+      "relayNeedsEmail": "Your purchase works without an account. Adding your email links it to one, so the relay can tell which devices are yours."
+    },
+    "notice": {
+      "account": {
+        "title": "iCloud isn’t available right now",
+        "body": "Check that this device is signed in to iCloud and that iCloud is on for Koona Pin. Sync goes on by itself."
+      },
+      "failed": {
+        "title": "Couldn’t sync with iCloud",
+        "body": "Koona Pin tries again by itself."
+      },
+      "move_blocked": {
+        "title": "Joining another library waits for an update",
+        "body": "This library is joining another one in your iCloud. Update Koona Pin to finish. Sync goes on meanwhile."
+      },
+      "newer_records": {
+        "title": "From a newer version of Koona Pin: {{count}}",
+        "body": "Bookmarks or other items a newer version saved are kept safe as they came. They show up here after you update."
+      },
+      "offline": {
+        "body": "Changes wait on this device and go out when it’s back online."
+      },
+      "quota_full": {
+        "title": "iCloud storage is full",
+        "body": "Changes wait on this device until there’s room. Free up space or get more iCloud storage."
+      },
+      "too_large": {
+        "title": "Notes too large to sync: {{count}}",
+        "body": "{{names}}. Shorten the note and the bookmark syncs.",
+        "bodyUnnamed": "Shorten the longest notes and those bookmarks sync.",
+        "others": "{{count}} more",
+        "quoted": "“{{title}}”"
+      }
+    },
+    "off": {
+      "title": "Turn off iCloud sync?",
+      "lead": "This library stays on this device either way.",
+      "keep": "Turn off and keep the iCloud copy",
+      "keepHint": "Only this device stops syncing. Your other devices keep syncing, and you can join again later.",
+      "delete": "Turn off and delete the iCloud copy",
+      "deleteHint": "Sync stops on all your devices. Each of them keeps its bookmarks.",
+      "confirm": "Turn off",
+      "deleteNext": "Delete from iCloud…",
+      "deleteTitle": "Delete the iCloud copy?",
+      "deleteText": "Your bookmarks stay on each of your devices. Sync stops on all of them until you turn it on again. This can’t be undone.",
+      "deleteConfirm": "Delete from iCloud",
+      "deleteFailed": "Couldn’t delete the iCloud copy, so sync is still on. Check the connection and try again, or keep the copy and turn off.",
+      "otherAccount": "The copy is in the other iCloud account and can’t be deleted from here.",
+      "signedOut": "Sign in to iCloud to delete the copy, or keep it and turn off."
+    },
+    "pause": {
+      "signed_out": {
+        "title": "Not signed in to iCloud",
+        "body": "Sign in to iCloud on this device and sync goes on by itself. Nothing was deleted."
+      },
+      "account_switched": {
+        "title": "A different iCloud account",
+        "body": "This device is signed in to another iCloud account than the one this library syncs with. Nothing was deleted. If you use this account, your other devices stay on the earlier one."
+      },
+      "zone_deleted": {
+        "title": "The iCloud copy was deleted",
+        "body": "It was deleted from another device. This library is untouched. Turning on again sends it to iCloud as a new copy."
+      },
+      "zone_purged": {
+        "title": "Koona Pin’s iCloud data was erased",
+        "body": "It was deleted in iCloud settings, or iCloud’s data was reset. Your bookmarks on this device are safe. Turning on again sends them to iCloud as a new copy."
+      },
+      "update_needed": {
+        "title": "Update Koona Pin to keep syncing",
+        "body": "Another of your devices has a newer version and moved this library where only that version reaches. Nothing was deleted."
+      },
+      "not_supporter": {
+        "title": "Sync is paused",
+        "body": "Supporter isn’t active on this device. Nothing was deleted, here or in iCloud. Sync goes on by itself when Supporter is back."
+      },
+      "relay_sync_on": {
+        "title": "Two ways of syncing are on",
+        "body": "Koona relay sync is on for this library too, so iCloud waits. Turn one of them off."
+      }
+    },
+    "perkOff": "Off · iCloud on your Apple devices, or Koona relay everywhere",
+    "refused": {
+      "failed": "Couldn’t reach iCloud. Check that this device is signed in to iCloud and online, then try again.",
+      "offline": "This device is offline. Connect to the internet and try again.",
+      "library_opening": "The library is still opening. Try again in a moment.",
+      "no_such_library": "That library is no longer in iCloud.",
+      "not_supporter": "iCloud sync comes with Supporter.",
+      "off": "iCloud sync is off.",
+      "paused": "iCloud sync is waiting for you. See the note above.",
+      "relay_sync_on": "Koona relay sync is on for this library. Turn it off first: a library syncs one way at a time."
+    },
+    "relayConflict": "iCloud sync is on for this library. Turn it off first: a library syncs one way at a time.",
+    "restore": {
+      "off": "iCloud sync is off after the restore. Your copy in iCloud wasn’t changed. Turn sync on to choose whether to join it.",
+      "turnOn": "Turn on iCloud sync…",
+      "offMaybe": "If this library synced with iCloud, that sync is off now. Your copy in iCloud wasn’t changed. Turn sync on again in Settings."
+    },
+    "row": {
+      "heading": "Syncs through",
+      "devices": "Your Apple devices signed in to this iCloud account",
+      "lastSync": "Last sync",
+      "never": "Not yet",
+      "unsent": "To upload",
+      "inbox": "Still arriving",
+      "kept": "Needs a newer version"
+    },
+    "settingsOff": "Off · iCloud on your Apple devices, or Koona relay everywhere",
+    "setup": {
+      "looking": "Looking in your iCloud…",
+      "found": "Koona Pin is already in your iCloud. Join that library, or start a new one.",
+      "group": "Join or start new",
+      "join": "Join the library from {{date}}",
+      "joinUndated": "Join the library in iCloud",
+      "joinHint": "This library and that one become one. Bookmarks from both are kept, and an address saved in both becomes one bookmark.",
+      "fresh": "Start a new library in iCloud",
+      "freshHint": "It stays separate from what’s in iCloud now.",
+      "joinAction": "Join",
+      "freshAction": "Start new",
+      "turnOn": "Turn on iCloud sync"
+    },
+    "status": {
+      "first": "First sync with iCloud…",
+      "firstBody": "Keep Koona Pin open until it finishes. It goes on whenever the app is open.",
+      "on": "iCloud sync is on",
+      "synced": "Synced with iCloud {{when}}",
+      "syncing": "Syncing with iCloud…"
+    },
+    "summary": {
+      "on": "iCloud · on",
+      "synced": "iCloud · synced {{when}}",
+      "syncing": "iCloud · syncing…",
+      "waiting": "iCloud · {{what}}"
+    },
+    "supporter": {
+      "activeText": "Paper, Sepia, the heart and iCloud sync are yours. No account needed.",
+      "emailTitle": "Optional: add your email",
+      "emailAdds": "Only needed to sync through Koona relay on other platforms and to publish lists as a verified author. You can skip it.",
+      "addEmail": "Add email",
+      "emailStep": "Supporter and iCloud sync work without this. Your email is only for sync through Koona relay on other platforms and for verified-author lists. We’ll send a 6-digit code to confirm it — or do it later.",
+      "authorHint": "Your purchase works without an account. Author lists are verified by email: add yours to publish as an author. It also opens sync through Koona relay on other platforms.",
+      "setUp": "Set up iCloud sync",
+      "manage": "Manage sync"
+    },
+    "turnOff": "Turn off…",
+    "name": "iCloud",
+    "relayOn": {
+      "title": "Koona relay sync is on for this library",
+      "body": "A library syncs one way at a time."
     }
   }
 }

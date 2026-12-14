@@ -21,7 +21,7 @@ import { type NoticeTiming, useNotices, useUndo } from "./notices";
 import { useReading } from "./reading";
 import { isNarrowed, sectionCount, sectionName } from "./sections";
 import { findNode, treeOf } from "../services/collectionTree";
-import { useAppSettings, useLibraryHealth, useSupporter } from "./status";
+import { useAppSettings, useIcloudAfterRestore, useLibraryHealth, useSupporter } from "./status";
 import { useSurfaces } from "./surfaces";
 
 const EMPTY_NOTIFICATIONS: AppNotification[] = [];
@@ -49,6 +49,8 @@ export function useAppState(desktop: DesktopStatus | null, { noticeTiming }: { n
   const update = desktop?.update ?? null;
   const capture = desktop?.capture ?? null;
   const surfaces = useSurfaces({ supporter: supporter.supporter, sync: supporter.sync, update });
+  /** A restore turns iCloud sync off: its result says so (IcloudOffNote). */
+  const icloudRestore = useIcloudAfterRestore(supporter.icloud, supporter.setIcloud, surfaces.surface);
   /** «Refresh previews» for many bookmarks: Settings → Storage, the selection bar, the notification centre. */
   const previews = usePreviewRefresh();
   const lib = useLibraryView(t, nav, notices, previews.handingOff);
@@ -148,6 +150,7 @@ export function useAppState(desktop: DesktopStatus | null, { noticeTiming }: { n
     measureHead,
     searchRef,
     ...supporter,
+    icloudRestore,
     ...look,
     ...surfaces,
     previews,
