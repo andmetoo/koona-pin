@@ -282,14 +282,18 @@ test("another iCloud account: use it (join or new) or turn off; its copy can't b
   await expect(dialog.locator('[data-icloud-banner^="pause:"]')).toHaveCount(0);
 });
 
-test("the copy deleted elsewhere: turn on again, or off with nothing left to delete", async ({ page }) => {
-  await openStore(page, { ...OWNER, icloud: "zone_purged" });
-  const dialog = await openSync(page);
-  await dialog.locator('[data-icloud-banner="pause:zone_purged"]').getByRole("button", { name: "Turn off…" }).click();
-  await expect(dialog.getByRole("radio")).toHaveCount(1);
-  await dialog.getByRole("button", { name: "Turn off", exact: true }).click();
-  await expect(view(dialog)).toHaveAttribute("data-icloud-view", "mode");
-});
+for (const state of ["zone_deleted", "zone_purged"])
+  test(`the copy gone (${state}): turn on again, or off with nothing left to keep or delete`, async ({ page }, info) => {
+    await openStore(page, { ...OWNER, icloud: state });
+    const dialog = await openSync(page);
+    await dialog.locator(`[data-icloud-banner="pause:${state}"]`).getByRole("button", { name: "Turn off…" }).click();
+    await expect(dialog.getByRole("radio")).toHaveCount(0);
+    await expect(dialog).toContainText("The iCloud copy is already gone, so there’s nothing to delete.");
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    if (state === "zone_purged") await shoot(page, info, "turn-off-copy-gone");
+    await dialog.getByRole("button", { name: "Turn off", exact: true }).click();
+    await expect(view(dialog)).toHaveAttribute("data-icloud-view", "mode");
+  });
 
 const NOTICES: { state: string; id: string; title: string; body: string; action?: string }[] = [
   { state: "too_large", id: "notice:too_large", title: "Notes too large to sync: 3", body: "Shorten the note and the bookmark syncs.", action: "Show" },
@@ -598,6 +602,17 @@ test("deleting the copy is no longer offered once the account signs out under th
   await setIcloud(page, "on");
   await expect(view(dialog)).toHaveAttribute("data-icloud-view", "turnOff");
   await expect(view(dialog).locator('[data-choice="keep"]')).toHaveAttribute("aria-checked", "true");
+});
+
+test("the copy deleted elsewhere under the open turn-off step: the answers go, and the focus stays in the dialog", async ({ page }) => {
+  await openStore(page, { ...OWNER, icloud: "on" });
+  const dialog = await openSync(page);
+  await dialog.locator("[data-icloud-turn-off]").click();
+  await view(dialog).locator('[data-choice="keep"]').focus();
+  await setIcloud(page, "zone_deleted");
+  await expect(dialog.getByRole("radio")).toHaveCount(0);
+  await expect(dialog).toContainText("The iCloud copy is already gone, so there’s nothing to delete.");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
 });
 
 test("a relay prompt that comes while iCloud's dialog is open does not take it over", async ({ page }) => {

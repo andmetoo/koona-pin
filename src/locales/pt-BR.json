@@ -3015,7 +3015,8 @@
       "deleteConfirm": "Excluir do iCloud",
       "deleteFailed": "Não foi possível excluir a cópia do iCloud, então a sincronização continua ativada. Verifique a conexão e tente de novo, ou mantenha a cópia e desative.",
       "otherAccount": "A cópia está na outra conta do iCloud e não pode ser excluída daqui.",
-      "signedOut": "Entre no iCloud para excluir a cópia, ou mantenha-a e desative."
+      "signedOut": "Entre no iCloud para excluir a cópia, ou mantenha-a e desative.",
+      "goneLead": "A cópia do iCloud não existe mais, então não há nada para excluir. Esta biblioteca fica neste dispositivo."
     },
     "pause": {
       "signed_out": {

@@ -3151,7 +3151,8 @@
       "deleteConfirm": "Usuń z iCloud",
       "deleteFailed": "Nie udało się usunąć kopii z iCloud, więc synchronizacja nadal jest włączona. Sprawdź połączenie i spróbuj ponownie albo zachowaj kopię i wyłącz synchronizację.",
       "otherAccount": "Kopia jest na innym koncie iCloud i stąd nie można jej usunąć.",
-      "signedOut": "Zaloguj się do iCloud, aby usunąć kopię, albo ją zachowaj i wyłącz synchronizację."
+      "signedOut": "Zaloguj się do iCloud, aby usunąć kopię, albo ją zachowaj i wyłącz synchronizację.",
+      "goneLead": "Kopii w iCloud już nie ma, więc nie ma czego usuwać. Biblioteka zostaje na tym urządzeniu."
     },
     "pause": {
       "signed_out": {

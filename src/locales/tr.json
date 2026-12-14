@@ -2879,7 +2879,8 @@
       "deleteConfirm": "iCloud'dan sil",
       "deleteFailed": "iCloud kopyası silinemedi, bu yüzden eşitleme hâlâ açık. Bağlantıyı kontrol edip yeniden deneyin ya da kopyayı koruyup eşitlemeyi kapatın.",
       "otherAccount": "Kopya diğer iCloud hesabında ve buradan silinemez.",
-      "signedOut": "Kopyayı silmek için iCloud'da oturum açın ya da kopyayı koruyup eşitlemeyi kapatın."
+      "signedOut": "Kopyayı silmek için iCloud'da oturum açın ya da kopyayı koruyup eşitlemeyi kapatın.",
+      "goneLead": "iCloud kopyası artık yok, silinecek bir şey kalmadı. Kitaplık bu cihazda kalır."
     },
     "pause": {
       "signed_out": {

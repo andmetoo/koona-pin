@@ -2743,7 +2743,8 @@
       "deleteConfirm": "从 iCloud 删除",
       "deleteFailed": "无法删除 iCloud 副本，因此同步仍保持开启。请检查网络后重试，或保留副本并关闭同步。",
       "otherAccount": "副本在另一个 iCloud 账户中，无法在这里删除。",
-      "signedOut": "请登录 iCloud 以删除副本，或者保留副本并关闭同步。"
+      "signedOut": "请登录 iCloud 以删除副本，或者保留副本并关闭同步。",
+      "goneLead": "iCloud 副本已不存在，没有可删除的内容。此资料库会保留在这台设备上。"
     },
     "pause": {
       "signed_out": {
