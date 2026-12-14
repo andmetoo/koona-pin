@@ -131,13 +131,27 @@ export function hostStartedApps(binary = appBinary()) {
  * while another one runs, an app the test starts hands over to it and exits,
  * and the host waits for nothing. Stop early with the reason instead.
  */
-export function assertNoOtherApp() {
+/** Whether a running executable is signed with the App Sandbox entitlement. */
+function isSandboxed(executable) {
+  try {
+    const entitlements = execFileSync("codesign", ["-d", "--entitlements", "-", "--xml", executable], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    return /<key>com\.apple\.security\.app-sandbox<\/key>\s*<true\/>/.test(entitlements);
+  } catch {
+    return false;
+  }
+}
+
+export function assertNoOtherApp({ sandboxed = false } = {}) {
   if (process.platform === "darwin") {
     // The app's executable: koonapin in a build, «Koona Pin» inside an installed .app.
     const others = execFileSync("ps", ["-axo", "pid=,comm="], { encoding: "utf8" })
       .split("\n")
       .map((line) => line.trim().match(/^(\d+) (.+)$/))
-      .filter((m) => m && ["koonapin", "Koona Pin"].includes(path.basename(m[2])));
+      .filter((m) => m && ["koonapin", "Koona Pin"].includes(path.basename(m[2])))
+      // `sandboxed`: a sandboxed copy (the Mac App Store's, TestFlight's) may stay. Its single-instance
+      // socket, pipe and data are inside its container, so a test build of the store's beside it,
+      // which opens no capture pipe, takes nothing of its.
+      .filter((m) => !(sandboxed && isSandboxed(m[2])));
     if (others.length)
       throw new Error(
         `Quit Koona Pin before this check (menu bar → Quit): only one instance runs per user, so the test app would exit at once.\n${others.map((m) => `${m[1]} ${m[2]}`).join("\n")}`,
