@@ -490,7 +490,8 @@ function IcloudDialog({
 
   // Turning off: the library stays here either way; the copy in iCloud is kept unless asked.
   const turnOffPanel = (sizing: boolean) => (
-    <div className="flex flex-1 flex-col" data-icloud-view={sizing ? undefined : "turnOff"}>
+    // Laid out anew when the copy goes under the open step: the focus moves with it, off an answer that is no longer there.
+    <div key={!sizing && copyGone ? "gone" : "choice"} className="flex flex-1 flex-col" data-icloud-view={sizing ? undefined : "turnOff"}>
       {/* A copy that is gone leaves nothing to choose: no copy to keep, none to delete. */}
       <p className="text-sm leading-[18px]">{t(!sizing && copyGone ? "icloud.off.goneLead" : "icloud.off.lead")}</p>
       {(sizing || !copyGone) && (
@@ -508,7 +509,7 @@ function IcloudDialog({
       )}
       {note(sizing, t("icloud.off.deleteFailed"))}
       <Footer>
-        {/* With no answers to choose among, the focus has nowhere to land but here. */}
+        {/* With no answers to choose among, the focus starts on the way back, not on the step as a whole. */}
         <Button variant="outline" size="lg" autoFocus={!sizing && copyGone} disabled={busy} onClick={back}>
           {t("common.cancel")}
         </Button>

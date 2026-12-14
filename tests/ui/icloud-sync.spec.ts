@@ -604,6 +604,17 @@ test("deleting the copy is no longer offered once the account signs out under th
   await expect(view(dialog).locator('[data-choice="keep"]')).toHaveAttribute("aria-checked", "true");
 });
 
+test("the copy deleted elsewhere under the open turn-off step: the answers go, and the focus stays in the dialog", async ({ page }) => {
+  await openStore(page, { ...OWNER, icloud: "on" });
+  const dialog = await openSync(page);
+  await dialog.locator("[data-icloud-turn-off]").click();
+  await view(dialog).locator('[data-choice="keep"]').focus();
+  await setIcloud(page, "zone_deleted");
+  await expect(dialog.getByRole("radio")).toHaveCount(0);
+  await expect(dialog).toContainText("The iCloud copy is already gone, so there’s nothing to delete.");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+});
+
 test("a relay prompt that comes while iCloud's dialog is open does not take it over", async ({ page }) => {
   await openStore(page, { icloud: "on", sync: "on" }, { supporter: "supporter" });
   const dialog = await openSync(page);
