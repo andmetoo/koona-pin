@@ -528,7 +528,9 @@ fn absorb(conn: &Connection, incoming: Vec<Incoming>) -> Result<Absorbed> {
                             name: incoming.name.clone(),
                             kind: LIBRARY_KIND.into(),
                             version: incoming.version,
-                            system: incoming.system.clone(),
+                            // A copy applied again (not one the zone just gave) keeps the
+                            // system fields the zone gave with it.
+                            system: if incoming.fresh { incoming.system.clone() } else { old.as_ref().and_then(|row| row.system.clone()) },
                             held: Some(joined.encode()),
                             flags: if joined != server { UNSENT } else { 0 },
                         },
@@ -567,7 +569,7 @@ fn absorb(conn: &Connection, incoming: Vec<Incoming>) -> Result<Absorbed> {
     // data from one device must not stop the rest.
     let batch: Vec<Group> = known.iter().flat_map(|k| k.groups.iter().cloned()).collect();
     let mut refused: BTreeSet<Uuid> = BTreeSet::new();
-    match koona_sync::apply(conn, &batch) {
+    match if batch.is_empty() { Ok(Applied::default()) } else { koona_sync::apply(conn, &batch) } {
         Ok(applied) => out.applied = applied,
         Err(_) => {
             for k in &known {
@@ -624,9 +626,7 @@ fn settle(conn: &Connection, kept_too: bool) -> Result<Applied> {
         let mut incoming = Vec::new();
         for name in &names {
             if let Some(Row { name, kind, version, held: Some(state), .. }) = row(conn, name)? {
-                if name != LIBRARY_NAME {
-                    incoming.push(Incoming { name, kind, version, state, system: None, fresh: false });
-                }
+                incoming.push(Incoming { name, kind, version, state, system: None, fresh: false });
             }
         }
         let applied = absorb(conn, incoming)?.applied;
@@ -1191,6 +1191,12 @@ impl Driver {
             let applied = settle(conn, kept_too)?;
             if kept_too {
                 set_meta(conn, MODEL_SEEN, Some(&model))?;
+                // The zone's own record may be one this build reads now, and say it is closed.
+                let library = row(conn, LIBRARY_NAME)?.filter(|row| row.flags & KEPT == 0);
+                let library = library.and_then(|row| row.held).and_then(|held| LibraryState::decode(&held).ok());
+                if let Some(zone) = meta(conn, ZONE)? {
+                    follow(conn, &zone, library.as_ref())?;
+                }
             }
             // Once the zone was read whole (or is this device's to make): what it lacks goes up.
             if flag(conn, UPLOAD_ALL)? && (clean || !made) && meta(conn, MOVING_TO)?.is_none() {
@@ -1278,12 +1284,14 @@ impl Driver {
         self.command(guard, |engine| engine.send())?;
         self.paused()?;
         if std::mem::take(&mut self.core.shared().zone_missing) {
-            // The fetch reports why the zone is gone: it pauses, or makes the zone again, and
-            // only then is there more to send.
+            // The fetch reports why the zone is gone: it pauses, or the zone is there again
+            // (made by this device or another) and what failed goes once more. A fetch that
+            // failed itself says nothing, and nothing more is due.
             self.fetch_with(guard)?;
             self.paused()?;
             self.core.notify(Notice::Status);
-            return Ok(!self.core.shared().zone_made);
+            let shared = self.core.shared();
+            return Ok(!shared.zone_made || !shared.fetch_failed);
         }
         let again = self.core.shared().again;
         let changed = self.core.tx(|conn| Ok(own_counter(conn)? > queued(conn)?))?;
@@ -1355,17 +1363,11 @@ impl Driver {
         if pause == Some(Pause::UpdateNeeded) {
             // This build may be the update: it goes on once it reaches the container the
             // library moved to.
-            let (container, kept, read) = self.core.tx(|conn| {
-                let kept = row(conn, LIBRARY_NAME)?.is_some_and(|row| row.flags & KEPT != 0);
-                let read = meta(conn, MODEL_SEEN)?.as_deref() == Some(MODEL.to_string().as_str());
-                Ok((meta(conn, MOVING_CONTAINER)?, kept, read))
-            })?;
+            let container = self.core.tx(|conn| meta(conn, MOVING_CONTAINER))?;
             let reachable = match container {
                 // Not knowing this build's container keeps the pause.
                 Some(container) => bridge::container().is_ok_and(|own| own == container),
-                // The zone's own record is one this build may not read: the pause holds until
-                // a build of another model has had its fetch, which reads the record again.
-                None => !(kept && read),
+                None => true,
             };
             if reachable {
                 self.core.tx(|conn| set_meta(conn, PAUSE, None))?;
@@ -1414,8 +1416,8 @@ impl Driver {
         }
         if close && self.core.tx(|conn| Ok(row(conn, LIBRARY_NAME)?.is_some_and(|row| row.flags & KEPT != 0)))? {
             // The zone's record is one only a newer build may read: this build cannot close the
-            // zone, so the library stays in it.
-            self.core.pause(Pause::UpdateNeeded);
+            // zone. Only the move waits (`Status::moving_to` and `kept` say so): the library
+            // goes on syncing where it is, as the other devices in the zone do.
             return Ok(false);
         }
         if close {
@@ -1448,8 +1450,9 @@ impl Driver {
                     break;
                 }
             }
-            if self.core.tx(|conn| Ok(row(conn, LIBRARY_NAME)?.is_some_and(|row| row.flags & UNSENT != 0)))? {
-                // Not saved (offline, rate limit): the library stays until its zone says where it went.
+            if self.core.tx(|conn| Ok(row(conn, LIBRARY_NAME)?.is_none_or(|row| row.flags & (UNSENT | KEPT) != 0)))? {
+                // Not saved (offline, rate limit), or the zone now holds a record this build
+                // may not read: the library stays until its zone says where it went.
                 return Ok(false);
             }
         }
@@ -1512,14 +1515,20 @@ impl Driver {
     /// Turns iCloud sync off for the library, which stays on the device as it is. With
     /// `delete_copy` the zone and every record in it are deleted first ("turn off and delete the
     /// iCloud copy"); the other devices then stop and ask. If the deletion does not go through,
-    /// this is an error and sync stays on; so it is while another account is signed in
-    /// ([`Pause::AccountSwitched`]), whose copy this is not.
+    /// this is an error and sync stays on; so it is while the account is signed out or another
+    /// one is signed in ([`Pause::SignedOut`], [`Pause::AccountSwitched`]): the copy is not there.
     pub fn turn_off(&self, delete_copy: bool) -> Result<()> {
         let mut guard = self.engine();
-        if delete_copy && self.core.shared().pause == Some(Pause::AccountSwitched) {
-            // The copy is in the account that was signed in before: it cannot be deleted from
-            // this one, and saying it was would be untrue.
-            return Err(Error::Paused(Pause::AccountSwitched));
+        // The copy is in the account that was signed in when sync ran: it cannot be deleted
+        // while that account is signed out or another one is signed in, and saying it was
+        // would be untrue.
+        let other_account = |core: &Core| core.shared().pause.filter(|pause| matches!(pause, Pause::AccountSwitched | Pause::SignedOut));
+        if delete_copy {
+            // A sign-out may have been followed by another account, or by the same one.
+            let _ = self.resume(&mut guard);
+            if let Some(pause) = other_account(&self.core) {
+                return Err(Error::Paused(pause));
+            }
         }
         if delete_copy && self.core.shared().zone.is_some() {
             {
@@ -1533,14 +1542,20 @@ impl Driver {
                 .command(&mut guard, |engine| engine.delete_zone())
                 .and_then(|()| self.command(&mut guard, |engine| engine.send()));
             // Deleted when the transport said so, or when the account no longer lists the zone.
-            let deleted = self.core.shared().zone_deleted
-                || bridge::list_zones(self.core.config.engine).is_ok_and(|zones| !zones.contains(&zone));
+            // An account change noticed during the attempt: nothing was deleted of this library's.
+            let account = other_account(&self.core);
+            let deleted = account.is_none()
+                && (self.core.shared().zone_deleted
+                    || bridge::list_zones(self.core.config.engine).is_ok_and(|zones| !zones.contains(&zone)));
             if !deleted {
                 // Not deleted (offline, rate limit): sync stays as it is, for another try. The
                 // deletion must not stay pending in the transport, where a later send would
                 // carry it out: the engine opens again from the state it had before.
                 *guard = None;
                 self.core.tx(|conn| set_meta(conn, ENGINE_STATE, before.as_deref()))?;
+                if let Some(pause) = account {
+                    return Err(Error::Paused(pause));
+                }
                 let code = self.core.shared().last_error.clone();
                 return Err(attempt.err().unwrap_or_else(|| {
                     Error::Cloud(bridge::Error {
@@ -1610,6 +1625,19 @@ mod tests {
         let conn = library.lock().unwrap();
         assert_eq!(meta(&conn, ENGINE_STATE).unwrap().as_deref(), Some("after the page"));
         assert!(row(&conn, "a").unwrap().is_some());
+    }
+
+    #[test]
+    fn a_zone_record_kept_whole_is_read_again_with_the_other_kept_records() {
+        let (_core, library) = core(None);
+        let conn = library.lock().unwrap();
+        // As a build that could not read it left it; this build can.
+        let closed = LibraryState { closed: Some(Successor { zone: "library-0193a0c4-7b2e-7c3d-9e4f-000000000002".into(), container: None, more: BTreeMap::new() }), ..LibraryState::default() };
+        put(&conn, &Row { name: LIBRARY_NAME.into(), kind: LIBRARY_KIND.into(), version: MODEL, system: Some(vec![7]), held: Some(closed.encode()), flags: KEPT }).unwrap();
+        settle(&conn, true).unwrap();
+        let row = row(&conn, LIBRARY_NAME).unwrap().unwrap();
+        assert_eq!((row.flags & KEPT, row.system), (0, Some(vec![7])), "read, on the tag the zone gave");
+        assert_eq!(LibraryState::decode(&row.held.unwrap()).unwrap(), closed);
     }
 
     #[test]

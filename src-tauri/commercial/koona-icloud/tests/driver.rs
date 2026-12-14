@@ -654,6 +654,34 @@ fn a_library_replaced_under_the_driver_stays_in_its_zone() {
 }
 
 #[test]
+fn a_copy_in_another_account_is_not_said_to_be_deleted() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    // Another account signs in, and "delete the copy" is the first thing asked.
+    fake::set_account("available", Some("user-2"));
+    assert!(matches!(a.driver.turn_off(true), Err(Error::Paused(Pause::AccountSwitched))));
+    assert_eq!(a.status().zone.as_deref(), Some(zone.as_str()), "sync is not turned off");
+
+    // Signed out, then another account: the pause is still the sign-out's when it is asked.
+    let b = Device::new(2);
+    fake::set_account("available", Some("user-1"));
+    b.driver.start(Start::Join(zone.clone())).unwrap();
+    b.sync();
+    fake::set_account("noAccount", None);
+    assert!(b.driver.sync().is_err());
+    assert_eq!(b.status().pause, Some(Pause::SignedOut));
+    assert!(matches!(b.driver.turn_off(true), Err(Error::Paused(Pause::SignedOut))));
+    fake::set_account("available", Some("user-2"));
+    assert!(matches!(b.driver.turn_off(true), Err(Error::Paused(Pause::AccountSwitched))));
+    // The copy is where it was.
+    fake::set_account("available", Some("user-1"));
+    assert_eq!(list_zones(EngineKind::Fake).unwrap(), [zone]);
+}
+
+#[test]
 fn a_restore_fetches_the_zone_from_the_start_whatever_the_transport_reported_since() {
     let _cloud = cloud();
     let a = Device::first(1);
@@ -733,13 +761,15 @@ fn a_zone_whose_record_only_a_newer_build_reads_is_not_closed_by_this_one() {
     let older = "library-00000000-0000-7000-8000-000000000001";
     fake::put(&library(older, "{\"v\":1}"));
     a.restart(false);
-    assert!(matches!(a.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
-    assert_eq!(a.zone(), zone, "the library stays");
+    // Only the move waits: the library goes on syncing where it is.
+    a.add(11, "https://example.com/b", "B");
+    let status = a.sync();
+    assert_eq!((status.pause, status.kept, status.unsent), (None, 1, 0));
+    assert_eq!((status.zone.as_deref(), status.moving_to.as_deref()), (Some(zone.as_str()), Some(older)));
+    assert!(server(&zone, uid(11)).is_some());
     assert_eq!(server(&zone, "library").unwrap().state, newer, "and the record is as the newer build left it");
-    // The pause holds for every call, not only for the one that set it.
-    assert!(matches!(a.driver.fetch(), Err(Error::Paused(Pause::UpdateNeeded))));
-    assert!(matches!(a.driver.send(), Err(Error::Paused(Pause::UpdateNeeded))));
-    assert_eq!(a.status().pause, Some(Pause::UpdateNeeded));
+    a.driver.fetch().unwrap();
+    assert_eq!(a.status().pause, None);
 }
 
 #[test]
