@@ -2876,8 +2876,10 @@
     outline: none;
   }
   /* iCloud sync's overview (IcloudSyncDialog): more below the fold fades out instead of ending in a
-     cut line. A mask, not a strip of colour: the dialog is translucent, and a strip would show. */
+     cut line. A mask, not a strip of colour: the dialog is translucent, and a strip would show.
+     What the keyboard scrolls to stops above the fade. */
   .icloud-more {
+    scroll-padding-bottom: 20px;
     mask-image: linear-gradient(to top, transparent, #000 20px);
   }
   /* iCloud sync's exchange under way (IcloudSyncDialog): how much is left is not known, so the

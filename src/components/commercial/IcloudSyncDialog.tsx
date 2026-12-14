@@ -508,7 +508,8 @@ function IcloudDialog({
       )}
       {note(sizing, t("icloud.off.deleteFailed"))}
       <Footer>
-        <Button variant="outline" size="lg" disabled={busy} onClick={back}>
+        {/* With no answers to choose among, the focus has nowhere to land but here. */}
+        <Button variant="outline" size="lg" autoFocus={!sizing && copyGone} disabled={busy} onClick={back}>
           {t("common.cancel")}
         </Button>
         {removing && !sizing ? (

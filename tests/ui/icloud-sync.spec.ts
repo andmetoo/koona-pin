@@ -282,16 +282,18 @@ test("another iCloud account: use it (join or new) or turn off; its copy can't b
   await expect(dialog.locator('[data-icloud-banner^="pause:"]')).toHaveCount(0);
 });
 
-test("the copy deleted elsewhere: turn on again, or off with nothing left to delete", async ({ page }, info) => {
-  await openStore(page, { ...OWNER, icloud: "zone_purged" });
-  const dialog = await openSync(page);
-  await dialog.locator('[data-icloud-banner="pause:zone_purged"]').getByRole("button", { name: "Turn off…" }).click();
-  await expect(dialog.getByRole("radio")).toHaveCount(0);
-  await expect(dialog).toContainText("The iCloud copy is already gone, so there’s nothing to delete.");
-  await shoot(page, info, "turn-off-copy-gone");
-  await dialog.getByRole("button", { name: "Turn off", exact: true }).click();
-  await expect(view(dialog)).toHaveAttribute("data-icloud-view", "mode");
-});
+for (const state of ["zone_deleted", "zone_purged"])
+  test(`the copy gone (${state}): turn on again, or off with nothing left to keep or delete`, async ({ page }, info) => {
+    await openStore(page, { ...OWNER, icloud: state });
+    const dialog = await openSync(page);
+    await dialog.locator(`[data-icloud-banner="pause:${state}"]`).getByRole("button", { name: "Turn off…" }).click();
+    await expect(dialog.getByRole("radio")).toHaveCount(0);
+    await expect(dialog).toContainText("The iCloud copy is already gone, so there’s nothing to delete.");
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    if (state === "zone_purged") await shoot(page, info, "turn-off-copy-gone");
+    await dialog.getByRole("button", { name: "Turn off", exact: true }).click();
+    await expect(view(dialog)).toHaveAttribute("data-icloud-view", "mode");
+  });
 
 const NOTICES: { state: string; id: string; title: string; body: string; action?: string }[] = [
   { state: "too_large", id: "notice:too_large", title: "Notes too large to sync: 3", body: "Shorten the note and the bookmark syncs.", action: "Show" },
