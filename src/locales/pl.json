@@ -3246,6 +3246,7 @@
       "setUp": "Skonfiguruj synchronizację z iCloud",
       "manage": "Zarządzaj synchronizacją"
     },
-    "turnOff": "Wyłącz…"
+    "turnOff": "Wyłącz…",
+    "name": "iCloud"
   }
 }

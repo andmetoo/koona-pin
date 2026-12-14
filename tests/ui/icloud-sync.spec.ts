@@ -443,10 +443,12 @@ test("from the keyboard: the choice, Continue and Escape", async ({ page }) => {
   await openStore(page, OWNER);
   const dialog = await openSync(page);
   await expect(dialog.getByRole("button", { name: "Continue" })).toBeFocused();
+  // The group is one stop, on the chosen answer; the arrow moves to the other and chooses it.
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByRole("radio", { name: /iCloud/ })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
   await expect(dialog.getByRole("radio", { name: /Koona relay/ })).toBeFocused();
-  await page.keyboard.press("Enter");
   await expect(dialog.getByRole("radio", { name: /Koona relay/ })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -513,3 +515,40 @@ for (const language of LANGUAGES)
       await check("mode");
       expect(problems).toEqual([]);
     });
+
+test("the status that cannot be read is said, with a way to ask again", async ({ page }) => {
+  // An account's row leads to the dialog whatever iCloud answered at the start.
+  await openStore(page, { icloudFail: "status" }, { supporter: "supporter" });
+  const dialog = await openSync(page);
+  await expect(view(dialog)).toHaveAttribute("data-icloud-view", "unread");
+  await expect(dialog.getByRole("alert")).toHaveText("Couldn’t reach iCloud. Check that this device is signed in to iCloud and online, then try again.");
+  // iCloud answers again: «Try again» shows the dialog as it is.
+  await page.evaluate(() => localStorage.removeItem("koonapin.demo.icloudFail"));
+  await dialog.getByRole("button", { name: "Try again" }).click();
+  await expect(view(dialog)).toHaveAttribute("data-icloud-view", "mode");
+});
+
+test("the answers are radios to the keyboard: one Tab stop, the arrows move and choose", async ({ page }) => {
+  await openStore(page, { ...OWNER, icloud: "on" });
+  const dialog = await openSync(page);
+  await dialog.locator("[data-icloud-turn-off]").click();
+  const keep = view(dialog).locator('[data-choice="keep"]');
+  const remove = view(dialog).locator('[data-choice="delete"]');
+  await expect(keep).toHaveAttribute("tabindex", "0");
+  await expect(remove).toHaveAttribute("tabindex", "-1");
+  await keep.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(remove).toBeFocused();
+  await expect(remove).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("ArrowDown");
+  await expect(keep).toBeFocused();
+  await expect(keep).toHaveAttribute("aria-checked", "true");
+});
+
+test("a computer to approve on the relay is shown even while iCloud sync is on", async ({ page }) => {
+  await openStore(page, { icloud: "on", sync: "pairing" }, { supporter: "supporter" });
+  const dialog = page.getByRole("dialog");
+  // The prompt opens the Sync dialog by itself, on the relay's own screen.
+  await expect(dialog.locator("[data-sync-view]")).toHaveAttribute("data-sync-view", "pairHub");
+  await expect(dialog.locator("[data-icloud-view]")).toHaveCount(0);
+});

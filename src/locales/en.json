@@ -2974,6 +2974,7 @@
       "setUp": "Set up iCloud sync",
       "manage": "Manage sync"
     },
-    "turnOff": "Turn off…"
+    "turnOff": "Turn off…",
+    "name": "iCloud"
   }
 }

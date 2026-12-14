@@ -3110,6 +3110,7 @@
       "setUp": "Podesi sinhronizaciju sa iCloud",
       "manage": "Upravljaj sinhronizacijom"
     },
-    "turnOff": "Isključi…"
+    "turnOff": "Isključi…",
+    "name": "iCloud"
   }
 }

@@ -154,25 +154,27 @@ export function useAppSettings(page: string, say: (text: string, alert?: boolean
 /**
  * A restored library starts with iCloud sync off (docs/decisions.md): whether a restore made
  * through `surface` just turned it off, so its result can say so and offer the way back.
- * `restored` is called once the restore went through; it reads the status again.
+ * `restored` is called once the restore went through; it reads the status again, and the status's
+ * own events are followed after it.
  */
 export function useIcloudAfterRestore(icloud: IcloudStatus | null, setIcloud: (status: IcloudStatus) => void, surface: string | null) {
-  const wasOn = useRef(false);
-  const [turnedOff, setTurnedOff] = useState(false);
+  const [wasOn, setWasOn] = useState(false);
+  const [done, setDone] = useState(false);
   const enabled = !!icloud?.enabled;
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
   // As the surface opens: what a restore made from it would turn off.
   useEffect(() => {
-    wasOn.current = enabledRef.current;
-    setTurnedOff(false);
+    setWasOn(enabledRef.current);
+    setDone(false);
   }, [surface]);
   const restored = useCallback(async () => {
     if (!capabilities.icloud_sync) return;
+    setDone(true);
     const now = await api.getIcloudStatus().catch(() => null);
-    if (!now) return;
-    setIcloud(now);
-    if (wasOn.current && !now.enabled) setTurnedOff(true);
+    if (now) setIcloud(now);
   }, [setIcloud]);
-  return { turnedOff, restored };
+  // From the status as it stands, not from one read of it: sync that goes off a moment after the
+  // restore answered (its event comes later) is still said.
+  return { turnedOff: done && wasOn && !enabled, restored };
 }

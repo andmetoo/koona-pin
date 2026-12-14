@@ -2838,6 +2838,7 @@
       "setUp": "设置 iCloud 同步",
       "manage": "管理同步"
     },
-    "turnOff": "关闭…"
+    "turnOff": "关闭…",
+    "name": "iCloud"
   }
 }

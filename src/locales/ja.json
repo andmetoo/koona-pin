@@ -2838,6 +2838,7 @@
       "setUp": "iCloud 同期を設定",
       "manage": "同期を管理"
     },
-    "turnOff": "オフにする…"
+    "turnOff": "オフにする…",
+    "name": "iCloud"
   }
 }

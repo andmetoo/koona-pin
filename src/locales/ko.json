@@ -2838,6 +2838,7 @@
       "setUp": "iCloud 동기화 설정",
       "manage": "동기화 관리"
     },
-    "turnOff": "끄기…"
+    "turnOff": "끄기…",
+    "name": "iCloud"
   }
 }

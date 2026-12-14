@@ -2974,6 +2974,7 @@
       "setUp": "iCloud-Synchronisierung einrichten",
       "manage": "Synchronisierung verwalten"
     },
-    "turnOff": "Ausschalten…"
+    "turnOff": "Ausschalten…",
+    "name": "iCloud"
   }
 }

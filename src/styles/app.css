@@ -4022,11 +4022,14 @@
 }
 :root[data-platform] dialog.app-dialog[open] {
   inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 32px);
   max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px);
 }
-/* iCloud sync's dialog on a phone (IcloudSyncDialog): every control is a finger's target, 48 px
-   at least; the quiet text buttons keep their look and get the height. */
+/* iCloud sync's dialog on a phone (IcloudSyncDialog): it keeps inside the safe areas sideways too,
+   and every control is a finger's target, 48 px at least; the quiet text buttons keep their look
+   and get the height. */
+:root[data-platform] dialog.app-dialog[open]:has([data-icloud-view]) {
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 32px);
+}
 :root[data-platform] dialog.app-dialog:has([data-icloud-view]) button {
   min-height: 48px;
   min-width: 48px;

@@ -167,7 +167,8 @@ export function icloudSummary(status: IcloudStatus | null, t: TFunction, languag
   if (!status?.enabled) return null;
   if (status.pause) return { tone: "warn", text: t("icloud.summary.waiting", { what: t(`icloud.pause.${status.pause}.title`) }) };
   if (status.phase === "syncing") return { tone: "sync", text: t("icloud.summary.syncing") };
-  const trouble = status.notices.find((notice) => notice !== "newer_records");
+  // As the dialog's dot: only what keeps changes from syncing is a warning here.
+  const trouble = status.notices.find(blocks);
   if (trouble) {
     const banner = icloudNoticeBanner(trouble, status, [], t, language);
     if (banner) return { tone: "warn", text: t("icloud.summary.waiting", { what: banner.title }) };
@@ -207,4 +208,8 @@ export function syncMode(icloud: IcloudStatus | null, relayOn: boolean): SyncMod
 }
 
 /** Something beside the status keeps changes from syncing: the row's dot is not green then. */
-export const icloudBlocked = (status: IcloudStatus) => !!status.pause || status.notices.some((notice) => notice !== "newer_records" && notice !== "too_large" && notice !== "move_blocked");
+export const icloudBlocked = (status: IcloudStatus) => !!status.pause || status.notices.some(blocks);
+/** A notice that keeps changes from syncing; the others only tell of something set aside. */
+function blocks(notice: IcloudNotice): boolean {
+  return notice !== "newer_records" && notice !== "too_large" && notice !== "move_blocked";
+}

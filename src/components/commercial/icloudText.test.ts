@@ -129,6 +129,9 @@ describe("iCloud sync's words", () => {
     expect(icloudSummary(on({ quota_full: true, notices: ["quota_full"] }), t, "en", NOW)).toEqual({ tone: "warn", text: "iCloud · iCloud storage is full" });
     // Records kept for a newer build are no trouble for the line.
     expect(icloudSummary(on({ kept: 1, notices: ["newer_records"] }), t, "en", NOW)?.tone).toBe("ok");
+    // As the dialog's dot: a note too large or a move that waits keeps nothing else from syncing.
+    expect(icloudSummary(on({ too_large: ["a"], notices: ["too_large"] }), t, "en", NOW)?.tone).toBe("ok");
+    expect(icloudSummary(on({ notices: ["move_blocked"] }), t, "en", NOW)?.tone).toBe("ok");
   });
 
   it("the phone's circle", () => {

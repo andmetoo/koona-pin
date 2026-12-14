@@ -454,7 +454,7 @@ export const DEMO_SYNC_KEY = "koonapin.demo.sync";
  *   `offline`, and `many` (several at once).
  *
  * `koonapin.demo.icloudFail` makes a command refuse: `libraries`, `enable`, `delete`, `sync`
- * (each `failed` with iCloud's code), `opening` (the library is still opening), `gone` (the
+ * (each `failed` with iCloud's code), `status` (the status itself cannot be read), `opening` (the library is still opening), `gone` (the
  * library to join is no longer there).
  */
 export const DEMO_ICLOUD_KEY = "koonapin.demo.icloud";
@@ -3470,6 +3470,7 @@ export const demo = {
   },
   // iCloud sync in the preview (`koonapin.demo.icloud`, above).
   async getIcloudStatus(): Promise<IcloudStatus> {
+    if (icloudFails("status")) throw new Error("demo: iCloud's status could not be read");
     return currentDemoIcloud();
   },
   onIcloudStatus(fn: (status: IcloudStatus) => void) {

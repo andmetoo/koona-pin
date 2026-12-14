@@ -1,5 +1,5 @@
 // Koona Pin Commercial License (LICENSE-COMMERCIAL.md, see NOTICE.md in `commercial`).
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { Check, Cloud, RefreshCw, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Bookmark, IcloudAnswer, IcloudLibrary, IcloudStatus, SupporterStatus, SyncStatus } from "../../types";
@@ -13,7 +13,7 @@ import { Dialog } from "../ui/Dialog";
 import { HelpLink } from "../ui/HelpLink";
 import { SyncDialog, toneColor } from "./SyncDialog";
 import { icloudBanners, icloudBlocked, icloudRows, libraryLabel, refusalText, syncMode, type IcloudAction, type IcloudBanner } from "./icloudText";
-import { detailTime, type SyncTone } from "./syncText";
+import { detailTime, syncPrompt, type SyncTone } from "./syncText";
 
 type RelayProps = ComponentProps<typeof SyncDialog>;
 
@@ -54,25 +54,50 @@ export function SyncSurface({
   }, [relayOn]);
   // iCloud's status not known yet (it failed at start, or has not answered): asked for here, so
   // the build's own sync is never passed over for the relay's dialog.
+  const { t } = useTranslation();
   const waiting = capabilities.icloud_sync && !icloud;
   const onIcloudRef = useRef(onIcloud);
   onIcloudRef.current = onIcloud;
+  // The status could not be read: said, with a way to ask again, never an open surface with nothing in it.
+  const [unread, setUnread] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!waiting) return;
     let alive = true;
+    setUnread(false);
     void api
       .getIcloudStatus()
       .then((answer) => alive && onIcloudRef.current(answer))
-      .catch(() => {});
+      .catch(() => alive && setUnread(true));
     return () => {
       alive = false;
     };
-  }, [waiting]);
+  }, [waiting, attempt]);
   const relay = status ? <SyncDialog {...rest} status={status} /> : null;
   if (!capabilities.icloud_sync) return relay;
-  if (!icloud) return null;
+  if (!icloud) {
+    if (!unread) return null;
+    return (
+      <Dialog title={t("sync.title")} onClose={rest.onClose} width={480}>
+        <div className="flex flex-1 flex-col" data-icloud-view="unread">
+          <p role="alert" className="mb-5 text-sm leading-[18px]">
+            {t("icloud.refused.failed")}
+          </p>
+          <Footer>
+            <Button variant="outline" size="lg" onClick={rest.onClose}>
+              {t("common.close")}
+            </Button>
+            <Button variant="primary" size="lg" autoFocus onClick={() => setAttempt((n) => n + 1)}>
+              {t("common.retry")}
+            </Button>
+          </Footer>
+        </div>
+      </Dialog>
+    );
+  }
   const mode = syncMode(icloud, relayOn);
-  if ((mode === "relay" || relayOpen) && relay) return relay;
+  // A computer to approve, or the main computer asked for: the relay's own screen, whatever else is on.
+  if ((mode === "relay" || relayOpen || syncPrompt(status)) && relay) return relay;
   return (
     <IcloudDialog
       status={icloud}
@@ -274,8 +299,8 @@ function IcloudDialog({
   const modePanel = (sizing: boolean) => (
     <div className="flex flex-1 flex-col" data-icloud-view={sizing ? undefined : "mode"}>
       <p className="text-sm leading-[18px]">{t(relayAvailable ? "icloud.mode.lead" : "icloud.mode.leadOnly")}</p>
-      <div role="radiogroup" aria-label={sizing ? undefined : t("icloud.mode.group")} className="mt-4 flex flex-col gap-2">
-        <Choice checked={mode === "icloud" || !relayAvailable} onSelect={() => setMode("icloud")} title="iCloud" hint={t("icloud.mode.icloudHint")} value="icloud" />
+      <Choices label={sizing ? undefined : t("icloud.mode.group")}>
+        <Choice checked={mode === "icloud" || !relayAvailable} onSelect={() => setMode("icloud")} title={t("icloud.name")} hint={t("icloud.mode.icloudHint")} value="icloud" />
         {relayAvailable && (
           <Choice
             checked={mode === "relay"}
@@ -286,7 +311,7 @@ function IcloudDialog({
             value="relay"
           />
         )}
-      </div>
+      </Choices>
       {note(sizing, t("icloud.refused.failed"))}
       <Footer>
         <Button variant="outline" size="lg" onClick={onClose}>
@@ -326,13 +351,13 @@ function IcloudDialog({
       <div className="flex min-h-0 flex-1 flex-col" data-icloud-view={sizing ? undefined : "libraries"}>
         <div className="-m-1 flex min-h-0 flex-1 flex-col overflow-y-auto p-1">
           <p className="text-sm leading-[18px]">{t("icloud.setup.found")}</p>
-          <div role="radiogroup" aria-label={sizing ? undefined : t("icloud.setup.group")} className="mt-4 flex flex-col gap-2">
+          <Choices label={sizing ? undefined : t("icloud.setup.group")}>
             {listed.map((library) => (
               <Choice key={library.zone} checked={choice === library.zone} onSelect={() => setChoice(library.zone)} title={libraryLabel(library, t, i18n.language)} value={library.zone} />
             ))}
             {sizing && <Choice checked title={t("icloud.setup.joinUndated")} value="sizing" />}
             <Choice checked={choice === ""} onSelect={() => setChoice("")} title={t("icloud.setup.fresh")} value="new" />
-          </div>
+          </Choices>
           {/* What the answer means, once for all of them: every card stays one line. */}
           <p className="mt-3 text-xs leading-4 text-muted" data-icloud-meaning={sizing ? undefined : choice === "" ? "new" : "join"}>
             {t(choice === "" && !sizing ? "icloud.setup.freshHint" : "icloud.setup.joinHint")}
@@ -380,7 +405,7 @@ function IcloudDialog({
           <div className="flex min-h-11 items-center gap-3 py-1.5" data-icloud-account={sizing ? undefined : true}>
             <Icon icon={Cloud} className="shrink-0 text-icon" />
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium">iCloud</span>
+              <span className="block text-sm font-medium">{t("icloud.name")}</span>
               {/* Not while the account itself is in question: the banner above says which account. */}
               {(sizing || (status.pause !== "signed_out" && status.pause !== "account_switched")) && <span className="block text-xs leading-4 text-muted">{t("icloud.row.devices")}</span>}
             </span>
@@ -430,7 +455,7 @@ function IcloudDialog({
   const turnOffPanel = (sizing: boolean) => (
     <div className="flex flex-1 flex-col" data-icloud-view={sizing ? undefined : "turnOff"}>
       <p className="text-sm leading-[18px]">{t("icloud.off.lead")}</p>
-      <div role="radiogroup" aria-label={sizing ? undefined : t("icloud.off.title")} className="mt-4 flex flex-col gap-2">
+      <Choices label={sizing ? undefined : t("icloud.off.title")}>
         <Choice checked={!deleteCopy} onSelect={() => setDeleteCopy(false)} title={t("icloud.off.keep")} hint={t("icloud.off.keepHint")} value="keep" />
         {(sizing || !copyGone) && (
           <Choice
@@ -442,7 +467,7 @@ function IcloudDialog({
             value="delete"
           />
         )}
-      </div>
+      </Choices>
       {note(sizing, t("icloud.off.deleteFailed"))}
       <Footer>
         <Button variant="outline" size="lg" disabled={busy} onClick={back}>
@@ -523,6 +548,36 @@ function TroubleNote({ trouble }: { trouble: Trouble | null }) {
         </button>
       )}
     </p>
+  );
+}
+
+/**
+ * A group of answers, with the keys of radios: Tab stops once, on the chosen answer (on any while
+ * none is chosen), and the arrows move to the next answer and choose it.
+ */
+function Choices({ label, children }: { label?: string; children: ReactNode }) {
+  const group = useRef<HTMLDivElement>(null);
+  const radios = () => [...(group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]:enabled') ?? [])];
+  useEffect(() => {
+    const all = radios();
+    const chosen = all.some((radio) => radio.getAttribute("aria-checked") === "true");
+    for (const radio of all) radio.tabIndex = !chosen || radio.getAttribute("aria-checked") === "true" ? 0 : -1;
+  });
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    const all = radios();
+    const at = all.indexOf(document.activeElement as HTMLButtonElement);
+    if (at < 0) return;
+    event.preventDefault();
+    const next = all[(at + step + all.length) % all.length];
+    next.focus();
+    next.click();
+  };
+  return (
+    <div ref={group} role="radiogroup" aria-label={label} onKeyDown={onKeyDown} className="mt-4 flex flex-col gap-2">
+      {children}
+    </div>
   );
 }
 

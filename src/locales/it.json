@@ -3110,6 +3110,7 @@
       "setUp": "Configura la sincronizzazione iCloud",
       "manage": "Gestisci la sincronizzazione"
     },
-    "turnOff": "Disattiva…"
+    "turnOff": "Disattiva…",
+    "name": "iCloud"
   }
 }
