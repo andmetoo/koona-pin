@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
 import { Bookmark } from "../../types";
 import type { MenuItem } from "../ui/Menu";
+import { dayStarts } from "../../services/dateGroups";
+import { listEntries } from "./BookmarkList";
 import { BookmarkActions, menuEntries } from "./Bookmarks";
 import { isOpml, opmlRoot } from "./Dialogs";
 
@@ -69,5 +71,30 @@ describe("opmlRoot (NP-133)", () => {
   it("trusts the file name first", () => {
     expect(isOpml("feeds.opml", "")).toBe(true);
     expect(isOpml("bookmarks.html", "<!DOCTYPE NETSCAPE-Bookmark-file-1>")).toBe(false);
+  });
+});
+
+describe("listEntries: the date headers of the list view", () => {
+  const starts = dayStarts(new Date(2026, 11, 14, 12));
+  const at = (id: number, created_at: string): Bookmark => ({ ...b, id, created_at });
+  const thisWeek = "2026-12-10T09:00:00.000Z";
+  const earlier = "2026-11-20T09:00:00.000Z";
+  const keys = (entries: ReturnType<typeof listEntries>) => entries.map((e) => (e.kind === "header" ? e.key : `r${e.place}`));
+
+  it("puts one header above each group of a list in time order", () => {
+    const entries = listEntries([at(1, thisWeek), at(2, thisWeek), at(3, earlier)], true, { starts, sizes: null });
+    expect(keys(entries)).toEqual(["g-week", "r0", "r1", "g-earlier", "r2"]);
+  });
+
+  it("gives a group that comes back a key of its own", () => {
+    // Reading's queue order, for the render after a switch to a section grouped by time: earlier,
+    // this week, earlier. Two entries with one key leave a header drawn over the next list.
+    const entries = listEntries([at(1, earlier), at(2, thisWeek), at(3, earlier)], true, { starts, sizes: null });
+    expect(keys(entries)).toEqual(["g-earlier", "r0", "g-week", "r1", "g-earlier-1", "r2"]);
+    expect(new Set(keys(entries)).size).toBe(entries.length);
+  });
+
+  it("has no headers when the order is not by time", () => {
+    expect(keys(listEntries([at(1, earlier), at(2, thisWeek)], false, { starts, sizes: null }))).toEqual(["r0", "r1"]);
   });
 });

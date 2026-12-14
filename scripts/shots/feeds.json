@@ -4,9 +4,9 @@
   "feeds": [
     {
       "uid": "shots-feed-circuit",
-      "url": "https://pocketcircuit.net/feed.xml",
-      "title": "Pocket Circuit",
-      "site": "https://pocketcircuit.net/"
+      "url": "https://gadgetbench.net/feed.xml",
+      "title": "Gadget Bench",
+      "site": "https://gadgetbench.net/"
     },
     {
       "uid": "shots-feed-wire",
