@@ -16,7 +16,7 @@ Follow sites
 Follow RSS, Atom and JSON feeds. Posts come straight from the sites to your phone, in Unread and All; save the ones worth keeping.
 
 Your library stays on your phone
-The library is a file on your device. Koona Pin shows no ads, has no tracking and sends no analytics, telemetry or crash reports. It requests pages, pictures and feeds from the sites of the links you save and the feeds you follow, and asks Google's icon service for the icon of a site that names none. It talks to Koona for your Supporter plan and, with sync on, to a relay that passes your end-to-end encrypted library between your devices and keeps nothing. Feedback goes out only when you send it.
+The library is a file on your device. Koona Pin shows no ads, has no tracking and sends no analytics, telemetry or crash reports. It requests pages, pictures and feeds from the sites of the links you save and the feeds you follow. It talks to Koona for your Supporter plan and, with sync on, to a relay that passes your end-to-end encrypted library between your devices and keeps nothing. Feedback goes out only when you send it.
 
 Supporter
 Koona Pin is free. Supporter is optional and adds sync between your iPhone and your computers, the Paper and Sepia reading themes and the Supporter heart. With sync, the bookmarks you import on a computer and the collections you arrange there come to your iPhone. Choose Supporter monthly, Supporter yearly (both auto-renewing subscriptions) or Supporter one-time purchase (paid once, no renewal). The price of each is shown in the app before you confirm.
