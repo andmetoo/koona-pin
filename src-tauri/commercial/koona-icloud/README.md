@@ -262,7 +262,7 @@ that thread but hand over to a task.
 | `fetch()`, `send()` | The two halves of `sync`, for a push or a timer. `send` answers whether another round is due. |
 | `status()` | Where sync stands. Reads the library only. |
 | `stop()` | Closes the engine and keeps everything (the app quits, or goes to the background). |
-| `turn_off(delete_copy)` | Sync off; the library stays on the device as it is. With `delete_copy` the zone is deleted first, and the other devices then pause and ask; if the deletion does not go through (offline, rate limit) this is an error and sync stays on, for another try. |
+| `turn_off(delete_copy)` | Sync off; the library stays on the device as it is. With `delete_copy` the zone is deleted first, and the other devices then pause and ask; if the deletion does not go through (offline, rate limit) this is an error and sync stays on, for another try: nothing stays pending that a later sync would delete the zone with. |
 
 With none or one zone in `zones()` the choice is plain (make one, or join it). With more than one,
 or when the person wants a second library in one account, the app asks.
@@ -291,7 +291,7 @@ says other devices' changes are in the library (the same value the relay's sessi
 | `AccountSwitched` | Another account is signed in. Nothing was sent to it. | `start` (this library into that account) or `turn_off`. |
 | `ZoneDeleted` | The zone was deleted from another device. | `start` or `turn_off`. Nothing is uploaded again by itself. |
 | `ZonePurged` | The person deleted the app's iCloud data in Settings. | `start` or `turn_off`. Nothing is uploaded again by itself. |
-| `UpdateNeeded` | The library moved to a container this build cannot reach. | By itself, in a build whose container is that one. |
+| `UpdateNeeded` | The library moved to a container this build cannot reach, or must leave a zone whose own record only a newer build may read. | By itself, in a build that can. |
 
 An encrypted data reset (Advanced Data Protection keys) is no pause: the zone is made again and
 every device uploads what it has, also when the app quit between hearing of the reset and the next
@@ -308,10 +308,12 @@ applied and written together with the transport state that covers it; a batch's 
 fields, a joined conflict) are written before the answer goes back.
 
 A copy of a library does not go on in the zone of the one it was made from: `sync_library::forget`
-(a restore, a copy opened as a library) clears both tables with the engine's, so iCloud sync is
-off afterwards. A device that had it on reads `status().zone` before the restore and calls
-`start(Start::Join(zone))` after it. Should a library become another replica with the tables
-left in place, the driver flags that replica's changes from the start.
+(a restore, a copy opened as a library) clears both tables with the engine's. A restore into
+the library an open driver syncs keeps sync on: the driver's next call finds its tables empty
+and goes on in the same zone as a device that joins it (everything is fetched, and what the zone
+lacks of the restored library goes up). A library restored while the app was closed starts with
+iCloud sync off, as it starts with the relay's off. Should a library become another replica
+with the tables left in place, the driver flags that replica's changes from the start.
 
 ### How it holds to the design
 
@@ -346,6 +348,11 @@ left in place, the driver flags that replica's changes from the start.
 - Zone changes of the account reach an engine through `Database { modified }` on its first fetch
   (that is how a device sees the older of two zones); and the reasons of a zone's deletion.
 - `quotaExceeded`, `unknownItem` and `userDeletedZone`, as listed for the fake above.
+- An encrypted data reset reaches every device as its own `Database` deletion with that reason.
+  A device that never gets one (another device made the zone again first, and the reason is no
+  longer reported) keeps the system fields of records the new zone does not have and does not
+  upload them again by itself. The fake behaves like that; whether CloudKit does is not known.
+  Open: a generation number in the zone's `Library` record would let such a device notice.
 - Size: the driver sends no state over 900 KB; CloudKit's limit is about 1 MB a record with
   system fields and encryption overhead, which was seen for a 1.2 MB record only.
 - System fields are about 2 KB a record on the real container and are stored as they are.
