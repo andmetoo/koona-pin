@@ -408,3 +408,48 @@ fn a_later_copy_that_waits_keeps_a_new_record_waiting() {
         assert_eq!(dump(&a), dump(&b));
     }
 }
+
+/// A newer copy of a repeated field that the field does not take is ignored, as it is for a
+/// record that is here: the older valid copy makes the record, whatever the order.
+#[test]
+fn an_invalid_newer_copy_is_ignored_on_a_new_record() {
+    let a = library(replica_id(1));
+    add_bookmark(&a, uid(10), "https://example.com/a", "A").unwrap();
+    let state = koona_sync::record_state(&a, Entity::Bookmark, uid(10)).unwrap();
+    let valid = field(&state[0], "reading_progress").unwrap().clone();
+    let mut invalid = valid.clone();
+    invalid.value = serde_json::json!(1.7);
+    invalid.clock.hlc = koona_sync::model::Hlc(valid.clock.hlc.0 + 1);
+    for (n, invalid_first) in [(2u8, true), (3, false)] {
+        let mut group = state[0].clone();
+        group.fields.retain(|f| f.field != "reading_progress");
+        if invalid_first {
+            group.fields.extend([invalid.clone(), valid.clone()]);
+        } else {
+            group.fields.extend([valid.clone(), invalid.clone()]);
+        }
+        let b = library(replica_id(n));
+        let applied = koona_sync::apply(&b, &[group]).unwrap();
+        assert!(applied.deferred_uids.is_empty(), "invalid copy first: {invalid_first}");
+        assert_eq!(dump(&a), dump(&b));
+    }
+}
+
+/// A field with no clock at all (here: a record whose clocks are lost) is left out of the state
+/// and named by `placeholder_fields`, so the two always agree.
+#[test]
+fn a_field_without_any_clock_is_named_as_a_placeholder() {
+    let a = library(replica_id(1));
+    let id = add_bookmark(&a, uid(10), "https://example.com/a", "A").unwrap();
+    set_bookmark(&a, id, "title", Value::Text("B".into()));
+    a.execute("DELETE FROM sync_clock WHERE entity = 2 AND row = ?1 AND field = -1", [id]).unwrap();
+    let state = koona_sync::record_state(&a, Entity::Bookmark, uid(10)).unwrap();
+    let kept: Vec<&str> = state[0].fields.iter().map(|f| f.field.as_str()).collect();
+    assert_eq!(kept, ["title"], "only the field with its own clock");
+    let placeholders = koona_sync::placeholder_fields(&a, Entity::Bookmark, uid(10)).unwrap();
+    let mut all: Vec<&str> = kept.iter().copied().chain(placeholders.iter().map(String::as_str)).collect();
+    all.sort_unstable();
+    let mut expected: Vec<&str> = koona_sync::model::BOOKMARK_FIELDS.to_vec();
+    expected.sort_unstable();
+    assert_eq!(all, expected, "every field is either in the state or a placeholder");
+}
