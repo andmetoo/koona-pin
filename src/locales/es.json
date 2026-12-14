@@ -1955,7 +1955,8 @@
       "removed": "Detenida · este ordenador se quitó",
       "signedOut": "En pausa · vuelve a iniciar sesión",
       "deviceLimit": "En pausa · demasiados ordenadores",
-      "problem": "Requiere tu atención · abre «Gestionar»"
+      "problem": "Requiere tu atención · abre «Gestionar»",
+      "alone": "Activada · añade otro dispositivo para sincronizar"
     },
     "setup": {
       "lead": "Este ordenador pasa a ser el principal: solo él añade y quita tus otros ordenadores. Los cambios se sincronizan entre todos, sean principales o no.",
@@ -2920,9 +2921,9 @@
       "heading": "Guarda desde tu navegador",
       "lead": "Un clic en el botón de la barra de herramientas guarda la página actual.",
       "addTitle": "Añadir la extensión",
-      "addText": "Instálala desde la tienda de extensiones de tu navegador. «Conectar navegador», al final de la barra lateral, muestra los pasos.",
+      "addText": "Instálala desde la tienda de extensiones de tu navegador. Los pasos están en Configuración, en «Conexiones».",
       "addTitleSafari": "La extensión de Safari",
-      "addTextSafari": "Viene con la app. Actívala en los ajustes de Safari. «Conectar navegador», al final de la barra lateral, muestra los pasos.",
+      "addTextSafari": "Viene con la app. Actívala en los ajustes de Safari. Los pasos están en Configuración, en «Conexiones».",
       "menuTitle": "Más que guardar",
       "menuText": "El menú del botón envía una página a Para leer o encuentra un enlace guardado.",
       "closedTitle": "Funciona con la app cerrada",

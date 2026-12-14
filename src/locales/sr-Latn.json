@@ -1955,7 +1955,8 @@
       "removed": "Zaustavljena · ovaj računar je uklonjen",
       "signedOut": "Pauzirana · prijavite se ponovo",
       "deviceLimit": "Pauzirana · previše računara",
-      "problem": "Potrebna je vaša pažnja · otvorite „Upravljaj“"
+      "problem": "Potrebna je vaša pažnja · otvorite „Upravljaj“",
+      "alone": "Uključena · dodajte još jedan uređaj da biste sinhronizovali"
     },
     "setup": {
       "lead": "Ovaj računar postaje glavni: samo on dodaje i uklanja vaše ostale računare. Izmene se sinhronizuju između svih — i glavnog i ostalih.",
@@ -2920,9 +2921,9 @@
       "heading": "Čuvanje iz pregledača",
       "lead": "Jedan klik na dugme na traci čuva stranicu na kojoj ste.",
       "addTitle": "Dodajte proširenje",
-      "addText": "Instalirajte ga iz prodavnice proširenja pregledača. Korake pokazuje „Povežite pregledač“ pri dnu bočne trake.",
+      "addText": "Instalirajte ga iz prodavnice proširenja pregledača. Koraci su u „Podešavanjima“, u odeljku „Povezivanja“.",
       "addTitleSafari": "Proširenje za Safari",
-      "addTextSafari": "Dolazi uz aplikaciju. Uključite ga u podešavanjima Safari-ja. Korake pokazuje „Povežite pregledač“ pri dnu bočne trake.",
+      "addTextSafari": "Dolazi uz aplikaciju. Uključite ga u podešavanjima Safari-ja. Koraci su u „Podešavanjima“, u odeljku „Povezivanja“.",
       "menuTitle": "Više od čuvanja",
       "menuText": "Meni dugmeta šalje stranicu u „Za čitanje“ ili nalazi sačuvan link.",
       "closedTitle": "Radi i kad je aplikacija zatvorena",

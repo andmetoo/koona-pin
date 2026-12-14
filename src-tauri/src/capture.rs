@@ -353,6 +353,20 @@ pub fn emit_deleted(app: &AppHandle, id: i64, revision: i64) {
 static ENRICH_LIMIT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(if cfg!(any(target_os = "android", target_os = "ios")) { 3 } else { 8 });
 
 pub fn after_save(app: &AppHandle, state: Arc<DbState>, result: &CaptureResult) {
+    after_save_titled(app, state, result, false)
+}
+
+/// What the page says of itself, for a bookmark just saved. A title the person typed is theirs:
+/// the page's own does not replace it (the picture, the icon and the rest still come in).
+fn for_save(mut meta: crate::metadata::PageMetadata, typed_title: bool) -> crate::metadata::PageMetadata {
+    if typed_title {
+        meta.title = None;
+    }
+    meta
+}
+
+/// [`after_save`] for «New link»: `typed_title` says the person wrote the title themselves.
+pub fn after_save_titled(app: &AppHandle, state: Arc<DbState>, result: &CaptureResult, typed_title: bool) {
     let Some(bookmark) = result.bookmark.clone() else {
         return;
     };
@@ -373,7 +387,7 @@ pub fn after_save(app: &AppHandle, state: Arc<DbState>, result: &CaptureResult) 
     tauri::async_runtime::spawn(async move {
         let Ok(_permit) = ENRICH_LIMIT.acquire().await else { return };
         // A link previewed in «New link» in the last 10 minutes is not read again (NP-129).
-        let meta = crate::feeds::discover::metadata_for_save(&bookmark.url).await;
+        let meta = for_save(crate::feeds::discover::metadata_for_save(&bookmark.url).await, typed_title);
         let updated = state.conn.lock().map_err(|_| ()).and_then(|conn| {
             db::enrich_bookmark(&conn, bookmark.id, &bookmark.url, bookmark.revision, &meta).map_err(|_| ())
         });
@@ -399,6 +413,30 @@ mod tests {
             reading: false,
         }
     }
+    /// «New link» with a title typed in: the page's own title does not replace it, its picture
+    /// and description still come in. Without one (a link pasted, or saved from the browser) the
+    /// page names the bookmark.
+    #[test]
+    fn a_typed_title_is_kept_when_the_page_is_read() {
+        let c = database();
+        let page = || metadata::PageMetadata {
+            title: Some("The page's own title".into()),
+            description: Some("Description".into()),
+            image_url: Some("https://example.com/cover.png".into()),
+            ..Default::default()
+        };
+        let typed = save(&c, &request("typed"), Source::App).unwrap().bookmark.unwrap();
+        let enriched = db::enrich_bookmark(&c, typed.id, &typed.url, typed.revision, &for_save(page(), true)).unwrap().unwrap();
+        assert_eq!(enriched.title, "Original");
+        assert_eq!(enriched.description.as_deref(), Some("Description"));
+        assert_eq!(enriched.image_url.as_deref(), Some("https://example.com/cover.png"));
+
+        let pasted = CaptureRequest { url: "https://example.com/pasted".into(), title: None, ..request("pasted") };
+        let pasted = save(&c, &pasted, Source::App).unwrap().bookmark.unwrap();
+        let enriched = db::enrich_bookmark(&c, pasted.id, &pasted.url, pasted.revision, &for_save(page(), false)).unwrap().unwrap();
+        assert_eq!(enriched.title, "The page's own title");
+    }
+
     #[test]
     fn replay_after_deletion_does_not_recreate() {
         let c = database();

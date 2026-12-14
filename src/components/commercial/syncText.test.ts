@@ -111,6 +111,7 @@ describe("sync texts (sheet 46)", () => {
       title: "Sync is on for this device",
       body: "Add another computer or phone to start syncing.",
     });
+    expect(syncSummary(alone, t, "en", "supporter")).toMatchObject({ tone: "sync", text: "On · add another device to start syncing" });
     // A computer just approved knows only itself until the directory comes: it is not the main one.
     const approved = { ...alone, is_hub: false, hub: "hub" };
     expect(statusBanner(approved, t, "en")).toMatchObject({ id: "online", tone: "sync", title: "Not synced yet" });
