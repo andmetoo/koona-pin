@@ -20,7 +20,9 @@ require "tmpdir"
 
 APP_ID = "app.koona.pin"
 ROOT = File.expand_path("..", __dir__)
-HERE = __dir__
+# Absolute: deliver resolves a relative screenshots path from the project folder, finds no file there
+# and reports an upload of none as a success.
+HERE = File.expand_path(__dir__)
 
 # Apple's and Google's limits, in characters.
 APPLE_LIMITS = { "name" => 30, "subtitle" => 30, "keywords" => 100, "promotional_text" => 170, "description" => 4000, "release_notes" => 4000 }.freeze
