@@ -1,6 +1,6 @@
 //! Koona Pin Commercial License (LICENSE-COMMERCIAL.md, see NOTICE.md in `commercial`).
 //!
-//! The Rust side of the C interface of `swift/KoonaICloudBridge.swift`: typed commands, typed
+//! The Rust side of the C interface of `ios/Sources/KoonaICloudBridge.swift`: typed commands, typed
 //! events and the one callback that carries them. No business logic: which records to queue, what
 //! a record holds and what to do with a fetched one, a conflict, an account or a zone event is the
 //! driver's (README.md, "The interface for the driver").

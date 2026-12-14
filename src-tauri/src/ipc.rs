@@ -179,6 +179,17 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         billing::appstore::restore_appstore_purchases,
         #[cfg(appstore)]
         billing::appstore::manage_appstore_subscriptions,
+        // iCloud sync (commercial/sync/icloud.rs): the same builds only (`capabilities.icloud_sync`).
+        #[cfg(appstore)]
+        commercial::sync::icloud::get_icloud_status,
+        #[cfg(appstore)]
+        commercial::sync::icloud::get_icloud_libraries,
+        #[cfg(appstore)]
+        commercial::sync::icloud::enable_icloud_sync,
+        #[cfg(appstore)]
+        commercial::sync::icloud::disable_icloud_sync,
+        #[cfg(appstore)]
+        commercial::sync::icloud::icloud_sync_now,
         #[cfg(desktop)]
         desktop::commands::reveal_export,
         #[cfg(desktop)]

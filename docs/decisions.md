@@ -24,6 +24,62 @@ From the first schema, records carry a UUIDv7 `uid` next to the local integer `i
 
 Supporter sync passes end-to-end encrypted changes between the person's computers through a relay (a Cloudflare Worker) that keeps only the list of devices, never the library, and drops what is sent to a computer that is offline. The server cannot read a library or lose one, and there is no copy of anyone's bookmarks to protect. The cost: changes travel only while Koona Pin runs on two computers at the same time; until then they wait where they were made. One computer is the main one, approves new ones with a 6-digit code and holds the library key. The protocol is `src-tauri/commercial/koona-sync/PROTOCOL.md`.
 
+## iCloud sync: a second driver over the same engine
+
+The App Store builds, on the Mac and the iPhone, are getting a second way to sync: the person's own iCloud account, with no Koona account, no pairing and no other computer that has to be running. The relay stays, as an optional mode beside it there and as the only mode everywhere else.
+
+iCloud is a second transport under the engine that already syncs libraries (`koona-sync`), not a second sync. The engine keeps a per-field clock on every record and joins two states field by field, so a record's state is all that has to travel; CloudKit's `CKSyncEngine` carries those states between the person's devices instead of the relay. Conflicts, merges of the same address saved twice, tombstones and the rules of what is synced stay in one place and are tested once, for both drivers.
+
+*Revisit if* CloudKit's limits (records per request, rate limits on a first upload of a large library) turn out too tight in Production.
+
+### One generic record type, fixed for good
+
+CloudKit's Production schema can only grow: a record type or field, once deployed, can never be renamed, retyped or removed. So the schema is chosen once and never changed: one record type `Entity` with three encrypted fields, `k` (the kind: bookmark, collection, tag, feed, library), `n` (the model version of the build that wrote it) and `s` (the record's whole state as deflated JSON, with its per-field clocks). A bookmark's tags travel inside the bookmark's record. A new synced field, kind or section is a change of `s` that the engine reads, never a schema deploy. The record's name is its `uid`.
+
+The cost is that an edit uploads the record's whole state, not the changed field. A typical bookmark is about half a kilobyte deflated; a note is capped at about 500 KB of text so that a long note does not make every favourite toggle a large upload. Typed fields per table would save that and buy nothing else: CloudKit never merges fields, so they would need the same clocks, and encrypted fields cannot be queried anyway.
+
+### A zone per library
+
+Each library has its own zone in the person's private database, named by the library's id, which the first device to turn iCloud on makes and the others find in the zone list. One account could then hold more than one library, and a library can move to a fresh zone without touching another. Two devices turning sync on at the same moment each make a zone; the older id wins and the other device merges into it and closes its own.
+
+### Every record versioned, unknowns kept, a minimum reader
+
+Builds of different ages share one zone, so every record says which model version wrote it (`n`), and a build keeps what it does not understand instead of dropping it: fields of a known kind it has no column for, sections of `s` it has no name for, and whole records of a kind it does not know. They are stored beside the library and sent on unchanged with the build's own edits, so an older device never erases what a newer one wrote.
+
+Keeping bytes is not enough for a change whose meaning an older build cannot know: a field that is read differently, a rule between two fields. For those a record carries a minimum reader: a newer build marks a record only it may change, and an older build keeps that record whole, applies none of it, never writes over it, and asks to be updated. The marker is in the first build that syncs through iCloud, because an older build can honour only what it knew when it shipped. The rule that goes with it: never change the meaning of an existing field or kind; add a new one.
+
+### A `Library` record that can close a zone
+
+Each zone holds one `Library` record (the kind `Library`), which can say that the zone is closed and the library has moved to another zone. A device still syncing into a closed zone stops and follows. Without it, devices that missed a move would keep writing into a zone no one reads, and those edits would be lost. The container's id lives in one constant in the app's code, and a full re-upload puts a library into an empty zone, another zone or another container with everything it keeps, unknown records included; nothing is ever migrated on the server. A move to another container needs an app update anyway (the entitlements list the containers a build may use): a transition build lists both, uploads to the new one and closes the old zone, and older builds see it closed and ask to be updated.
+
+### Deletes as tombstone records
+
+A purge or a merge overwrites the record with its tombstone, which keeps its clock and the record it was merged into. A CloudKit deletion would lose both, so a device that was offline could bring a deleted bookmark back, and deletions are slow to replay on a new device. A tombstone is about a hundred bytes. Deleting the zone itself is kept for «turn off iCloud sync and delete the iCloud copy», and for when iCloud reports the zone gone (the person deleted the app's data in Settings, or Advanced Data Protection keys were reset), each handled without touching the library on the device.
+
+### One sync mode per library
+
+A library syncs through the relay or through iCloud, never both: two drivers each deciding what the other side already has would echo changes and upload twice. Switching keeps the device's replica id and every clock, so moving a library from the relay to iCloud (or back) uploads or fetches it once and duplicates nothing.
+
+The app refuses the second mode instead of choosing for the person: turning iCloud sync on while the relay's is on is refused (`relay_sync_on`), and so is the relay's while iCloud's is on (`conflict`). A switch is two steps on each device, turn one off and the other on. Turning either off leaves the library a replica with its clocks, and iCloud's «off» keeps the copy in iCloud unless the person asks to delete it, so the order of devices does not matter and a switch can be undone. Should both ever be on for one library (files moved between devices by hand), iCloud waits and the relay runs.
+
+### A restored or copied library starts with iCloud sync off
+
+What iCloud sync keeps in the library file (its zone, the transport's state, the change tags) is one device's place in one account. A restore from a copy, or a copy opened as a library, clears it with the engine's own state, and the app reads the library again: iCloud sync is off, nothing of the restored library is sent anywhere, and the copy in iCloud is as it was. Turning it on again joins the library with the one in iCloud (or makes a new one), the person's choice. The alternative, going on in the same zone, would upload an old copy over what the other devices hold without anyone having asked.
+
+### App Store builds only
+
+iCloud is in the Mac App Store build and the iPhone app, both signed by the App Store with a profile that grants CloudKit, the container `iCloud.app.koona.pin` and push for CloudKit's silent notifications. The direct-download Mac build, Windows, Linux and Android keep the relay. A Developer ID build could use CloudKit only with an embedded provisioning profile, a new step in its release for little gain while it has the relay; and an app that reaches CloudKit without the entitlement is killed, so the iCloud code is compiled only into the App Store builds and the build checks refuse iCloud entitlements on any other bundle.
+
+### Supporter from the App Store, checked on the device
+
+iCloud sync is a Supporter feature. A Supporter purchase made in the App Store is read on the device (StoreKit verifies it) and on its own unlocks the reading themes, the heart and iCloud sync: no account, no email, no request to the licence server. A purchase on the same Apple Account unlocks every Mac and iPhone signed in to it. Adding an email is an explicit, optional step that confirms the purchase with the licence server; only then do the features that need our servers open: relay sync and the verified-author lists on addme.dev/pin. The gate of iCloud sync is one rule read from the device's own state, `the plan as the app shows it OR StoreKit's entitlement` (`billing::icloud_allowed`), and it is asked again on every sync. Losing both pauses sync and deletes nothing, on the device or in iCloud; it goes on by itself when Supporter is back, and it can always be turned off, with or without deleting the iCloud copy. The two reasons: an App Store customer should not need a second account for what they bought there, and the relay is the one feature where our server does work on their behalf, so it is the one that needs to know who they are.
+
+### Working with our servers unreachable
+
+Nothing in the App Store build waits on koona.app or the licence server. The purchase is checked on the device, iCloud sync talks only to Apple, and the library is local. With our servers down or blocked, everything works except what needs them by nature: relay sync, the verified-author lists, feedback, and the icon service.
+
+*Revisit if* App Review asks for something else, or if the email step turns out to be needed for support cases more often than expected.
+
 ## Migrations: one transaction, never edit a released step
 
 Migrations use `rusqlite_migration`, with the schema number in `PRAGMA user_version`. All pending steps and the new version are applied in one transaction, so a failure leaves the library exactly as it was. The library carries an `application_id`, and a build refuses a file with a newer schema instead of guessing. There is no automatic downgrade; a bad migration is fixed by the next version.

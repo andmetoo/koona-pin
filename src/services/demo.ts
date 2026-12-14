@@ -81,6 +81,9 @@ import {
   SyncAccount,
   SyncDevice,
   SyncStatus,
+  IcloudAnswer,
+  IcloudLibraries,
+  IcloudStatus,
   Feed,
   FeedArticle,
   FeedCandidate,
@@ -437,6 +440,32 @@ function setDemoFolders(folders: BackupFolder[]) {
  *   `revoked`, `signed_out`, `syncing`. «Sync stops on…» is `on` with `koonapin.demo.supporter` = `canceling`.
  */
 export const DEMO_SYNC_KEY = "koonapin.demo.sync";
+const DEMO_ICLOUD_ZONE = "library-0193a0c4-7b2e-7c3d-9e4f-00000000demo";
+const icloudListeners = new Set<(status: IcloudStatus) => void>();
+let demoIcloud: IcloudStatus = {
+  phase: "off",
+  enabled: false,
+  allowed: true,
+  relay_on: false,
+  zone: null,
+  pause: null,
+  last_sync_at: null,
+  unsent: 0,
+  waiting: 0,
+  inbox: 0,
+  kept: 0,
+  quota_full: false,
+  too_large: [],
+  moving_to: null,
+  move_needs_update: false,
+  last_error: null,
+  notices: [],
+};
+function setDemoIcloud(next: IcloudStatus): IcloudStatus {
+  demoIcloud = next;
+  icloudListeners.forEach((fn) => fn(next));
+  return next;
+}
 const syncListeners = new Set<(status: SyncStatus) => void>();
 let demoSync: SyncStatus | null = null;
 /** As the app's: every status set is newer than the one before, so the interface keeps the order. */
@@ -3350,6 +3379,34 @@ export const demo = {
     await new Promise((resolve) => setTimeout(resolve, 300));
     if (archive.sealed && (!passphrase || passphrase === "wrong")) throw new CommandError("invalid_request", "Wrong passphrase", "wrong_passphrase");
     return { outcome: "restored", bookmarks: sample.bookmarks.length, previous: "koonapin.before-restore-demo.db" };
+  },
+  // iCloud sync in the preview: off until turned on, then at rest in one library; no account, no
+  // pauses. The interface for it is not built yet.
+  async getIcloudStatus(): Promise<IcloudStatus> {
+    return demoIcloud;
+  },
+  onIcloudStatus(fn: (status: IcloudStatus) => void) {
+    icloudListeners.add(fn);
+    return () => void icloudListeners.delete(fn);
+  },
+  async getIcloudLibraries(): Promise<IcloudLibraries> {
+    const libraries = demoIcloud.zone ? [{ zone: demoIcloud.zone, created_at: demoIcloud.last_sync_at, current: true }] : [];
+    return { libraries, refused: null, code: null };
+  },
+  async enableIcloudSync(zone?: string): Promise<IcloudAnswer> {
+    if (currentDemoSync().enabled) return { status: demoIcloud, refused: "relay_sync_on", code: null };
+    if (demoIcloud.enabled) return { status: demoIcloud, refused: "already_on", code: null };
+    const status = setDemoIcloud({ ...demoIcloud, phase: "idle", enabled: true, zone: zone ?? DEMO_ICLOUD_ZONE, last_sync_at: new Date().toISOString() });
+    return { status, refused: null, code: null };
+  },
+  async disableIcloudSync(): Promise<IcloudAnswer> {
+    const status = setDemoIcloud({ ...demoIcloud, phase: "off", enabled: false, zone: null, last_sync_at: null });
+    return { status, refused: null, code: null };
+  },
+  async icloudSyncNow(): Promise<IcloudAnswer> {
+    if (!demoIcloud.enabled) return { status: demoIcloud, refused: "off", code: null };
+    const status = setDemoIcloud({ ...demoIcloud, last_sync_at: new Date().toISOString() });
+    return { status, refused: null, code: null };
   },
   async getSyncStatus(): Promise<SyncStatus> {
     return currentDemoSync();

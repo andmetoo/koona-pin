@@ -30,6 +30,7 @@ const desktop: AppInfo = {
     purchase: "paddle",
     in_app_notices: false,
     app_store: false,
+    icloud_sync: false,
   },
 };
 
