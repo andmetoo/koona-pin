@@ -61,11 +61,18 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
   let zoneID: CKRecordZone.ID
   var engine: CKSyncEngine!
 
-  init(host: Host, zone: String, serialization: String?, manual: Bool) {
+  /// Throws `badState` for a state that does not decode: starting without it would silently drop
+  /// its pending saves, so the driver must know and queue them again.
+  init(host: Host, zone: String, serialization: String?, manual: Bool) throws {
     self.host = host
     self.zoneID = CKRecordZone.ID(zoneName: zone, ownerName: CKCurrentUserDefaultName)
-    let state = serialization.flatMap { Data(base64Encoded: $0) }
-      .flatMap { try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0) }
+    var state: CKSyncEngine.State.Serialization?
+    if let serialization {
+      guard let data = Data(base64Encoded: serialization),
+        let decoded = try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: data)
+      else { throw BridgeError(code: "badState", message: "the saved engine state does not decode") }
+      state = decoded
+    }
     var configuration = CKSyncEngine.Configuration(database: database, stateSerialization: state, delegate: self)
     // Manual: nothing goes or comes until the driver asks (`send`, `fetch`), as Apple documents for
     // tests and for an app that decides when to sync. Automatic: the engine schedules both itself,

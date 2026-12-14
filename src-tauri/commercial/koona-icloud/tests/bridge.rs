@@ -455,9 +455,20 @@ fn a_record_another_device_put_arrives_with_its_kind_and_version() {
 #[test]
 fn the_container_is_one_constant_and_an_engine_needs_a_zone() {
     let _cloud = cloud();
-    assert_eq!(tauri_plugin_koona_icloud::container(), "iCloud.app.koona.pin");
+    assert_eq!(tauri_plugin_koona_icloud::container().unwrap(), "iCloud.app.koona.pin");
     let error = Engine::open(Options { engine: EngineKind::Fake, zone: String::new(), state: None, manual: true }, |_| Reply::Nothing)
         .err()
         .expect("a zone is needed");
     assert_eq!(error.code, "invalidArguments");
+}
+
+#[test]
+fn a_saved_state_that_does_not_decode_fails_the_open() {
+    let _cloud = cloud();
+    for state in ["not base64 !", "bm90IGpzb24="] {
+        let error = Engine::open(Options { engine: EngineKind::Fake, zone: ZONE.into(), state: Some(state.into()), manual: true }, |_| Reply::Nothing)
+            .err()
+            .expect("a bad state is refused");
+        assert_eq!(error.code, "badState", "{state}");
+    }
 }

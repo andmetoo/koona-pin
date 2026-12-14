@@ -270,7 +270,8 @@ pub struct Options {
     /// The library's zone, `library-<uuidv7>`.
     pub zone: String,
     /// The last [`Event::State`], or none for a first start or after the state was dropped (the
-    /// engine then fetches the zone from the start).
+    /// engine then fetches the zone from the start). A state that does not decode fails the open
+    /// with `badState`: drop it, open with none and queue the unsent changes again.
     pub state: Option<String>,
     /// Sync only on [`Engine::send`] and [`Engine::fetch`]; otherwise the engine also schedules
     /// both itself (and on pushes). The fake is always manual.
@@ -281,7 +282,8 @@ pub struct Options {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Error {
     /// CloudKit's code by name (`notAuthenticated`, `networkUnavailable`…), or the bridge's own:
-    /// `noEngine`, `unavailable`, `invalidArguments`, `unknownCommand`, `badReply`.
+    /// `noEngine`, `unavailable`, `invalidArguments`, `unknownCommand`, `badReply`, and `badState`
+    /// from [`Engine::open`] for a saved state that does not decode.
     pub code: String,
     pub message: String,
 }
@@ -379,8 +381,8 @@ mod apple {
     }
 
     /// The iCloud container the engine uses: the one constant, in the Swift side.
-    pub fn container() -> String {
-        call(0, "container", json!({})).ok().and_then(|value| value["container"].as_str().map(str::to_owned)).unwrap_or_default()
+    pub fn container() -> Result<String, Error> {
+        field(&call(0, "container", json!({}))?, "container")
     }
 
     /// The zones in the account (one per library), the default zone left out.

@@ -153,11 +153,16 @@ final class FakeEngine: Transport, @unchecked Sendable {
   /// One command at a time, as from several threads the real engine takes them safely.
   private let commands = NSLock()
 
-  init(host: Host, zone: String, serialization: String?) {
+  init(host: Host, zone: String, serialization: String?) throws {
     self.host = host
     self.zoneName = zone
-    self.state = serialization.flatMap { Data(base64Encoded: $0) }.flatMap { try? JSONDecoder().decode(FakeState.self, from: $0) }
-      ?? FakeState()
+    if let serialization {
+      guard let data = Data(base64Encoded: serialization), let state = try? JSONDecoder().decode(FakeState.self, from: data)
+      else { throw BridgeError(code: "badState", message: "the saved engine state does not decode") }
+      self.state = state
+    } else {
+      self.state = FakeState()
+    }
   }
 
   private func persist() {

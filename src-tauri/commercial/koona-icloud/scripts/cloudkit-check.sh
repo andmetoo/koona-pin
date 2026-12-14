@@ -82,7 +82,7 @@ cat >"$entitlements" <<PLIST
 </dict>
 </plist>
 PLIST
-codesign --force --sign "$identity" --entitlements "$entitlements" --options runtime "$app" >/dev/null 2>&1
+codesign --force --sign "$identity" --entitlements "$entitlements" --options runtime "$app" 2>&1 | sed "s/$team/<team>/g" | grep -v ": replacing existing signature$" || true
 codesign --verify --strict "$app"
 # What the bundle is signed with, the team masked.
 codesign -d --entitlements - --xml "$app" 2>/dev/null | plutil -convert xml1 -o - - | sed "s/$team/<team>/g" >"$out/signed.entitlements"

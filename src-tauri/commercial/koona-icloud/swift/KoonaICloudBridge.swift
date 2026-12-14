@@ -280,14 +280,22 @@ public func koonaICloudCall(
     let manual = args["manual"] as? Bool ?? true
     #if KOONA_ICLOUD_FAKE
       if fake {
-        engines.set(handle, FakeEngine(host: host, zone: zone, serialization: state))
+        do {
+          engines.set(handle, try FakeEngine(host: host, zone: zone, serialization: state))
+        } catch {
+          return reply(BridgeError(error).json)
+        }
         return reply([String: Any]())
       }
     #endif
     guard #available(macOS 14.0, iOS 17.0, *) else {
       return reply(BridgeError(code: "unavailable", message: "CKSyncEngine needs macOS 14 or iOS 17").json)
     }
-    engines.set(handle, CloudEngine(host: host, zone: zone, serialization: state, manual: manual))
+    do {
+      engines.set(handle, try CloudEngine(host: host, zone: zone, serialization: state, manual: manual))
+    } catch {
+      return reply(BridgeError(error).json)
+    }
     return reply([String: Any]())
   case "close":
     engines.set(handle, nil)

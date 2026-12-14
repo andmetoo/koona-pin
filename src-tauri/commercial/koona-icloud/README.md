@@ -90,6 +90,8 @@ let engine = Engine::open(
 - One engine per library zone. Apple allows one `CKSyncEngine` per database, so close one before
   opening another in the same process.
 - Dropping `Engine` closes it.
+- A `state` that does not decode fails the open with `badState`. Drop it, open with `None`, and
+  queue every unsent change again: the pending saves it held are gone.
 - `state: None` is a first start or lost state. The engine then reports `Account { SignIn }` first,
   fetches the zone from the start and has no pending saves.
 
@@ -104,10 +106,10 @@ let engine = Engine::open(
 | `engine.fetch()` | `fetchChanges` scoped to the zone: database changes, then pages of records. | as above |
 | `list_zones(kind)` | The account's zones, sorted, without the default zone. One request. | CloudKit's code |
 | `account_status(kind)` | `CKContainer.accountStatus`: `Available`, `NoAccount`, `Restricted`, `CouldNotDetermine`, `TemporarilyUnavailable`. | CloudKit's code |
-| `container()` | `"iCloud.app.koona.pin"`. | — |
+| `container()` | `Ok("iCloud.app.koona.pin")`. | only if the bridge itself is broken |
 
 `Error.code` is CloudKit's code by name (`notAuthenticated`, `networkUnavailable`…) or one of the
-bridge's own: `noEngine`, `unavailable`, `invalidArguments`, `unknownCommand`, `badReply`.
+bridge's own: `noEngine`, `unavailable`, `invalidArguments`, `unknownCommand`, `badReply`, `badState`.
 
 ### Events and replies
 

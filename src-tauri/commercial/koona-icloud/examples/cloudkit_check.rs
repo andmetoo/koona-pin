@@ -21,7 +21,8 @@ fn main() {
     let sandbox = std::env::var("APP_SANDBOX_CONTAINER_ID").ok();
     let home = std::env::var("HOME").unwrap_or_default();
     check("sandboxed", sandbox.is_some(), format!("APP_SANDBOX_CONTAINER_ID={sandbox:?}, HOME={home}"));
-    check("container", container() == "iCloud.app.koona.pin", container());
+    let container = container();
+    check("container", container.as_deref() == Ok("iCloud.app.koona.pin"), format!("{container:?}"));
     let status = account_status(EngineKind::CloudKit);
     check("account", matches!(status, Ok(tauri_plugin_koona_icloud::AccountStatus::Available)), format!("{status:?}"));
 
