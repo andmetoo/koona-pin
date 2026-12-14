@@ -24,6 +24,27 @@ Bookmark previews (`library.json`):
 | notebook.jpg | https://unsplash.com/photos/n9AaeihA9HI | Clay Banks |
 | street-dusk.jpg | https://unsplash.com/photos/12GJKEeZkJU | Konstantin Kitsenuik |
 
+The Mac App Store screenshots' larger sample (`library.json`'s `more`: recipes, home, travel, nested collections), chosen the same way on 14 December 2026 from ranks 41 and below:
+
+| File | Photo | Author |
+| --- | --- | --- |
+| pasta.jpg | https://unsplash.com/photos/ueGvibcLHsQ | Sannah Vinding |
+| soup.jpg | https://unsplash.com/photos/S0aApSK9i18 | Hanna Balan |
+| pancakes.jpg | https://unsplash.com/photos/iSfIp7k_2Us | Anna Zaro |
+| skillet.jpg | https://unsplash.com/photos/lJLXlh7KT38 | David B Townsend |
+| windowsill.jpg | https://unsplash.com/photos/rRVwjvwzNm0 | Christine |
+| mugs.jpg | https://unsplash.com/photos/ilNyY9IOyX0 | Anna Kumpan |
+| train.jpg | https://unsplash.com/photos/91R1V6jJ2fQ | Jah Nomad |
+| tiles.jpg | https://unsplash.com/photos/gSqs372xKNg | Kristijan Arsov |
+| coast.jpg | https://unsplash.com/photos/94x1j8jEDjY | Annie Spratt |
+| hut.jpg | https://unsplash.com/photos/QFqF2_9yEsw | Matthias Speicher |
+| sketch.jpg | https://unsplash.com/photos/v2rvYiqyVwI | Brands&People |
+| code.jpg | https://unsplash.com/photos/g2xKEEyd-_I | Zany Jadraque |
+| walk.jpg | https://unsplash.com/photos/LFSNpZHrZ3o | Harjinder Cheema |
+| puzzle.jpg | https://unsplash.com/photos/IrbuQKtH9o4 | Aaron Chavez |
+
+It also reuses bread.jpg and coffee.jpg (two duplicates) and potatoes.jpg, herbs.jpg, lighthouse.jpg, ereader.jpg, swatches.jpg and street.jpg (posts saved from the feeds).
+
 Feed pictures and the open post (`feeds.json`); lighthouse.jpg is also the page pasted into New link (`NEW_LINK` in `scripts/lib/shots.mjs`):
 
 | File | Photo | Author |

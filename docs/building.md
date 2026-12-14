@@ -83,7 +83,30 @@ The Mac App Store screenshots come from the same script:
 bun run store:shots:mac
 ```
 
-It first builds the debug app with the Mac App Store feature (`bun scripts/build-test-app.mjs --appstore`, so the window has no update row, no AI assistants, Safari as its only browser and no backup folder), then shoots `fastlane/screenshots/macos/en-US/01-library.png` … `05-search.png` for `fastlane deliver`: the library, Sort inbox, Feeds in the dark theme, Reading mode, and a search for "home" in the list (a title, tags, an address and a note match it) (`APPSTORE_SET` in `scripts/site-screenshots-macos.mjs`). Each is the 1280 × 800 point window with the system's shadow, centred on a plain backdrop of 1440 × 900 points: 2880 × 1800 pixels, PNG without alpha (oxipng), no caption. The window keeps 1280 × 800 because a 1440 × 900 one does not fit under the menu bar and the Dock of a 14-inch MacBook. The store build opens no capture pipe and no Safari socket, so a sandboxed Koona Pin from TestFlight or the Mac App Store may stay open while it runs; Safari's connection is written into the sample library, and the app is started a second time to read it. `--view 02-inbox,03-feeds` shoots only those; `--hold` leaves the test app open after the shots. Retake the set when a shown screen changes, and look at every image before it is uploaded.
+It first builds the debug app with the Mac App Store feature (`bun scripts/build-test-app.mjs --appstore`, so the window has no update row, no AI assistants, Safari as its only browser and no backup folder), then shoots the ten images of `fastlane/screenshots/macos/en-US/01-library.png` … `10-link-check.png` for `fastlane deliver`, in a story from keeping to finding: the library, Sort inbox, a recipe read in place in the reading sheet, Reading mode in the free Dark theme with its text panel, Feeds in the dark theme, the Bundle panel with a collection as a list to share over the library, five cards selected with the Move menu, a search for "home" in the list (a title, tags, an address and a note match it), a bookmark's editor (description, note, tags), and the link check's gone and moved pages (`APPSTORE_SET` in `scripts/site-screenshots-macos.mjs`; the bundle and Reading mode are shot last, as they change the library for the views after them). Each is the 1280 × 800 point window with the system's shadow, centred on a plain backdrop of 1440 × 900 points: 2880 × 1800 pixels, PNG without alpha (oxipng), no caption. The window keeps 1280 × 800 because a 1440 × 900 one does not fit under the menu bar and the Dock of a 14-inch MacBook. The store build opens no capture pipe and no Safari socket, so a sandboxed Koona Pin from TestFlight or the Mac App Store may stay open while it runs; Safari's connection is written into the sample library, and the app is started a second time to read it. `--view 02-inbox,05-feeds` shoots only those; `--hold` leaves the test app open after the shots. Retake the set when a shown screen changes, and look at every image before it is uploaded.
+
+The store's sample is larger than the site's: `library.json`'s `more` adds 22 links (recipes, home, travel, the nested collections Home & kitchen › Recipes and Travel › Europe, six more links in the Inbox, notes, two duplicates, posts saved from the feeds, three more offline articles), and the script writes a link check of this morning into the library (two pages gone, three moved). To choose what goes into the set, `bun run store:shots:mac -- --candidates` shoots every view the store build can show, as the window alone, into `.test-data/store-shots/<name>.png` (`CANDIDATES`; `--view a,b` takes some of them by file or view name). Each view sets up its own state through the shots socket (clicks, typed text, SQL into the throwaway library) and waits for its own `ready` condition and for the page to settle (pictures loaded, no animation running):
+
+| Candidate | What it shows |
+| --- | --- |
+| `library`, `library-dark` | All bookmarks in the compact grid |
+| `inbox-pill` | The Inbox with its pill: nine new links, "about a minute", Sort |
+| `triage`, `inbox-dark` | Sort inbox, light and dark |
+| `read-in-place`, `read-in-place-dark` | A recipe read in the reading sheet over the dimmed library, White and Dark |
+| `reading`, `aa` | Reading mode; the same in the Dark theme with the text panel (Aa) open |
+| `feeds`, `feeds-light` | Feeds with a post open, dark and light |
+| `saved-feeds` | Saved from feeds in large cards |
+| `selection`, `bulk`, `moved` | Five cards selected: the selection bar, its Move menu, the move done |
+| `search` | A search for "home" in the list |
+| `editor` | Recipes with a bookmark's editor open (description, note, tags) |
+| `tags` | The tag cloud and the library filtered by #recipe |
+| `collection` | Home & kitchen in large cards, its sub-collection, the nested tree |
+| `new-link` | New link with the page's title and picture and its feed offered |
+| `duplicates`, `link-check` | The two duplicate groups; the link check's gone and moved pages |
+| `reading-queue`, `offline`, `favorites` | Reading and Offline in large cards; Favorites in the list |
+| `share-list` | The Bundle panel with the Recipes collection as a list to share |
+
+The views that change the library (a move, the bundle, the place read to) run last. Paper and Sepia, the Supporter reading themes, cannot be shown: the test build has no StoreKit entitlement, so they stay locked.
 
 On Windows, `bun run site:shots` shoots grid, list and the help's views through WebView2, with the same `--view` and `--theme`. The site's shots come from the Mac (its window has the traffic lights), so the Windows ones are for checking the views.
 

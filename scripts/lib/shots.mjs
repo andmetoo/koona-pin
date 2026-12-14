@@ -19,23 +19,39 @@ export const library = JSON.parse(await readFile(path.join(shotsDir, "library.js
 export const saved = (i, from = Date.UTC(2026, 9, 4, 9, 30)) => new Date(from - i * 86400e3).toISOString();
 
 /**
+ * The sample: its collections (`{ name, parent }`, `parent` an index of the list) and bookmarks.
+ * `more` adds library.json's `more`, the Mac App Store set's larger library, after them.
+ */
+export function sample(more = false) {
+  const collections = library.collections.map((name) => ({ name, parent: null }));
+  if (!more) return { collections, bookmarks: library.bookmarks };
+  return {
+    collections: [...collections, ...library.more.collections.map((c) => ({ parent: null, ...c }))],
+    bookmarks: [...library.bookmarks, ...library.more.bookmarks],
+  };
+}
+
+/**
  * Library copy in the app's JSON format (export.rs, restore.rs). `base` is where the previews are
  * served; a bookmark with `reading` is in Reading with that much read. `from` is when the newest was saved.
+ * `more`: the larger library of the Mac App Store set (sample).
  */
-export function copyOf(base, from) {
+export function copyOf(base, from, { more = false } = {}) {
   const day = (i) => saved(i, from);
-  const collections = library.collections.map((c, i) => ({
-    uid: `site-collection-${i}`, name: c, color: null, icon: null, created_at: day(20),
+  const lib = sample(more);
+  const collections = lib.collections.map((c, i) => ({
+    uid: `site-collection-${i}`, name: c.name, color: null, icon: null, created_at: day(20),
+    ...(c.parent === null ? {} : { parent: `site-collection-${c.parent}` }),
   }));
   const tags = new Map();
-  const bookmarks = library.bookmarks.map((b, i) => {
+  const bookmarks = lib.bookmarks.map((b, i) => {
     const t = b.tags;
     t.forEach((name) => tags.set(name, { uid: `site-tag-${name}`, name, created_at: day(20) }));
     return {
-      uid: `site-bookmark-${i}`, url: b.url, title: b.title, description: null, notes: b.notes ?? null,
+      uid: `site-bookmark-${i}`, url: b.url, title: b.title, description: b.description ?? null, notes: b.notes ?? null,
       domain: new URL(b.url).hostname.replace(/^www\./, ""), image_url: `${base}/${b.preview}`, favicon_url: null, site_name: null,
-      is_favorite: b.favorite, collection: `site-collection-${b.collection}`, tags: t,
-      source: b.inbox ? "chrome" : "import", created_at: day(i), updated_at: day(i),
+      is_favorite: b.favorite, collection: b.collection === null ? null : `site-collection-${b.collection}`, tags: t,
+      source: b.source ?? (b.inbox ? "chrome" : "import"), created_at: day(i), updated_at: day(i),
       triaged_at: b.inbox ? null : day(i), deleted_at: null,
       ...(b.reading === undefined ? {} : { reading_at: day(i), reading_progress: b.reading }),
     };
