@@ -1,0 +1,30 @@
+Koona Pin keeps the links you want to come back to: articles, videos, recipes, tools, anything with an address. It works together with Koona Pin for iPhone.
+
+Save from Safari
+Turn on the Koona Pin extension in Safari and save the page you are on with one click, even when the app is closed. Or paste a link, type one or drop it on the window, and Koona Pin fetches its title and picture. When the site has a feed, it offers to follow it.
+
+Bring your bookmarks
+Import bookmarks from a browser's HTML export, and feeds from OPML. Folders become collections.
+
+Sort your Inbox
+New links wait in the Inbox. Go through them one at a time from the keyboard: keep, trash or send to Reading, and file each into a collection. Add tags and notes, change many links at once, and take a step back with Undo.
+
+Find it again
+Search looks through titles, addresses, notes and tags as you type, in any language. Browse by collection, tag, favourites or the Reading list. Find duplicates and check for links that no longer open.
+
+Read later
+The Reading list remembers where you stopped. Reading mode shows an article as clean text, with the text size, font and theme you choose, without the page around it. Keep a copy of an article to read offline.
+
+Follow sites
+Follow RSS, Atom and JSON feeds in a three-column reader. Posts come straight from the sites to your Mac; save the ones worth keeping.
+
+Your library stays on your Mac
+The library is a file on your Mac, with backup copies made automatically. Export it as HTML, JSON or CSV whenever you like. Koona Pin shows no ads, has no tracking and sends no analytics, telemetry or crash reports. It requests pages, pictures and feeds from the sites of the links you save and the feeds you follow, and asks Google's icon service for the icon of a site that names none. It talks to Koona for your Supporter plan and, with sync on, to a relay that passes your end-to-end encrypted library between your devices and keeps nothing. Feedback goes out only when you send it.
+
+Supporter
+Koona Pin is free. Supporter is optional and adds sync between your Mac and your iPhone, the Paper and Sepia reading themes and the Supporter heart. A purchase made on your iPhone is yours on the Mac too. Choose Supporter monthly, Supporter yearly (both auto-renewing subscriptions) or Supporter one-time purchase (paid once, no renewal). The price of each is shown in the app before you confirm.
+
+Payment is charged to your Apple Account at confirmation of purchase. A subscription renews automatically at the same price and length unless it is cancelled at least 24 hours before the end of the current period; your account is charged for renewal within 24 hours before the period ends. Manage or cancel a subscription in your Apple Account's subscription settings (App Store > your name > Account Settings > Subscriptions, or Manage in the App Store in the app's Supporter dialog). Restore purchases is in the Supporter dialog.
+
+Terms of Use: https://koona.app/pin/terms/
+Privacy Policy: https://koona.app/pin/privacy

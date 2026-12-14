@@ -1,0 +1,1 @@
+The first release of Koona Pin on the Mac App Store: the library, the Inbox, search, collections and tags, the Reading list with reading mode, feeds, and saving from Safari. Supporter adds sync with your iPhone. Tell us what breaks: Settings > Support > Send feedback.

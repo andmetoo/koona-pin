@@ -1,0 +1,12 @@
+Mac App Store build of Koona Pin (sandboxed).
+
+Please try:
+1. Saving links: New link (Cmd+N), paste a copied link (Cmd+V), search (Cmd+K), import bookmarks from a browser or a file.
+2. Export: the three-dots menu > Export, and Settings > Sync and backups > Save a copy.
+3. Safari: turn on the Koona Pin extension in Safari's settings, then save a page with the app open and with the app closed.
+4. Supporter: open Support Koona Pin, buy any plan (TestFlight purchases are not charged), then check Restore purchases.
+5. Settings > General: Open at login and Show Koona Pin in the menu bar are off by default; turn them on and off.
+
+Known limits: capture works in Safari only, and backup folders are not available yet.
+
+Please report anything that looks wrong through TestFlight's Send Feedback.

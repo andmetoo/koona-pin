@@ -1,0 +1,25 @@
+Koona Pin keeps the links you want to come back to: articles, videos, recipes, tools, anything with an address. It is the phone app of Koona Pin for Windows, macOS and Linux.
+
+Save a link
+Paste a link or type one, and Koona Pin fetches its title and picture. It notices when a site has a feed, so you can follow it in one tap.
+
+Sort your Inbox
+New links wait in the Inbox. Go through them one card at a time: swipe to keep, trash or read later, and file each into a collection with tags.
+
+Find it again
+Search looks through titles, addresses, notes and tags as you type, in any language. Filter by collection, tag, favourites or the Reading list.
+
+Read later
+The Reading list remembers where you stopped. Reading mode shows an article as clean text, without the page around it.
+
+Follow sites
+Follow RSS, Atom and JSON feeds. Posts come straight from the sites to your phone; save the ones worth keeping.
+
+Your library stays on your phone
+The library is a file on your device. Koona Pin shows no ads and sends no analytics, telemetry or crash reports. It requests pages, pictures and feeds from the sites of the links you save and the feeds you follow, and site icons from those sites too. It talks to Koona for your Supporter plan (with a purchase, Google Play's receipt of it and the email you give to claim it), with sync on to the sync relay, which passes your end-to-end encrypted library between your devices and keeps nothing, and for feedback, only when you send it.
+
+Bring your bookmarks
+Import bookmarks from a browser's HTML export, and feeds from OPML.
+
+Supporter
+Koona Pin is free. Supporter is an optional subscription, or a one-time purchase, bought in the app through Google Play: it adds sync between your phone and your computers, the Paper and Sepia reading themes and the Supporter heart.
