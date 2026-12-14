@@ -437,6 +437,30 @@ mod tests {
         assert_eq!(enriched.title, "The page's own title");
     }
 
+    /// A link pasted into the library is saved under its address and sorted at once, so its
+    /// revision has moved by the time the page is read: the page still names it. A title given
+    /// meanwhile is the person's and stays.
+    #[test]
+    fn a_link_sorted_before_its_page_is_read_still_gets_the_pages_title() {
+        let c = database();
+        let page = metadata::PageMetadata { title: Some("The page's own title".into()), ..Default::default() };
+        let pasted = CaptureRequest { title: None, ..request("pasted") };
+        let saved = save(&c, &pasted, Source::App).unwrap().bookmark.unwrap();
+        assert_eq!(saved.title, saved.url, "saved under its address");
+        // Sorted as the interface sorts a pasted link: the bulk move out of the inbox.
+        let (_, moved) = db::apply_bulk(&c, &[saved.id], &db::Bulk::Move(saved.collection_id)).unwrap();
+        assert!(moved[0].revision > saved.revision, "the move changed the bookmark");
+        assert_eq!(moved[0].title, saved.url, "and left its title as it was");
+        let enriched = db::enrich_bookmark(&c, saved.id, &saved.url, saved.revision, &page).unwrap().unwrap();
+        assert_eq!(enriched.title, "The page's own title");
+
+        let other = CaptureRequest { url: "https://example.com/renamed".into(), title: None, ..request("renamed") };
+        let saved = save(&c, &other, Source::App).unwrap().bookmark.unwrap();
+        db::update_bookmark(&c, saved.id, Some("Mine".into()), None, None, None, None).unwrap();
+        let enriched = db::enrich_bookmark(&c, saved.id, &saved.url, saved.revision, &page).unwrap().unwrap();
+        assert_eq!(enriched.title, "Mine");
+    }
+
     #[test]
     fn replay_after_deletion_does_not_recreate() {
         let c = database();
