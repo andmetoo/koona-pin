@@ -95,6 +95,9 @@ function embedSafari(bundle, identity = "-", store = false, build = version) {
   rmSync(appex, { recursive: true, force: true });
   mkdirSync(path.dirname(appex), { recursive: true });
   run("ditto", [built, appex]);
+  // Its privacy manifest, before the signature seals the bundle.
+  mkdirSync(path.join(appex, "Contents", "Resources"), { recursive: true });
+  cpSync(path.join(project, "Extension", "PrivacyInfo.xcprivacy"), path.join(appex, "Contents", "Resources", "PrivacyInfo.xcprivacy"));
   run("codesign", [...sign, "--options", "runtime",
     "--entitlements", path.join(project, "Extension", store ? "KoonaPinSafari.appstore.entitlements" : "KoonaPinSafari.entitlements"), appex]);
   if (!store) seal(bundle, sign);
@@ -137,6 +140,7 @@ function embedThumbnail(bundle, identity = "-", store = false, build = version) 
   run("plutil", ["-replace", "CFBundleShortVersionString", "-string", version, plist]);
   run("plutil", ["-replace", "CFBundleVersion", "-string", build, plist]);
   cpSync(path.join(root, "src-tauri", "macos", "kpin.icns"), path.join(appex, "Contents", "Resources", "kpin.icns"));
+  cpSync(path.join(source, "PrivacyInfo.xcprivacy"), path.join(appex, "Contents", "Resources", "PrivacyInfo.xcprivacy"));
   run("codesign", [...sign, "--options", "runtime", "--entitlements", path.join(source, "KoonaPinThumbnail.entitlements"), appex]);
   if (!store) seal(bundle, sign);
 }
@@ -307,6 +311,8 @@ if (storeBuild) {
   run("plutil", ["-replace", "CFBundleVersion", "-string", build, path.join(bundle, "Contents", "Info.plist")]);
   // Programs other apps start (the browsers' host, the assistants' MCP server): not in a sandboxed bundle.
   for (const helper of ["koonapin-host", "koonapin-mcp"]) rmSync(path.join(bundle, "Contents", "MacOS", helper), { force: true });
+  // The privacy manifest App Review reads (5.1.1), before the app is signed.
+  cpSync(path.join(macos, "PrivacyInfo.xcprivacy"), path.join(bundle, "Contents", "Resources", "PrivacyInfo.xcprivacy"));
   let entitlements = path.join(macos, "KoonaPin.appstore.entitlements");
   if (sandboxTest) {
     // Ad hoc, no provisioning profile: the App Group would not be granted, so this build asks for none.
@@ -327,10 +333,12 @@ if (storeBuild) {
   for (const key of ["com.apple.security.app-sandbox", "com.apple.security.network.client"]) {
     if (!granted.includes(`<key>${key}</key><true/>`)) problems.push(`the app is signed without ${key}`);
   }
+  if (!existsSync(path.join(bundle, "Contents", "Resources", "PrivacyInfo.xcprivacy"))) problems.push("the app has no privacy manifest");
   if (!sandboxTest) {
     for (const appex of ["Koona Pin Safari.appex", "Koona Pin Thumbnail.appex"]) {
       const inside = path.join(bundle, "Contents", "PlugIns", appex);
       if (!existsSync(inside)) problems.push(`${appex} is missing`);
+      else if (!existsSync(path.join(inside, "Contents", "Resources", "PrivacyInfo.xcprivacy"))) problems.push(`${appex} has no privacy manifest`);
       else if (!entitlementsOf(inside).includes("<key>com.apple.security.app-sandbox</key><true/>")) problems.push(`${appex} is not sandboxed`);
     }
   }

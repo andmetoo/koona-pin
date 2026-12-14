@@ -48,7 +48,7 @@
     "newInside": "Nova coleção dentro",
     "moveTo": "Mover para",
     "topLevel": "Nível principal",
-    "moveKeys": "Alt ← → ↑ ↓ movem na barra lateral",
+    "moveKeys": "{{alt}} ← → ↑ ↓ movem na barra lateral",
     "tooDeep": "As coleções vão no máximo até três níveis",
     "deleteMenu": "Excluir…",
     "dropInto": "Para dentro de {{name}}",
@@ -349,7 +349,7 @@
   },
   "import": {
     "title": "Importar marcadores",
-    "lead": "Exporte os marcadores do Chrome, Edge ou Firefox em HTML e escolha o arquivo. Os links que você já tem continuam como estão.",
+    "lead": "Exporte os marcadores do Safari, Chrome, Edge ou Firefox em HTML e escolha o arquivo. Os links que você já tem continuam como estão.",
     "file": "Arquivo de marcadores .html",
     "links_one": "{{count, number}} link",
     "links_many": "{{count, number}} de links",
@@ -1089,7 +1089,8 @@
     "trayMenuBarHint": "Para sair de vez, use o ícone do Koona Pin na barra de menus",
     "welcome": "Boas-vindas",
     "welcomeHint": "Uma breve introdução ao Koona Pin",
-    "welcomeButton": "Mostrar"
+    "welcomeButton": "Mostrar",
+    "storePage": "Na App Store"
   },
   "notice": {
     "previewRefreshed": "Prévia atualizada",
@@ -1720,7 +1721,7 @@
   },
   "importOffer": {
     "label": "Importar marcadores",
-    "text": "Traga seus marcadores do Chrome, Edge ou Firefox — as pastas viram coleções",
+    "text": "Traga seus marcadores do Safari, Chrome, Edge ou Firefox — as pastas viram coleções",
     "action": "Importar marcadores…",
     "hide": "Ocultar"
   },
@@ -2048,7 +2049,9 @@
       "noServiceBody": "Instale o Koona Pin de koona.app para sincronizar seus computadores.",
       "askingMain": "Aguardando {{name}}",
       "askingMainBody": "Permita em {{name}} para tornar este o computador principal.",
-      "startOver": "Recomeçar…"
+      "startOver": "Recomeçar…",
+      "alone": "A sincronização está ativada neste dispositivo",
+      "aloneBody": "Adicione outro computador ou celular para começar a sincronizar."
     },
     "problem": {
       "pairing_rejected": "{{name}} não aprovou este computador",

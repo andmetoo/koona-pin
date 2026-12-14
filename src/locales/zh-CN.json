@@ -46,7 +46,7 @@
     "newInside": "在其中新建合集",
     "moveTo": "移动到",
     "topLevel": "顶层",
-    "moveKeys": "Alt ← → ↑ ↓ 可在侧边栏中移动",
+    "moveKeys": "{{alt}} ← → ↑ ↓ 可在侧边栏中移动",
     "tooDeep": "合集最多嵌套三层",
     "deleteMenu": "删除…",
     "dropInto": "放入 {{name}}",
@@ -319,7 +319,7 @@
   },
   "import": {
     "title": "导入书签",
-    "lead": "从 Chrome、Edge 或 Firefox 将书签导出为 HTML，然后选择该文件。已有的链接保持不变。",
+    "lead": "从 Safari、Chrome、Edge 或 Firefox 将书签导出为 HTML，然后选择该文件。已有的链接保持不变。",
     "file": "书签文件 .html",
     "links_other": "{{count, number}} 个链接",
     "inFolders_other": "分布在 {{count}} 个文件夹中",
@@ -949,7 +949,8 @@
     "trayMenuBarHint": "通过菜单栏中的 Koona Pin 图标完全退出",
     "welcome": "欢迎",
     "welcomeHint": "Koona Pin 简介",
-    "welcomeButton": "查看"
+    "welcomeButton": "查看",
+    "storePage": "在 App Store 中查看"
   },
   "notice": {
     "previewRefreshed": "预览已刷新",
@@ -1506,7 +1507,7 @@
   },
   "importOffer": {
     "label": "导入书签",
-    "text": "从 Chrome、Edge 或 Firefox 导入书签——文件夹会变成合集",
+    "text": "从 Safari、Chrome、Edge 或 Firefox 导入书签——文件夹会变成合集",
     "action": "导入书签…",
     "hide": "隐藏"
   },
@@ -1832,7 +1833,9 @@
       "noServiceBody": "请从 koona.app 安装 Koona Pin 以同步你的电脑。",
       "askingMain": "正在等待 {{name}}",
       "askingMainBody": "请在 {{name}} 上允许，将此电脑设为主电脑。",
-      "startOver": "重新开始…"
+      "startOver": "重新开始…",
+      "alone": "此设备已开启同步",
+      "aloneBody": "添加另一台电脑或手机即可开始同步。"
     },
     "problem": {
       "pairing_rejected": "{{name}} 未批准此电脑",

@@ -398,7 +398,7 @@ export function SyncDialog({
             <HelpLink topic="sync" label="help" look="sm" onOpen={onOpen} className="whitespace-nowrap" />
           </div>
           <div className="flex items-center gap-2">
-            {!removed && (
+            {!removed && !banners.some((banner) => banner.id === "online:alone") && (
               <Button variant="outline" size="lg" disabled={busy || status.phase.state === "syncing"} onClick={() => void run(api.syncNow)}>
                 {t("sync.syncNow")}
               </Button>

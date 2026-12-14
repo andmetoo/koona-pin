@@ -87,7 +87,7 @@ test("the import offer opens the import and goes away for good with × (NP-117)"
   await expect(bell(page)).toHaveAccessibleName("Notifications, 2 new");
   await bell(page).click();
   await expect(offer).toContainText("Import bookmarks");
-  await expect(offer).toContainText("Bring your bookmarks from Chrome, Edge or Firefox");
+  await expect(offer).toContainText("Bring your bookmarks from Safari, Chrome, Edge or Firefox");
   const inbox = centre(page).locator('[data-notification="inbox"]');
   expect((await inbox.boundingBox())!.y).toBeLessThan((await offer.boundingBox())!.y);
   await offer.getByRole("button", { name: "Import bookmarks…" }).click();

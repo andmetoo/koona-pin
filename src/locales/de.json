@@ -47,7 +47,7 @@
     "newInside": "Neue Sammlung darin",
     "moveTo": "Verschieben nach",
     "topLevel": "Oberste Ebene",
-    "moveKeys": "Alt ← → ↑ ↓ verschiebt sie in der Seitenleiste",
+    "moveKeys": "{{alt}} ← → ↑ ↓ verschiebt sie in der Seitenleiste",
     "tooDeep": "Sammlungen gehen höchstens drei Ebenen tief",
     "deleteMenu": "Löschen…",
     "dropInto": "In {{name}}",
@@ -334,7 +334,7 @@
   },
   "import": {
     "title": "Lesezeichen importieren",
-    "lead": "Exportieren Sie die Lesezeichen aus Chrome, Edge oder Firefox als HTML und wählen Sie die Datei. Vorhandene Links bleiben, wie sie sind.",
+    "lead": "Exportieren Sie die Lesezeichen aus Safari, Chrome, Edge oder Firefox als HTML und wählen Sie die Datei. Vorhandene Links bleiben, wie sie sind.",
     "file": "Lesezeichendatei .html",
     "links_one": "{{count, number}} Link",
     "links_other": "{{count, number}} Links",
@@ -1019,7 +1019,8 @@
     "trayMenuBarHint": "Ganz beenden über das Koona-Pin-Symbol in der Menüleiste",
     "welcome": "Willkommen",
     "welcomeHint": "Eine kurze Einführung in Koona Pin",
-    "welcomeButton": "Anzeigen"
+    "welcomeButton": "Anzeigen",
+    "storePage": "Im App Store"
   },
   "notice": {
     "previewRefreshed": "Vorschau aktualisiert",
@@ -1613,7 +1614,7 @@
   },
   "importOffer": {
     "label": "Lesezeichen importieren",
-    "text": "Holen Sie Ihre Lesezeichen aus Chrome, Edge oder Firefox – ihre Ordner werden zu Sammlungen",
+    "text": "Holen Sie Ihre Lesezeichen aus Safari, Chrome, Edge oder Firefox – ihre Ordner werden zu Sammlungen",
     "action": "Lesezeichen importieren…",
     "hide": "Ausblenden"
   },
@@ -1940,7 +1941,9 @@
       "noServiceBody": "Installieren Sie Koona Pin von koona.app, um Ihre Computer zu synchronisieren.",
       "askingMain": "Warten auf {{name}}",
       "askingMainBody": "Erlauben Sie es auf {{name}}, um diesen Computer zum Hauptcomputer zu machen.",
-      "startOver": "Neu beginnen…"
+      "startOver": "Neu beginnen…",
+      "alone": "Die Synchronisierung ist auf diesem Gerät an",
+      "aloneBody": "Fügen Sie einen weiteren Computer oder ein Telefon hinzu, um zu synchronisieren."
     },
     "problem": {
       "pairing_rejected": "{{name}} hat diesen Computer nicht bestätigt",

@@ -47,7 +47,7 @@
     "newInside": "İçine yeni koleksiyon",
     "moveTo": "Şuraya taşı",
     "topLevel": "En üst düzey",
-    "moveKeys": "Alt ← → ↑ ↓ kenar çubuğunda taşır",
+    "moveKeys": "{{alt}} ← → ↑ ↓ kenar çubuğunda taşır",
     "tooDeep": "Koleksiyonlar en fazla üç düzey derine iner",
     "deleteMenu": "Sil…",
     "dropInto": "{{name}} içine",
@@ -334,7 +334,7 @@
   },
   "import": {
     "title": "Yer imlerini içe aktar",
-    "lead": "Yer imlerini Chrome, Edge veya Firefox'tan HTML olarak dışa aktarın ve dosyayı seçin. Zaten sahip olduğunuz bağlantılar olduğu gibi kalır.",
+    "lead": "Yer imlerini Safari, Chrome, Edge veya Firefox'tan HTML olarak dışa aktarın ve dosyayı seçin. Zaten sahip olduğunuz bağlantılar olduğu gibi kalır.",
     "file": "Yer imi dosyası .html",
     "links_one": "{{count, number}} bağlantı",
     "links_other": "{{count, number}} bağlantı",
@@ -1019,7 +1019,8 @@
     "trayMenuBarHint": "Tamamen çıkmak için menü çubuğundaki Koona Pin simgesini kullanın",
     "welcome": "Karşılama",
     "welcomeHint": "Koona Pin’e kısa bir giriş",
-    "welcomeButton": "Göster"
+    "welcomeButton": "Göster",
+    "storePage": "App Store’da"
   },
   "notice": {
     "previewRefreshed": "Önizleme yenilendi",
@@ -1613,7 +1614,7 @@
   },
   "importOffer": {
     "label": "Yer imlerini içe aktar",
-    "text": "Chrome, Edge veya Firefox'taki yer imlerinizi getirin — klasörleri koleksiyon olur",
+    "text": "Safari, Chrome, Edge veya Firefox'taki yer imlerinizi getirin — klasörleri koleksiyon olur",
     "action": "Yer imlerini içe aktar…",
     "hide": "Gizle"
   },
@@ -1940,7 +1941,9 @@
       "noServiceBody": "Bilgisayarlarınızı eşitlemek için Koona Pin'i koona.app adresinden yükleyin.",
       "askingMain": "{{name}} bekleniyor",
       "askingMainBody": "Bunu ana bilgisayar yapmak için {{name}} üzerinde izin verin.",
-      "startOver": "Baştan başlat…"
+      "startOver": "Baştan başlat…",
+      "alone": "Eşitleme bu cihazda açık",
+      "aloneBody": "Eşitlemeye başlamak için başka bir bilgisayar veya telefon ekleyin."
     },
     "problem": {
       "pairing_rejected": "{{name}} bu bilgisayarı onaylamadı",

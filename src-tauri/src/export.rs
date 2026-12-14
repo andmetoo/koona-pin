@@ -502,12 +502,19 @@ fn decimal_point() -> Option<String> {
 /// Written next to the target under a temporary name, flushed to disk and
 /// renamed over it: the old file stays as it was until the new one is
 /// complete, and a failure leaves no half-written file.
+///
+/// The Mac App Store build (`cfg(macstore)`) writes straight into the file where the folder takes
+/// no neighbour: its sandbox grants the file chosen in a Save panel and nothing beside it.
 pub fn write_atomically(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let folder = target.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let name = target.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let temporary = folder.join(format!(".{name}.{}.tmp", uuid::Uuid::new_v4().simple()));
+    let mut file = match std::fs::File::create(&temporary) {
+        Ok(file) => file,
+        Err(error) if cfg!(macstore) && error.kind() == std::io::ErrorKind::PermissionDenied => return write_in_place(target, bytes),
+        Err(error) => return Err(error),
+    };
     let written = (|| {
-        let mut file = std::fs::File::create(&temporary)?;
         file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);
@@ -517,6 +524,17 @@ pub fn write_atomically(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
         let _ = std::fs::remove_file(&temporary);
     }
     written
+}
+
+/// The file itself, without a neighbour: for a folder that takes no new file (see `write_atomically`).
+/// Not atomic: a file being replaced is emptied first, so a write that fails (a full disk) leaves
+/// neither the old contents nor the new. The sandbox leaves no other way short of AppKit's item
+/// replacement folder; the alert names the failure, and the library itself is untouched.
+#[cfg_attr(not(macstore), allow(dead_code))]
+fn write_in_place(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut file = std::fs::File::create(target)?;
+    file.write_all(bytes)?;
+    file.sync_all()
 }
 
 /// Why a file was not saved, for the alert of frame 29.
@@ -720,6 +738,25 @@ mod tests {
         assert!(!default_name(ExportFormat::Csv, Scope::Library).contains("selected"));
     }
 
+    /// The sandbox of the Mac App Store build: the chosen file may be written, its folder may not.
+    #[cfg(all(unix, macstore))]
+    #[test]
+    fn in_the_sandbox_a_file_is_written_where_its_folder_takes_no_neighbour() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = std::env::temp_dir().join(format!("koonapin-export-{}", uuid::Uuid::new_v4().simple()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let target = folder.join("library.json");
+        std::fs::write(&target, "old").unwrap();
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o555)).unwrap();
+        let result = write_atomically(&target, b"new");
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).unwrap();
+        result.unwrap();
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "new");
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1, "no temporary file is left");
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[cfg(not(macstore))]
     #[test]
     fn a_failed_write_leaves_the_old_file_and_no_temporary_one() {
         let folder = std::env::temp_dir().join(format!("koonapin-export-{}", uuid::Uuid::new_v4().simple()));

@@ -4,6 +4,7 @@ import i18n from "../../i18n";
 import { capabilities } from "../../platform/capabilities";
 import type { PausedReason, SyncDevice, SyncProblem, SyncStatus, UnavailableReason } from "../../types";
 import {
+  aloneInSync,
   ago,
   clockAmount,
   clockOffset,
@@ -99,6 +100,24 @@ describe("sync texts (sheet 46)", () => {
       worded(banner.title);
       worded(banner.body);
     }
+  });
+
+  it("with one computer says what to do, not a green «not synced yet»", () => {
+    const alone = { ...base, is_hub: true, hub: "me", device: laptop, devices: [laptop], last_sync_at: null, bookmarks: 5 };
+    expect(aloneInSync(alone)).toBe(true);
+    expect(statusBanner(alone, t, "en")).toMatchObject({
+      id: "online:alone",
+      tone: "sync",
+      title: "Sync is on for this device",
+      body: "Add another computer or phone to start syncing.",
+    });
+    // A computer just approved knows only itself until the directory comes: it is not the main one.
+    const approved = { ...alone, is_hub: false, hub: "hub" };
+    expect(statusBanner(approved, t, "en")).toMatchObject({ id: "online", tone: "sync", title: "Not synced yet" });
+    // Two computers that have not synced yet: no check mark either, and «Sync now» has someone to reach.
+    const fresh = { ...base, last_sync_at: null };
+    expect(aloneInSync(fresh)).toBe(false);
+    expect(statusBanner(fresh, t, "en")).toMatchObject({ id: "online", tone: "sync", title: "Not synced yet" });
   });
 
   it("says synced, the main computer away, or the others offline", () => {

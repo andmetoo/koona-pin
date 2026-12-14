@@ -63,12 +63,7 @@ pub mod login_item {
     /// Both are tried, whatever the first one answers: an old Launch Agent that cannot be
     /// removed must not leave the login item on as well.
     pub fn disable() -> Result<(), String> {
-        let agent = match launch_agent().map(std::fs::remove_file) {
-            Some(Err(error)) if error.kind() != std::io::ErrorKind::NotFound => {
-                Err(format!("The old Launch Agent could not be removed: {error}"))
-            }
-            _ => Ok(()),
-        };
+        let agent = remove_launch_agents().map_err(|error| format!("The old Launch Agent could not be removed: {error}"));
         let service = service();
         let item = match service.unregister() {
             Ok(()) => Ok(()),
@@ -84,10 +79,70 @@ pub mod login_item {
         std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some()
     }
 
-    /// The Launch Agent `tauri-plugin-autostart` wrote for the builds before: named after the
-    /// package, in the person's `~/Library/LaunchAgents`.
-    fn launch_agent_path(home: &Path) -> PathBuf {
-        home.join("Library/LaunchAgents").join(concat!(env!("CARGO_PKG_NAME"), ".plist"))
+    /// The names `tauri-plugin-autostart` gave its Launch Agent's file: the product's name in the
+    /// builds that shipped, the package's in case of one.
+    const AGENT_NAMES: [&str; 2] = ["Koona Pin", env!("CARGO_PKG_NAME")];
+
+    /// The Launch Agents `tauri-plugin-autostart` wrote for the builds before, in the person's
+    /// `~/Library/LaunchAgents`.
+    fn launch_agent_paths(home: &Path) -> [PathBuf; 2] {
+        AGENT_NAMES.map(|name| home.join("Library/LaunchAgents").join(format!("{name}.plist")))
+    }
+
+    /// The Mac App Store build, started with the agent's argument: only the Launch Agent of a
+    /// direct-download build does that there (a login item and the Safari extension pass none, and
+    /// the browsers' host is not in that build). True when this start must end at once.
+    ///
+    /// The first such start is how the build learns that the person had the start at login on: it
+    /// becomes the login item, once (`marker` remembers), and that start goes on, without a window.
+    /// From then on «Open at login» alone decides, and the agent's starts end here: the sandbox
+    /// cannot remove its file (App Review 2.4.5(iii)).
+    #[cfg_attr(not(macstore), allow(dead_code))]
+    pub fn ends_old_agent_start(marker: &Path) -> bool {
+        match agent_start(has_agent_argument(std::env::args()), marker.exists()) {
+            AgentStart::No => false,
+            AgentStart::End => true,
+            AgentStart::Adopt => {
+                // The marker first: a login item registered without it would be registered again
+                // at every login, over the person's «off». macOS itself tells the person that a
+                // login item was added (System Settings → General → Login Items).
+                if let Some(folder) = marker.parent() {
+                    let _ = std::fs::create_dir_all(folder);
+                }
+                match std::fs::write(marker, b"").map_err(|error| error.to_string()).and_then(|()| enable()) {
+                    Ok(()) => false,
+                    Err(error) => {
+                        // Nothing was registered: without the marker the next login tries again.
+                        let _ = std::fs::remove_file(marker);
+                        eprintln!("Keeping the start at login as a login item failed, will try again: {error}");
+                        true
+                    }
+                }
+            }
+        }
+    }
+
+    /// What a start of the Mac App Store build is, by the agent's argument and the marker.
+    #[derive(Debug, PartialEq)]
+    enum AgentStart {
+        /// Not the old agent's: the Dock, a login item, the Safari extension.
+        No,
+        /// The agent's first: the person's choice becomes the login item and the start goes on.
+        Adopt,
+        /// The agent's, after that: it ends at once.
+        End,
+    }
+
+    fn agent_start(argument: bool, adopted: bool) -> AgentStart {
+        match (argument, adopted) {
+            (false, _) => AgentStart::No,
+            (true, false) => AgentStart::Adopt,
+            (true, true) => AgentStart::End,
+        }
+    }
+
+    fn has_agent_argument(mut args: impl Iterator<Item = String>) -> bool {
+        args.any(|arg| arg == super::ARG)
     }
 
     /// Ours only: it starts a program with `--autostart`. A file of that name written by anything
@@ -102,8 +157,20 @@ pub mod login_item {
         if sandboxed() {
             return None;
         }
-        let path = launch_agent_path(&dirs::home_dir()?);
-        std::fs::read_to_string(&path).is_ok_and(|text| is_ours(&text)).then_some(path)
+        launch_agent_paths(&dirs::home_dir()?)
+            .into_iter()
+            .find(|path| std::fs::read_to_string(path).is_ok_and(|text| is_ours(&text)))
+    }
+
+    /// Every old agent's file, whichever name it has.
+    fn remove_launch_agents() -> std::io::Result<()> {
+        for _ in AGENT_NAMES {
+            match launch_agent().map(std::fs::remove_file) {
+                Some(Err(error)) if error.kind() != std::io::ErrorKind::NotFound => return Err(error),
+                _ => {}
+            }
+        }
+        Ok(())
     }
 
     /// At every start, done once in effect: whoever had the start at sign-in on through the old
@@ -116,12 +183,12 @@ pub mod login_item {
             return;
         }
         std::thread::spawn(|| {
-            let Some(agent) = launch_agent() else {
+            if launch_agent().is_none() {
                 return;
-            };
+            }
             match enable() {
                 Ok(()) => {
-                    if let Err(error) = std::fs::remove_file(&agent) {
+                    if let Err(error) = remove_launch_agents() {
                         eprintln!("Removing the old Launch Agent failed: {error}");
                     }
                 }
@@ -166,10 +233,24 @@ pub mod login_item {
 
         #[test]
         fn the_old_launch_agent_is_found_by_its_name_and_its_argument() {
+            // The product's name is what the shipped builds wrote (the file's name and the job's label).
             assert_eq!(
-                launch_agent_path(Path::new("/Users/anna")),
-                Path::new("/Users/anna/Library/LaunchAgents/koonapin.plist")
+                launch_agent_paths(Path::new("/Users/anna")),
+                [
+                    Path::new("/Users/anna/Library/LaunchAgents/Koona Pin.plist"),
+                    Path::new("/Users/anna/Library/LaunchAgents/koonapin.plist")
+                ]
             );
+            // The Mac App Store build knows a start made by that agent by its argument.
+            let args = |list: &[&str]| list.iter().map(|arg| arg.to_string()).collect::<Vec<_>>().into_iter();
+            assert!(has_agent_argument(args(&["koonapin", "--autostart"])));
+            assert!(!has_agent_argument(args(&["koonapin"])));
+            assert!(!has_agent_argument(args(&["koonapin", "/Users/anna/list.kpin"])));
+            // Its first start is adopted, the later ones end; any other start is left alone.
+            assert_eq!(agent_start(true, false), AgentStart::Adopt);
+            assert_eq!(agent_start(true, true), AgentStart::End);
+            assert_eq!(agent_start(false, false), AgentStart::No);
+            assert_eq!(agent_start(false, true), AgentStart::No);
             // As auto-launch 0.6 wrote it.
             let ours = "<plist version=\"1.0\">\n  <dict>\n  <key>Label</key>\n  <string>koonapin</string>\n  <key>ProgramArguments</key>\n  <array><string>/Applications/Koona Pin.app/Contents/MacOS/koonapin</string><string>--autostart</string></array>\n  <key>RunAtLoad</key>\n  <true/>\n  </dict>\n</plist>";
             assert!(is_ours(ours));

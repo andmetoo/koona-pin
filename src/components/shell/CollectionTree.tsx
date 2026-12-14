@@ -23,6 +23,7 @@ import {
   TreeNode,
 } from "../../services/collectionTree";
 import { DropTarget, RowDragItem } from "../../services/drag";
+import { isMac } from "../../services/keys";
 import { savePreference, storedValue } from "../../services/preferences";
 import { rowAt, useCollectionReorder } from "../../hooks/useCollectionReorder";
 import { RowStack } from "../library/DragStack";
@@ -370,7 +371,7 @@ export function CollectionTree(props: CollectionTreeProps) {
                   className="pointer-events-none absolute top-full left-1/2 z-50 mt-1.5 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-md bg-toast px-2 py-1 text-xs text-white opacity-0 transition-opacity duration-150 group-has-[[data-collection]:focus-visible]:opacity-100"
                 >
                   {t("sidebar.moveCollection")}
-                  <kbd className="rounded-xs bg-white/15 px-1.5 font-sans text-2xs">Alt ← → ↑ ↓</kbd>
+                  <kbd className="rounded-xs bg-white/15 px-1.5 font-sans text-2xs">{isMac() ? "⌥" : "Alt"} ← → ↑ ↓</kbd>
                 </span>
               )}
               {!dropping && !moving && renaming !== c.id && (
@@ -481,7 +482,7 @@ export function collectionMenu(
           };
         }),
         "separator",
-        { hint: t("sidebar.moveKeys") },
+        { hint: t("sidebar.moveKeys", { alt: isMac() ? "⌥" : "Alt" }) },
       ],
     },
     ...(actions.share ? ["separator" as const, { id: "share", icon: Layers, label: t("bundle.share"), onSelect: actions.share }] : []),

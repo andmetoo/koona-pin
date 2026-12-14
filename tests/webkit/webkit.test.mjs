@@ -23,6 +23,8 @@ const isVisible = (session) => session.invoke("plugin:window|is_visible");
 async function emptyLibrary(session) {
   // The first collections and the starter links are made in one transaction.
   await waitFor(() => session.invoke("get_collections"), (c) => c.length > 0, { what: "the new library" });
+  // A new library opens its welcome once, over the window: closed as a person closes it.
+  if (!(await session.invoke("get_app_settings")).welcome_seen) await (await session.role("button", "Close")).click();
   const ids = await session.invoke("get_starter_links");
   for (const id of ids) await session.invoke("trash_bookmark", { id });
   if (ids.length > 0) await session.invoke("empty_trash");

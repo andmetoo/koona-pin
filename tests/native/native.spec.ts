@@ -30,6 +30,9 @@ async function emptyLibrary(page: import("@playwright/test").Page) {
       timeout: 15000,
     })
     .toBeGreaterThan(0);
+  // A new library opens its welcome once, over the window: closed as a person closes it.
+  const seen = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("get_app_settings").then((s: { welcome_seen: boolean }) => s.welcome_seen));
+  if (!seen) await page.getByRole("dialog", { name: "Welcome to Koona Pin" }).getByRole("button", { name: "Close" }).click();
   await page.evaluate(async () => {
     const invoke = window.__TAURI_INTERNALS__.invoke;
     const ids: number[] = await invoke("get_starter_links");

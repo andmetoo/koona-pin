@@ -166,7 +166,7 @@ jobs:
       # compiles, and what it tells the page. Its bundle is not made here: scripts/build-macos.mjs --appstore.
       - name: Mac App Store build's capabilities
         # Quoted: a plain YAML value may not end in a colon.
-        run: "cargo test --locked --features store-appstore --manifest-path src-tauri/Cargo.toml --lib -- capabilities::"
+        run: "cargo test --locked --features store-appstore --manifest-path src-tauri/Cargo.toml --lib -- capabilities:: in_the_sandbox"
       # The app bundle alone, so a packaging problem shows here; Tauri's beforeBuildCommand runs the
       # TypeScript and Vite build first. Nothing is zipped or uploaded.
       - name: TypeScript, Vite and the app bundle

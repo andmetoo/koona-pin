@@ -60,6 +60,12 @@ pub fn hand_over(context: &tauri::Context<tauri::Wry>) -> bool {
     #[cfg(not(target_os = "linux"))]
     {
         let _ = context;
+        // The Mac App Store build cannot remove the Launch Agent a direct-download build left in
+        // the home folder, and that agent would start it at every login whatever «Open at login»
+        // says (App Review 2.4.5(iii)). Its first start becomes the login item, the later ones end here.
+        #[cfg(macstore)]
+        return autostart::login_item::ends_old_agent_start(&library::Paths::from_env().database.with_file_name("launch-agent-adopted"));
+        #[cfg(not(macstore))]
         false
     }
 }

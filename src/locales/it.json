@@ -48,7 +48,7 @@
     "newInside": "Nuova raccolta all’interno",
     "moveTo": "Sposta in",
     "topLevel": "Livello principale",
-    "moveKeys": "Alt ← → ↑ ↓ la spostano nella barra laterale",
+    "moveKeys": "{{alt}} ← → ↑ ↓ la spostano nella barra laterale",
     "tooDeep": "Le raccolte arrivano al massimo a tre livelli",
     "deleteMenu": "Elimina…",
     "dropInto": "In {{name}}",
@@ -349,7 +349,7 @@
   },
   "import": {
     "title": "Importa segnalibri",
-    "lead": "Esporta i segnalibri da Chrome, Edge o Firefox in HTML e scegli il file. I link che hai già restano come sono.",
+    "lead": "Esporta i segnalibri da Safari, Chrome, Edge o Firefox in HTML e scegli il file. I link che hai già restano come sono.",
     "file": "File dei segnalibri .html",
     "links_one": "{{count, number}} link",
     "links_many": "{{count, number}} di link",
@@ -1089,7 +1089,8 @@
     "trayMenuBarHint": "Per uscire del tutto usa l’icona di Koona Pin nella barra dei menu",
     "welcome": "Benvenuto in Koona Pin",
     "welcomeHint": "Una breve introduzione a Koona Pin",
-    "welcomeButton": "Mostra"
+    "welcomeButton": "Mostra",
+    "storePage": "Sull’App Store"
   },
   "notice": {
     "previewRefreshed": "Anteprima aggiornata",
@@ -1720,7 +1721,7 @@
   },
   "importOffer": {
     "label": "Importa segnalibri",
-    "text": "Porta i tuoi segnalibri da Chrome, Edge o Firefox: le loro cartelle diventano raccolte",
+    "text": "Porta i tuoi segnalibri da Safari, Chrome, Edge o Firefox: le loro cartelle diventano raccolte",
     "action": "Importa segnalibri…",
     "hide": "Nascondi"
   },
@@ -2048,7 +2049,9 @@
       "noServiceBody": "Installa Koona Pin da koona.app per sincronizzare i tuoi computer.",
       "askingMain": "In attesa di {{name}}",
       "askingMainBody": "Consentilo su {{name}} per rendere questo il computer principale.",
-      "startOver": "Ricomincia…"
+      "startOver": "Ricomincia…",
+      "alone": "La sincronizzazione è attiva su questo dispositivo",
+      "aloneBody": "Aggiungi un altro computer o telefono per iniziare a sincronizzare."
     },
     "problem": {
       "pairing_rejected": "{{name}} non ha approvato questo computer",
