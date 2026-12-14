@@ -262,7 +262,7 @@ that thread but hand over to a task.
 | `fetch()`, `send()` | The two halves of `sync`, for a push or a timer. `send` answers whether another round is due. |
 | `status()` | Where sync stands. Reads the library only. |
 | `stop()` | Closes the engine and keeps everything (the app quits, or goes to the background). |
-| `turn_off(delete_copy)` | Sync off; the library stays on the device as it is. With `delete_copy` the zone is deleted first, and the other devices then pause and ask; if the deletion does not go through (offline, rate limit) this is an error and sync stays on, for another try: nothing stays pending that a later sync would delete the zone with. |
+| `turn_off(delete_copy)` | Sync off; the library stays on the device as it is. With `delete_copy` the zone is deleted first, and the other devices then pause and ask; if the deletion does not go through (offline, rate limit) this is an error and sync stays on, for another try: nothing stays pending that a later sync would delete the zone with. While another account is signed in (`AccountSwitched`) it answers `Error::Paused`: the copy is in the account from before and cannot be deleted from this one; `turn_off(false)` turns sync off. |
 
 With none or one zone in `zones()` the choice is plain (make one, or join it). With more than one,
 or when the person wants a second library in one account, the app asks.
@@ -291,7 +291,7 @@ says other devices' changes are in the library (the same value the relay's sessi
 | `AccountSwitched` | Another account is signed in. Nothing was sent to it. | `start` (this library into that account) or `turn_off`. |
 | `ZoneDeleted` | The zone was deleted from another device. | `start` or `turn_off`. Nothing is uploaded again by itself. |
 | `ZonePurged` | The person deleted the app's iCloud data in Settings. | `start` or `turn_off`. Nothing is uploaded again by itself. |
-| `UpdateNeeded` | The library moved to a container this build cannot reach, or must leave a zone whose own record only a newer build may read. | By itself, in a build that can. |
+| `UpdateNeeded` | The library moved to a container this build cannot reach, or must leave a zone whose own record only a newer build may read. | By itself, in a build that can (for the record: the first fetch of a build of another model reads it again). |
 
 An encrypted data reset (Advanced Data Protection keys) is no pause: the zone is made again and
 every device uploads what it has, also when the app quit between hearing of the reset and the next

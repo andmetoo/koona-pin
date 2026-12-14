@@ -544,6 +544,9 @@ fn another_account_pauses_and_asks() {
     assert_eq!(a.status().pause, Some(Pause::AccountSwitched));
     assert!(matches!(a.driver.sync(), Err(Error::Paused(Pause::AccountSwitched))));
     assert_eq!(a.count("bookmarks"), 2);
+    // The copy is in the other account: this one cannot delete it, and does not say it did.
+    assert!(matches!(a.driver.turn_off(true), Err(Error::Paused(Pause::AccountSwitched))));
+    assert_eq!(a.status().zone.as_deref(), Some(zone.as_str()));
 
     // The person says: this library into this account.
     a.driver.start(Start::New).unwrap();
@@ -651,6 +654,33 @@ fn a_library_replaced_under_the_driver_stays_in_its_zone() {
 }
 
 #[test]
+fn a_restore_fetches_the_zone_from_the_start_whatever_the_transport_reported_since() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let b = Device::joined(2);
+    b.add(20, "https://example.com/b", "B");
+    b.sync();
+    a.sync();
+    assert_eq!(a.count("bookmarks"), 2);
+    // A restore to a copy from before b's bookmark, and then a state the transport reports by
+    // itself before the app's next call: it covers a record this library no longer has.
+    let state: String = one(&a.db(), "SELECT value FROM icloud_meta WHERE key = 'engine_state'");
+    {
+        let db = a.db();
+        koona_sync::set_capture(&db, false).unwrap();
+        db.execute("DELETE FROM bookmarks WHERE uid = ?1", [uid(20).to_string()]).unwrap();
+        koona_sync::set_capture(&db, true).unwrap();
+        db.execute_batch("DELETE FROM icloud_records; DELETE FROM icloud_meta;").unwrap();
+        db.execute("INSERT INTO icloud_meta (key, value) VALUES ('engine_state', ?1)", [&state]).unwrap();
+    }
+    a.sync();
+    assert_eq!(a.count("bookmarks"), 2, "what the zone has comes back");
+    assert!(server(&a.zone(), uid(20)).is_some());
+}
+
+#[test]
 fn after_a_reset_a_send_alone_fills_the_zone_again() {
     let _cloud = cloud();
     let mut a = Device::first(1);
@@ -706,6 +736,10 @@ fn a_zone_whose_record_only_a_newer_build_reads_is_not_closed_by_this_one() {
     assert!(matches!(a.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
     assert_eq!(a.zone(), zone, "the library stays");
     assert_eq!(server(&zone, "library").unwrap().state, newer, "and the record is as the newer build left it");
+    // The pause holds for every call, not only for the one that set it.
+    assert!(matches!(a.driver.fetch(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert!(matches!(a.driver.send(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert_eq!(a.status().pause, Some(Pause::UpdateNeeded));
 }
 
 #[test]

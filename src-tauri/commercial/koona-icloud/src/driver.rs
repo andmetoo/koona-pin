@@ -996,6 +996,10 @@ impl Core {
         if let Some(pause) = pause.filter(|_| !paused) {
             self.pause(pause);
         }
+        if zone_missing {
+            // Work for `Driver::sync`, also when the transport sent by itself.
+            self.notify(Notice::Status);
+        }
         self.applied(applied);
         Ok(Reply::Sent { requeue, create_zone })
     }
@@ -1169,7 +1173,12 @@ impl Driver {
     }
 
     fn fetch_with(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
-        self.core.shared().fetch_failed = false;
+        {
+            // This fetch says why a zone is gone, if a save found it gone.
+            let mut shared = self.core.shared();
+            shared.fetch_failed = false;
+            shared.zone_missing = false;
+        }
         self.command(guard, |engine| engine.fetch())?;
         let clean = !self.core.shared().fetch_failed;
         self.zone_reset(guard)?;
@@ -1269,11 +1278,12 @@ impl Driver {
         self.command(guard, |engine| engine.send())?;
         self.paused()?;
         if std::mem::take(&mut self.core.shared().zone_missing) {
-            // The fetch reports why the zone is gone: it pauses, or makes the zone again.
+            // The fetch reports why the zone is gone: it pauses, or makes the zone again, and
+            // only then is there more to send.
             self.fetch_with(guard)?;
             self.paused()?;
             self.core.notify(Notice::Status);
-            return Ok(true);
+            return Ok(!self.core.shared().zone_made);
         }
         let again = self.core.shared().again;
         let changed = self.core.tx(|conn| Ok(own_counter(conn)? > queued(conn)?))?;
@@ -1322,6 +1332,9 @@ impl Driver {
             set_meta(conn, SEEN, Some(&serde_json::to_string(&seen).unwrap_or_else(|_| "[]".into())))?;
             set_meta(conn, UPLOAD_ALL, Some("1"))?;
             set_meta(conn, PAUSE, pause.map(Pause::name))?;
+            // A state the transport reported since the restore covers what the library as it
+            // is now never got: the zone is fetched from the start.
+            set_meta(conn, ENGINE_STATE, None)?;
             set_meta(conn, REUPLOAD, reupload.then_some("1"))
         })?;
         {
@@ -1342,11 +1355,17 @@ impl Driver {
         if pause == Some(Pause::UpdateNeeded) {
             // This build may be the update: it goes on once it reaches the container the
             // library moved to.
-            let container = self.core.tx(|conn| meta(conn, MOVING_CONTAINER))?;
+            let (container, kept, read) = self.core.tx(|conn| {
+                let kept = row(conn, LIBRARY_NAME)?.is_some_and(|row| row.flags & KEPT != 0);
+                let read = meta(conn, MODEL_SEEN)?.as_deref() == Some(MODEL.to_string().as_str());
+                Ok((meta(conn, MOVING_CONTAINER)?, kept, read))
+            })?;
             let reachable = match container {
                 // Not knowing this build's container keeps the pause.
                 Some(container) => bridge::container().is_ok_and(|own| own == container),
-                None => true,
+                // The zone's own record is one this build may not read: the pause holds until
+                // a build of another model has had its fetch, which reads the record again.
+                None => !(kept && read),
             };
             if reachable {
                 self.core.tx(|conn| set_meta(conn, PAUSE, None))?;
@@ -1493,9 +1512,15 @@ impl Driver {
     /// Turns iCloud sync off for the library, which stays on the device as it is. With
     /// `delete_copy` the zone and every record in it are deleted first ("turn off and delete the
     /// iCloud copy"); the other devices then stop and ask. If the deletion does not go through,
-    /// this is an error and sync stays on.
+    /// this is an error and sync stays on; so it is while another account is signed in
+    /// ([`Pause::AccountSwitched`]), whose copy this is not.
     pub fn turn_off(&self, delete_copy: bool) -> Result<()> {
         let mut guard = self.engine();
+        if delete_copy && self.core.shared().pause == Some(Pause::AccountSwitched) {
+            // The copy is in the account that was signed in before: it cannot be deleted from
+            // this one, and saying it was would be untrue.
+            return Err(Error::Paused(Pause::AccountSwitched));
+        }
         if delete_copy && self.core.shared().zone.is_some() {
             {
                 let mut shared = self.core.shared();
@@ -1585,6 +1610,22 @@ mod tests {
         let conn = library.lock().unwrap();
         assert_eq!(meta(&conn, ENGINE_STATE).unwrap().as_deref(), Some("after the page"));
         assert!(row(&conn, "a").unwrap().is_some());
+    }
+
+    #[test]
+    fn a_save_the_transport_made_by_itself_into_a_missing_zone_is_told() {
+        let (mut core, _library) = core(None);
+        let notices = Arc::new(Mutex::new(0));
+        let count = notices.clone();
+        core.config.notify = Some(Arc::new(move |notice| {
+            if matches!(notice, Notice::Status) {
+                *count.lock().unwrap() += 1;
+            }
+        }));
+        let failure = Failure { zone: ZONE.into(), name: "a".into(), code: FailureCode::ZoneNotFound, server: None };
+        core.handle(Event::Sent { saved: Vec::new(), failed: vec![failure], waiting: Vec::new() });
+        assert!(core.shared().zone_missing);
+        assert_eq!(*notices.lock().unwrap(), 1, "there is work for a sync");
     }
 
     #[test]
