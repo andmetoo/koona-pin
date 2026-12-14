@@ -1847,7 +1847,8 @@
       "removed": "Stopped · this computer was removed",
       "signedOut": "Paused · sign in again",
       "deviceLimit": "Paused · too many computers",
-      "problem": "Needs your attention · open Manage"
+      "problem": "Needs your attention · open Manage",
+      "alone": "On · add another device to start syncing"
     },
     "setup": {
       "lead": "This computer becomes the main one: only it adds and removes your other computers. Changes sync between all of them, main or not.",
@@ -2784,9 +2785,9 @@
       "heading": "Save from your browser",
       "lead": "One click on the toolbar button saves the page you’re on.",
       "addTitle": "Add the extension",
-      "addText": "Install it from your browser’s extension store. Connect browser, at the bottom of the sidebar, shows the steps.",
+      "addText": "Install it from your browser’s extension store. Koona Pin’s Settings, under Connections, show the steps.",
       "addTitleSafari": "The Safari extension",
-      "addTextSafari": "It comes with the app. Turn it on in Safari’s settings. Connect browser, at the bottom of the sidebar, shows the steps.",
+      "addTextSafari": "It comes with the app. Turn it on in Safari’s settings. Koona Pin’s Settings, under Connections, show the steps.",
       "menuTitle": "More than saving",
       "menuText": "The button’s menu sends a page to Reading or finds a link you saved.",
       "closedTitle": "Works when the app is closed",

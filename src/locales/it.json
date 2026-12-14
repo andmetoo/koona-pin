@@ -1955,7 +1955,8 @@
       "removed": "Interrotta · questo computer è stato rimosso",
       "signedOut": "In pausa · accedi di nuovo",
       "deviceLimit": "In pausa · troppi computer",
-      "problem": "Serve la tua attenzione · apri Gestisci"
+      "problem": "Serve la tua attenzione · apri Gestisci",
+      "alone": "Attiva · aggiungi un altro dispositivo per sincronizzare"
     },
     "setup": {
       "lead": "Questo computer diventa il principale: solo lui aggiunge e rimuove gli altri computer. Le modifiche si sincronizzano tra tutti, principale o no.",
@@ -2920,9 +2921,9 @@
       "heading": "Salva dal browser",
       "lead": "Un clic sul pulsante nella barra degli strumenti salva la pagina aperta.",
       "addTitle": "Aggiungi l’estensione",
-      "addText": "Installala dallo store di estensioni del browser. «Collega il browser», in fondo alla barra laterale, mostra i passaggi.",
+      "addText": "Installala dallo store di estensioni del browser. I passaggi sono in Impostazioni, sotto «Connessioni».",
       "addTitleSafari": "L’estensione di Safari",
-      "addTextSafari": "È inclusa nell’app. Attivala nelle impostazioni di Safari. «Collega il browser», in fondo alla barra laterale, mostra i passaggi.",
+      "addTextSafari": "È inclusa nell’app. Attivala nelle impostazioni di Safari. I passaggi sono in Impostazioni, sotto «Connessioni».",
       "menuTitle": "Più che salvare",
       "menuText": "Il menu del pulsante invia una pagina a Da leggere o trova un link salvato.",
       "closedTitle": "Funziona a app chiusa",

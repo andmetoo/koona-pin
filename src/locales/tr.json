@@ -1847,7 +1847,8 @@
       "removed": "Durduruldu · bu bilgisayar kaldırıldı",
       "signedOut": "Duraklatıldı · yeniden oturum açın",
       "deviceLimit": "Duraklatıldı · çok fazla bilgisayar",
-      "problem": "İlgilenmeniz gerekiyor · Yönet'i açın"
+      "problem": "İlgilenmeniz gerekiyor · Yönet'i açın",
+      "alone": "Açık · eşitlemek için başka bir cihaz ekleyin"
     },
     "setup": {
       "lead": "Bu bilgisayar ana bilgisayar olur: diğer bilgisayarlarınızı yalnızca o ekler ve kaldırır. Değişiklikler, ana olsun olmasın hepsi arasında eşitlenir.",
@@ -2784,9 +2785,9 @@
       "heading": "Tarayıcıdan kaydetme",
       "lead": "Araç çubuğundaki düğmeye tek tıklama, açık sayfayı kaydeder.",
       "addTitle": "Uzantıyı ekleyin",
-      "addText": "Tarayıcınızın uzantı mağazasından yükleyin. Adımları kenar çubuğunun altındaki “Tarayıcıyı bağlayın” gösterir.",
+      "addText": "Tarayıcınızın uzantı mağazasından yükleyin. Adımlar Ayarlar’da, “Bağlantılar” bölümünde gösterilir.",
       "addTitleSafari": "Safari uzantısı",
-      "addTextSafari": "Uygulamayla birlikte gelir. Safari ayarlarından açın. Adımları kenar çubuğunun altındaki “Tarayıcıyı bağlayın” gösterir.",
+      "addTextSafari": "Uygulamayla birlikte gelir. Safari ayarlarından açın. Adımlar Ayarlar’da, “Bağlantılar” bölümünde gösterilir.",
       "menuTitle": "Kaydetmekten fazlası",
       "menuText": "Düğmenin menüsü bir sayfayı Okuma Listesi’ne gönderir veya kaydettiğiniz bir bağlantıyı bulur.",
       "closedTitle": "Uygulama kapalıyken de çalışır",

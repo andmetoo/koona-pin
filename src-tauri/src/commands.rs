@@ -294,6 +294,8 @@ pub async fn add_bookmark(
     collection_id: Option<i64>,
     tags: Vec<String>,
 ) -> Result<AddedLink, CommandError> {
+    // A title given here was typed by the person: the page's own must not replace it.
+    let typed_title = title.as_deref().is_some_and(|title| !title.trim().is_empty());
     let request = CaptureRequest {
         request_id: None,
         url,
@@ -306,7 +308,7 @@ pub async fn add_bookmark(
         capture::save(conn, &request, Source::App).map_err(CommandError::from)
     })
     .await?;
-    capture::after_save(&app, state.inner().clone(), &saved);
+    capture::after_save_titled(&app, state.inner().clone(), &saved, typed_title);
     let (restored, existing) = (saved.restored, saved.outcome == "existing");
     saved
         .bookmark

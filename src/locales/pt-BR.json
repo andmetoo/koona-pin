@@ -1955,7 +1955,8 @@
       "removed": "Parada · este computador foi removido",
       "signedOut": "Pausada · entre novamente",
       "deviceLimit": "Pausada · computadores demais",
-      "problem": "Precisa da sua atenção · abra Gerenciar"
+      "problem": "Precisa da sua atenção · abra Gerenciar",
+      "alone": "Ativada · adicione outro dispositivo para sincronizar"
     },
     "setup": {
       "lead": "Este computador passa a ser o principal: só ele adiciona e remove seus outros computadores. As alterações são sincronizadas entre todos, principal ou não.",
@@ -2920,9 +2921,9 @@
       "heading": "Salve pelo navegador",
       "lead": "Um clique no botão da barra de ferramentas salva a página atual.",
       "addTitle": "Adicionar a extensão",
-      "addText": "Instale-a pela loja de extensões do seu navegador. “Conectar navegador”, na parte inferior da barra lateral, mostra os passos.",
+      "addText": "Instale-a pela loja de extensões do seu navegador. Os passos estão em Configurações, em “Conexões”.",
       "addTitleSafari": "A extensão do Safari",
-      "addTextSafari": "Ela vem com o app. Ative-a nas configurações do Safari. “Conectar navegador”, na parte inferior da barra lateral, mostra os passos.",
+      "addTextSafari": "Ela vem com o app. Ative-a nas configurações do Safari. Os passos estão em Configurações, em “Conexões”.",
       "menuTitle": "Mais que salvar",
       "menuText": "O menu do botão envia uma página para Para ler ou encontra um link salvo.",
       "closedTitle": "Funciona com o app fechado",

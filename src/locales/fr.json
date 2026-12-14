@@ -1955,7 +1955,8 @@
       "removed": "Arrêtée · cet ordinateur a été retiré",
       "signedOut": "En pause · reconnectez-vous",
       "deviceLimit": "En pause · trop d’ordinateurs",
-      "problem": "Action requise · ouvrez « Gérer »"
+      "problem": "Action requise · ouvrez « Gérer »",
+      "alone": "Activée · ajoutez un autre appareil pour synchroniser"
     },
     "setup": {
       "lead": "Cet ordinateur devient l’ordinateur principal : lui seul ajoute et retire vos autres ordinateurs. Les changements se synchronisent entre tous, principal ou non.",
@@ -2920,9 +2921,9 @@
       "heading": "Enregistrer depuis votre navigateur",
       "lead": "Un clic sur le bouton de la barre d’outils enregistre la page ouverte.",
       "addTitle": "Ajouter l’extension",
-      "addText": "Installez-la depuis la boutique d’extensions de votre navigateur. « Connecter navigateur », en bas de la barre latérale, montre les étapes.",
+      "addText": "Installez-la depuis la boutique d’extensions de votre navigateur. Les étapes se trouvent dans Paramètres, sous « Connexions ».",
       "addTitleSafari": "L’extension Safari",
-      "addTextSafari": "Elle est fournie avec l’app. Activez-la dans les réglages de Safari. « Connecter navigateur », en bas de la barre latérale, montre les étapes.",
+      "addTextSafari": "Elle est fournie avec l’app. Activez-la dans les réglages de Safari. Les étapes se trouvent dans Paramètres, sous « Connexions ».",
       "menuTitle": "Plus qu’enregistrer",
       "menuText": "Le menu du bouton envoie une page dans À lire ou retrouve un lien enregistré.",
       "closedTitle": "Fonctionne app fermée",

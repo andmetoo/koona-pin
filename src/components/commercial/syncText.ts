@@ -202,6 +202,8 @@ export function syncSummary(status: SyncStatus, t: TFunction, language: string, 
     case "online": {
       if (othersAway(status)) return { tone: "warn", text: t("sync.short.othersOffline") };
       const when = status.last_sync_at ? ago(Date.parse(status.last_sync_at), t, language) : null;
+      // The main device alone: what to do next, as the dialog's banner says (`online:alone`).
+      if (!when && status.is_hub && aloneInSync(status)) return { tone: "sync", text: t("sync.short.alone") };
       if (!when) return { tone: "ok", text: t("sync.short.notYet", { computers: computers(status, t) }) };
       return { tone: "ok", text: t(place === "supporter" ? "sync.short.synced" : "sync.short.on", { computers: computers(status, t), when }) };
     }

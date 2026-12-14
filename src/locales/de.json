@@ -1847,7 +1847,8 @@
       "removed": "Beendet · dieser Computer wurde entfernt",
       "signedOut": "Pausiert · melden Sie sich erneut an",
       "deviceLimit": "Pausiert · zu viele Computer",
-      "problem": "Braucht Ihre Aufmerksamkeit · „Verwalten“ öffnen"
+      "problem": "Braucht Ihre Aufmerksamkeit · „Verwalten“ öffnen",
+      "alone": "An · weiteres Gerät hinzufügen, um zu synchronisieren"
     },
     "setup": {
       "lead": "Dieser Computer wird der Hauptcomputer: Nur er fügt Ihre anderen Computer hinzu und entfernt sie. Änderungen werden zwischen allen synchronisiert, ob Hauptcomputer oder nicht.",
@@ -2784,9 +2785,9 @@
       "heading": "Aus dem Browser speichern",
       "lead": "Ein Klick auf die Symbolleisten-Schaltfläche speichert die aktuelle Seite.",
       "addTitle": "Erweiterung hinzufügen",
-      "addText": "Installieren Sie sie aus dem Erweiterungsstore Ihres Browsers. „Browser verbinden“ unten in der Seitenleiste zeigt die Schritte.",
+      "addText": "Installieren Sie sie aus dem Erweiterungsstore Ihres Browsers. Die Schritte stehen in den Einstellungen unter „Verbindungen“.",
       "addTitleSafari": "Die Safari-Erweiterung",
-      "addTextSafari": "Sie ist in der App enthalten. Schalten Sie sie in den Safari-Einstellungen ein. „Browser verbinden“ unten in der Seitenleiste zeigt die Schritte.",
+      "addTextSafari": "Sie ist in der App enthalten. Schalten Sie sie in den Safari-Einstellungen ein. Die Schritte stehen in den Einstellungen unter „Verbindungen“.",
       "menuTitle": "Mehr als Speichern",
       "menuText": "Das Menü der Schaltfläche schickt eine Seite in die Leseliste oder findet einen gespeicherten Link.",
       "closedTitle": "Funktioniert bei geschlossener App",

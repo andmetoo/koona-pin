@@ -2063,7 +2063,8 @@
       "removed": "Zatrzymana · ten komputer został usunięty",
       "signedOut": "Wstrzymana · zaloguj się ponownie",
       "deviceLimit": "Wstrzymana · za dużo komputerów",
-      "problem": "Wymaga uwagi · otwórz Zarządzaj"
+      "problem": "Wymaga uwagi · otwórz Zarządzaj",
+      "alone": "Włączona · dodaj kolejne urządzenie, aby synchronizować"
     },
     "setup": {
       "lead": "Ten komputer zostanie głównym: tylko on dodaje i usuwa pozostałe komputery. Zmiany synchronizują się między wszystkimi, głównym czy nie.",
@@ -3056,9 +3057,9 @@
       "heading": "Zapisywanie z przeglądarki",
       "lead": "Jedno kliknięcie przycisku na pasku zapisuje bieżącą stronę.",
       "addTitle": "Dodaj rozszerzenie",
-      "addText": "Zainstaluj je ze sklepu z rozszerzeniami przeglądarki. Kroki pokazuje „Połącz przeglądarkę” na dole paska bocznego.",
+      "addText": "Zainstaluj je ze sklepu z rozszerzeniami przeglądarki. Kroki są w Ustawieniach, w sekcji „Połączenia”.",
       "addTitleSafari": "Rozszerzenie dla Safari",
-      "addTextSafari": "Jest w zestawie z aplikacją. Włącz je w ustawieniach Safari. Kroki pokazuje „Połącz przeglądarkę” na dole paska bocznego.",
+      "addTextSafari": "Jest w zestawie z aplikacją. Włącz je w ustawieniach Safari. Kroki są w Ustawieniach, w sekcji „Połączenia”.",
       "menuTitle": "Nie tylko zapisywanie",
       "menuText": "Menu przycisku wysyła stronę do „Do przeczytania” albo znajduje zapisany link.",
       "closedTitle": "Działa też przy zamkniętej aplikacji",
