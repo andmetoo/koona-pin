@@ -760,3 +760,39 @@ fn a_fetch_that_does_not_run_is_a_failure_not_synced() {
     assert!(status.last_sync_at > synced);
     assert_eq!(b.titles(), ["A", "Added on A"]);
 }
+
+// ── CloudKit's pushes ────────────────────────────────────────────────────────
+
+/// A push asks for a whole sync and is answered as iOS wants it: new data only when changes of
+/// another device arrived, no data when nothing came or there is nothing to sync, failed when the
+/// exchange failed.
+#[test]
+fn a_push_is_answered_new_data_only_when_changes_arrived() {
+    let _cloud = cloud();
+    let a = Device::first();
+    a.add("a", "A");
+    assert_eq!(a.core.sync(), Outcome::Synced);
+    let b = Device::joined();
+    assert!(b.core.library_open());
+
+    // Another device changed the zone: that is what CloudKit pushes.
+    a.add("new", "Added on A");
+    assert_eq!(a.core.send(), Outcome::Synced);
+    assert_eq!(b.core.sync_answered(), (Outcome::Synced, Answer::NewData));
+    assert_eq!(b.titles(), ["A", "Added on A"]);
+    // A push with nothing new behind it (a change of B's own, or one fetched already).
+    assert_eq!(b.core.sync_answered(), (Outcome::Synced, Answer::NoData));
+
+    // The exchange failed: so is the push.
+    a.retitle("new", "Edited on A");
+    assert_eq!(a.core.send(), Outcome::Synced);
+    fake::set_fetches_nothing(true);
+    assert_eq!(b.core.sync_answered(), (Outcome::Failed, Answer::Failed));
+    fake::set_fetches_nothing(false);
+    assert_eq!(b.core.sync_answered(), (Outcome::Synced, Answer::NewData), "what waited arrives with the next push");
+
+    // Nothing to sync is no failure: Supporter gone, or iCloud sync never turned on.
+    b.allowed.store(false, Ordering::SeqCst);
+    assert_eq!(b.core.sync_answered(), (Outcome::Blocked, Answer::NoData));
+    assert_eq!(Device::new().core.sync_answered(), (Outcome::Off, Answer::NoData));
+}

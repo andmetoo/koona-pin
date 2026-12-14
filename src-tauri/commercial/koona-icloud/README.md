@@ -36,9 +36,10 @@ Swift and the tests compile to nothing (`#![cfg(target_os = "macos")]`).
 | `src/codec.rs` | What a record holds: the engine's state of one record to and from the bytes of `s`, with everything a newer build wrote kept. Every platform. |
 | `src/zone.rs` | A library's zone: its name, which of two zones stays, and the zone's `Library` record. Every platform. |
 | `src/driver.rs` | The driver: between the sync engine (`koona-sync`) and the bridge. macOS and iOS. |
+| `src/push.rs`, `ios/Sources/KoonaICloudPush.swift` | CloudKit's silent pushes on the iPhone: the Swift side takes them from the app delegate, `push.rs` hands each to the app as a `Push` it answers once ([Pushes](#pushes-iphone)). |
 | `tests/driver.rs` | Driver tests over the fake, on libraries of the engine's own tests (macOS only). |
 | `build.rs` | macOS: `swiftc` builds the Swift into a static library for macOS 15, as koona-appstore does. iOS: Tauri's plugin build compiles `ios/`. |
-| `ios/Package.swift`, `ios/Sources/` | The iPhone's Swift package for iOS 18. `KoonaICloudBridge.swift` and `KoonaICloudEngine.swift` are kept there and nowhere else: a Swift package cannot take sources from outside its own folder, so the Mac's `build.rs` compiles the same two files from it and both platforms build one source. They are real files, not links, so a checkout without symlinks (`core.symlinks=false`) builds too. `KoonaICloudPlugin.swift` is the Tauri plugin that brings the engine into the app. It has no command. |
+| `ios/Package.swift`, `ios/Sources/` | The iPhone's Swift package for iOS 18. `KoonaICloudBridge.swift` and `KoonaICloudEngine.swift` are kept there and nowhere else: a Swift package cannot take sources from outside its own folder, so the Mac's `build.rs` compiles the same two files from it and both platforms build one source. They are real files, not links, so a checkout without symlinks (`core.symlinks=false`) builds too. `KoonaICloudPlugin.swift` is the Tauri plugin that brings the engine into the app. It has no command. `KoonaICloudPush.swift` is the iPhone's only: UIKit. |
 | `tests/bridge.rs` | Bridge tests over the fake (macOS only). |
 | `examples/cloudkit_check.rs`, `scripts/cloudkit-check.sh` | The bridge against the real container (Development environment) in a sandboxed bundle signed for development. Run by hand. As an example it gets the dev-dependencies, so the fake is compiled in, though never reached. |
 | `examples/driver_check.rs` (`cloudkit-check.sh driver`) | The driver against the real container: two libraries as two devices that are never open at once, the first makes the zone, the second joins, each gets what the other added. Run by hand. |
@@ -357,6 +358,26 @@ changes from the start.
   moves; a device in a closed zone follows its `Library` record. A zone that was in the account
   when a device made its own is another library and is left alone.
 
+### Pushes (iPhone)
+
+The engine runs manual, so a CloudKit push starts nothing by itself. Tauri gives a plugin no
+app-delegate callback: the delegate is tao's `AppDelegate`, a class tao declares with the
+Objective-C runtime when the event loop is made, and it does not answer remote notifications. The
+plugin's setup, which Tauri runs while it builds the app (after that class exists, before
+`UIApplicationMain` makes the delegate and UIKit reads which methods it answers), calls
+`koona_icloud_listen_pushes`: it adds `application(_:didReceiveRemoteNotification:fetchCompletionHandler:)`
+(and the two registration answers, for the log) to the class unless it has them, and registers for
+remote notifications once the app has launched. No permission is asked: nothing is shown.
+
+Each push that `CKNotification` reads as CloudKit's becomes a `push::Push` for the listener the app
+sets with `push::listen` (pushes that come before it wait for it). The app answers it once with
+`Push::answer` (`NewData`, `NoData`, `Failed`: `UIBackgroundFetchResult`); one dropped unanswered
+is `Failed`. The Swift side keeps the completion handler and calls it with the answer, or by itself
+with `failed` after 25 seconds, as iOS allows 30; an answer after that is ignored. Both sides log
+to the system log (`notice`, category `icloud`): when a push came, on or behind the screen, and how
+it was answered after how long. A delegate class that answers the push already is left alone, and
+the log says so: pushes then start no sync.
+
 ### Assumed about CloudKit, not proven by the fake
 
 - The order of `Fetched` and `State`: the driver writes a page with the first `State` after it.
@@ -367,6 +388,9 @@ changes from the start.
 - Zone changes of the account reach an engine through `Database { modified }` on its first fetch
   (that is how a device sees the older of two zones); and the reasons of a zone's deletion.
 - `quotaExceeded`, `unknownItem` and `userDeletedZone`, as listed for the fake above.
+- That a manual engine still keeps the database subscription CloudKit pushes for, and that the push
+  reaches the app delegate rather than only the engine: neither is documented; seen on a device or
+  not (the system log above).
 - That a fetch which runs reports at least one event, as seen in every run on the real container;
   the driver fails one that reports none (`fetchNotRun`) and opens the engine again.
 - An encrypted data reset reaches every device as its own `Database` deletion with that reason.

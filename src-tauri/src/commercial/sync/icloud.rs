@@ -19,13 +19,15 @@
 //!   the replica it was with every clock, so the other transport carries it once and nothing
 //!   comes twice.
 //! - **The worker** (`app`, below) syncs at the start, when the app comes back to the screen, on
-//!   a timer while it is on the screen, and after local changes: the same watcher of this
-//!   replica's counter as the relay's (`worker::Pending`), so no write path needs a hook. The
-//!   engine runs manual (the driver's `Config::manual`): it fetches and sends only when asked. A
-//!   CKSyncEngine that syncs by itself, opened again on its saved state, was seen on the real
-//!   container never to fetch, on its own or when asked, while reporting no error, so two
-//!   devices each read "synced" and exchanged nothing. So CloudKit's silent pushes start no
-//!   fetch by themselves; the timer and the way back to the screen do.
+//!   a timer while it is on the screen, after local changes (the same watcher of this replica's
+//!   counter as the relay's, `worker::Pending`, so no write path needs a hook), and when CloudKit
+//!   pushes that another device changed the zone. The engine runs manual (the driver's
+//!   `Config::manual`): it fetches and sends only when asked. A CKSyncEngine that syncs by
+//!   itself, opened again on its saved state, was seen on the real container never to fetch, on
+//!   its own or when asked, while reporting no error, so two devices each read "synced" and
+//!   exchanged nothing. So a push starts no fetch by itself: on the iPhone the plugin takes the
+//!   app delegate's remote-notification callback (`tauri_plugin_koona_icloud::push`), and the
+//!   worker runs a whole sync for it, behind the screen too, and answers it.
 //!
 //! [`Core`] is all of it without Tauri, so the tests run whole libraries through the transport's
 //! in-process stand-in (`icloud/tests.rs`, on a Mac).
@@ -39,9 +41,10 @@ use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri_plugin_koona_icloud::driver::{self, Config, Driver, Notice, Pause, Start};
+use tauri_plugin_koona_icloud::push::Answer;
 use tauri_plugin_koona_icloud::{zone, EngineKind};
 use uuid::Uuid;
 
@@ -150,6 +153,8 @@ struct Hooks {
     signal: Box<dyn Fn(Signal) + Send + Sync>,
     /// Calls of the app under way: what the transport reports meanwhile is theirs.
     busy: AtomicUsize,
+    /// How often changes of other devices were applied since the start: a push's answer.
+    received: AtomicU64,
 }
 
 /// A call of the app under way, counted while it lives.
@@ -176,7 +181,7 @@ impl Core {
         let signal = std::mem::replace(&mut deps.signal, Box::new(|_| {}));
         Core {
             deps,
-            hooks: Arc::new(Hooks { signal, busy: AtomicUsize::new(0) }),
+            hooks: Arc::new(Hooks { signal, busy: AtomicUsize::new(0), received: AtomicU64::new(0) }),
             run: Mutex::new(None),
             stored: Mutex::new(stored),
             failure: Mutex::new(None),
@@ -224,7 +229,10 @@ impl Core {
         let hooks = self.hooks.clone();
         let applied_in = db.clone();
         let notify = move |notice: Notice| match notice {
-            Notice::Applied(applied) => (hooks.signal)(Signal::Applied(applied_in.clone(), applied)),
+            Notice::Applied(applied) => {
+                hooks.received.fetch_add(1, Ordering::SeqCst);
+                (hooks.signal)(Signal::Applied(applied_in.clone(), applied))
+            }
             Notice::Status => (hooks.signal)(Signal::Status),
         };
         // Manual, always: see the module's comment. Nothing goes or comes but on the driver's calls.
@@ -402,6 +410,18 @@ impl Core {
         self.exchange(|driver| driver.sync().map(|_| ()))
     }
 
+    /// [`Core::sync`], and what a CloudKit push that asked for it is answered.
+    pub fn sync_answered(&self) -> (Outcome, Answer) {
+        let before = self.hooks.received.load(Ordering::SeqCst);
+        let outcome = self.sync();
+        (outcome, push_answer(outcome, self.hooks.received.load(Ordering::SeqCst) != before))
+    }
+
+    /// The app's library is open: until it is, a push waits for the sync that follows.
+    pub fn library_open(&self) -> bool {
+        (self.deps.library)().is_some()
+    }
+
     /// Local changes go out; what they met in iCloud (a conflict joined) is followed by a whole
     /// exchange.
     pub fn send(&self) -> Outcome {
@@ -496,6 +516,17 @@ impl Core {
     }
 }
 
+/// A push's answer to iOS (`UIBackgroundFetchResult`), which weighs it in the background time it
+/// gives the app: new data only when changes of another device arrived; nothing to sync (off, paused,
+/// not allowed) is no data, not a failure.
+fn push_answer(outcome: Outcome, arrived: bool) -> Answer {
+    match outcome {
+        Outcome::Synced if arrived => Answer::NewData,
+        Outcome::Failed => Answer::Failed,
+        Outcome::Synced | Outcome::Off | Outcome::Blocked | Outcome::Paused => Answer::NoData,
+    }
+}
+
 fn pause_code(pause: Pause) -> IcloudPause {
     match pause {
         Pause::SignedOut => IcloudPause::SignedOut,
@@ -547,6 +578,7 @@ mod app {
     use crate::error::CommandError;
     use std::time::{Duration, Instant};
     use tauri::{AppHandle, Emitter, Listener, Manager};
+    use tauri_plugin_koona_icloud::push::{self, Push};
     use tokio::sync::mpsc;
 
     /// How often the watcher looks at this replica's counter, as the relay's.
@@ -604,7 +636,13 @@ mod app {
                 }
             });
         }
-        tauri::async_runtime::spawn(work(app.clone(), received));
+        // CloudKit's pushes (an iPhone's only: the plugin takes them from the app delegate). The
+        // listener runs on the main thread, so it only queues.
+        let (pushed, pushes) = mpsc::unbounded_channel();
+        push::listen(move |push| {
+            let _ = pushed.send(push);
+        });
+        tauri::async_runtime::spawn(work(app.clone(), received, pushes));
     }
 
     /// Whether iCloud sync is on for the library: what the relay's `enable_sync` asks first.
@@ -636,9 +674,22 @@ mod app {
         }
     }
 
+    /// Answers the pushes that wait, but not while the library is still opening: a push that
+    /// started the app behind the screen is answered after the sync the opening library brings, as
+    /// iOS may suspend the app once a push is answered.
+    fn answer_pushes(app: &AppHandle, asked: &mut Vec<Push>, answer: Answer) {
+        if asked.is_empty() || !app.state::<IcloudState>().core.library_open() {
+            return;
+        }
+        eprintln!("iCloud sync: {} push(es) answered {answer:?}", asked.len());
+        for push in asked.drain(..) {
+            push.answer(answer);
+        }
+    }
+
     /// The worker: see the module's comment. One loop, so its exchanges never overlap; the
     /// commands run theirs beside it and the driver takes them in turn.
-    async fn work(app: AppHandle, mut signals: mpsc::UnboundedReceiver<Signal>) {
+    async fn work(app: AppHandle, mut signals: mpsc::UnboundedReceiver<Signal>, mut pushes: mpsc::UnboundedReceiver<Push>) {
         let state = app.state::<IcloudState>();
         let mut resumed = crate::lifecycle::foreground(&app);
         let mut screen = crate::lifecycle::foreground(&app);
@@ -651,11 +702,19 @@ mod app {
         }
         let mut active = false;
         let mut emit_due = false;
+        // CloudKit's pushes that wait for a whole sync to start and end.
+        let mut asked: Vec<Push> = Vec::new();
         loop {
             if sync_at.is_some_and(|at| at <= Instant::now()) {
+                // This exchange starts after every push that came so far, so it answers them all;
+                // one that comes while it runs asks for another.
+                while let Ok(push) = pushes.try_recv() {
+                    asked.push(push);
+                }
                 // Read before the exchange: a write made while it runs is seen as new after it.
                 let counter = blocking(&app, Core::counter).await.ok().flatten();
-                let outcome = blocking(&app, Core::sync).await.unwrap_or(Outcome::Failed);
+                let (outcome, answer) = blocking(&app, Core::sync_answered).await.unwrap_or((Outcome::Failed, Answer::Failed));
+                answer_pushes(&app, &mut asked, answer);
                 active = matches!(outcome, Outcome::Synced | Outcome::Failed);
                 sync_at = match outcome {
                     Outcome::Failed => Some(Instant::now() + RETRY),
@@ -691,6 +750,16 @@ mod app {
                         // Free to run again: Supporter back, the relay's sync off, the library open.
                         sync_at = Some(Instant::now());
                     }
+                    if !active {
+                        // The library opened with iCloud sync off, paused or not allowed: no sync
+                        // follows for the pushes that waited for it.
+                        answer_pushes(&app, &mut asked, Answer::NoData);
+                    }
+                }
+                // Another device changed the zone: a whole sync now, on the screen or behind it.
+                Some(push) = pushes.recv() => {
+                    asked.push(push);
+                    sync_at = Some(Instant::now());
                 }
                 _ = tokio::time::sleep(WATCH_EVERY), if on_screen && active => {
                     let counter = blocking(&app, Core::counter).await.ok().flatten();
