@@ -440,31 +440,113 @@ function setDemoFolders(folders: BackupFolder[]) {
  *   `revoked`, `signed_out`, `syncing`. «Sync stops on…» is `on` with `koonapin.demo.supporter` = `canceling`.
  */
 export const DEMO_SYNC_KEY = "koonapin.demo.sync";
+/**
+ * iCloud sync (commercial/sync/icloud.rs) in the preview: `koonapin.demo.icloud` is the state it
+ * starts in, so every screen is seen without an iCloud account.
+ *
+ * - unset or `off`: never turned on, nothing in iCloud: «Turn on» makes a new library there.
+ *   `off_one`, `off_two`: off, with one or two libraries in the account to join.
+ * - `on`: at rest, synced two minutes ago. `first`: the first exchange under way; `syncing`: a
+ *   later one; `counts`: at rest with records waiting each way and some kept for a newer build.
+ * - Pauses: `signed_out`, `account_switched`, `zone_deleted`, `zone_purged`, `update_needed`,
+ *   `not_supporter`, `relay_sync_on`.
+ * - Notices: `too_large`, `newer_records`, `move_blocked`, `quota_full`, `account`, `failed`,
+ *   `offline`, and `many` (several at once).
+ *
+ * `koonapin.demo.icloudFail` makes a command refuse: `libraries`, `enable`, `delete`, `sync`
+ * (each `failed` with iCloud's code), `opening` (the library is still opening), `gone` (the
+ * library to join is no longer there).
+ */
+export const DEMO_ICLOUD_KEY = "koonapin.demo.icloud";
 const DEMO_ICLOUD_ZONE = "library-0193a0c4-7b2e-7c3d-9e4f-00000000demo";
+const DEMO_ICLOUD_OLDER = "library-01928f6e-1a2b-7c3d-9e4f-0000000older";
 const icloudListeners = new Set<(status: IcloudStatus) => void>();
-let demoIcloud: IcloudStatus = {
-  phase: "off",
-  enabled: false,
-  allowed: true,
-  relay_on: false,
-  zone: null,
-  pause: null,
-  last_sync_at: null,
-  unsent: 0,
-  waiting: 0,
-  inbox: 0,
-  kept: 0,
-  quota_full: false,
-  too_large: [],
-  moving_to: null,
-  move_needs_update: false,
-  last_error: null,
-  notices: [],
-};
+const icloudAllowed = () => !!currentDemoSupporter().plan || !!currentDemoSupporter().store_entitled;
+const icloudFails = (what: string) => demoSwitch("koonapin.demo.icloudFail") === what;
+/** The uid sync names a bookmark of the preview by. */
+const demoUid = (id: number) => `demo-uid-${id}`;
+function demoIcloudState(kind: string | null): IcloudStatus {
+  const off: IcloudStatus = {
+    phase: "off",
+    enabled: false,
+    allowed: icloudAllowed(),
+    relay_on: false,
+    zone: null,
+    pause: null,
+    last_sync_at: null,
+    unsent: 0,
+    waiting: 0,
+    inbox: 0,
+    kept: 0,
+    quota_full: false,
+    too_large: [],
+    moving_to: null,
+    move_needs_update: false,
+    last_error: null,
+    notices: [],
+  };
+  const on: IcloudStatus = { ...off, phase: "idle", enabled: true, zone: DEMO_ICLOUD_ZONE, last_sync_at: isoMinutesAgo(2) };
+  const paused = (pause: IcloudStatus["pause"], notices: IcloudStatus["notices"] = []): IcloudStatus => ({ ...on, phase: "paused", pause, notices });
+  const large = bookmarks.filter((b) => !b.deleted_at).slice(0, 3).map((b) => demoUid(b.id));
+  switch (kind) {
+    case "on":
+      return on;
+    case "first":
+      return { ...on, phase: "syncing", last_sync_at: null, unsent: demoLibraryCount() };
+    case "syncing":
+      return { ...on, phase: "syncing", unsent: 3 };
+    case "counts":
+      return { ...on, unsent: 3, waiting: 3, inbox: 2, kept: 1, notices: ["newer_records"] };
+    case "signed_out":
+      return paused("signed_out", ["account"]);
+    case "account_switched":
+      return paused("account_switched", ["account"]);
+    case "zone_deleted":
+      return paused("zone_deleted", ["copy_gone"]);
+    case "zone_purged":
+      return paused("zone_purged", ["copy_gone"]);
+    case "update_needed":
+      return paused("update_needed", ["update_needed"]);
+    case "not_supporter":
+      return { ...paused("not_supporter"), allowed: false };
+    case "relay_sync_on":
+      return { ...paused("relay_sync_on"), relay_on: true };
+    case "too_large":
+      return { ...on, unsent: large.length, too_large: large, notices: ["too_large"] };
+    case "newer_records":
+      return { ...on, kept: 3, notices: ["newer_records"] };
+    case "move_blocked":
+      return { ...on, moving_to: DEMO_ICLOUD_OLDER, move_needs_update: true, notices: ["move_blocked"] };
+    case "quota_full":
+      return { ...on, unsent: 12, quota_full: true, last_error: "quotaExceeded", notices: ["quota_full"] };
+    case "account":
+      return { ...on, last_error: "accountTemporarilyUnavailable", notices: ["account"] };
+    case "failed":
+      return { ...on, unsent: 2, last_error: "serviceUnavailable", notices: ["failed"] };
+    case "offline":
+      return { ...on, unsent: 2, waiting: 2, last_error: "networkUnavailable", notices: ["failed"] };
+    case "many":
+      return { ...on, unsent: 14, kept: 3, quota_full: true, too_large: large, last_error: "quotaExceeded", notices: ["quota_full", "newer_records", "too_large"] };
+    default:
+      return off;
+  }
+}
+let demoIcloud: IcloudStatus | null = null;
+/** The status as asked now: who may use iCloud sync follows Supporter as it stands, as the app asks it each time. */
+function currentDemoIcloud(): IcloudStatus {
+  demoIcloud ??= demoIcloudState(demoSwitch(DEMO_ICLOUD_KEY));
+  const allowed = demoIcloud.pause === "not_supporter" ? false : icloudAllowed();
+  if (demoIcloud.allowed !== allowed) demoIcloud = { ...demoIcloud, allowed };
+  return demoIcloud;
+}
 function setDemoIcloud(next: IcloudStatus): IcloudStatus {
   demoIcloud = next;
   icloudListeners.forEach((fn) => fn(next));
   return next;
+}
+/** A restore leaves iCloud sync off (sync_library::after_restore): the copy in iCloud stays as it was. */
+function demoIcloudAfterRestore() {
+  if (currentDemoIcloud().enabled) setDemoIcloud(demoIcloudState("off"));
 }
 const syncListeners = new Set<(status: SyncStatus) => void>();
 let demoSync: SyncStatus | null = null;
@@ -1905,6 +1987,9 @@ export const demo = {
     const order = listOrder(filters, sort);
     return sortBookmarks(bookmarks.filter((b) => matchesBookmark(b, filters, scopeOf(filters))), order).map((b) => b.id);
   },
+  async getBookmarksByUid(uids: string[]): Promise<Bookmark[]> {
+    return bookmarks.filter((b) => !b.deleted_at && uids.includes(demoUid(b.id)));
+  },
   async rebuildSearchIndex() {
     return bookmarks.length;
   },
@@ -2439,6 +2524,7 @@ export const demo = {
     summary.tags = new Set(bookmarks.flatMap((b) => b.tags ?? []).filter((t) => !tagsBefore.has(t))).size;
     persist();
     invalidations.forEach((fn) => fn());
+    if (mode === "replace") demoIcloudAfterRestore();
     return { outcome: "restored", summary };
   },
   async previewList(text: string, source: string): Promise<ListCheck> {
@@ -2930,6 +3016,7 @@ export const demo = {
   async restoreBackup(source: BackupSource): Promise<BackupRestoreOutcome> {
     const copy = (await this.listBackups()).find((c) => source.from === "listed" && c.file_name === source.file_name);
     if (!copy) throw new CommandError("not_found", "The copy is gone", "copy_gone");
+    demoIcloudAfterRestore();
     return { outcome: "restored", bookmarks: copy.bookmarks ?? 0, previous: "koonapin.before-restore-demo.db" };
   },
   async revealBackup(_fileName: string) {
@@ -3378,34 +3465,65 @@ export const demo = {
     if (!archive) throw new CommandError("not_found", "The archive is gone", "copy_gone");
     await new Promise((resolve) => setTimeout(resolve, 300));
     if (archive.sealed && (!passphrase || passphrase === "wrong")) throw new CommandError("invalid_request", "Wrong passphrase", "wrong_passphrase");
+    demoIcloudAfterRestore();
     return { outcome: "restored", bookmarks: sample.bookmarks.length, previous: "koonapin.before-restore-demo.db" };
   },
-  // iCloud sync in the preview: off until turned on, then at rest in one library; no account, no
-  // pauses. The interface for it is not built yet.
+  // iCloud sync in the preview (`koonapin.demo.icloud`, above).
   async getIcloudStatus(): Promise<IcloudStatus> {
-    return demoIcloud;
+    return currentDemoIcloud();
   },
   onIcloudStatus(fn: (status: IcloudStatus) => void) {
     icloudListeners.add(fn);
     return () => void icloudListeners.delete(fn);
   },
   async getIcloudLibraries(): Promise<IcloudLibraries> {
-    const libraries = demoIcloud.zone ? [{ zone: demoIcloud.zone, created_at: demoIcloud.last_sync_at, current: true }] : [];
+    await syncPause();
+    if (!icloudAllowed()) return { libraries: [], refused: "not_supporter", code: null };
+    if (icloudFails("opening")) return { libraries: [], refused: "library_opening", code: null };
+    if (icloudFails("libraries")) return { libraries: [], refused: "failed", code: "notAuthenticated" };
+    const kind = demoSwitch(DEMO_ICLOUD_KEY);
+    const now = currentDemoIcloud();
+    const older = { zone: DEMO_ICLOUD_OLDER, created_at: "2026-10-12T09:30:00Z", current: now.zone === DEMO_ICLOUD_OLDER };
+    const newer = { zone: DEMO_ICLOUD_ZONE, created_at: "2026-11-03T18:05:00Z", current: now.zone === DEMO_ICLOUD_ZONE };
+    const libraries = kind === "off_two" || kind === "account_switched" ? [older, newer] : kind === "off_one" || kind === "zone_deleted" ? [older] : now.zone ? [newer] : [];
     return { libraries, refused: null, code: null };
   },
   async enableIcloudSync(zone?: string): Promise<IcloudAnswer> {
-    if (currentDemoSync().enabled) return { status: demoIcloud, refused: "relay_sync_on", code: null };
-    if (demoIcloud.enabled) return { status: demoIcloud, refused: "already_on", code: null };
-    const status = setDemoIcloud({ ...demoIcloud, phase: "idle", enabled: true, zone: zone ?? DEMO_ICLOUD_ZONE, last_sync_at: new Date().toISOString() });
-    return { status, refused: null, code: null };
+    await syncPause();
+    const now = currentDemoIcloud();
+    const refuse = (refused: IcloudAnswer["refused"], code: string | null = null): IcloudAnswer => ({ status: currentDemoIcloud(), refused, code });
+    if (!icloudAllowed()) return refuse("not_supporter");
+    if (currentDemoSync().enabled) return refuse("relay_sync_on");
+    // On and waiting for the person's answer (another account, a deleted copy): this is the answer.
+    const asked = now.pause === "account_switched" || now.pause === "zone_deleted" || now.pause === "zone_purged";
+    if (now.enabled && !asked) return refuse("already_on");
+    if (icloudFails("opening")) return refuse("library_opening");
+    if (icloudFails("enable")) return refuse("failed", "networkUnavailable");
+    if (zone && icloudFails("gone")) return refuse("no_such_library");
+    // The first exchange: the library goes up (or the joined one comes down), then sync rests.
+    const first = setDemoIcloud({ ...demoIcloudState("first"), zone: zone ?? DEMO_ICLOUD_ZONE });
+    setTimeout(() => {
+      if (demoIcloud?.zone === first.zone && demoIcloud.phase === "syncing" && !demoIcloud.last_sync_at) setDemoIcloud({ ...first, phase: "idle", unsent: 0, last_sync_at: new Date().toISOString() });
+    }, 1500);
+    return { status: first, refused: null, code: null };
   },
-  async disableIcloudSync(): Promise<IcloudAnswer> {
-    const status = setDemoIcloud({ ...demoIcloud, phase: "off", enabled: false, zone: null, last_sync_at: null });
-    return { status, refused: null, code: null };
+  async disableIcloudSync(deleteCopy: boolean): Promise<IcloudAnswer> {
+    await syncPause();
+    const now = currentDemoIcloud();
+    if (!now.enabled) return { status: now, refused: "off", code: null };
+    if (deleteCopy && now.pause === "account_switched") return { status: now, refused: "paused", code: null };
+    if (deleteCopy && icloudFails("delete")) return { status: now, refused: "failed", code: "networkUnavailable" };
+    return { status: setDemoIcloud(demoIcloudState("off")), refused: null, code: null };
   },
   async icloudSyncNow(): Promise<IcloudAnswer> {
-    if (!demoIcloud.enabled) return { status: demoIcloud, refused: "off", code: null };
-    const status = setDemoIcloud({ ...demoIcloud, last_sync_at: new Date().toISOString() });
+    await syncPause();
+    const now = currentDemoIcloud();
+    if (!now.enabled) return { status: now, refused: "off", code: null };
+    if (now.pause) return { status: now, refused: "paused", code: null };
+    if (icloudFails("sync")) return { status: now, refused: "failed", code: "networkUnavailable" };
+    // What only waited for a connection or a retry goes through; what needs the person stays.
+    const clean = now.notices.filter((n) => n !== "failed" && n !== "account");
+    const status = setDemoIcloud({ ...now, phase: "idle", unsent: now.too_large.length, waiting: 0, inbox: 0, last_error: now.quota_full ? now.last_error : null, notices: clean, last_sync_at: new Date().toISOString() });
     return { status, refused: null, code: null };
   },
   async getSyncStatus(): Promise<SyncStatus> {
@@ -3425,6 +3543,8 @@ export const demo = {
   },
   /** An account without a main computer: this one becomes the hub of one; with one, this one waits for it. */
   async enableSync(name?: string): Promise<SyncStatus> {
+    // One sync mode a library (commercial/sync/mod.rs): refused while iCloud sync is on.
+    if (currentDemoIcloud().enabled) throw new CommandError("conflict", "iCloud sync is on for this library");
     if (!currentDemoSupporter().plan) throw new CommandError("invalid_request", "Sync is for Supporters", "not_supporter");
     await syncPause();
     const named = name?.trim() || currentDemoSync().device.name;

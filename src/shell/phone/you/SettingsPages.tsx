@@ -18,6 +18,7 @@ import {
   Sun,
   SunMoon,
 } from "lucide-react";
+import { icloudSummary } from "../../../components/commercial/icloudText";
 import { deviceDetail, syncSummary } from "../../../components/commercial/syncText";
 import { languages, resolveLanguage, setLanguage, storedLanguage, systemLanguage } from "../../../i18n";
 import { capabilities } from "../../../platform/capabilities";
@@ -56,9 +57,10 @@ export function SettingsList({ go }: { go: (page: SettingsPage) => void }) {
   const { t, i18n, theme, readerLook, sync, setSurface, dataVersion, say } = app;
   const [data] = useDataSummary(dataVersion);
   const card = useSyncCard();
-  const syncNow = useSyncNow();
+  const syncNow = useSyncNow(card.kind === "on" ? card.mode : undefined);
   // The tone of the desktop's line for the dot, the card's short title as the value (FL3 "Synced · 2 min").
-  const summary = sync && card.kind === "on" ? syncSummary(sync, t, i18n.language, "settings") : null;
+  const summary =
+    card.kind !== "on" ? null : card.mode === "icloud" ? icloudSummary(app.icloud, t, i18n.language) : sync ? syncSummary(sync, t, i18n.language, "settings") : null;
   const language = languages.find((l) => l.code === resolveLanguage(storedLanguage()))?.name;
   return (
     <>
@@ -331,7 +333,7 @@ export function SyncPage() {
       <div className="st-block">
         <SyncCard card={card} devices={false} />
       </div>
-      {card.kind === "on" && sync && (
+      {card.kind === "on" && sync && card.devices.length > 0 && (
         <Shelf label={t("phone.settings.devices")} className="st-shelf">
           {card.devices.map((d, i) => (
             <ShelfRow

@@ -1,8 +1,9 @@
 import type { TFunction } from "i18next";
+import { icloudBanners, icloudCircle } from "../../../components/commercial/icloudText";
 import { activeDevices, hubDevice, statusBanner } from "../../../components/commercial/syncText";
 import { capabilities } from "../../../platform/capabilities";
 import { storeEntitled } from "../../../services/readerLook";
-import type { Plan, SupporterStatus, SyncDevice, SyncStatus } from "../../../types";
+import type { IcloudStatus, Plan, SupporterStatus, SyncDevice, SyncStatus } from "../../../types";
 import { type SyncState, syncState } from "../ui/accountState";
 
 // What "You & sync" (A1) and the phone's Settings say of Supporter and sync (NP-072b), apart from
@@ -44,16 +45,36 @@ export function planLine(plan: Plan, t: TFunction, language: string, sells = cap
  * is a Supporter perk, explained with the way to it; `off`: a Supporter who has not turned sync on
  * here; `on`: the state with its circle, a title, a line and the devices. `claim`: the App Store
  * build's buyer without an account (Supporter is theirs on this iPhone), whose sync waits for the
- * email that makes the account.
+ * email that makes the account. Where the build has iCloud sync (`icloud`, the App Store builds)
+ * that buyer needs no email: `off` offers both ways to sync (`icloud` true), and `on` is iCloud's
+ * state while it is the library's sync (`mode` "icloud").
  */
 export type SyncCard =
   | { kind: "hidden" }
   | { kind: "free" }
   | { kind: "claim" }
-  | { kind: "off" }
-  | { kind: "on"; circle: SyncState; title: string; body?: string; devices: SyncDevice[]; busy: boolean };
+  | { kind: "off"; icloud?: boolean }
+  | { kind: "on"; circle: SyncState; title: string; body?: string; devices: SyncDevice[]; busy: boolean; mode?: "icloud" };
 
-export function syncCard(supporter: SupporterStatus | null, sync: SyncStatus | null, t: TFunction, language: string): SyncCard {
+export function syncCard(supporter: SupporterStatus | null, sync: SyncStatus | null, t: TFunction, language: string, icloud: IcloudStatus | null = null): SyncCard {
+  if (icloud?.enabled) {
+    // One thing at a time, as the dialog says it: what needs the person, else the status.
+    const banners = icloudBanners(icloud, [], t, language);
+    const status = banners[0];
+    const rests = status.id === "synced" || status.id === "on";
+    return {
+      kind: "on",
+      mode: "icloud",
+      circle: icloudCircle(icloud),
+      title: status.title,
+      body: rests ? t("phone.you.icloudDevices") : undefined,
+      devices: [],
+      busy: icloud.phase !== "idle",
+    };
+  }
+  // Off, and this device may use it (the App Store purchase is enough): both ways to sync are offered.
+  const relayOn = !!sync?.available && sync.enabled && sync.phase.state !== "off";
+  if (icloud?.allowed && supporter?.available && !relayOn) return { kind: "off", icloud: true };
   if (!supporter?.available || !sync?.available) return { kind: "hidden" };
   if (!supporter.plan) return { kind: storeEntitled(supporter) ? "claim" : "free" };
   if (!sync.enabled || sync.phase.state === "off") return { kind: "off" };

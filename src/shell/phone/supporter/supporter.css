@@ -208,6 +208,29 @@
 .phone .ph-button.sp-turn-on-sync {
   margin-top: 12px;
 }
+/* Beside iCloud sync, which needs no account: the optional email, a quiet paper card under the action. */
+.phone .sp-add-email {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: var(--ph-r-shelf);
+  background: var(--ph-paper);
+  box-shadow: inset 0 0 0 1px var(--ph-hairline);
+}
+.phone .sp-add-email-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.phone .sp-add-email-title {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ph-ink);
+}
 .phone .sp-play [data-supporter-entitled] + .ys-section {
   margin-top: 24px;
 }

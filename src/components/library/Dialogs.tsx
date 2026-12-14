@@ -540,7 +540,10 @@ export function RestoreDialog({
   onRestore,
   onShowBackups,
   onClose,
+  after,
 }: {
+  /** Under the result of a restore: what else changed with it (iCloud sync is off now). */
+  after?: ReactNode;
   /** A full copy dropped on the window or picked with «Import a file…»: checked at once. */
   file?: { name: string; content: string };
   onRestore: (content: string, mode: RestoreMode) => Promise<RestoreOutcome>;
@@ -648,6 +651,7 @@ export function RestoreDialog({
               </div>
             )}
           </div>
+          {after}
         </Scrolling>
         <Footer>
           <Button variant="primary" size="lg" autoFocus onClick={onClose}>

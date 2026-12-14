@@ -66,6 +66,7 @@ export function Bundle({
   drag,
   collections,
   isSupporter = false,
+  storeOwner = false,
   onOpenSupporter,
   onOpen,
   announce,
@@ -83,6 +84,8 @@ export function Bundle({
   drag: { count: number; over: boolean } | null;
   collections: Collection[];
   isSupporter?: boolean;
+  /** An App Store purchase without an account (Panel.tsx). */
+  storeOwner?: boolean;
   onOpenSupporter?: () => void;
   /** Opens a link in the browser. */
   onOpen?: (url: string) => void;
@@ -440,6 +443,7 @@ export function Bundle({
           over={over}
           add={add}
           isSupporter={isSupporter}
+          storeOwner={storeOwner}
           onOpenSupporter={onOpenSupporter}
           onOpen={onOpen}
           onFlushDraft={persistCurrentDraft}

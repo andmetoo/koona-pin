@@ -24,6 +24,7 @@ import { NavPill } from "./ui/NavPill";
 import { AccountSlot } from "./ui/Screen";
 import { Snackbar } from "./ui/Snackbar";
 import { useOverDialogs } from "../../components/ui/overDialogs";
+import { icloudCircle } from "../../components/commercial/icloudText";
 
 /**
  * From this width the window is "expanded" (Material): the unfolded Fold gets the rail. It needs the
@@ -114,12 +115,12 @@ export function PhoneShell() {
     () => (
       <AccountCluster
         supporter={isSupporter(app.supporter)}
-        sync={syncState(app.sync)}
+        sync={app.icloud?.enabled ? icloudCircle(app.icloud) : syncState(app.sync)}
         badge={app.badge}
         onOpen={() => sheets.open({ kind: "you", props: {} })}
       />
     ),
-    [app.supporter, app.sync, app.badge, sheets],
+    [app.supporter, app.sync, app.icloud, app.badge, sheets],
   );
 
   return (

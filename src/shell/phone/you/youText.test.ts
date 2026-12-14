@@ -3,6 +3,7 @@ import i18n from "../../../i18n";
 import { capabilities } from "../../../platform/capabilities";
 import type { Plan, SupporterStatus, SyncDevice, SyncStatus } from "../../../types";
 import { deviceChips, planLine, sizeName, syncCard } from "./youText";
+import type { IcloudStatus } from "../../../types";
 
 const t = i18n.getFixedT("en");
 
@@ -110,6 +111,26 @@ describe("the Sync shelf", () => {
     expect(syncCard(supporter({ plan: null }), sync(), t, "en").kind).toBe("free");
     expect(syncCard(supporter(), sync({ enabled: false }), t, "en").kind).toBe("off");
     expect(syncCard(supporter(), sync({ phase: { state: "off" } }), t, "en").kind).toBe("off");
+  });
+
+  it("where the build has iCloud sync: both ways offered while off, iCloud's state while on, the relay's while that is on", () => {
+    const icloud = (change: Partial<IcloudStatus> = {}): IcloudStatus => ({
+      phase: "off", enabled: false, allowed: true, relay_on: false, zone: null, pause: null, last_sync_at: null, unsent: 0, waiting: 0, inbox: 0, kept: 0,
+      quota_full: false, too_large: [], moving_to: null, move_needs_update: false, last_error: null, notices: [], ...change,
+    });
+    const owned = supporter({ plan: null, store_entitled: true });
+    // The App Store purchase alone: no email asked for.
+    expect(syncCard(owned, sync({ enabled: false }), t, "en", icloud())).toEqual({ kind: "off", icloud: true });
+    // Not a Supporter: the perk is explained as before.
+    expect(syncCard(supporter({ plan: null }), sync({ enabled: false }), t, "en", icloud({ allowed: false })).kind).toBe("free");
+    // The relay is the library's sync: its own card.
+    expect(syncCard(supporter(), sync(), t, "en", icloud())).toMatchObject({ kind: "on", circle: "synced" });
+    expect(syncCard(supporter(), sync(), t, "en", icloud()).kind === "on" && syncCard(supporter(), sync(), t, "en", icloud())).not.toHaveProperty("mode");
+    const on = icloud({ phase: "idle", enabled: true, zone: "z", last_sync_at: new Date().toISOString() });
+    expect(syncCard(owned, sync({ enabled: false }), t, "en", on)).toMatchObject({ kind: "on", mode: "icloud", circle: "synced", title: "Synced with iCloud just now", body: "Your Apple devices", devices: [], busy: false });
+    // A pause leads; so does a trouble beside the status.
+    expect(syncCard(owned, sync({ enabled: false }), t, "en", { ...on, phase: "paused", pause: "account_switched" })).toMatchObject({ circle: "error", title: "A different iCloud account", busy: true });
+    expect(syncCard(owned, sync({ enabled: false }), t, "en", { ...on, last_error: "networkUnavailable", notices: ["failed"] })).toMatchObject({ circle: "offline", title: "Offline" });
   });
 
   it("asks the App Store build's buyer without an account for the email, and only there", () => {

@@ -2730,7 +2730,9 @@
       "footer": "Koona Pin {{version}} · biblioteka ostaje na vašim uređajima",
       "activeHere": "Hvala · aktivan na ovom iPhone-u",
       "claimTitle": "Sinhronizacija još nije uključena",
-      "claimText": "Dodajte imejl da biste sinhronizovali sa računarima i zadržali Supporter na drugim uređajima."
+      "claimText": "Dodajte imejl da biste sinhronizovali sa računarima i zadržali Supporter na drugim uređajima.",
+      "icloudDevices": "Vaši Apple uređaji",
+      "icloudOffText": "Sinhronizujte preko iCloud-a na Apple uređajima ili preko Koona relay na svim platformama."
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2945,5 +2947,169 @@
       "networkTextStore": "Koona Pin ide na mrežu radi stranica i fidova koje dodate.",
       "loginTextBackground": "Ovo, kao i da li aplikacija nastavlja rad u pozadini, možete promeniti u „Podešavanjima“."
     }
+  },
+  "icloud": {
+    "action": {
+      "manageRelay": "Upravljajte sinhronizacijom preko Koona relay",
+      "show": "Prikaži",
+      "supporter": "Pogledajte Supporter",
+      "turnOff": "Isključi…",
+      "turnOffIcloud": "Isključi sinhronizaciju sa iCloud…",
+      "turnOnAgain": "Ponovo uključi…",
+      "useAccount": "Koristi ovaj nalog…"
+    },
+    "mode": {
+      "addEmail": "Dodaj imejl…",
+      "continue": "Nastavi",
+      "group": "Kako se biblioteka sinhronizuje",
+      "icloudHint": "Vaši Apple uređaji. Nalog nije potreban.",
+      "lead": "Izaberite kako da se ova biblioteka sinhronizuje. Radi samo jedan način u isto vreme. Kasnije možete da ga promenite i ništa se neće udvostručiti.",
+      "leadOnly": "Neka ova biblioteka bude ista na vašim Apple uređajima. Nalog nije potreban.",
+      "relay": "Koona relay",
+      "relayHint": "Sve platforme na kojima radi Koona Pin. Potreban je nalog sa imejlom.",
+      "relayNeedsEmail": "Vaša kupovina radi i bez naloga. Dodavanjem imejla vezujete je za nalog, pa relay zna koji su uređaji vaši."
+    },
+    "notice": {
+      "account": {
+        "title": "iCloud trenutno nije dostupan",
+        "body": "Proverite da li je ovaj uređaj prijavljen na iCloud i da li je iCloud uključen za Koona Pin. Sinhronizacija se nastavlja sama."
+      },
+      "failed": {
+        "title": "Sinhronizacija sa iCloud nije uspela",
+        "body": "Koona Pin pokušava ponovo sam."
+      },
+      "move_blocked": {
+        "title": "Prelazak na drugu biblioteku čeka ažuriranje",
+        "body": "Ova biblioteka se pridružuje drugoj u vašem iCloud-u. Ažurirajte Koona Pin da biste završili. Sinhronizacija se za to vreme nastavlja."
+      },
+      "newer_records": {
+        "title": "Iz novije verzije programa Koona Pin: {{count}}",
+        "body": "Obeleživači i druge stavke koje je sačuvala novija verzija čuvaju se netaknuti, onako kako su stigle. Pojaviće se ovde nakon ažuriranja."
+      },
+      "offline": {
+        "body": "Izmene čekaju na ovom uređaju i biće poslate kada ponovo bude na mreži."
+      },
+      "quota_full": {
+        "title": "iCloud prostor je pun",
+        "body": "Izmene čekaju na ovom uređaju dok se ne oslobodi prostor. Oslobodite prostor ili kupite više iCloud prostora."
+      },
+      "too_large": {
+        "title": "Prevelike beleške, ne sinhronizuju se: {{count}}",
+        "body": "{{names}}. Skratite belešku i obeleživač će se sinhronizovati.",
+        "bodyUnnamed": "Skratite najduže beleške i ti obeleživači će se sinhronizovati.",
+        "others": "još {{count}}",
+        "quoted": "«{{title}}»"
+      }
+    },
+    "off": {
+      "title": "Isključiti sinhronizaciju sa iCloud?",
+      "lead": "Biblioteka u svakom slučaju ostaje na ovom uređaju.",
+      "keep": "Isključi i zadrži kopiju u iCloud-u",
+      "keepHint": "Samo ovaj uređaj prestaje da se sinhronizuje. Ostali uređaji se i dalje sinhronizuju, a možete se ponovo pridružiti kasnije.",
+      "delete": "Isključi i obriši kopiju iz iCloud-a",
+      "deleteHint": "Sinhronizacija prestaje na svim vašim uređajima. Svaki od njih zadržava svoje obeleživače.",
+      "confirm": "Isključi",
+      "deleteNext": "Obriši iz iCloud-a…",
+      "deleteTitle": "Obrisati kopiju iz iCloud-a?",
+      "deleteText": "Vaši obeleživači ostaju na svakom od vaših uređaja. Sinhronizacija prestaje na svima dok je ponovo ne uključite. Ovo se ne može opozvati.",
+      "deleteConfirm": "Obriši iz iCloud-a",
+      "deleteFailed": "Kopija u iCloud-u nije obrisana, pa je sinhronizacija i dalje uključena. Proverite vezu i pokušajte ponovo, ili zadržite kopiju i isključite sinhronizaciju.",
+      "otherAccount": "Kopija je na drugom iCloud nalogu i odavde se ne može obrisati.",
+      "signedOut": "Prijavite se na iCloud da biste obrisali kopiju, ili je zadržite i isključite sinhronizaciju."
+    },
+    "pause": {
+      "signed_out": {
+        "title": "Niste prijavljeni na iCloud",
+        "body": "Prijavite se na iCloud na ovom uređaju i sinhronizacija se nastavlja sama. Ništa nije obrisano."
+      },
+      "account_switched": {
+        "title": "Drugi iCloud nalog",
+        "body": "Ovaj uređaj je prijavljen na drugi iCloud nalog, a ne na onaj sa kojim se ova biblioteka sinhronizuje. Ništa nije obrisano. Ako koristite ovaj nalog, vaši ostali uređaji ostaju na prethodnom."
+      },
+      "zone_deleted": {
+        "title": "Kopija u iCloud-u je obrisana",
+        "body": "Obrisana je sa drugog uređaja. Ova biblioteka je netaknuta. Ponovnim uključivanjem šalje se u iCloud kao nova kopija."
+      },
+      "zone_purged": {
+        "title": "Podaci programa Koona Pin u iCloud-u su obrisani",
+        "body": "Obrisani su u podešavanjima iCloud-a, ili su podaci iCloud-a resetovani. Vaši obeleživači na ovom uređaju su bezbedni. Ponovnim uključivanjem šalju se u iCloud kao nova kopija."
+      },
+      "update_needed": {
+        "title": "Ažurirajte Koona Pin da bi sinhronizacija trajala",
+        "body": "Drugi vaš uređaj ima noviju verziju i premestio je ovu biblioteku na mesto do kog dopire samo ta verzija. Ništa nije obrisano."
+      },
+      "not_supporter": {
+        "title": "Sinhronizacija je pauzirana",
+        "body": "Supporter nije aktivan na ovom uređaju. Ništa nije obrisano, ni ovde ni u iCloud-u. Sinhronizacija se nastavlja sama kada se Supporter vrati."
+      },
+      "relay_sync_on": {
+        "title": "Uključena su dva načina sinhronizacije",
+        "body": "Za ovu biblioteku je uključena i sinhronizacija preko Koona relay, pa iCloud čeka. Isključite jedan od njih."
+      }
+    },
+    "perkOff": "Isključena · iCloud na vašim Apple uređajima ili Koona relay svuda",
+    "refused": {
+      "failed": "iCloud nije dostupan. Proverite da li je ovaj uređaj prijavljen na iCloud i na mreži, pa pokušajte ponovo.",
+      "offline": "Ovaj uređaj je van mreže. Povežite se na internet i pokušajte ponovo.",
+      "library_opening": "Biblioteka se još otvara. Pokušajte ponovo za trenutak.",
+      "no_such_library": "Te biblioteke više nema u iCloud-u.",
+      "not_supporter": "Sinhronizacija sa iCloud dolazi uz Supporter.",
+      "off": "Sinhronizacija sa iCloud je isključena.",
+      "paused": "Sinhronizacija sa iCloud čeka na vas. Pogledajte napomenu iznad.",
+      "relay_sync_on": "Za ovu biblioteku je uključena sinhronizacija preko Koona relay. Prvo je isključite: biblioteka se sinhronizuje samo jednim načinom."
+    },
+    "relayConflict": "Za ovu biblioteku je uključena sinhronizacija sa iCloud. Prvo je isključite: biblioteka se sinhronizuje samo jednim načinom.",
+    "restore": {
+      "off": "Sinhronizacija sa iCloud je isključena nakon vraćanja. Vaša kopija u iCloud-u nije promenjena. Uključite sinhronizaciju da biste izabrali da li da joj se pridružite.",
+      "turnOn": "Uključi sinhronizaciju sa iCloud…",
+      "offMaybe": "Ako se ova biblioteka sinhronizovala sa iCloud-om, ta sinhronizacija je sada isključena. Vaša kopija u iCloud-u nije promenjena. Uključite je ponovo u podešavanjima."
+    },
+    "row": {
+      "heading": "Sinhronizuje se preko",
+      "devices": "Vaši Apple uređaji prijavljeni na ovaj iCloud nalog",
+      "lastSync": "Poslednja sinhronizacija",
+      "never": "Još nije",
+      "unsent": "Za slanje",
+      "inbox": "Još stiže",
+      "kept": "Potrebna je novija verzija"
+    },
+    "settingsOff": "Isključena · iCloud na vašim Apple uređajima ili Koona relay svuda",
+    "setup": {
+      "looking": "Tražimo u vašem iCloud-u…",
+      "found": "Koona Pin je već u vašem iCloud-u. Pridružite se toj biblioteci ili započnite novu.",
+      "group": "Pridruži se ili počni novu",
+      "join": "Pridruži se biblioteci od {{date}}",
+      "joinUndated": "Pridruži se biblioteci u iCloud-u",
+      "joinHint": "Ova i ta biblioteka postaju jedna. Obeleživači iz obe se čuvaju, a adresa sačuvana u obe postaje jedan obeleživač.",
+      "fresh": "Započni novu biblioteku u iCloud-u",
+      "freshHint": "Ostaje odvojena od onoga što je sada u iCloud-u.",
+      "joinAction": "Pridruži se",
+      "freshAction": "Počni novu",
+      "turnOn": "Uključi sinhronizaciju sa iCloud"
+    },
+    "status": {
+      "first": "Prva sinhronizacija sa iCloud-om…",
+      "firstBody": "Ostavite Koona Pin otvorenim dok se ne završi. Nastavlja se kad god je aplikacija otvorena.",
+      "on": "Sinhronizacija sa iCloud je uključena",
+      "synced": "Sinhronizovano sa iCloud-om {{when}}",
+      "syncing": "Sinhronizacija sa iCloud-om…"
+    },
+    "summary": {
+      "on": "iCloud · uključena",
+      "synced": "iCloud · sinhronizovano {{when}}",
+      "syncing": "iCloud · sinhronizacija…",
+      "waiting": "iCloud · {{what}}"
+    },
+    "supporter": {
+      "activeText": "Papir, Sepija, srce i sinhronizacija sa iCloud su vaši. Nalog nije potreban.",
+      "emailTitle": "Neobavezno: dodajte imejl",
+      "emailAdds": "Potreban je samo za sinhronizaciju preko Koona relay na drugim platformama i za objavljivanje lista kao provereni autor. Možete da preskočite.",
+      "addEmail": "Dodaj imejl",
+      "emailStep": "Supporter i sinhronizacija sa iCloud rade i bez ovoga. Imejl je potreban samo za sinhronizaciju preko Koona relay na drugim platformama i za liste proverenih autora. Poslaćemo šestocifreni kod da ga potvrdite — ili to uradite kasnije.",
+      "authorHint": "Vaša kupovina radi i bez naloga. Liste autora se proveravaju imejlom: dodajte svoj da biste objavljivali kao autor. Time se otvara i sinhronizacija preko Koona relay na drugim platformama.",
+      "setUp": "Podesi sinhronizaciju sa iCloud",
+      "manage": "Upravljaj sinhronizacijom"
+    },
+    "turnOff": "Isključi…"
   }
 }

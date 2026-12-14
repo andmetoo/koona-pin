@@ -1,13 +1,14 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Check, Heart, TriangleAlert, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { PlanInterval, SupporterStatus } from "../types";
+import type { IcloudStatus, PlanInterval, SupporterStatus } from "../types";
+import { capabilities } from "../platform/capabilities";
 import { api } from "../services/api";
 import { storeEntitled } from "../services/readerLook";
 import { Icon } from "./icons";
 import { planName } from "./supporterFlow";
 import { PERKS, PlanCard, PricePending, SizingField } from "./supporterParts";
-import { PRIVACY_URL, TERMS_URL, playBadge, playPlans, playPriceLine, playUnavailable, usePlayPurchase } from "./storeFlow";
+import { PRIVACY_URL, TERMS_URL, playBadge, playPlans, playPriceLine, playUnavailable, takeTurnOnSync, usePlayPurchase } from "./storeFlow";
 import { Button } from "./ui/Button";
 import { Field, StatePanels } from "./ui/Controls";
 import { Dialog } from "./ui/Dialog";
@@ -25,15 +26,23 @@ const VIEWS = ["plans", "active", "email", "code", "pending", "ended", "suspende
  * email that claims the purchase and the code sent to it; a purchase waiting for approval; a
  * Supporter buying again; a purchase that belongs to another account; a failure under the plans.
  * What the Apple Account owns already (`store_entitled`) is on without an account: the email only
- * turns on sync (App Review 5.1.1(v)). Nothing names where else Supporter is sold.
+ * turns on sync (App Review 5.1.1(v)). Nothing names where else Supporter is sold. Where the build
+ * has iCloud sync (`capabilities.icloud_sync`) that purchase has it too, set up from here; the
+ * email is an optional step beside it, for sync through the relay and the verified-author lists.
  */
 export function StoreSupporterDialog({
   supporter,
   onClose,
   onSignIn,
   onDelete,
+  icloud = null,
+  onSync,
 }: {
   supporter: SupporterStatus | null;
+  /** iCloud sync of the library, where the build has it. */
+  icloud?: IcloudStatus | null;
+  /** «Set up iCloud sync» and «Manage…»: the Sync dialog instead of this one. */
+  onSync?: () => void;
   onClose: () => void;
   /** «I'm already a Supporter»: the sign-in dialog instead of this one. */
   onSignIn: () => void;
@@ -69,6 +78,13 @@ export function StoreSupporterDialog({
     else if (supporter?.email) void ask(true);
     else onSignIn();
   };
+
+  // «Add email…» asked from the Sync dialog (the relay needs the account): once, as this opens.
+  useEffect(() => {
+    if (takeTurnOnSync() && entitled) turnOnSync();
+  }, []);
+  /** iCloud sync is this purchase's own: the email is only an optional step beside it. */
+  const withIcloud = capabilities.icloud_sync && !!onSync;
 
   /** «Restore purchases», the Terms of Use and the Privacy Policy, quietly under the terms. */
   const links = (sizing: boolean) => (
@@ -229,14 +245,26 @@ export function StoreSupporterDialog({
     );
   };
 
-  // Owned by this Apple Account, no account here: Paper, Sepia and the heart are on already.
+  // Owned by this Apple Account, no account here: Paper, Sepia and the heart are on already, and
+  // iCloud sync where the build has it. The email is offered beside them, never asked for.
   const activePanel = (sizing: boolean) => (
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col" data-store-active={sizing ? undefined : withIcloud ? "icloud" : "email"}>
       <div className="flex flex-col items-center text-center">
         <HeartWell />
         <p className="mt-4 text-[15px] leading-5 font-semibold text-ink">{t("supporter.appstore.activeTitle")}</p>
-        <p className="mt-1.5 max-w-[400px] text-sm text-muted">{t("supporter.appstore.activeText")}</p>
+        <p className="mt-1.5 max-w-[400px] text-sm text-muted">{t(withIcloud ? "icloud.supporter.activeText" : "supporter.appstore.activeText")}</p>
       </div>
+      {withIcloud && (
+        <div className="mt-4 flex items-center gap-3 rounded-lg border border-border px-3 py-2.5" data-add-email={sizing ? undefined : true}>
+          <span className="min-w-0 flex-1 text-xs leading-4">
+            <span className="block font-medium">{t("icloud.supporter.emailTitle")}</span>
+            <span className="mt-0.5 block text-muted">{t("icloud.supporter.emailAdds")}</span>
+          </span>
+          <Button variant="outline" disabled={busy} onClick={turnOnSync}>
+            {t("icloud.supporter.addEmail")}
+          </Button>
+        </div>
+      )}
       {!sizing && failureNote(error, false)}
       {!sizing && (
         <div className="mt-auto pt-3">
@@ -248,9 +276,15 @@ export function StoreSupporterDialog({
         <Button variant="outline" size="lg" onClick={onClose}>
           {t("common.close")}
         </Button>
-        <Button variant="primary" size="lg" autoFocus disabled={busy} onClick={kept ? () => void retry() : turnOnSync}>
-          {t(kept ? "common.retry" : "phone.supporter.appstore.turnOnSync")}
-        </Button>
+        {withIcloud && !kept ? (
+          <Button variant="primary" size="lg" autoFocus onClick={onSync}>
+            {t(icloud?.enabled ? "icloud.supporter.manage" : "icloud.supporter.setUp")}
+          </Button>
+        ) : (
+          <Button variant="primary" size="lg" autoFocus disabled={busy} onClick={kept ? () => void retry() : turnOnSync}>
+            {t(kept ? "common.retry" : "phone.supporter.appstore.turnOnSync")}
+          </Button>
+        )}
       </footer>
     </div>
   );
@@ -266,7 +300,7 @@ export function StoreSupporterDialog({
           void claim();
         }}
       >
-        <p className="text-sm text-muted">{t(sizing || entitled ? "supporter.appstore.emailOptional" : "phone.supporter.appstore.emailText")}</p>
+        <p className="text-sm text-muted">{t(sizing || entitled ? (withIcloud ? "icloud.supporter.emailStep" : "supporter.appstore.emailOptional") : "phone.supporter.appstore.emailText")}</p>
         <div className="mt-4">
           {sizing ? (
             <SizingField label={t("supporter.email")} note={failure} />
@@ -429,7 +463,7 @@ export function StoreSupporterDialog({
   const title = {
     plans: t("supporter.title"),
     active: "Supporter",
-    email: t(entitled ? "phone.supporter.appstore.unlockedTitle" : "phone.supporter.play.emailTitle"),
+    email: t(entitled ? (withIcloud ? "icloud.supporter.emailTitle" : "phone.supporter.appstore.unlockedTitle") : "phone.supporter.play.emailTitle"),
     code: t("supporter.codeTitle"),
     pending: t("phone.supporter.play.pendingTitle"),
     ended: endings[ending].title,

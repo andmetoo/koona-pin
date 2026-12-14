@@ -2458,7 +2458,9 @@
       "footer": "Koona Pin {{version}} · ライブラリはあなたのデバイスに残ります",
       "activeHere": "ありがとうございます · この iPhone で有効",
       "claimTitle": "同期はまだオフです",
-      "claimText": "メールアドレスを追加すると、コンピューターと同期し、ほかのデバイスでも Supporter を使えます。"
+      "claimText": "メールアドレスを追加すると、コンピューターと同期し、ほかのデバイスでも Supporter を使えます。",
+      "icloudDevices": "お使いの Apple デバイス",
+      "icloudOffText": "Apple デバイスは iCloud で、すべてのプラットフォームは Koona relay で同期できます。"
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2673,5 +2675,169 @@
       "networkTextStore": "追加したページやフィードの取得のためにオンラインになります。",
       "loginTextBackground": "この設定と、アプリをバックグラウンドで動作させ続けるかどうかは、設定で変更できます。"
     }
+  },
+  "icloud": {
+    "action": {
+      "manageRelay": "Koona relay の同期を管理",
+      "show": "表示",
+      "supporter": "Supporter を見る",
+      "turnOff": "オフにする…",
+      "turnOffIcloud": "iCloud 同期をオフにする…",
+      "turnOnAgain": "もう一度オンにする…",
+      "useAccount": "このアカウントを使う…"
+    },
+    "mode": {
+      "addEmail": "メールアドレスを追加…",
+      "continue": "続ける",
+      "group": "このライブラリの同期方法",
+      "icloudHint": "お使いの Apple デバイス間。アカウントは不要です。",
+      "lead": "このライブラリの同期方法を選んでください。同期は一度に 1 つの方法だけです。あとから切り替えても、内容が重複することはありません。",
+      "leadOnly": "このライブラリを Apple デバイス間で同じに保ちます。アカウントは不要です。",
+      "relay": "Koona relay",
+      "relayHint": "Koona Pin が動くすべてのプラットフォームで使えます。メールアカウントが必要です。",
+      "relayNeedsEmail": "購入はアカウントなしでも有効です。メールアドレスを追加すると購入とひも付けられ、relay がどれがあなたのデバイスかを判別できます。"
+    },
+    "notice": {
+      "account": {
+        "title": "iCloud をいま利用できません",
+        "body": "このデバイスが iCloud にサインインしていて、Koona Pin で iCloud がオンになっているか確認してください。同期は自動で続きます。"
+      },
+      "failed": {
+        "title": "iCloud と同期できませんでした",
+        "body": "Koona Pin が自動でもう一度試します。"
+      },
+      "move_blocked": {
+        "title": "ほかのライブラリへの参加はアップデート待ちです",
+        "body": "このライブラリは、iCloud 内のほかのライブラリに参加しようとしています。完了するには Koona Pin をアップデートしてください。その間も同期は続きます。"
+      },
+      "newer_records": {
+        "title": "新しいバージョンの Koona Pin から: {{count}}",
+        "body": "新しいバージョンが保存したブックマークなどは、そのままの形で安全に保管されています。アップデートすると、ここに表示されます。"
+      },
+      "offline": {
+        "body": "変更はこのデバイスで待機し、オンラインに戻ると送信されます。"
+      },
+      "quota_full": {
+        "title": "iCloud の容量がいっぱいです",
+        "body": "空きができるまで、変更はこのデバイスで待機します。容量を空けるか、iCloud のストレージを追加してください。"
+      },
+      "too_large": {
+        "title": "大きすぎて同期できないメモ: {{count}}",
+        "body": "{{names}}。メモを短くすると、ブックマークが同期されます。",
+        "bodyUnnamed": "いちばん長いメモを短くすると、それらのブックマークが同期されます。",
+        "others": "ほか {{count}} 件",
+        "quoted": "「{{title}}」"
+      }
+    },
+    "off": {
+      "title": "iCloud 同期をオフにしますか？",
+      "lead": "どちらを選んでも、このライブラリはこのデバイスに残ります。",
+      "keep": "オフにして iCloud のコピーを残す",
+      "keepHint": "同期が止まるのはこのデバイスだけです。ほかのデバイスは同期を続け、あとからまた参加できます。",
+      "delete": "オフにして iCloud のコピーを削除する",
+      "deleteHint": "すべてのデバイスで同期が止まります。各デバイスにはブックマークが残ります。",
+      "confirm": "オフにする",
+      "deleteNext": "iCloud から削除…",
+      "deleteTitle": "iCloud のコピーを削除しますか？",
+      "deleteText": "ブックマークは各デバイスに残ります。もう一度オンにするまで、すべてのデバイスで同期が止まります。この操作は取り消せません。",
+      "deleteConfirm": "iCloud から削除",
+      "deleteFailed": "iCloud のコピーを削除できなかったため、同期はオンのままです。接続を確認してもう一度試すか、コピーを残してオフにしてください。",
+      "otherAccount": "コピーは別の iCloud アカウントにあるため、ここからは削除できません。",
+      "signedOut": "コピーを削除するには iCloud にサインインしてください。コピーを残してオフにすることもできます。"
+    },
+    "pause": {
+      "signed_out": {
+        "title": "iCloud にサインインしていません",
+        "body": "このデバイスで iCloud にサインインすると、同期は自動で続きます。削除されたものはありません。"
+      },
+      "account_switched": {
+        "title": "別の iCloud アカウントです",
+        "body": "このデバイスは、このライブラリが同期しているアカウントとは別の iCloud アカウントにサインインしています。削除されたものはありません。このアカウントを使うと、ほかのデバイスは以前のアカウントのままになります。"
+      },
+      "zone_deleted": {
+        "title": "iCloud のコピーが削除されました",
+        "body": "ほかのデバイスから削除されました。このライブラリには影響ありません。もう一度オンにすると、新しいコピーとして iCloud に送信されます。"
+      },
+      "zone_purged": {
+        "title": "iCloud 上の Koona Pin のデータが消去されました",
+        "body": "iCloud の設定で削除されたか、iCloud のデータがリセットされました。このデバイスのブックマークは無事です。もう一度オンにすると、新しいコピーとして iCloud に送信されます。"
+      },
+      "update_needed": {
+        "title": "同期を続けるには Koona Pin をアップデート",
+        "body": "ほかのデバイスのバージョンが新しく、このライブラリを新しいバージョンだけが扱える場所へ移しました。削除されたものはありません。"
+      },
+      "not_supporter": {
+        "title": "同期は一時停止中です",
+        "body": "このデバイスでは Supporter が有効ではありません。ここにも iCloud にも、削除されたものはありません。Supporter が戻ると、同期は自動で続きます。"
+      },
+      "relay_sync_on": {
+        "title": "2 つの同期方法がオンです",
+        "body": "このライブラリでは Koona relay の同期もオンのため、iCloud は待機しています。どちらか一方をオフにしてください。"
+      }
+    },
+    "perkOff": "オフ · Apple デバイスは iCloud、すべてのプラットフォームは Koona relay",
+    "refused": {
+      "failed": "iCloud に接続できませんでした。このデバイスが iCloud にサインインしていてオンラインか確認して、もう一度試してください。",
+      "offline": "このデバイスはオフラインです。インターネットに接続して、もう一度試してください。",
+      "library_opening": "ライブラリをまだ開いています。しばらくしてからもう一度試してください。",
+      "no_such_library": "そのライブラリはもう iCloud にありません。",
+      "not_supporter": "iCloud 同期は Supporter に含まれます。",
+      "off": "iCloud 同期はオフです。",
+      "paused": "iCloud 同期は対応待ちです。上のお知らせを確認してください。",
+      "relay_sync_on": "このライブラリでは Koona relay の同期がオンです。先にオフにしてください。ライブラリの同期は一度に 1 つの方法だけです。"
+    },
+    "relayConflict": "このライブラリでは iCloud 同期がオンです。先にオフにしてください。ライブラリの同期は一度に 1 つの方法だけです。",
+    "restore": {
+      "off": "復元後、iCloud 同期はオフになっています。iCloud にあるコピーは変更されていません。同期をオンにして、参加するかどうかを選んでください。",
+      "turnOn": "iCloud 同期をオンにする…",
+      "offMaybe": "このライブラリを iCloud と同期していた場合、その同期は現在オフです。iCloud のコピーは変更されていません。設定でもう一度オンにしてください。"
+    },
+    "row": {
+      "heading": "同期先",
+      "devices": "この iCloud アカウントにサインインしている Apple デバイス",
+      "lastSync": "前回の同期",
+      "never": "まだありません",
+      "unsent": "アップロード待ち",
+      "inbox": "受信中",
+      "kept": "新しいバージョンが必要"
+    },
+    "settingsOff": "オフ · Apple デバイスは iCloud、すべてのプラットフォームは Koona relay",
+    "setup": {
+      "looking": "iCloud を確認しています…",
+      "found": "Koona Pin は iCloud にすでにあります。そのライブラリに参加するか、新しく始めてください。",
+      "group": "参加するか、新しく始める",
+      "join": "{{date}} のライブラリに参加",
+      "joinUndated": "iCloud のライブラリに参加",
+      "joinHint": "このライブラリと iCloud のライブラリが 1 つになります。両方のブックマークが残り、どちらにも保存されているアドレスは 1 つのブックマークにまとまります。",
+      "fresh": "iCloud に新しいライブラリを作成",
+      "freshHint": "いま iCloud にあるものとは別になります。",
+      "joinAction": "参加",
+      "freshAction": "新しく始める",
+      "turnOn": "iCloud 同期をオンにする"
+    },
+    "status": {
+      "first": "iCloud との最初の同期…",
+      "firstBody": "完了するまで Koona Pin を開いたままにしてください。同期はアプリを開いている間、続きます。",
+      "on": "iCloud 同期はオンです",
+      "synced": "iCloud と同期済み · {{when}}",
+      "syncing": "iCloud と同期中…"
+    },
+    "summary": {
+      "on": "iCloud · オン",
+      "synced": "iCloud · 同期済み · {{when}}",
+      "syncing": "iCloud · 同期中…",
+      "waiting": "iCloud · {{what}}"
+    },
+    "supporter": {
+      "activeText": "ペーパー、セピア、ハート、iCloud 同期が使えます。アカウントは不要です。",
+      "emailTitle": "任意: メールアドレスを追加",
+      "emailAdds": "ほかのプラットフォームで Koona relay を通して同期する場合と、認証済みの作者としてリストを公開する場合にだけ必要です。省略してもかまいません。",
+      "addEmail": "メールアドレスを追加",
+      "emailStep": "Supporter と iCloud 同期は、これがなくても使えます。メールアドレスは、ほかのプラットフォームで Koona relay を通して同期する場合と、認証済みの作者のリストにだけ使います。確認用の 6 桁のコードをお送りします。あとで行うこともできます。",
+      "authorHint": "購入はアカウントなしでも有効です。作者のリストはメールで認証されます。作者として公開するには、メールアドレスを追加してください。ほかのプラットフォームで Koona relay を通して同期することもできるようになります。",
+      "setUp": "iCloud 同期を設定",
+      "manage": "同期を管理"
+    },
+    "turnOff": "オフにする…"
   }
 }

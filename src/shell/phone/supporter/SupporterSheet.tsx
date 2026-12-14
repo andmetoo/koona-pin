@@ -288,6 +288,8 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
   // here yet. Paper, Sepia and the heart are on already (App Review 5.1.1(v)); the email only turns
   // on sync and keeps the purchase for the person's other devices, now or later.
   const entitled = apple && !supporter?.plan && storeEntitled(supporter);
+  /** iCloud sync is this purchase's own (the App Store builds): the email is only an optional step beside it. */
+  const withIcloud = capabilities.icloud_sync;
   const purchase = usePlayPurchase(supporter, channel, { overview: entitled });
   const { step, setStep, error, busy, offer, offerFailed, askOffer, last, kept, retry, ask, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore } = purchase;
   const words = (key: StoreWord) => (channel === "appstore" ? t(`phone.supporter.appstore.${key}`) : t(`phone.supporter.play.${key}`));
@@ -314,7 +316,7 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
     // keeps the purchase, which waits here for its email as long as it takes.
     const onEmail = step === "email";
     const optional = onEmail && entitled;
-    const title = t(optional ? "phone.supporter.appstore.unlockedTitle" : onEmail ? "phone.supporter.play.emailTitle" : "supporter.codeTitle");
+    const title = t(optional ? (withIcloud ? "icloud.supporter.emailTitle" : "phone.supporter.appstore.unlockedTitle") : onEmail ? "phone.supporter.play.emailTitle" : "supporter.codeTitle");
     const send = (
       <Button kind="primary" block={!optional} type="submit" form={formId} disabled={busy || (onEmail ? !email.trim() : !codeReady)}>
         {t(onEmail ? "supporter.sendCode" : "supporter.signIn")}
@@ -341,7 +343,7 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
         <CodeForm
           id={formId}
           step={step}
-          text={optional ? t("phone.supporter.appstore.emailOptional") : onEmail ? words("emailText") : t("phone.supporter.play.codeText", { email: email.trim() })}
+          text={optional ? t(withIcloud ? "icloud.supporter.emailStep" : "phone.supporter.appstore.emailOptional") : onEmail ? words("emailText") : t("phone.supporter.play.codeText", { email: email.trim() })}
           email={email}
           onEmail={setEmail}
           code={code}
@@ -456,12 +458,30 @@ function PlaySheet({ channel }: { channel: StoreChannel }) {
             <SeasonHeart />
             <span className="ys-supporter-text">
               <span className="ph-headline">{t("phone.supporter.appstore.activeTitle")}</span>
-              <span className="ph-meta">{t("phone.supporter.appstore.activeText")}</span>
+              <span className="ph-meta">{t(withIcloud ? "icloud.supporter.activeText" : "phone.supporter.appstore.activeText")}</span>
             </span>
           </div>
-          <Button kind="primary" block icon={RefreshCw} className="sp-turn-on-sync" onClick={turnOnSync}>
-            {t("phone.supporter.appstore.turnOnSync")}
-          </Button>
+          {withIcloud ? (
+            // iCloud sync is this purchase's own, with no account; the email is offered beside it.
+            <>
+              <Button kind="primary" block icon={RefreshCw} className="sp-turn-on-sync" onClick={() => setSurface("sync")}>
+                {t(app.icloud?.enabled ? "icloud.supporter.manage" : "icloud.supporter.setUp")}
+              </Button>
+              <div className="sp-add-email" data-add-email>
+                <span className="sp-add-email-text">
+                  <span className="sp-add-email-title">{t("icloud.supporter.emailTitle")}</span>
+                  <span className="ph-meta">{t("icloud.supporter.emailAdds")}</span>
+                </span>
+                <Button kind="soft" onClick={turnOnSync}>
+                  {t("icloud.supporter.addEmail")}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <Button kind="primary" block icon={RefreshCw} className="sp-turn-on-sync" onClick={turnOnSync}>
+              {t("phone.supporter.appstore.turnOnSync")}
+            </Button>
+          )}
         </div>
       ) : (
         <Button kind="clear" compact block className="sp-already" onClick={signIn}>

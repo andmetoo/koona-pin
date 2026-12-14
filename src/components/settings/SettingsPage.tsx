@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { ChevronRight } from "lucide-react";
-import { AppSettings, CaptureStatus, CleanedTag, DataSummary, Desktop, McpAccess, McpStatus, OfflineStats, PreviewCounts, PreviewRefresh, PreviewScope, SupporterStatus, SyncStatus, UpdateStatus } from "../../types";
+import { AppSettings, CaptureStatus, CleanedTag, DataSummary, Desktop, IcloudStatus, McpAccess, McpStatus, OfflineStats, PreviewCounts, PreviewRefresh, PreviewScope, SupporterStatus, SyncStatus, UpdateStatus } from "../../types";
 import { useSyncSettingsLine } from "../commercial/SyncRows";
 import { api, desktopApi, desktopOnly } from "../../services/api";
 import { capabilities } from "../../platform/capabilities";
@@ -70,6 +70,7 @@ export function SettingsPage({
   dataVersion,
   supporter,
   sync,
+  icloud = null,
   onSync,
   onSupporter,
   openLinks,
@@ -94,6 +95,8 @@ export function SettingsPage({
   /** Supporter and its sync (sheet 46): the «Sync» row of Sync and backups. */
   supporter: SupporterStatus | null;
   sync: SyncStatus | null;
+  /** iCloud sync, where the build has it (the App Store builds): the same row says which sync is on. */
+  icloud?: IcloudStatus | null;
   /** «Set up…» / «Manage…»: the Sync dialog. */
   onSync: () => void;
   /** «Learn more» without Supporter: the Supporter dialog. */
@@ -126,9 +129,10 @@ export function SettingsPage({
 }) {
   const { t, i18n } = useTranslation();
   // Sync (sheet 46, frame 10): only in a build that sells Supporter and has a relay.
-  const syncShown = !!supporter?.available && !!sync?.available;
-  const hasPlan = !!supporter?.plan;
-  const syncLine = useSyncSettingsLine(sync);
+  const syncShown = !!supporter?.available && (!!sync?.available || !!icloud);
+  // An App Store purchase alone has iCloud sync, without a plan here; sync that is on is managed whatever happened to the plan.
+  const hasPlan = !!supporter?.plan || !!icloud?.allowed || !!icloud?.enabled;
+  const syncLine = useSyncSettingsLine(sync, icloud);
   const [language, setLanguageSetting] = useState<LanguageSetting>(storedLanguage);
   const [autostart, setAutostart] = useState<boolean | null>(null);
   const [data, setData] = useState<DataSummary | null>(null);

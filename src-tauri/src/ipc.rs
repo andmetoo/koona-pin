@@ -12,6 +12,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
     tauri::generate_handler![
         commands::get_bookmarks,
         commands::get_bookmark_ids,
+        commands::get_bookmarks_by_uid,
         commands::add_bookmark,
         commands::update_bookmark,
         commands::trash_bookmark,

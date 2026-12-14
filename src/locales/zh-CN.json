@@ -2458,7 +2458,9 @@
       "footer": "Koona Pin {{version}} · 你的资料库保留在你的设备上",
       "activeHere": "谢谢你 · 已在这台 iPhone 上生效",
       "claimTitle": "同步尚未开启",
-      "claimText": "添加邮箱即可与电脑同步，并在你的其他设备上保留 Supporter。"
+      "claimText": "添加邮箱即可与电脑同步，并在你的其他设备上保留 Supporter。",
+      "icloudDevices": "你的 Apple 设备",
+      "icloudOffText": "可用 iCloud 在 Apple 设备上同步，或用 Koona relay 在所有平台上同步。"
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2673,5 +2675,169 @@
       "networkTextStore": "为获取你添加的页面和订阅源，Koona Pin 会联网。",
       "loginTextBackground": "你可以在设置中更改这一项，以及是否让应用在后台继续运行。"
     }
+  },
+  "icloud": {
+    "action": {
+      "manageRelay": "管理 Koona relay 同步",
+      "show": "显示",
+      "supporter": "了解 Supporter",
+      "turnOff": "关闭…",
+      "turnOffIcloud": "关闭 iCloud 同步…",
+      "turnOnAgain": "重新开启…",
+      "useAccount": "使用此账户…"
+    },
+    "mode": {
+      "addEmail": "添加邮箱…",
+      "continue": "继续",
+      "group": "此资料库的同步方式",
+      "icloudHint": "在你的 Apple 设备之间同步，无需账户。",
+      "lead": "选择此资料库的同步方式。同一时间只能用一种方式同步。之后可以随时切换，内容不会重复。",
+      "leadOnly": "让此资料库在你的 Apple 设备上保持一致，无需账户。",
+      "relay": "Koona relay",
+      "relayHint": "支持 Koona Pin 运行的所有平台。需要邮箱账户。",
+      "relayNeedsEmail": "没有账户，你的购买同样有效。添加邮箱后，购买会与账户关联，relay 才能分辨哪些设备是你的。"
+    },
+    "notice": {
+      "account": {
+        "title": "iCloud 暂时不可用",
+        "body": "请检查此设备是否已登录 iCloud，并且已为 Koona Pin 开启 iCloud。同步会自动继续。"
+      },
+      "failed": {
+        "title": "无法与 iCloud 同步",
+        "body": "Koona Pin 会自动重试。"
+      },
+      "move_blocked": {
+        "title": "加入另一个资料库需要先更新",
+        "body": "此资料库正在加入你 iCloud 中的另一个资料库。请更新 Koona Pin 以完成加入。期间同步会继续。"
+      },
+      "newer_records": {
+        "title": "来自较新版 Koona Pin 的内容：{{count}}",
+        "body": "较新版本保存的书签等内容会原样安全保留。更新后它们会显示在这里。"
+      },
+      "offline": {
+        "body": "更改会留在此设备上，等恢复联网后发送。"
+      },
+      "quota_full": {
+        "title": "iCloud 储存空间已满",
+        "body": "更改会留在此设备上，直到有空间为止。请释放空间或购买更多 iCloud 储存空间。"
+      },
+      "too_large": {
+        "title": "太大而无法同步的笔记：{{count}}",
+        "body": "{{names}}。缩短笔记后，书签就会同步。",
+        "bodyUnnamed": "缩短最长的几条笔记后，对应的书签就会同步。",
+        "others": "另有 {{count}} 条",
+        "quoted": "「{{title}}」"
+      }
+    },
+    "off": {
+      "title": "关闭 iCloud 同步？",
+      "lead": "无论怎么选，此资料库都会保留在这台设备上。",
+      "keep": "关闭并保留 iCloud 副本",
+      "keepHint": "只有这台设备停止同步。你的其他设备继续同步，之后也可以再加入。",
+      "delete": "关闭并删除 iCloud 副本",
+      "deleteHint": "你的所有设备都会停止同步。每台设备都保留自己的书签。",
+      "confirm": "关闭",
+      "deleteNext": "从 iCloud 删除…",
+      "deleteTitle": "删除 iCloud 副本？",
+      "deleteText": "你的书签会保留在每台设备上。在你重新开启之前，所有设备都会停止同步。此操作无法撤销。",
+      "deleteConfirm": "从 iCloud 删除",
+      "deleteFailed": "无法删除 iCloud 副本，因此同步仍保持开启。请检查网络后重试，或保留副本并关闭同步。",
+      "otherAccount": "副本在另一个 iCloud 账户中，无法在这里删除。",
+      "signedOut": "请登录 iCloud 以删除副本，或者保留副本并关闭同步。"
+    },
+    "pause": {
+      "signed_out": {
+        "title": "未登录 iCloud",
+        "body": "在此设备上登录 iCloud 后，同步会自动继续。没有任何内容被删除。"
+      },
+      "account_switched": {
+        "title": "iCloud 账户不同",
+        "body": "此设备登录的 iCloud 账户与此资料库同步所用的账户不同。没有任何内容被删除。如果你使用这个账户，你的其他设备仍会停留在之前的账户上。"
+      },
+      "zone_deleted": {
+        "title": "iCloud 副本已被删除",
+        "body": "它是在另一台设备上删除的。此资料库不受影响。重新开启后，会把它作为新副本发送到 iCloud。"
+      },
+      "zone_purged": {
+        "title": "iCloud 中 Koona Pin 的数据已被清除",
+        "body": "它可能在 iCloud 设置中被删除，或 iCloud 的数据被重置了。此设备上的书签是安全的。重新开启后，会把它们作为新副本发送到 iCloud。"
+      },
+      "update_needed": {
+        "title": "请更新 Koona Pin 以继续同步",
+        "body": "你的另一台设备版本较新，并把此资料库移到了只有该版本才能访问的位置。没有任何内容被删除。"
+      },
+      "not_supporter": {
+        "title": "同步已暂停",
+        "body": "此设备上的 Supporter 未生效。这里和 iCloud 中都没有任何内容被删除。Supporter 恢复后，同步会自动继续。"
+      },
+      "relay_sync_on": {
+        "title": "两种同步方式都已开启",
+        "body": "此资料库同时开启了 Koona relay 同步，所以 iCloud 在等待。请关闭其中一个。"
+      }
+    },
+    "perkOff": "已关闭 · Apple 设备用 iCloud，所有平台用 Koona relay",
+    "refused": {
+      "failed": "无法连接 iCloud。请检查此设备是否已登录 iCloud 并联网，然后重试。",
+      "offline": "此设备处于离线状态。请连接互联网后重试。",
+      "library_opening": "资料库仍在打开中。请稍后再试。",
+      "no_such_library": "该资料库已不在 iCloud 中。",
+      "not_supporter": "iCloud 同步包含在 Supporter 中。",
+      "off": "iCloud 同步已关闭。",
+      "paused": "iCloud 同步在等你处理。请查看上方的提示。",
+      "relay_sync_on": "此资料库已开启 Koona relay 同步。请先关闭它：一个资料库同一时间只能用一种方式同步。"
+    },
+    "relayConflict": "此资料库已开启 iCloud 同步。请先关闭它：一个资料库同一时间只能用一种方式同步。",
+    "restore": {
+      "off": "恢复后，iCloud 同步已关闭。你在 iCloud 中的副本没有改动。开启同步后，可以选择是否加入它。",
+      "turnOn": "开启 iCloud 同步…",
+      "offMaybe": "如果此资料库之前与 iCloud 同步，该同步现已关闭。iCloud 中的副本没有更改。请在设置中重新开启。"
+    },
+    "row": {
+      "heading": "同步方式",
+      "devices": "登录此 iCloud 账户的 Apple 设备",
+      "lastSync": "上次同步",
+      "never": "尚未同步",
+      "unsent": "待上传",
+      "inbox": "仍在接收",
+      "kept": "需要较新版本"
+    },
+    "settingsOff": "已关闭 · Apple 设备用 iCloud，所有平台用 Koona relay",
+    "setup": {
+      "looking": "正在查看你的 iCloud…",
+      "found": "你的 iCloud 中已有 Koona Pin 资料库。可以加入它，也可以新建一个。",
+      "group": "加入或新建",
+      "join": "加入 {{date}} 的资料库",
+      "joinUndated": "加入 iCloud 中的资料库",
+      "joinHint": "此资料库与那个资料库会合二为一。两边的书签都会保留，两边都保存过的地址会合并为一个书签。",
+      "fresh": "在 iCloud 中新建资料库",
+      "freshHint": "它与 iCloud 中现有的内容相互独立。",
+      "joinAction": "加入",
+      "freshAction": "新建",
+      "turnOn": "开启 iCloud 同步"
+    },
+    "status": {
+      "first": "首次与 iCloud 同步…",
+      "firstBody": "请保持 Koona Pin 打开直到完成。只要应用开着，同步就会继续。",
+      "on": "iCloud 同步已开启",
+      "synced": "{{when}}已与 iCloud 同步",
+      "syncing": "正在与 iCloud 同步…"
+    },
+    "summary": {
+      "on": "iCloud · 已开启",
+      "synced": "iCloud · {{when}}同步",
+      "syncing": "iCloud · 正在同步…",
+      "waiting": "iCloud · {{what}}"
+    },
+    "supporter": {
+      "activeText": "纸张、棕褐、心形标志和 iCloud 同步都已可用，无需账户。",
+      "emailTitle": "可选：添加邮箱",
+      "emailAdds": "只有在其他平台上通过 Koona relay 同步，以及以认证作者身份发布列表时才需要。你可以跳过。",
+      "addEmail": "添加邮箱",
+      "emailStep": "没有它，Supporter 和 iCloud 同步也能使用。邮箱只用于在其他平台上通过 Koona relay 同步，以及认证作者列表。我们会发送 6 位验证码来确认，你也可以稍后再做。",
+      "authorHint": "没有账户，你的购买同样有效。作者列表需要通过邮箱认证：添加邮箱即可以作者身份发布。它也能让你在其他平台上通过 Koona relay 同步。",
+      "setUp": "设置 iCloud 同步",
+      "manage": "管理同步"
+    },
+    "turnOff": "关闭…"
   }
 }
