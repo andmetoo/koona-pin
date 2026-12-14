@@ -53,7 +53,7 @@ const VIEWS = ["grid", "list", "reading", "feeds", "triage", "sync", ...Object.k
  */
 const APPSTORE_SET = [
   { file: "01-library", theme: "light", view: "grid" },
-  // Read in place: a recipe in the sheet over the library, in the White theme.
+  // Read in place: a travel article in the sheet over the library, in the White theme.
   { file: "02-read-in-place", theme: "light", view: "sheet" },
   { file: "03-inbox", theme: "light", view: "triage" },
   // Feeds on a post with a picture that makes one hungry: the light app, for the dark image is 08.
@@ -363,7 +363,7 @@ const ITEM = (text) => `(() => { const m = [...document.querySelectorAll("[role=
 const SELECT = (titles) =>
   `(() => { const cards = [...document.querySelectorAll("[data-bookmark-id]")].filter((c) => ${lit(titles)}.includes(c.querySelector("h2")?.textContent.trim())); if (cards.length < ${titles.length}) return false;
     cards.forEach((c) => c.querySelector("h2").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, metaKey: true }))); return true; })()`;
-const SHEET_TITLE = "Fresh pasta with flour, eggs and patience";
+const SHEET_TITLE = "Night trains across Europe, planned in one evening";
 const READ_IN_PLACE = [ALL_ROW, NAMED(label("card.readOf").replace("{{title}}", SHEET_TITLE))];
 const READ_IN_PLACE_READY = `[...document.querySelectorAll("[data-reading-sheet] h1")].some((h) => h.textContent === ${lit(SHEET_TITLE)}) && [...document.querySelectorAll("[data-reading-sheet] img")].some((i) => i.complete && i.naturalWidth > 0)`;
 /** Five cards in view in the large-card grid, as the bulk edit selects them. */
@@ -514,7 +514,7 @@ const VIEW_STEPS = {
     open: [ROW(label("nav.favorites"))],
     ready: `document.querySelectorAll("[data-bookmark-id]").length >= 6`,
   },
-  // Read in place: the reading sheet over the dimmed library, a recipe's offline copy (Reading
+  // Read in place: the reading sheet over the dimmed library, a travel article's offline copy (Reading
   // mode opens another article).
   sheet: { open: READ_IN_PLACE, ready: READ_IN_PLACE_READY },
   "sheet-dark": { storage: { readerTheme: "dark" }, open: READ_IN_PLACE, ready: READ_IN_PLACE_READY },
