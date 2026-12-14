@@ -1,6 +1,6 @@
 # Preview photos
 
-Pictures in the app screenshots of koona.app/pin (`scripts/site-screenshots.mjs`, `scripts/site-screenshots-macos.mjs`). All from Unsplash under the [Unsplash License](https://unsplash.com/license) (free, no attribution required); downloaded 14 December 2026 at 800×500. Chosen from the photos an Unsplash search for each subject finds: of its 200 first results, sorted by likes, the 40 most liked are left out (seen too often) and so are Unsplash+ photos (another licence); nothing with a brand, a logo, a readable product name or a face. Judged against the set of 18 October side by side, a new photo stays only where it is as calm and as clearly on its subject, so wafer.jpg, desk.jpg, white-building.jpg and keyboard.jpg were chosen again from any rank; six of the earlier set came back because nothing found was better and they have no licence, brand or face problem: coffee.jpg and power.jpg (calmer, clean light, on subject), home-router.jpg (a clean front of a router), sticky-notes.jpg (pale notes on grey), street-dusk.jpg (a blue-hour street) and servers.jpg (a quiet cable instead of a loud rack).
+Pictures in the app screenshots of koona.app/pin (`scripts/site-screenshots.mjs`, `scripts/site-screenshots-macos.mjs`). All from Unsplash under the [Unsplash License](https://unsplash.com/license) (free, no attribution required); downloaded 14 December 2026 at 800×500. Chosen from the photos an Unsplash search for each subject finds: of its 200 first results, sorted by likes, the 40 most liked are left out (seen too often) and so are Unsplash+ photos (another licence); nothing with a brand, a logo, a readable product name or a face. Judged against the set of 18 October side by side and by the owner, a new photo stays only where it is as calm, as cleanly made and as plainly on its subject; ten were chosen again from any rank (wafer, desk, white-building, keyboard, power, home-router, sticky-notes, trail, notebook, street-dusk). Two of the earlier set came back because nothing found was better and they have no licence, brand or face problem: coffee.jpg (soft, even light, no blown highlights) and servers.jpg (a quiet cable instead of a loud rack).
 
 Bookmark previews (`library.json`):
 
@@ -10,19 +10,19 @@ Bookmark previews (`library.json`):
 | wafer.jpg | https://unsplash.com/photos/pGVr8YRtQ80 | Laura Ockel |
 | desk.jpg | https://unsplash.com/photos/aOC7TSLb1o8 | Lauren Mancke |
 | gradient.jpg | https://unsplash.com/photos/aE8Mx8-vQss | Plufow Le Studio |
-| home-router.jpg | https://unsplash.com/photos/mhA3QOXME5M | Compare Fibre |
-| sticky-notes.jpg | https://unsplash.com/photos/-1_RZL8BGBM | Kelly Sikkema |
+| home-router.jpg | https://unsplash.com/photos/hokONTrHIAQ | Steve A Johnson |
+| sticky-notes.jpg | https://unsplash.com/photos/BoAbPMRKLS0 | Kelly Sikkema |
 | white-building.jpg | https://unsplash.com/photos/mQiZnKwGXW0 | Kimon Maritz |
-| power.jpg | https://unsplash.com/photos/hRI8f-2WyDw | John M. Smit |
+| power.jpg | https://unsplash.com/photos/uW0Tj-GgaZw | Vertex Designs |
 | books.jpg | https://unsplash.com/photos/JMATuFkXeHU | Olga Tutunaru |
 | bread.jpg | https://unsplash.com/photos/vEtYK2wkOt0 | Tommaso Urli |
 | coffee.jpg | https://unsplash.com/photos/Ve2SL0zMhWk | Zarak Khan |
 | plants.jpg | https://unsplash.com/photos/enQ7lRYW-uU | Lasma Balode |
-| trail.jpg | https://unsplash.com/photos/9hhhZaj1CxA | Mateusz Sobczak |
+| trail.jpg | https://unsplash.com/photos/wAhzfuWPO0I | Mike Tilley |
 | type.jpg | https://unsplash.com/photos/T5zvlG90MKI | Shaun Meintjes |
 | keyboard.jpg | https://unsplash.com/photos/16XP6JpbcAk | Kamil Switalski |
-| notebook.jpg | https://unsplash.com/photos/RiSAjGsa0vg | Markus Spiske |
-| street-dusk.jpg | https://unsplash.com/photos/_wrXiIzRK1A | Mohammad Ebesh |
+| notebook.jpg | https://unsplash.com/photos/n9AaeihA9HI | Clay Banks |
+| street-dusk.jpg | https://unsplash.com/photos/dRMrNeTUk1k | Bohdan Hyrovych |
 
 Feed pictures and the open post (`feeds.json`); lighthouse.jpg is also the page pasted into New link (`NEW_LINK` in `scripts/lib/shots.mjs`):
 
