@@ -55,8 +55,17 @@ export function SyncSurface({
   // iCloud's status not known yet (it failed at start, or has not answered): asked for here, so
   // the build's own sync is never passed over for the relay's dialog.
   const { t } = useTranslation();
-  /** The relay's prompt this opening of the dialog is for. */
-  const promptHere = useRef<string | null>(null);
+  // A computer to approve, or the main computer asked for, when the dialog opens: the relay's own
+  // screen, whatever else is on, once a prompt. Opened again while it still waits, or asked while
+  // iCloud's dialog is open (a command may be under way), the dialog is iCloud's, which says the
+  // relay is on too and leads to it.
+  const [promptHere] = useState(() => {
+    const prompt = syncPrompt(status);
+    return prompt && prompt !== promptShown ? prompt : null;
+  });
+  useEffect(() => {
+    if (promptHere) promptShown = promptHere;
+  }, [promptHere]);
   const waiting = capabilities.icloud_sync && !icloud;
   const onIcloudRef = useRef(onIcloud);
   onIcloudRef.current = onIcloud;
@@ -101,15 +110,7 @@ export function SyncSurface({
     );
   }
   const mode = syncMode(icloud, relayOn);
-  // A computer to approve, or the main computer asked for: the relay's own screen, whatever else
-  // is on, the first time the dialog opens with it. Opened again while it still waits, the dialog
-  // is iCloud's, which leads to the relay's.
-  const prompt = syncPrompt(status);
-  if (prompt && prompt !== promptShown) {
-    promptShown = prompt;
-    promptHere.current = prompt;
-  }
-  if ((mode === "relay" || relayOpen || (prompt && promptHere.current === prompt)) && relay) return relay;
+  if ((mode === "relay" || relayOpen || (promptHere && syncPrompt(status) === promptHere)) && relay) return relay;
   return (
     <IcloudDialog
       status={icloud}
@@ -220,6 +221,13 @@ function IcloudDialog({
   const outOfReach = status.pause === "account_switched" ? "icloud.off.otherAccount" : status.pause === "signed_out" ? "icloud.off.signedOut" : null;
   // Chosen, and still possible: the status may change under an open dialog.
   const removing = deleteCopy && !copyGone && !outOfReach;
+  const cannotRemove = copyGone || !!outOfReach;
+  useEffect(() => {
+    if (!cannotRemove) return;
+    // Not to come back by itself when the pause clears: the choice is made again.
+    setDeleteCopy(false);
+    setStep((now) => (now === "delete" ? "turnOff" : now));
+  }, [cannotRemove]);
   const view: View = (step === "delete" && !removing ? "turnOff" : step) ?? (status.enabled ? "overview" : "mode");
   const say = (text: string | null, action?: Trouble["action"]) => setTrouble(text ? { text, action } : null);
   /** Why a command did nothing, with the way out where there is one. */
@@ -402,8 +410,7 @@ function IcloudDialog({
 
   // On: what sync is doing, what waits, and the ways to turn it off.
   const overviewPanel = (sizing: boolean) => {
-    const banners = sizing ? [] : icloudBanners(status, large.map((bookmark) => bookmark.title), t, i18n.language);
-    if (!sizing && relayOn) banners.push({ id: "relay", tone: "warn", title: t("icloud.refused.relay_sync_on"), actions: [{ kind: "manageRelay", label: t("icloud.action.manageRelay") }] });
+    const banners = sizing ? [] : icloudBanners(status, large.map((bookmark) => bookmark.title), t, i18n.language, undefined, relayOn);
     // The sizing copy has every row, whatever waits now: the height never follows the counts.
     const counted = sizing ? { ...status, last_sync_at: null, unsent: 1, inbox: 1, kept: 1 } : status;
     const rows = icloudRows(counted, t, i18n.language, (iso) => detailTime(iso, t, i18n.language));

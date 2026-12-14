@@ -138,10 +138,12 @@ export function icloudNoticeBanner(notice: IcloudNotice, status: IcloudStatus, t
  * The banners of the overview, one status at a time: a pause takes the place of «Synced», then
  * what else there is to tell.
  */
-export function icloudBanners(status: IcloudStatus, titles: readonly string[], t: TFunction, language: string, now = Date.now()): IcloudBanner[] {
+export function icloudBanners(status: IcloudStatus, titles: readonly string[], t: TFunction, language: string, now = Date.now(), relayOn = false): IcloudBanner[] {
   const first = status.pause ? icloudPauseBanner(status.pause, t) : icloudStatusBanner(status, t, language, now);
   const notices = status.notices.map((notice) => icloudNoticeBanner(notice, status, titles, t, language)).filter((banner): banner is IcloudBanner => !!banner);
   const rest = notices.filter((banner) => banner.id !== first.id);
+  // The relay's sync on beside iCloud's, which one library should not have: said, with the way to its dialog.
+  if (relayOn) rest.push({ id: "relay", tone: "warn", title: t("icloud.relayOn.title"), body: t("icloud.relayOn.body"), actions: [{ kind: "manageRelay", label: t("icloud.action.manageRelay") }] });
   // «Synced» above something that needs the person would say two things at once: what needs them
   // leads, and the last sync stays in its row below. An exchange under way is still said.
   if (rest.length > 0 && (first.id === "synced" || first.id === "on")) return rest;

@@ -53,7 +53,7 @@ export type SyncCard =
   | { kind: "hidden" }
   | { kind: "free" }
   | { kind: "claim" }
-  | { kind: "off"; icloud?: boolean }
+  | { kind: "off"; icloud?: boolean; unknown?: boolean }
   | { kind: "on"; circle: SyncState; title: string; body?: string; devices: SyncDevice[]; busy: boolean; mode?: "icloud" };
 
 export function syncCard(supporter: SupporterStatus | null, sync: SyncStatus | null, t: TFunction, language: string, icloud: IcloudStatus | null = null, icloudBuild = false): SyncCard {
@@ -76,7 +76,8 @@ export function syncCard(supporter: SupporterStatus | null, sync: SyncStatus | n
   const relayOn = !!sync?.available && sync.enabled && sync.phase.state !== "off";
   // In a build with iCloud sync (`icloudBuild`) whose status is not known yet, the purchase itself says so.
   const allowed = icloud ? icloud.allowed : icloudBuild && !!supporter?.store_entitled;
-  if (allowed && supporter?.available && !relayOn) return { kind: "off", icloud: true };
+  // `unknown`: the card says neither on nor off, and leads to the dialog, which asks again.
+  if (allowed && supporter?.available && !relayOn) return icloud ? { kind: "off", icloud: true } : { kind: "off", icloud: true, unknown: true };
   if (!supporter?.available || !sync?.available) return { kind: "hidden" };
   if (!supporter.plan) return { kind: storeEntitled(supporter) ? "claim" : "free" };
   if (!sync.enabled || sync.phase.state === "off") return { kind: "off" };

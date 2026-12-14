@@ -2839,6 +2839,10 @@
       "manage": "동기화 관리"
     },
     "turnOff": "끄기…",
-    "name": "iCloud"
+    "name": "iCloud",
+    "relayOn": {
+      "title": "이 라이브러리는 Koona relay 동기화가 켜져 있어요",
+      "body": "라이브러리는 한 번에 한 가지 방식으로만 동기화돼요."
+    }
   }
 }

@@ -519,7 +519,13 @@ for (const language of LANGUAGES)
 test("the status that cannot be read is said, with a way to ask again", async ({ page }) => {
   // The owner's row leads to the dialog whatever iCloud answered at the start: never the offer to buy.
   await openStore(page, { ...OWNER, icloudFail: "status" });
-  const dialog = await openSync(page);
+  // Neither on nor off is said of a status nobody could read.
+  await page.getByRole("button", { name: "Settings" }).first().click();
+  const row = (await settingsGroup(page, "backups")).locator("[data-sync-settings]");
+  await expect(row).not.toContainText("Off");
+  await expect(row.getByRole("button", { name: "Manage…" })).toBeVisible();
+  await row.getByRole("button").click();
+  const dialog = page.getByRole("dialog");
   await expect(view(dialog)).toHaveAttribute("data-icloud-view", "unread");
   await expect(dialog.getByRole("alert")).toHaveText("Couldn’t reach iCloud. Check that this device is signed in to iCloud and online, then try again.");
   // iCloud answers again: «Try again» shows the dialog as it is.
@@ -562,6 +568,52 @@ test("both ways on at once: iCloud's dialog says so and leads to the relay's; a 
   // Opened by the person while the prompt still waits: iCloud's dialog, with the way to the relay's.
   const dialog = await openSync(page);
   await expect(view(dialog)).toHaveAttribute("data-icloud-view", "overview");
+  // Not under «Synced»: one thing is said.
+  await expect(dialog.locator("[data-icloud-banner]")).toHaveCount(1);
+  await expect(dialog.locator('[data-icloud-banner="relay"]')).toContainText("A library syncs one way at a time.");
+  await dialog.locator('[data-icloud-banner="relay"] [data-icloud-action="manageRelay"]').click();
+  await expect(dialog.locator("[data-sync-view]")).toHaveAttribute("data-sync-view", "pairHub");
+});
+
+/** The demo's iCloud changes state under the open app, announced as a status event is. */
+const setIcloud = (page: Page, kind: string) =>
+  page.evaluate(async (kind) => {
+    localStorage.setItem("koonapin.demo.icloud", kind);
+    await (await import("/src/services/api.ts")).api.getIcloudStatus();
+  }, kind);
+
+test("deleting the copy is no longer offered once the account signs out under the open dialog, and does not come back by itself", async ({ page }) => {
+  await openStore(page, { ...OWNER, icloud: "on" });
+  const dialog = await openSync(page);
+  await dialog.locator("[data-icloud-turn-off]").click();
+  await view(dialog).locator('[data-choice="delete"]').click();
+  await dialog.getByRole("button", { name: "Delete from iCloud…" }).click();
+  await expect(view(dialog)).toHaveAttribute("data-icloud-view", "delete");
+  await setIcloud(page, "signed_out");
+  await expect(view(dialog)).toHaveAttribute("data-icloud-view", "turnOff");
+  await expect(view(dialog).locator('[data-choice="keep"]')).toHaveAttribute("aria-checked", "true");
+  await expect(view(dialog).locator('[data-choice="delete"]')).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Delete from iCloud…" })).toHaveCount(0);
+  // Signed in again: the choice is made again, the confirmation does not return unasked.
+  await setIcloud(page, "on");
+  await expect(view(dialog)).toHaveAttribute("data-icloud-view", "turnOff");
+  await expect(view(dialog).locator('[data-choice="keep"]')).toHaveAttribute("aria-checked", "true");
+});
+
+test("a relay prompt that comes while iCloud's dialog is open does not take it over", async ({ page }) => {
+  await openStore(page, { icloud: "on", sync: "on" }, { supporter: "supporter" });
+  const dialog = await openSync(page);
+  await dialog.locator("[data-icloud-turn-off]").click();
+  await expect(view(dialog)).toHaveAttribute("data-icloud-view", "turnOff");
+  // A computer asks to pair: the relay's status changes, announced as its event is.
+  await page.evaluate(async () => {
+    localStorage.setItem("koonapin.demo.sync", "pairing");
+    await (await import("/src/services/api.ts")).api.getSyncStatus();
+  });
+  await page.waitForTimeout(300);
+  await expect(view(dialog)).toHaveAttribute("data-icloud-view", "turnOff");
+  // Back on the overview it is said, with the way to the relay's screen.
+  await dialog.getByRole("button", { name: "Cancel" }).click();
   await dialog.locator('[data-icloud-banner="relay"] [data-icloud-action="manageRelay"]').click();
   await expect(dialog.locator("[data-sync-view]")).toHaveAttribute("data-sync-view", "pairHub");
 });

@@ -82,6 +82,7 @@ export function SyncCard({ card, devices = true }: { card: Card; devices?: boole
     );
   if (card.kind !== "on") {
     const free = card.kind === "free";
+    const unknown = card.kind === "off" && !!card.unknown;
     const paddle = capabilities.purchase === "paddle";
     return (
       <div className="ys-card ys-sync" data-sync-card={card.kind}>
@@ -90,15 +91,15 @@ export function SyncCard({ card, devices = true }: { card: Card; devices?: boole
             <PhIcon icon={CloudOff} at="field" />
           </span>
           <span className="ys-sync-text">
-            <span className="ys-sync-title">{t(free ? "phone.you.freeTitle" : "phone.you.offTitle")}</span>
-            <span className="ph-meta">{t(free ? "phone.you.freeText" : card.kind === "off" && card.icloud ? "phone.you.icloudOffText" : "phone.you.offText")}</span>
+            <span className="ys-sync-title">{t(free ? "phone.you.freeTitle" : unknown ? "sync.title" : "phone.you.offTitle")}</span>
+            <span className="ph-meta">{t(free ? "phone.you.freeText" : unknown ? "icloud.mode.icloudHint" : card.kind === "off" && card.icloud ? "phone.you.icloudOffText" : "phone.you.offText")}</span>
           </span>
         </div>
         {/* Without a plan on sale here, the Supporter card above already offers the sign-in. */}
         {(!free || paddle) && (
           <div className="ys-sync-actions">
             <Button kind="clear" compact onClick={() => setSurface(free ? "supporter" : "sync")}>
-              {t(free ? "sync.learnMore" : "sync.setUp")}
+              {t(free ? "sync.learnMore" : unknown ? "sync.manage" : "sync.setUp")}
             </Button>
           </div>
         )}

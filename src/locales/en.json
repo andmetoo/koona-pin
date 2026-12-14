@@ -2975,6 +2975,10 @@
       "manage": "Manage sync"
     },
     "turnOff": "Turn off…",
-    "name": "iCloud"
+    "name": "iCloud",
+    "relayOn": {
+      "title": "Koona relay sync is on for this library",
+      "body": "A library syncs one way at a time."
+    }
   }
 }

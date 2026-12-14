@@ -3111,6 +3111,10 @@
       "manage": "Upravljaj sinhronizacijom"
     },
     "turnOff": "Isključi…",
-    "name": "iCloud"
+    "name": "iCloud",
+    "relayOn": {
+      "title": "Za ovu biblioteku je uključena sinhronizacija preko Koona relay",
+      "body": "Biblioteka se sinhronizuje samo jednim načinom."
+    }
   }
 }

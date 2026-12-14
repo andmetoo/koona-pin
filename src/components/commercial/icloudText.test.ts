@@ -72,6 +72,10 @@ describe("iCloud sync's words", () => {
     expect(icloudBanners(on({ phase: "paused", pause: "not_supporter", kept: 1, notices: ["newer_records"] }), [], t, "en", NOW).map((b) => b.id)).toEqual(["pause:not_supporter", "notice:newer_records"]);
     // What needs the person leads alone: «Synced» above it would say two things at once.
     expect(icloudBanners(on({ notices: ["quota_full"], quota_full: true }), [], t, "en", NOW).map((b) => b.id)).toEqual(["notice:quota_full"]);
+    // The relay's sync on too: said in place of «Synced», with the way to its dialog.
+    const both = icloudBanners(on(), [], t, "en", NOW, true);
+    expect(both.map((b) => b.id)).toEqual(["relay"]);
+    expect(both[0]).toMatchObject({ tone: "warn", title: "Koona relay sync is on for this library", actions: [{ kind: "manageRelay" }] });
     // An exchange under way is still said beside it.
     expect(icloudBanners(on({ phase: "syncing", notices: ["quota_full"], quota_full: true }), [], t, "en", NOW).map((b) => b.id)).toEqual(["syncing", "notice:quota_full"]);
   });

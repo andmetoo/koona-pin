@@ -3111,6 +3111,10 @@
       "manage": "Gestisci la sincronizzazione"
     },
     "turnOff": "Disattiva…",
-    "name": "iCloud"
+    "name": "iCloud",
+    "relayOn": {
+      "title": "Per questa libreria è attiva la sincronizzazione Koona relay",
+      "body": "Una libreria si sincronizza in un solo modo alla volta."
+    }
   }
 }

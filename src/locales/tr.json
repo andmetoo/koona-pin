@@ -2975,6 +2975,10 @@
       "manage": "Eşitlemeyi yönet"
     },
     "turnOff": "Kapat…",
-    "name": "iCloud"
+    "name": "iCloud",
+    "relayOn": {
+      "title": "Bu kitaplık için Koona relay eşitlemesi açık",
+      "body": "Bir kitaplık aynı anda tek yöntemle eşitlenir."
+    }
   }
 }

@@ -77,6 +77,8 @@ export function useSyncSettingsLine(status: SyncStatus | null, icloud: IcloudSta
   // iCloud sync when it is on; else the relay's line, and with neither on what can be set up.
   const summary = icloudSummary(icloud, t, i18n.language) ?? (status ? syncSummary(status, t, i18n.language, "settings") : null);
   // The relay is named only where the build has one.
+  // Not known yet (it could not be read): neither on nor off is said, and the dialog asks again.
+  if (!summary && !icloud && withIcloud && !status?.enabled) return { description: t("icloud.mode.icloudHint"), button: t("sync.manage") };
   if (!summary && withIcloud) return { description: status?.available ? t("icloud.settingsOff") : t("icloud.mode.icloudHint"), button: t("sync.setUp") };
   return summary
     ? {

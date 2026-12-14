@@ -532,9 +532,17 @@ function demoIcloudState(kind: string | null): IcloudStatus {
   }
 }
 let demoIcloud: IcloudStatus | null = null;
+/** The switch the state was made from: changed under the open app, the state follows and is announced, as a status event is. */
+let demoIcloudKind: string | null = null;
 /** The status as asked now: who may use iCloud sync follows Supporter as it stands, as the app asks it each time. */
 function currentDemoIcloud(): IcloudStatus {
-  demoIcloud ??= demoIcloudState(demoSwitch(DEMO_ICLOUD_KEY));
+  const kind = demoSwitch(DEMO_ICLOUD_KEY);
+  if (demoIcloud && kind !== demoIcloudKind) {
+    demoIcloudKind = kind;
+    setDemoIcloud(demoIcloudState(kind));
+  }
+  demoIcloudKind = kind;
+  demoIcloud ??= demoIcloudState(kind);
   const allowed = demoIcloud.pause === "not_supporter" ? false : icloudAllowed();
   if (demoIcloud.allowed !== allowed) demoIcloud = { ...demoIcloud, allowed };
   return demoIcloud;
@@ -722,8 +730,16 @@ function demoSyncAccount(): SyncAccount {
   const hub = status.devices.find((d) => d.is_hub && d.id !== status.device.id);
   return { main_name: hub?.name ?? null, main_online: hub ? hub.online : null, main_last_seen: hub?.last_seen ?? null };
 }
+/** The switch the state was made from: changed under the open app, the state follows and is announced, as a status event is. */
+let demoSyncKind: string | null = null;
 function currentDemoSync(): SyncStatus {
-  demoSync ??= { ...demoSyncState(demoSwitch(DEMO_SYNC_KEY)), seq: ++demoSyncSeq };
+  const kind = demoSwitch(DEMO_SYNC_KEY);
+  if (demoSync && kind !== demoSyncKind) {
+    demoSyncKind = kind;
+    setDemoSync(demoSyncState(kind));
+  }
+  demoSyncKind = kind;
+  demoSync ??= { ...demoSyncState(kind), seq: ++demoSyncSeq };
   return demoSync;
 }
 function setDemoSync(status: SyncStatus) {
