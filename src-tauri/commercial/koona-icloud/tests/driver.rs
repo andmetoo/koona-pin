@@ -768,8 +768,22 @@ fn a_zone_whose_record_only_a_newer_build_reads_is_not_closed_by_this_one() {
     assert_eq!((status.zone.as_deref(), status.moving_to.as_deref()), (Some(zone.as_str()), Some(older)));
     assert!(server(&zone, uid(11)).is_some());
     assert_eq!(server(&zone, "library").unwrap().state, newer, "and the record is as the newer build left it");
+    assert!(status.move_needs_update);
     a.driver.fetch().unwrap();
     assert_eq!(a.status().pause, None);
+    // What the zone lacks still goes up once, into the zone the library stays in.
+    a.db().execute("INSERT INTO icloud_meta (key, value) VALUES ('upload_all', '1')", []).unwrap();
+    a.sync();
+    assert_eq!(one::<i64>(&a.db(), "SELECT count(*) FROM icloud_meta WHERE key = 'upload_all'"), 0);
+
+    // The record is one this build reads: the zone is closed and the library moves.
+    fake::put(&Record { version: MODEL, ..library(&zone, "{\"v\":1,\"plan\":\"of a newer build\"}") });
+    let status = a.sync();
+    assert_eq!((status.zone.as_deref(), status.moving_to, status.move_needs_update, status.unsent), (Some(older), None, false, 0));
+    let closed = LibraryState::decode(&server(&zone, "library").unwrap().state).unwrap();
+    assert_eq!(closed.closed.unwrap().zone, older);
+    assert!(closed.sections.contains_key("plan"), "with what the newer build wrote");
+    assert!(server(older, uid(10)).is_some() && server(older, uid(11)).is_some());
 }
 
 #[test]

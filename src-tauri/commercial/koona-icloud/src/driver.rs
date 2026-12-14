@@ -184,6 +184,9 @@ pub struct Status {
     /// The library is moving to this zone (its own was closed, or an older one was made at the
     /// same moment).
     pub moving_to: Option<String>,
+    /// The move waits for an update of the app: this device must close its zone, and the zone's
+    /// own record is one only a newer build may read. Sync goes on where it is.
+    pub move_needs_update: bool,
     /// The last failure by CloudKit's code, of a command, a fetch or a save; none after a clean
     /// round.
     pub last_error: Option<String>,
@@ -237,6 +240,8 @@ const UPLOAD_ALL: &str = "upload_all";
 const MOVING_TO: &str = "moving_to";
 const MOVING_CLOSE: &str = "moving_close";
 const MOVING_CONTAINER: &str = "moving_container";
+/// `1`: the move waits for a build that reads the zone's own record.
+const MOVING_BLOCKED: &str = "moving_blocked";
 /// The model the kept records were last read with: a build of another model reads them again.
 const MODEL_SEEN: &str = "model";
 /// The replica `QUEUED` counts for: a library that became another replica starts from nothing.
@@ -664,6 +669,8 @@ struct Shared {
     zone_deleted: bool,
     /// A save found no zone where one was: the next fetch says why (deleted, purged, reset).
     zone_missing: bool,
+    /// The fetch after such a save explained nothing: one more send is tried, not more.
+    unexplained: bool,
     waiting: usize,
     quota_full: bool,
     last_error: Option<String>,
@@ -1145,7 +1152,7 @@ impl Driver {
             set_meta(conn, ZONE_MADE, Some(if made_here { "0" } else { "1" }))?;
             set_meta(conn, SEEN, Some(&serde_json::to_string(&zones).unwrap_or_else(|_| "[]".into())))?;
             set_meta(conn, UPLOAD_ALL, Some("1"))?;
-            for key in [ENGINE_STATE, PAUSE, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER, REUPLOAD] {
+            for key in [ENGINE_STATE, PAUSE, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER, MOVING_BLOCKED, REUPLOAD] {
                 set_meta(conn, key, None)?;
             }
             leave_zone(conn)?;
@@ -1199,7 +1206,9 @@ impl Driver {
                 }
             }
             // Once the zone was read whole (or is this device's to make): what it lacks goes up.
-            if flag(conn, UPLOAD_ALL)? && (clean || !made) && meta(conn, MOVING_TO)?.is_none() {
+            // Not into a zone the library is about to leave, unless the move waits for an update.
+            let staying = meta(conn, MOVING_TO)?.is_none() || flag(conn, MOVING_BLOCKED)?;
+            if flag(conn, UPLOAD_ALL)? && (clean || !made) && staying {
                 mark_everything(conn)?;
                 set_meta(conn, UPLOAD_ALL, None)?;
             }
@@ -1290,10 +1299,17 @@ impl Driver {
             self.fetch_with(guard)?;
             self.paused()?;
             self.core.notify(Notice::Status);
-            let shared = self.core.shared();
-            return Ok(!shared.zone_made || !shared.fetch_failed);
+            let mut shared = self.core.shared();
+            // Explained nothing twice in a row: no further round is asked for.
+            let made = shared.zone_made;
+            let repeated = std::mem::replace(&mut shared.unexplained, made);
+            return Ok(!made || !(shared.fetch_failed || repeated));
         }
-        let again = self.core.shared().again;
+        let again = {
+            let mut shared = self.core.shared();
+            shared.unexplained = false;
+            shared.again
+        };
         let changed = self.core.tx(|conn| Ok(own_counter(conn)? > queued(conn)?))?;
         self.core.notify(Notice::Status);
         Ok(again || changed)
@@ -1414,7 +1430,13 @@ impl Driver {
                 return Ok(false);
             }
         }
-        if close && self.core.tx(|conn| Ok(row(conn, LIBRARY_NAME)?.is_some_and(|row| row.flags & KEPT != 0)))? {
+        let blocked = close
+            && self.core.tx(|conn| {
+                let blocked = row(conn, LIBRARY_NAME)?.is_some_and(|row| row.flags & KEPT != 0);
+                set_meta(conn, MOVING_BLOCKED, blocked.then_some("1"))?;
+                Ok(blocked)
+            })?;
+        if blocked {
             // The zone's record is one only a newer build may read: this build cannot close the
             // zone. Only the move waits (`Status::moving_to` and `kept` say so): the library
             // goes on syncing where it is, as the other devices in the zone do.
@@ -1462,7 +1484,7 @@ impl Driver {
             set_meta(conn, MADE_HERE, Some("0"))?;
             set_meta(conn, ZONE_MADE, Some("1"))?;
             set_meta(conn, UPLOAD_ALL, Some("1"))?;
-            for key in [ENGINE_STATE, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER] {
+            for key in [ENGINE_STATE, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER, MOVING_BLOCKED] {
                 set_meta(conn, key, None)?;
             }
             leave_zone(conn)
@@ -1483,13 +1505,15 @@ impl Driver {
 
     /// Where sync stands. Reads the library only.
     pub fn status(&self) -> Result<Status> {
-        let (unsent, inbox, kept, too_large, moving_to) = self.core.tx(|conn| {
+        let (unsent, inbox, kept, too_large, moving_to, move_needs_update) = self.core.tx(|conn| {
             let count = |bit: i64| -> Result<usize> {
                 Ok(conn
                     .prepare_cached("SELECT count(*) FROM icloud_records WHERE flags != 0 AND flags & ?1 != 0")?
                     .query_row([bit], |r| r.get::<_, i64>(0))? as usize)
             };
-            Ok((count(UNSENT)?, count(INBOX)?, count(KEPT)?, names_flagged(conn, OVERSIZE)?, meta(conn, MOVING_TO)?))
+            let moving_to = meta(conn, MOVING_TO)?;
+            let blocked = moving_to.is_some() && flag(conn, MOVING_BLOCKED)?;
+            Ok((count(UNSENT)?, count(INBOX)?, count(KEPT)?, names_flagged(conn, OVERSIZE)?, moving_to, blocked))
         })?;
         let shared = self.core.shared();
         Ok(Status {
@@ -1502,6 +1526,7 @@ impl Driver {
             quota_full: shared.quota_full,
             too_large,
             moving_to,
+            move_needs_update,
             last_error: shared.last_error.clone(),
         })
     }
@@ -1567,7 +1592,7 @@ impl Driver {
         }
         *guard = None;
         self.core.tx(|conn| {
-            for key in [ZONE, ENGINE_STATE, PAUSE, QUEUED, QUEUED_BY, REUPLOAD, MADE_HERE, ZONE_MADE, SEEN, UPLOAD_ALL, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER] {
+            for key in [ZONE, ENGINE_STATE, PAUSE, QUEUED, QUEUED_BY, REUPLOAD, MADE_HERE, ZONE_MADE, SEEN, UPLOAD_ALL, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER, MOVING_BLOCKED] {
                 set_meta(conn, key, None)?;
             }
             leave_zone(conn)

@@ -284,7 +284,8 @@ says other devices' changes are in the library (the same value the relay's sessi
 | `kept` | Records only a newer build may read: ask to update. |
 | `quota_full` | The account's iCloud storage was full at the last send. The next `sync` tries again; once a day, or on an account change, is often enough. |
 | `too_large` | Records that cannot be sent as they are, by uid: a note over 500 KB of text, or a state over 900 KB. They go once they fit. |
-| `moving_to` | The library is moving to this zone. With `kept` above zero it may wait there: a device that must close its zone cannot while the zone's own record is one only a newer build reads. Sync goes on where it is; an update moves it. |
+| `moving_to` | The library is moving to this zone. |
+| `move_needs_update` | The move waits for an update of the app: this device must close its zone, and the zone's own record is one only a newer build reads. Sync goes on where it is. |
 | `last_error` | CloudKit's code of the last failed command, fetch or save. |
 
 | `Pause` | When | What ends it |
