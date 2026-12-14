@@ -125,7 +125,8 @@ export function checkIpa(ipa, { team, version, build, work, dist }) {
   if (!groups(entitlementsFile).includes(appGroup)) failures.push(`the app's entitlements have no App Group ${appGroup}`);
   // iCloud sync: CloudKit with the app's container, and push signed for production by the App Store profile.
   failures.push(...icloudFailures(signedEntitlements(bundle), { what: "the app", store: true, platform: "ios" }));
-  expect("aps-environment", plist(entitlementsFile, "aps-environment"), "production");
+  const pushEnvironment = plist(entitlementsFile, "aps-environment");
+  if (pushEnvironment !== undefined) expect("aps-environment", pushEnvironment, "production");
   if (plist(info, "UIBackgroundModes:0") !== "remote-notification" || plist(info, "UIBackgroundModes:1") !== undefined) {
     failures.push(`UIBackgroundModes is ${plist(info, "UIBackgroundModes")?.replace(/\s+/g, " ") ?? "missing"}, not remote-notification alone`);
   }

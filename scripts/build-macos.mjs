@@ -22,9 +22,9 @@
 //   bun scripts/build-macos.mjs --appstore --sandbox-test   the same under the id app.koona.pin.sandboxtest, without
 //                                        the extensions and the App Group: runs beside an installed Koona Pin, in
 //                                        its own container, to see the app work inside the sandbox; it asks for
-//                                        nothing a profile must grant (no App Group, no iCloud, no push), so it
-//                                        launches signed ad hoc. The plain --appstore bundle asks for them and is
-//                                        made to be exported: signed ad hoc, macOS refuses to start it
+//                                        no App Group, iCloud or push, so it starts signed ad hoc. The plain
+//                                        --appstore bundle is made to be exported: signed ad hoc, macOS kills it
+//                                        at launch, because no profile grants it iCloud and push
 // Settings come from the environment or from .env in the repository root (.env.example); a variable
 // already set in the environment wins. The release build needs KOONAPIN_FEEDBACK_URL (feedback.rs).
 // Apple signing is optional: with APPLE_SIGNING_IDENTITY (a Developer ID Application identity in the
@@ -39,7 +39,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { loadEnv } from "./lib/env.mjs";
-import { icloudFailures, parseEntitlements } from "./lib/icloud-entitlements.mjs";
+import { cloudKey, icloudFailures, parseEntitlements } from "./lib/icloud-entitlements.mjs";
 import { publish, root, test } from "./lib/paths.mjs";
 import { buildNumber, cleanMain, option } from "./lib/store-build.mjs";
 
@@ -162,7 +162,7 @@ const bundlesOf = (bundle) => {
 
 /**
  * Stops a build outside the App Store whose app or extensions ask for iCloud or push
- * (scripts/lib/icloud-entitlements.mjs): no profile grants them there, and macOS would refuse to start it.
+ * (scripts/lib/icloud-entitlements.mjs): no profile grants them there, and macOS would kill it at launch.
  */
 function noCloud(bundle) {
   const failures = bundlesOf(bundle).flatMap(([what, target]) =>
@@ -338,12 +338,12 @@ if (storeBuild) {
   cpSync(path.join(macos, "PrivacyInfo.xcprivacy"), path.join(bundle, "Contents", "Resources", "PrivacyInfo.xcprivacy"));
   let entitlements = path.join(macos, "KoonaPin.appstore.entitlements");
   if (sandboxTest) {
-    // Ad hoc, no provisioning profile: the App Group, iCloud and push would not be granted, and macOS
-    // refuses to start an app that asks for what no profile grants, so this build asks for none of them.
+    // Ad hoc, no provisioning profile: the App Group would not be granted, and macOS kills an app that
+    // asks for iCloud or push without a profile granting them, so this build asks for none of them.
     entitlements = path.join(root, "src-tauri", "target", "sandbox-test.entitlements");
     cpSync(path.join(macos, "KoonaPin.appstore.entitlements"), entitlements);
-    for (const key of ["com.apple.security.application-groups", "com.apple.developer.icloud-services",
-      "com.apple.developer.icloud-container-identifiers", "com.apple.developer.aps-environment"]) {
+    const present = Object.keys(parseEntitlements(readFileSync(entitlements, "utf8")));
+    for (const key of present.filter((name) => name === "com.apple.security.application-groups" || cloudKey(name))) {
       run("plutil", ["-remove", key.replaceAll(".", "\\."), entitlements]);
     }
   } else {

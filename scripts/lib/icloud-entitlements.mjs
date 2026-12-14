@@ -14,7 +14,7 @@ const containers = "com.apple.developer.icloud-container-identifiers";
 const push = { macos: "com.apple.developer.aps-environment", ios: "aps-environment" };
 
 /** Keys of iCloud or push in any spelling, which a bundle outside the App Store builds must not have. */
-const cloudKey = (key) => key.startsWith("com.apple.developer.icloud") || key.startsWith("com.apple.developer.ubiquity")
+export const cloudKey = (key) => key.startsWith("com.apple.developer.icloud") || key.startsWith("com.apple.developer.ubiquity")
   || key === push.macos || key === push.ios;
 
 /**
