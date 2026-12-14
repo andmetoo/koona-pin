@@ -27,8 +27,8 @@ export function pictureSource(kind: PictureKind, sourceUrl: string | null | unde
 
 /**
  * Whether the WebView may load the source address itself when the local copy fails. Not a
- * bookmark's icon where the build asks no icon service (a phone): its address may be Google's,
- * and only the backend's fetch turns it into the site's own (`metadata::fetched_icon`).
+ * bookmark's icon where the build asks no icon service: its address may be Google's. Every app
+ * asks it now (`capabilities.icon_service`); the phones did not for a while in 2026.
  */
 export const webFallback = (kind: PictureKind): boolean => kind !== "bookmark-icon" || capabilities.icon_service;
 

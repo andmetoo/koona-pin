@@ -38,7 +38,7 @@ export const phoneCapabilities = {
   // Android's share sheet; an iPhone has none until its share extension (openPhone).
   share_intake: true,
   haptics: true,
-  icon_service: false,
+  icon_service: true,
   purchase: "none",
   in_app_notices: false,
   app_store: false,
