@@ -352,7 +352,13 @@ mod apple {
         // SAFETY: Swift passes a NUL-terminated string that lives for this call.
         let text = unsafe { CStr::from_ptr(json) }.to_string_lossy().into_owned();
         let handler = handlers().get(&handle).cloned();
-        let reply = match (handler, serde_json::from_str::<Event>(&text)) {
+        let event = serde_json::from_str::<Event>(&text);
+        if trace() {
+            if let Ok(event) = &event {
+                eprintln!("icloud event [{handle}] {}", summary(event));
+            }
+        }
+        let reply = match (handler, event) {
             (Some(handler), Ok(event)) => {
                 // A panic must not unwind into Swift: it ends as no answer.
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handler(event))).unwrap_or_else(|_| {
@@ -369,8 +375,42 @@ mod apple {
         CString::new(reply.to_json().to_string()).unwrap_or_default().into_raw()
     }
 
+    /// `KOONA_ICLOUD_TRACE` in the environment: every event and command of the transport goes to
+    /// stderr as one line of kinds, counts and record names (ids, as the relay's log), never a
+    /// record's contents.
+    fn trace() -> bool {
+        static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *ON.get_or_init(|| std::env::var_os("KOONA_ICLOUD_TRACE").is_some())
+    }
+
+    fn summary(event: &Event) -> String {
+        match event {
+            Event::State { state } => format!("state ({} bytes)", state.len()),
+            Event::Account { change } => format!("account {change:?}"),
+            Event::Database { modified, deleted } => format!("database modified {modified:?} deleted {:?}", deleted.iter().map(|d| &d.zone).collect::<Vec<_>>()),
+            Event::Fetched { modified, deleted } => format!(
+                "fetched {} modified {:?}, {} deleted",
+                modified.len(),
+                modified.iter().map(|r| format!("{}/{} {} {}b", r.zone, r.name, r.kind, r.state.len())).collect::<Vec<_>>(),
+                deleted.len()
+            ),
+            Event::Sent { saved, failed, waiting } => format!(
+                "sent saved {:?} failed {:?} waiting {:?}",
+                saved.iter().map(|s| &s.name).collect::<Vec<_>>(),
+                failed.iter().map(|f| format!("{} {:?}", f.name, f.code)).collect::<Vec<_>>(),
+                waiting.iter().map(|f| format!("{} {:?}", f.name, f.code)).collect::<Vec<_>>()
+            ),
+            Event::SentDatabase { saved, deleted, failed } => format!("sentDatabase saved {saved:?} deleted {deleted:?} failed {:?}", failed.iter().map(|f| format!("{} {:?}", f.zone, f.code)).collect::<Vec<_>>()),
+            Event::Record { zone, name } => format!("record? {zone}/{name}"),
+            Event::FetchFailed { zone, code } => format!("fetchFailed {zone} {code:?}"),
+        }
+    }
+
     /// One command; the error member of the reply, if any, as [`Error`].
     fn call(handle: u64, command: &str, args: Value) -> Result<Value, Error> {
+        if trace() && command != "open" {
+            eprintln!("icloud call  [{handle}] {command}");
+        }
         let command = CString::new(command).expect("a command has no NUL");
         let args = CString::new(args.to_string())
             .map_err(|_| Error { code: "invalidArguments".into(), message: "the arguments contain a NUL".into() })?;
@@ -506,6 +546,12 @@ mod apple {
         /// While on, a zone deletion fails with `networkFailure` and stays pending.
         pub fn set_zone_delete_fails(on: bool) {
             control("fakeZoneDeleteFails", json!({ "on": on }));
+        }
+
+        /// While on, every fetch returns at once and reports nothing, as a CKSyncEngine that syncs
+        /// by itself does when opened again on its saved state.
+        pub fn set_fetches_nothing(on: bool) {
+            control("fakeFetchesNothing", json!({ "on": on }));
         }
 
         /// The bytes of record state the account may hold; none is no limit.

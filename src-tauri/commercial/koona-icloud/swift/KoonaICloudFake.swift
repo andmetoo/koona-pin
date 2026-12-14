@@ -82,6 +82,9 @@ final class FakeCloud: @unchecked Sendable {
   var rateLimited = false
   /// Every zone deletion fails with `networkFailure` and stays pending, as CKSyncEngine keeps it.
   var zoneDeleteFails = false
+  /// Every fetch returns at once and reports nothing, as a CKSyncEngine that syncs by itself does
+  /// when it is opened again on its saved state (seen on the real container).
+  var fetchesNothing = false
   var tags = 0
   var stats: [String: Int] = [:]
 
@@ -94,6 +97,7 @@ final class FakeCloud: @unchecked Sendable {
     quota = nil
     rateLimited = false
     zoneDeleteFails = false
+    fetchesNothing = false
     tags = 0
     stats = [:]
   }
@@ -387,6 +391,10 @@ final class FakeEngine: Transport, @unchecked Sendable {
     commands.lock()
     defer { commands.unlock() }
     guard checkAccount() else { return .failure(BridgeError(code: "notAuthenticated", message: "no iCloud account")) }
+    cloud.lock.lock()
+    let nothing = cloud.fetchesNothing
+    cloud.lock.unlock()
+    if nothing { return .success(()) }
     // The database's changes first: zones made or deleted since this device last looked.
     cloud.lock.lock()
     let db = cloud.database
@@ -469,6 +477,11 @@ func fakeControl(_ command: String, _ args: [String: Any]) -> [String: Any]? {
     cloud.lock.lock()
     defer { cloud.lock.unlock() }
     cloud.zoneDeleteFails = args["on"] as? Bool ?? false
+    return [:]
+  case "fakeFetchesNothing":
+    cloud.lock.lock()
+    defer { cloud.lock.unlock() }
+    cloud.fetchesNothing = args["on"] as? Bool ?? false
     return [:]
   case "fakeQuota":
     cloud.lock.lock()

@@ -21,7 +21,7 @@ use rusqlite::Connection;
 use std::io::{Read as _, Write as _};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tauri_plugin_koona_icloud::codec::{self, State, MODEL, NOTE_CAP};
-use tauri_plugin_koona_icloud::driver::{Config, Driver, Error, Notice, Pause, Start, Status};
+use tauri_plugin_koona_icloud::driver::{Config, Driver, Error, Notice, Pause, Start, Status, FETCH_NOT_RUN};
 use tauri_plugin_koona_icloud::zone::{self, LibraryState};
 use tauri_plugin_koona_icloud::{fake, list_zones, EngineKind, Record};
 use uuid::Uuid;
@@ -862,6 +862,27 @@ fn a_full_account_and_a_rate_limit_are_shown_and_sent_later() {
     let status = a.sync();
     assert_eq!((status.unsent, status.waiting), (0, 0));
     assert!(server(&zone, uid(12)).is_some());
+}
+
+#[test]
+fn a_fetch_the_transport_does_not_run_fails_and_the_engine_opens_again() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let b = Device::joined(2);
+    a.add(11, "https://example.com/b", "B");
+    a.sync();
+    fake::set_fetches_nothing(true);
+    // Nothing reported, not even the transport's state: the fetch did not run.
+    assert!(matches!(b.driver.fetch(), Err(Error::Cloud(error)) if error.code == FETCH_NOT_RUN));
+    assert!(matches!(b.driver.sync(), Err(Error::Cloud(error)) if error.code == FETCH_NOT_RUN));
+    assert_eq!(b.status().last_error.as_deref(), Some(FETCH_NOT_RUN));
+    assert_eq!(b.count("bookmarks"), 1);
+    fake::set_fetches_nothing(false);
+    let status = b.sync();
+    assert_eq!((status.last_error, status.unsent), (None, 0));
+    assert_eq!(a.dump(), b.dump());
 }
 
 #[test]

@@ -19,10 +19,13 @@
 //!   the replica it was with every clock, so the other transport carries it once and nothing
 //!   comes twice.
 //! - **The worker** (`app`, below) syncs at the start, when the app comes back to the screen, on
-//!   a timer, and after local changes: the same watcher of this replica's counter as the relay's
-//!   (`worker::Pending`), so no write path needs a hook. CloudKit's silent pushes are CKSyncEngine's
-//!   own: the engine is opened at the start, also when a push started the app behind the screen,
-//!   and what a push brings is applied by the driver's handler and followed by a sync.
+//!   a timer while it is on the screen, and after local changes: the same watcher of this
+//!   replica's counter as the relay's (`worker::Pending`), so no write path needs a hook. The
+//!   engine runs manual (the driver's `Config::manual`): it fetches and sends only when asked. A
+//!   CKSyncEngine that syncs by itself, opened again on its saved state, was seen on the real
+//!   container never to fetch, on its own or when asked, while reporting no error, so two
+//!   devices each read "synced" and exchanged nothing. So CloudKit's silent pushes start no
+//!   fetch by themselves; the timer and the way back to the screen do.
 //!
 //! [`Core`] is all of it without Tauri, so the tests run whole libraries through the transport's
 //! in-process stand-in (`icloud/tests.rs`, on a Mac).
@@ -58,8 +61,6 @@ pub enum Signal {
     Applied(Arc<DbState>, Applied),
     /// The status changed.
     Status,
-    /// A push brought changes while no call of the app was under way: a sync follows them.
-    Remote,
 }
 
 /// What the core needs from the app around it.
@@ -71,8 +72,6 @@ pub struct Deps {
     /// Sync through the relay is turned on for this library.
     pub relay_on: Box<dyn Fn() -> bool + Send + Sync>,
     pub engine: EngineKind,
-    /// CKSyncEngine also syncs by itself and on pushes. The stand-in of the tests never does.
-    pub automatic: bool,
     /// The app's folder, for [`FILE`].
     pub folder: PathBuf,
     pub signal: Box<dyn Fn(Signal) + Send + Sync>,
@@ -224,19 +223,12 @@ impl Core {
         let library = Arc::new(AppLibrary { db: db.clone(), replica, abandoned: abandoned.clone() });
         let hooks = self.hooks.clone();
         let applied_in = db.clone();
-        let notify = move |notice: Notice| {
-            let idle = hooks.busy.load(Ordering::SeqCst) == 0;
-            match notice {
-                Notice::Applied(applied) => {
-                    (hooks.signal)(Signal::Applied(applied_in.clone(), applied));
-                    if idle {
-                        (hooks.signal)(Signal::Remote);
-                    }
-                }
-                Notice::Status => (hooks.signal)(Signal::Status),
-            }
+        let notify = move |notice: Notice| match notice {
+            Notice::Applied(applied) => (hooks.signal)(Signal::Applied(applied_in.clone(), applied)),
+            Notice::Status => (hooks.signal)(Signal::Status),
         };
-        let config = Config { engine: self.deps.engine, manual: !self.deps.automatic, notify: Some(Arc::new(notify)) };
+        // Manual, always: see the module's comment. Nothing goes or comes but on the driver's calls.
+        let config = Config { engine: self.deps.engine, manual: true, notify: Some(Arc::new(notify)) };
         match Driver::open(library, config) {
             Ok(driver) => Some(Arc::new(Run { driver, db, replica, abandoned })),
             Err(error) => {
@@ -559,13 +551,12 @@ mod app {
 
     /// How often the watcher looks at this replica's counter, as the relay's.
     const WATCH_EVERY: Duration = Duration::from_secs(1);
-    /// A whole exchange this often while the app is on the screen, whatever the pushes brought:
-    /// a push is a hint the system may drop.
-    const SYNC_EVERY: Duration = Duration::from_secs(10 * 60);
+    /// A whole exchange this often while the app is on the screen: with the engine manual, this is
+    /// how what another device sent arrives while both are open. A fetch that brings nothing is one
+    /// small request.
+    const SYNC_EVERY: Duration = Duration::from_secs(2 * 60);
     /// After an exchange that failed (offline, a rate limit iCloud did not retry by itself).
     const RETRY: Duration = Duration::from_secs(60);
-    /// Pushes in a burst are followed by one sync.
-    const AFTER_PUSH: Duration = Duration::from_secs(2);
     /// Quitting waits this long for the engine to close; its state is saved as it goes, so a
     /// close cut short costs a fetch from an older token and nothing else.
     const STOP_WAIT: Duration = Duration::from_secs(2);
@@ -596,7 +587,6 @@ mod app {
             allowed: Box::new(move || billing::icloud_allowed(&allowed)),
             relay_on: Box::new(move || super::super::relay_enabled(&relay)),
             engine: EngineKind::CloudKit,
-            automatic: true,
             folder,
             signal: Box::new(move |signal| {
                 let _ = signals.send(signal);
@@ -653,8 +643,7 @@ mod app {
         let mut resumed = crate::lifecycle::foreground(&app);
         let mut screen = crate::lifecycle::foreground(&app);
         let mut pending = worker::Pending::new(None);
-        // At the start, on the screen or behind it: a silent push may be why the app runs, and
-        // CKSyncEngine takes it only once the engine is open.
+        // At the start, on the screen or behind it (a phone may start the app behind it).
         let mut sync_at = Some(Instant::now());
         // A start on the screen is that sync, not a coming back to it.
         if resumed.is_on_screen() {
@@ -662,13 +651,10 @@ mod app {
         }
         let mut active = false;
         let mut emit_due = false;
-        // A push asked for the next sync: it runs behind the screen too, in the time the system gives.
-        let mut pushed = false;
         loop {
             if sync_at.is_some_and(|at| at <= Instant::now()) {
                 // Read before the exchange: a write made while it runs is seen as new after it.
                 let counter = blocking(&app, Core::counter).await.ok().flatten();
-                pushed = false;
                 let outcome = blocking(&app, Core::sync).await.unwrap_or(Outcome::Failed);
                 active = matches!(outcome, Outcome::Synced | Outcome::Failed);
                 sync_at = match outcome {
@@ -688,16 +674,11 @@ mod app {
                 emit(&app).await;
             }
             let on_screen = screen.is_on_screen();
-            let timer = sync_at.filter(|_| on_screen || pushed);
+            let timer = sync_at.filter(|_| on_screen);
             tokio::select! {
                 signal = signals.recv() => match signal {
                     Some(Signal::Applied(db, applied)) => worker::after_applied(&app, &db, &applied).await,
                     Some(Signal::Status) => emit_due = true,
-                    Some(Signal::Remote) => {
-                        let soon = Instant::now() + AFTER_PUSH;
-                        sync_at = Some(sync_at.map_or(soon, |at| at.min(soon)));
-                        pushed = true;
-                    }
                     None => return,
                 },
                 _ = state.wake.notified() => {
