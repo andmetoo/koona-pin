@@ -1089,7 +1089,8 @@
     "trayMenuBarHint": "Para sair de vez, use o ícone do Koona Pin na barra de menus",
     "welcome": "Boas-vindas",
     "welcomeHint": "Uma breve introdução ao Koona Pin",
-    "welcomeButton": "Mostrar"
+    "welcomeButton": "Mostrar",
+    "storePage": "Na App Store"
   },
   "notice": {
     "previewRefreshed": "Prévia atualizada",

@@ -1089,7 +1089,8 @@
     "trayMenuBarHint": "Potpuno se izlazi preko ikone Koona Pin na traci menija",
     "welcome": "Dobrodošlica",
     "welcomeHint": "Kratak uvod u Koona Pin",
-    "welcomeButton": "Prikaži"
+    "welcomeButton": "Prikaži",
+    "storePage": "U App Store-u"
   },
   "notice": {
     "previewRefreshed": "Pregled je osvežen",

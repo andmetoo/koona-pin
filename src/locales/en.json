@@ -1019,7 +1019,8 @@
     "trayMenuBarHint": "Quit completely from the Koona Pin menu bar icon",
     "welcome": "Welcome",
     "welcomeHint": "A short introduction to Koona Pin",
-    "welcomeButton": "Show"
+    "welcomeButton": "Show",
+    "storePage": "In the App Store"
   },
   "notice": {
     "previewRefreshed": "Preview refreshed",

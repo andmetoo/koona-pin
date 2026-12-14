@@ -1089,7 +1089,8 @@
     "trayMenuBarHint": "Потпуно се излази преко иконе Koona Pin на траци менија",
     "welcome": "Добродошлица",
     "welcomeHint": "Кратак увод у Koona Pin",
-    "welcomeButton": "Прикажи"
+    "welcomeButton": "Прикажи",
+    "storePage": "У App Store-у"
   },
   "notice": {
     "previewRefreshed": "Преглед је освежен",

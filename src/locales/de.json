@@ -1019,7 +1019,8 @@
     "trayMenuBarHint": "Ganz beenden über das Koona-Pin-Symbol in der Menüleiste",
     "welcome": "Willkommen",
     "welcomeHint": "Eine kurze Einführung in Koona Pin",
-    "welcomeButton": "Anzeigen"
+    "welcomeButton": "Anzeigen",
+    "storePage": "Im App Store"
   },
   "notice": {
     "previewRefreshed": "Vorschau aktualisiert",

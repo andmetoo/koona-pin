@@ -152,7 +152,8 @@ test("the Mac App Store build's Settings: what is new opens the store's page, an
     (window as { opened?: string[] }).opened = [];
     window.open = (url) => ((window as { opened?: string[] }).opened!.push(String(url)), null);
   });
-  await general.getByRole("button", { name: /Changelog/ }).click();
+  await expect(general.getByRole("button", { name: /Changelog/ })).toHaveCount(0);
+  await general.getByRole("button", { name: /App Store/ }).click();
   await expect.poll(() => page.evaluate(() => (window as { opened?: string[] }).opened)).toEqual(["https://apps.apple.com/app/id6824566988"]);
   const connections = await settingsGroup(page, "connections");
   await expect(connections.getByRole("button", { name: "How to connect…" })).toBeVisible();

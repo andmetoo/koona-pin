@@ -112,7 +112,9 @@ pub mod login_item {
                 match std::fs::write(marker, b"").map_err(|error| error.to_string()).and_then(|()| enable()) {
                     Ok(()) => false,
                     Err(error) => {
-                        eprintln!("Keeping the start at login as a login item failed: {error}");
+                        // Nothing was registered: without the marker the next login tries again.
+                        let _ = std::fs::remove_file(marker);
+                        eprintln!("Keeping the start at login as a login item failed, will try again: {error}");
                         true
                     }
                 }

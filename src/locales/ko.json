@@ -949,7 +949,8 @@
     "trayMenuBarHint": "완전히 종료하려면 메뉴 막대의 Koona Pin 아이콘을 사용하세요",
     "welcome": "시작 안내",
     "welcomeHint": "Koona Pin을 간단히 소개해요",
-    "welcomeButton": "보기"
+    "welcomeButton": "보기",
+    "storePage": "App Store에서 보기"
   },
   "notice": {
     "previewRefreshed": "미리 보기를 새로 고쳤어요",

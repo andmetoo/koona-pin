@@ -949,7 +949,8 @@
     "trayMenuBarHint": "完全に終了するには、メニューバーの Koona Pin アイコンを使います",
     "welcome": "ようこそ",
     "welcomeHint": "Koona Pin の簡単な紹介",
-    "welcomeButton": "表示"
+    "welcomeButton": "表示",
+    "storePage": "App Store で見る"
   },
   "notice": {
     "previewRefreshed": "プレビューを更新しました",

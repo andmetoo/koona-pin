@@ -1159,7 +1159,8 @@
     "trayMenuBarHint": "Полный выход — через значок Koona Pin в строке меню",
     "welcome": "Приветствие",
     "welcomeHint": "Краткое знакомство с Koona Pin",
-    "welcomeButton": "Показать"
+    "welcomeButton": "Показать",
+    "storePage": "В App Store"
   },
   "notice": {
     "previewRefreshed": "Превью обновлено",

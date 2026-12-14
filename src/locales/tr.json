@@ -1019,7 +1019,8 @@
     "trayMenuBarHint": "Tamamen çıkmak için menü çubuğundaki Koona Pin simgesini kullanın",
     "welcome": "Karşılama",
     "welcomeHint": "Koona Pin’e kısa bir giriş",
-    "welcomeButton": "Göster"
+    "welcomeButton": "Göster",
+    "storePage": "App Store’da"
   },
   "notice": {
     "previewRefreshed": "Önizleme yenilendi",

@@ -1159,7 +1159,8 @@
     "trayMenuBarHint": "Całkowicie zamkniesz ją ikoną Koona Pin na pasku menu",
     "welcome": "Powitanie",
     "welcomeHint": "Krótkie wprowadzenie do Koona Pin",
-    "welcomeButton": "Pokaż"
+    "welcomeButton": "Pokaż",
+    "storePage": "W App Store"
   },
   "notice": {
     "previewRefreshed": "Podgląd odświeżony",

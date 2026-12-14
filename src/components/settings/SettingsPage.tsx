@@ -680,7 +680,7 @@ function UpdateRow({
           onClick={() => onOpen(capabilities.app_store ? APP_STORE_URL : changelogUrl(version))}
           className="px-1 text-sm font-medium text-accent hover:underline"
         >
-          {t("settings.changelog")} ↗
+          {t(capabilities.app_store ? "settings.storePage" : "settings.changelog")} ↗
         </button>
         {controls}
       </Row>
