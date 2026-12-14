@@ -56,7 +56,7 @@ export type SyncCard =
   | { kind: "off"; icloud?: boolean }
   | { kind: "on"; circle: SyncState; title: string; body?: string; devices: SyncDevice[]; busy: boolean; mode?: "icloud" };
 
-export function syncCard(supporter: SupporterStatus | null, sync: SyncStatus | null, t: TFunction, language: string, icloud: IcloudStatus | null = null): SyncCard {
+export function syncCard(supporter: SupporterStatus | null, sync: SyncStatus | null, t: TFunction, language: string, icloud: IcloudStatus | null = null, icloudBuild = false): SyncCard {
   if (icloud?.enabled) {
     // One thing at a time, as the dialog says it: what needs the person, else the status.
     const banners = icloudBanners(icloud, [], t, language);
@@ -74,7 +74,9 @@ export function syncCard(supporter: SupporterStatus | null, sync: SyncStatus | n
   }
   // Off, and this device may use it (the App Store purchase is enough): both ways to sync are offered.
   const relayOn = !!sync?.available && sync.enabled && sync.phase.state !== "off";
-  if (icloud?.allowed && supporter?.available && !relayOn) return { kind: "off", icloud: true };
+  // In a build with iCloud sync (`icloudBuild`) whose status is not known yet, the purchase itself says so.
+  const allowed = icloud ? icloud.allowed : icloudBuild && !!supporter?.store_entitled;
+  if (allowed && supporter?.available && !relayOn) return { kind: "off", icloud: true };
   if (!supporter?.available || !sync?.available) return { kind: "hidden" };
   if (!supporter.plan) return { kind: storeEntitled(supporter) ? "claim" : "free" };
   if (!sync.enabled || sync.phase.state === "off") return { kind: "off" };

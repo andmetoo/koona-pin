@@ -15,7 +15,7 @@ const CIRCLE_ICONS = { synced: CloudCheck, syncing: RefreshCw, offline: CloudOff
 /** The sync shelf's state for this render: Supporter, the plan and sync as the app keeps them. */
 export function useSyncCard(): Card {
   const { app } = usePhone();
-  return syncCard(app.supporter, app.sync, app.t, app.i18n.language, app.icloud);
+  return syncCard(app.supporter, app.sync, app.t, app.i18n.language, app.icloud, capabilities.icloud_sync);
 }
 
 /**

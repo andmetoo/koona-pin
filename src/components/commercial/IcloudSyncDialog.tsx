@@ -55,20 +55,25 @@ export function SyncSurface({
   // iCloud's status not known yet (it failed at start, or has not answered): asked for here, so
   // the build's own sync is never passed over for the relay's dialog.
   const { t } = useTranslation();
+  /** The relay's prompt this opening of the dialog is for. */
+  const promptHere = useRef<string | null>(null);
   const waiting = capabilities.icloud_sync && !icloud;
   const onIcloudRef = useRef(onIcloud);
   onIcloudRef.current = onIcloud;
   // The status could not be read: said, with a way to ask again, never an open surface with nothing in it.
   const [unread, setUnread] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [asking, setAsking] = useState(false);
   useEffect(() => {
     if (!waiting) return;
     let alive = true;
-    setUnread(false);
+    // Asked again from the dialog that said so: it stays, its button busy, until the answer.
+    setAsking(true);
     void api
       .getIcloudStatus()
       .then((answer) => alive && onIcloudRef.current(answer))
-      .catch(() => alive && setUnread(true));
+      .catch(() => alive && setUnread(true))
+      .finally(() => alive && setAsking(false));
     return () => {
       alive = false;
     };
@@ -87,7 +92,7 @@ export function SyncSurface({
             <Button variant="outline" size="lg" onClick={rest.onClose}>
               {t("common.close")}
             </Button>
-            <Button variant="primary" size="lg" autoFocus onClick={() => setAttempt((n) => n + 1)}>
+            <Button variant="primary" size="lg" autoFocus disabled={asking} onClick={() => setAttempt((n) => n + 1)}>
               {t("common.retry")}
             </Button>
           </Footer>
@@ -96,13 +101,21 @@ export function SyncSurface({
     );
   }
   const mode = syncMode(icloud, relayOn);
-  // A computer to approve, or the main computer asked for: the relay's own screen, whatever else is on.
-  if ((mode === "relay" || relayOpen || syncPrompt(status)) && relay) return relay;
+  // A computer to approve, or the main computer asked for: the relay's own screen, whatever else
+  // is on, the first time the dialog opens with it. Opened again while it still waits, the dialog
+  // is iCloud's, which leads to the relay's.
+  const prompt = syncPrompt(status);
+  if (prompt && prompt !== promptShown) {
+    promptShown = prompt;
+    promptHere.current = prompt;
+  }
+  if ((mode === "relay" || relayOpen || (prompt && promptHere.current === prompt)) && relay) return relay;
   return (
     <IcloudDialog
       status={icloud}
       onStatus={onIcloud}
       relayAvailable={!!status?.available}
+      relayOn={relayOn}
       hasAccount={!!supporter?.plan}
       entitled={!!supporter?.store_entitled}
       onRelay={() => setRelayOpen(true)}
@@ -115,6 +128,9 @@ export function SyncSurface({
     />
   );
 }
+
+/** The relay's prompt last answered with its own screen (`syncPrompt`): once a prompt, not every opening. */
+let promptShown: string | null = null;
 
 /** A step the person opened over what the status shows: the choice while off, the overview while on. */
 type Step = "looking" | "libraries" | "turnOff" | "delete";
@@ -138,6 +154,7 @@ function IcloudDialog({
   status,
   onStatus,
   relayAvailable,
+  relayOn,
   hasAccount,
   entitled,
   onRelay,
@@ -152,6 +169,8 @@ function IcloudDialog({
   onStatus: (status: IcloudStatus) => void;
   /** The build has a relay: the choice offers it. */
   relayAvailable: boolean;
+  /** The relay's sync is on too, which one library should not have: said, with the way to its dialog. */
+  relayOn: boolean;
   /** An account with a plan: the relay can be set up at once. */
   hasAccount: boolean;
   /** The App Store purchase alone: the relay first needs the email that makes the account. */
@@ -196,7 +215,12 @@ function IcloudDialog({
     };
   }, [largeKey]);
 
-  const view: View = step ?? (status.enabled ? "overview" : "mode");
+  // Turning off: a copy that is gone has nothing to delete; one out of reach cannot be deleted from here.
+  const copyGone = status.pause === "zone_deleted" || status.pause === "zone_purged";
+  const outOfReach = status.pause === "account_switched" ? "icloud.off.otherAccount" : status.pause === "signed_out" ? "icloud.off.signedOut" : null;
+  // Chosen, and still possible: the status may change under an open dialog.
+  const removing = deleteCopy && !copyGone && !outOfReach;
+  const view: View = (step === "delete" && !removing ? "turnOff" : step) ?? (status.enabled ? "overview" : "mode");
   const say = (text: string | null, action?: Trouble["action"]) => setTrouble(text ? { text, action } : null);
   /** Why a command did nothing, with the way out where there is one. */
   const refused = (answer: { refused: IcloudAnswer["refused"]; code: string | null }) => {
@@ -379,6 +403,7 @@ function IcloudDialog({
   // On: what sync is doing, what waits, and the ways to turn it off.
   const overviewPanel = (sizing: boolean) => {
     const banners = sizing ? [] : icloudBanners(status, large.map((bookmark) => bookmark.title), t, i18n.language);
+    if (!sizing && relayOn) banners.push({ id: "relay", tone: "warn", title: t("icloud.refused.relay_sync_on"), actions: [{ kind: "manageRelay", label: t("icloud.action.manageRelay") }] });
     // The sizing copy has every row, whatever waits now: the height never follows the counts.
     const counted = sizing ? { ...status, last_sync_at: null, unsent: 1, inbox: 1, kept: 1 } : status;
     const rows = icloudRows(counted, t, i18n.language, (iso) => detailTime(iso, t, i18n.language));
@@ -449,17 +474,14 @@ function IcloudDialog({
   };
 
   // Turning off: the library stays here either way; the copy in iCloud is kept unless asked.
-  // A copy that is gone has nothing to delete; one out of reach cannot be deleted from here.
-  const copyGone = status.pause === "zone_deleted" || status.pause === "zone_purged";
-  const outOfReach = status.pause === "account_switched" ? "icloud.off.otherAccount" : status.pause === "signed_out" ? "icloud.off.signedOut" : null;
   const turnOffPanel = (sizing: boolean) => (
     <div className="flex flex-1 flex-col" data-icloud-view={sizing ? undefined : "turnOff"}>
       <p className="text-sm leading-[18px]">{t("icloud.off.lead")}</p>
       <Choices label={sizing ? undefined : t("icloud.off.title")}>
-        <Choice checked={!deleteCopy} onSelect={() => setDeleteCopy(false)} title={t("icloud.off.keep")} hint={t("icloud.off.keepHint")} value="keep" />
+        <Choice checked={!removing} onSelect={() => setDeleteCopy(false)} title={t("icloud.off.keep")} hint={t("icloud.off.keepHint")} value="keep" />
         {(sizing || !copyGone) && (
           <Choice
-            checked={deleteCopy}
+            checked={removing}
             disabled={!sizing && !!outOfReach}
             onSelect={() => setDeleteCopy(true)}
             title={t("icloud.off.delete")}
@@ -473,7 +495,7 @@ function IcloudDialog({
         <Button variant="outline" size="lg" disabled={busy} onClick={back}>
           {t("common.cancel")}
         </Button>
-        {deleteCopy && !sizing ? (
+        {removing && !sizing ? (
           <Button variant="primary" size="lg" disabled={busy} onClick={() => setStep("delete")}>
             {t("icloud.off.deleteNext")}
           </Button>

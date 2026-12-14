@@ -148,7 +148,7 @@ export function PhoneDialogs() {
           }}
         />
       )}
-      {surface === "sync" && (sync || icloud) && (
+      {surface === "sync" && (sync || icloud || capabilities.icloud_sync) && (
         <SyncSurface
           icloud={icloud}
           onIcloud={setIcloud}

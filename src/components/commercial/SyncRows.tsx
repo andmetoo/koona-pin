@@ -4,6 +4,7 @@ import type { IcloudStatus, SyncStatus } from "../../types";
 import { Button } from "../ui/Button";
 import { Dot } from "../ui/Controls";
 import { toneColor } from "./SyncDialog";
+import { capabilities } from "../../platform/capabilities";
 import { icloudSummary } from "./icloudText";
 import { syncSummary } from "./syncText";
 
@@ -70,11 +71,13 @@ export function SyncPerkRow({ status, icloud = null, onOpen }: { status: SyncSta
 /** Settings → Sync and backups «Sync» (frame 10): the state and «Manage…»; without Supporter, «Learn more». */
 export function useSyncSettingsLine(status: SyncStatus | null, icloud: IcloudStatus | null = null) {
   const { t, i18n } = useTranslation();
-  if (!status && !icloud) return null;
+  // The build has iCloud sync, whether or not its status is known yet: the row leads to its dialog.
+  const withIcloud = !!icloud || capabilities.icloud_sync;
+  if (!status && !withIcloud) return null;
   // iCloud sync when it is on; else the relay's line, and with neither on what can be set up.
   const summary = icloudSummary(icloud, t, i18n.language) ?? (status ? syncSummary(status, t, i18n.language, "settings") : null);
   // The relay is named only where the build has one.
-  if (!summary && icloud) return { description: status?.available ? t("icloud.settingsOff") : t("icloud.mode.icloudHint"), button: t("sync.setUp") };
+  if (!summary && withIcloud) return { description: status?.available ? t("icloud.settingsOff") : t("icloud.mode.icloudHint"), button: t("sync.setUp") };
   return summary
     ? {
         description: (

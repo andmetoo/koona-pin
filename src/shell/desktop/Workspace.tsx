@@ -1268,7 +1268,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
           onSync={() => setSurface("sync")}
         />
       )}
-      {surface === "sync" && (sync || icloud) && (
+      {surface === "sync" && (sync || icloud || capabilities.icloud_sync) && (
         <SyncSurface
           icloud={icloud}
           onIcloud={setIcloud}

@@ -129,9 +129,10 @@ export function SettingsPage({
 }) {
   const { t, i18n } = useTranslation();
   // Sync (sheet 46, frame 10): only in a build that sells Supporter and has a relay.
-  const syncShown = !!supporter?.available && (!!sync?.available || !!icloud);
+  const syncShown = !!supporter?.available && (!!sync?.available || !!icloud || capabilities.icloud_sync);
   // An App Store purchase alone has iCloud sync, without a plan here; sync that is on is managed whatever happened to the plan.
-  const hasPlan = !!supporter?.plan || !!icloud?.allowed || !!icloud?.enabled;
+  // While iCloud's status is not known, the purchase itself says so: its owner is never sold it again.
+  const hasPlan = !!supporter?.plan || !!icloud?.allowed || !!icloud?.enabled || (capabilities.icloud_sync && !icloud && !!supporter?.store_entitled);
   const syncLine = useSyncSettingsLine(sync, icloud);
   const [language, setLanguageSetting] = useState<LanguageSetting>(storedLanguage);
   const [autostart, setAutostart] = useState<boolean | null>(null);

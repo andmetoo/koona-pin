@@ -121,6 +121,8 @@ describe("the Sync shelf", () => {
     const owned = supporter({ plan: null, store_entitled: true });
     // The App Store purchase alone: no email asked for.
     expect(syncCard(owned, sync({ enabled: false }), t, "en", icloud())).toEqual({ kind: "off", icloud: true });
+    // The status not known yet in a build with iCloud sync: the purchase itself is enough to offer it.
+    expect(syncCard(owned, sync({ enabled: false }), t, "en", null, true)).toEqual({ kind: "off", icloud: true });
     // Not a Supporter: the perk is explained as before.
     expect(syncCard(supporter({ plan: null }), sync({ enabled: false }), t, "en", icloud({ allowed: false })).kind).toBe("free");
     // The relay is the library's sync: its own card.

@@ -517,8 +517,8 @@ for (const language of LANGUAGES)
     });
 
 test("the status that cannot be read is said, with a way to ask again", async ({ page }) => {
-  // An account's row leads to the dialog whatever iCloud answered at the start.
-  await openStore(page, { icloudFail: "status" }, { supporter: "supporter" });
+  // The owner's row leads to the dialog whatever iCloud answered at the start: never the offer to buy.
+  await openStore(page, { ...OWNER, icloudFail: "status" });
   const dialog = await openSync(page);
   await expect(view(dialog)).toHaveAttribute("data-icloud-view", "unread");
   await expect(dialog.getByRole("alert")).toHaveText("Couldn’t reach iCloud. Check that this device is signed in to iCloud and online, then try again.");
@@ -551,4 +551,17 @@ test("a computer to approve on the relay is shown even while iCloud sync is on",
   // The prompt opens the Sync dialog by itself, on the relay's own screen.
   await expect(dialog.locator("[data-sync-view]")).toHaveAttribute("data-sync-view", "pairHub");
   await expect(dialog.locator("[data-icloud-view]")).toHaveCount(0);
+});
+
+test("both ways on at once: iCloud's dialog says so and leads to the relay's; a prompt takes the dialog once", async ({ page }) => {
+  await openStore(page, { icloud: "on", sync: "pairing" }, { supporter: "supporter" });
+  const prompt = page.getByRole("dialog");
+  await expect(prompt.locator("[data-sync-view]")).toHaveAttribute("data-sync-view", "pairHub");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // Opened by the person while the prompt still waits: iCloud's dialog, with the way to the relay's.
+  const dialog = await openSync(page);
+  await expect(view(dialog)).toHaveAttribute("data-icloud-view", "overview");
+  await dialog.locator('[data-icloud-banner="relay"] [data-icloud-action="manageRelay"]').click();
+  await expect(dialog.locator("[data-sync-view]")).toHaveAttribute("data-sync-view", "pairHub");
 });

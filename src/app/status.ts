@@ -168,6 +168,10 @@ export function useIcloudAfterRestore(icloud: IcloudStatus | null, setIcloud: (s
     setWasOn(enabledRef.current);
     setDone(false);
   }, [surface]);
+  // A status that answers only after the surface opened still counts as «was on».
+  useEffect(() => {
+    if (enabled && !done) setWasOn(true);
+  }, [enabled, done]);
   const restored = useCallback(async () => {
     if (!capabilities.icloud_sync) return;
     setDone(true);
