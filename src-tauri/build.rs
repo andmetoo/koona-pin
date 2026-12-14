@@ -41,6 +41,11 @@ fn macstore() {
         // runtime by `@rpath` (a deployment target below macOS 12), the system's copy is found here.
         // A plugin's build script cannot add it to the app's own link.
         println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
+    } else if macos && std::env::var("PROFILE").is_ok_and(|profile| profile != "release") {
+        // A Mac's tests link iCloud sync's transport with its in-process stand-in for CloudKit, which
+        // is Swift (the dev-dependency on commercial/koona-icloud): the same path for the same
+        // reason. Debug builds only, so no shipped binary outside the App Store changes.
+        println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
     }
 }
 

@@ -279,7 +279,7 @@ async fn after_feeds(app: &AppHandle, db: &Arc<DbState>, applied: &Applied) {
 /// Remote changes as the interface's events: the changed bookmarks with their revisions, which
 /// the engine bumps, as a bulk action sends them; everything again for a new collection, tag or
 /// feed, a big batch, or bookmarks that are gone (their last revision is not known).
-async fn after_applied(app: &AppHandle, db: &Arc<DbState>, applied: &Applied) {
+pub(super) async fn after_applied(app: &AppHandle, db: &Arc<DbState>, applied: &Applied) {
     after_feeds(app, db, applied).await;
     let ids = match refresh_for(applied) {
         Refresh::Nothing => return,
@@ -453,8 +453,9 @@ async fn pump(
     done.store(true, Ordering::SeqCst);
 }
 
-/// What the watcher knows between its looks at the counter.
-struct Pending {
+/// What the watcher knows between its looks at the counter. iCloud sync's worker watches the same
+/// counter with it (`icloud.rs`).
+pub(super) struct Pending {
     /// The highest counter seen, from `start_counter` on.
     last: Option<i64>,
     /// The first and the latest look that found new writes not pushed yet.
@@ -462,13 +463,13 @@ struct Pending {
 }
 
 impl Pending {
-    fn new(start: Option<i64>) -> Pending {
+    pub(super) fn new(start: Option<i64>) -> Pending {
         Pending { last: start, waiting: None }
     }
 
     /// One look, with the counter if it could be read now: true when the writes seen are to be
     /// pushed now.
-    fn look(&mut self, counter: Option<i64>, now: Instant) -> bool {
+    pub(super) fn look(&mut self, counter: Option<i64>, now: Instant) -> bool {
         if let Some(counter) = counter {
             if self.last.is_some_and(|last| counter > last) {
                 self.waiting = Some((self.waiting.map_or(now, |w| w.0), now));

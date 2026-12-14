@@ -86,6 +86,9 @@ pub struct Capabilities {
     /// site when sharing, and Help in place of the site among the starter links. Apart from
     /// `purchase`: the Mac build is an App Store build before it can sell through StoreKit.
     pub app_store: bool,
+    /// iCloud sync (commercial/sync/icloud.rs): the App Store builds only, the Mac's and the
+    /// iPhone's. Its commands exist nowhere else, so the interface asks this before any of them.
+    pub icloud_sync: bool,
 }
 
 /// What the page reads before its first render.
@@ -129,6 +132,7 @@ impl AppInfo {
                 purchase: purchase(desktop),
                 in_app_notices: cfg!(any(target_os = "macos", target_os = "ios")),
                 app_store: cfg!(appstore) || cfg!(macstore),
+                icloud_sync: cfg!(appstore),
             },
         }
     }
@@ -203,6 +207,7 @@ mod tests {
         let capabilities = AppInfo::current().capabilities;
         assert_eq!(capabilities.updates, UpdateSource::Store);
         assert!(capabilities.app_store);
+        assert!(capabilities.icloud_sync, "iCloud sync is the App Store builds'");
         assert!(capabilities.browser_capture);
         assert!(!capabilities.mcp);
         assert!(!capabilities.folder_picker);
@@ -217,6 +222,15 @@ mod tests {
     #[test]
     fn a_build_outside_the_app_store_says_so() {
         assert!(!AppInfo::current().capabilities.app_store);
+    }
+
+    /// The direct-download Mac build, Windows, Linux and Android: no iCloud sync, so the interface
+    /// never asks for its commands, which those builds do not have.
+    #[cfg(not(appstore))]
+    #[test]
+    fn only_an_app_store_build_has_icloud_sync() {
+        assert!(!AppInfo::current().capabilities.icloud_sync);
+        assert!(!script(&AppInfo::current()).contains(r#""icloud_sync":true"#));
     }
 
     #[test]

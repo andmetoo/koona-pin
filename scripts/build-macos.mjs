@@ -21,7 +21,10 @@
 //                                        uploaded, as for the iPhone build → release/publish/macos-appstore/<version>/<arch>/
 //   bun scripts/build-macos.mjs --appstore --sandbox-test   the same under the id app.koona.pin.sandboxtest, without
 //                                        the extensions and the App Group: runs beside an installed Koona Pin, in
-//                                        its own container, to see the app work inside the sandbox
+//                                        its own container, to see the app work inside the sandbox; it asks for
+//                                        no App Group, iCloud or push, so it starts signed ad hoc. The plain
+//                                        --appstore bundle is made to be exported: signed ad hoc, macOS kills it
+//                                        at launch, because no profile grants it iCloud and push
 // Settings come from the environment or from .env in the repository root (.env.example); a variable
 // already set in the environment wins. The release build needs KOONAPIN_FEEDBACK_URL (feedback.rs).
 // Apple signing is optional: with APPLE_SIGNING_IDENTITY (a Developer ID Application identity in the
@@ -33,9 +36,10 @@
 // The DMG needs Python 3.10 or later for dmgbuild (see dmgbuild() below).
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { loadEnv } from "./lib/env.mjs";
+import { cloudKey, icloudFailures, parseEntitlements } from "./lib/icloud-entitlements.mjs";
 import { publish, root, test } from "./lib/paths.mjs";
 import { buildNumber, cleanMain, option } from "./lib/store-build.mjs";
 
@@ -145,6 +149,27 @@ function embedThumbnail(bundle, identity = "-", store = false, build = version) 
   if (!store) seal(bundle, sign);
 }
 
+/** The entitlements codesign reports for `target`, as a plist's text; empty when it has none. */
+const entitlementsOf = (target) => execFileSync("codesign", ["-d", "--entitlements", "-", "--xml", target],
+  { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+
+/** The bundles of the app at `bundle`: the app and each .appex in its PlugIns, by name. */
+const bundlesOf = (bundle) => {
+  const plugins = path.join(bundle, "Contents", "PlugIns");
+  const appexes = existsSync(plugins) ? readdirSync(plugins).filter((name) => name.endsWith(".appex")) : [];
+  return [[app, bundle], ...appexes.map((name) => [name, path.join(plugins, name)])];
+};
+
+/**
+ * Stops a build outside the App Store whose app or extensions ask for iCloud or push
+ * (scripts/lib/icloud-entitlements.mjs): no profile grants them there, and macOS would kill it at launch.
+ */
+function noCloud(bundle) {
+  const failures = bundlesOf(bundle).flatMap(([what, target]) =>
+    icloudFailures(parseEntitlements(entitlementsOf(target)), { what, store: false, platform: "macos" }));
+  if (failures.length > 0) throw new Error(`Only the Mac App Store build may ask for iCloud:\n- ${failures.join("\n- ")}`);
+}
+
 // Steps for the person testing Safari (NP-119, docs/macos-test.md «Safari»).
 const safariReadme = `
 Safari (NP-119): Koona Pin.app/Contents/PlugIns/Koona Pin Safari.appex, signed to run locally.
@@ -174,6 +199,7 @@ if (testBuild) {
   cpSync(path.join(bundleDir, "macos", app), path.join(output, app), { recursive: true });
   embedThumbnail(path.join(output, app));
   if (safari) embedSafari(path.join(output, app));
+  noCloud(path.join(output, app));
   const archive = `koonapin-${version}-macos-${arch}-test.zip`;
   run("ditto", ["-c", "-k", "--sequesterRsrc", "--keepParent", app, archive], { cwd: output });
   writeFileSync(path.join(output, "SHA256SUMS.txt"), `${sha256(path.join(output, archive))}  ${archive}\n`);
@@ -188,10 +214,6 @@ if (testBuild) {
 
 // Cargo (option_env! in feedback.rs) and Tauri's signing inherit these.
 const env = loadEnv();
-
-/** The entitlements codesign reports for `target`, as a plist's text. */
-const entitlementsOf = (target) => execFileSync("codesign", ["-d", "--entitlements", "-", "--xml", target],
-  { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
 
 /**
  * The .pkg for App Store Connect, as build-ios.mjs makes the IPA: the app goes into an archive by hand
@@ -278,7 +300,8 @@ function exportForStore(bundle, output, build) {
  * The Mac App Store build. Tauri makes the app with the feature `store-appstore` (cfg(macstore), build.rs)
  * and signs nothing that lasts: the helpers the sandbox has no use for leave the bundle, the extensions go
  * in, and the app is signed last with its own entitlements (the sandbox, the network as a client, files the
- * person picks, the App Group). Then the bundle is checked for what App Review refuses.
+ * person picks, the App Group, CloudKit with the app's container and push for iCloud sync). Then the bundle
+ * is checked for what App Review refuses.
  */
 if (storeBuild) {
   if (!env.KOONAPIN_FEEDBACK_URL) {
@@ -315,10 +338,14 @@ if (storeBuild) {
   cpSync(path.join(macos, "PrivacyInfo.xcprivacy"), path.join(bundle, "Contents", "Resources", "PrivacyInfo.xcprivacy"));
   let entitlements = path.join(macos, "KoonaPin.appstore.entitlements");
   if (sandboxTest) {
-    // Ad hoc, no provisioning profile: the App Group would not be granted, so this build asks for none.
+    // Ad hoc, no provisioning profile: the App Group would not be granted, and macOS kills an app that
+    // asks for iCloud or push without a profile granting them, so this build asks for none of them.
     entitlements = path.join(root, "src-tauri", "target", "sandbox-test.entitlements");
     cpSync(path.join(macos, "KoonaPin.appstore.entitlements"), entitlements);
-    run("plutil", ["-remove", "com\\.apple\\.security\\.application-groups", entitlements]);
+    const present = Object.keys(parseEntitlements(readFileSync(entitlements, "utf8")));
+    for (const key of present.filter((name) => name === "com.apple.security.application-groups" || cloudKey(name))) {
+      run("plutil", ["-remove", key.replaceAll(".", "\\."), entitlements]);
+    }
   } else {
     embedThumbnail(bundle, "-", true, build);
     embedSafari(bundle, "-", true, build);
@@ -334,12 +361,19 @@ if (storeBuild) {
     if (!granted.includes(`<key>${key}</key><true/>`)) problems.push(`the app is signed without ${key}`);
   }
   if (!existsSync(path.join(bundle, "Contents", "Resources", "PrivacyInfo.xcprivacy"))) problems.push("the app has no privacy manifest");
+  // iCloud sync: CloudKit, the container and push on the app; on the sandbox test (ad hoc) and the extensions, none.
+  const signed = parseEntitlements(granted);
+  problems.push(...icloudFailures(signed, { what: "the app", store: !sandboxTest, platform: "macos" }));
+  // Exported only with an App Store profile, which grants push for production alone.
+  const push = signed["com.apple.developer.aps-environment"];
+  if (!sandboxTest && push !== undefined && push !== "production") problems.push(`the app's com.apple.developer.aps-environment is ${push}, not production`);
   if (!sandboxTest) {
     for (const appex of ["Koona Pin Safari.appex", "Koona Pin Thumbnail.appex"]) {
       const inside = path.join(bundle, "Contents", "PlugIns", appex);
       if (!existsSync(inside)) problems.push(`${appex} is missing`);
       else if (!existsSync(path.join(inside, "Contents", "Resources", "PrivacyInfo.xcprivacy"))) problems.push(`${appex} has no privacy manifest`);
       else if (!entitlementsOf(inside).includes("<key>com.apple.security.app-sandbox</key><true/>")) problems.push(`${appex} is not sandboxed`);
+      else problems.push(...icloudFailures(parseEntitlements(entitlementsOf(inside)), { what: appex, store: false, platform: "macos" }));
     }
   }
   const binary = readFileSync(path.join(bundle, "Contents", "MacOS", programs[0]));
@@ -463,6 +497,7 @@ const dmg = path.join(output, `${base}.dmg`);
 // then the app is notarized as a ZIP and the ticket stapled to it.
 embedThumbnail(built, identity);
 if (identity) embedSafari(built, identity);
+noCloud(built);
 if (notarize) {
   const submission = path.join(root, "src-tauri", "target", "notarize", `${base}.zip`);
   rmSync(path.dirname(submission), { recursive: true, force: true });

@@ -29,8 +29,8 @@ Swift and the tests compile to nothing (`#![cfg(target_os = "macos")]`).
 
 | Path | What |
 |---|---|
-| `swift/KoonaICloudBridge.swift` | The C interface: wire types, the command switch, the engine registry, the one container constant. |
-| `swift/KoonaICloudEngine.swift` | The real engine: the `CKSyncEngine` delegate, zone list and account status. |
+| `ios/Sources/KoonaICloudBridge.swift` | The C interface: wire types, the command switch, the engine registry, the one container constant. |
+| `ios/Sources/KoonaICloudEngine.swift` | The real engine: the `CKSyncEngine` delegate, zone list and account status. |
 | `swift/KoonaICloudFake.swift` | CloudKit's contract in process. Compiled only with the feature `fake` (`-D KOONA_ICLOUD_FAKE`), which only this crate's tests turn on (the dev-dependency on itself). Never in a shipped build. |
 | `src/bridge.rs` | The Rust side: typed commands, events and replies. |
 | `src/codec.rs` | What a record holds: the engine's state of one record to and from the bytes of `s`, with everything a newer build wrote kept. Every platform. |
@@ -38,7 +38,7 @@ Swift and the tests compile to nothing (`#![cfg(target_os = "macos")]`).
 | `src/driver.rs` | The driver: between the sync engine (`koona-sync`) and the bridge. macOS and iOS. |
 | `tests/driver.rs` | Driver tests over the fake, on libraries of the engine's own tests (macOS only). |
 | `build.rs` | macOS: `swiftc` builds the Swift into a static library for macOS 15, as koona-appstore does. iOS: Tauri's plugin build compiles `ios/`. |
-| `ios/Package.swift`, `ios/Sources/` | The iPhone's Swift package for iOS 18. `KoonaICloudBridge.swift` and `KoonaICloudEngine.swift` there are symlinks into `swift/`, so both platforms build the same source. A Swift package cannot take sources from outside its own folder. `KoonaICloudPlugin.swift` is the Tauri plugin that brings the engine into the app. It has no command. |
+| `ios/Package.swift`, `ios/Sources/` | The iPhone's Swift package for iOS 18. `KoonaICloudBridge.swift` and `KoonaICloudEngine.swift` are kept there and nowhere else: a Swift package cannot take sources from outside its own folder, so the Mac's `build.rs` compiles the same two files from it and both platforms build one source. They are real files, not links, so a checkout without symlinks (`core.symlinks=false`) builds too. `KoonaICloudPlugin.swift` is the Tauri plugin that brings the engine into the app. It has no command. |
 | `tests/bridge.rs` | Bridge tests over the fake (macOS only). |
 | `examples/cloudkit_check.rs`, `scripts/cloudkit-check.sh` | The bridge against the real container (Development environment) in a sandboxed bundle signed for development. Run by hand. As an example it gets the dev-dependencies, so the fake is compiled in, though never reached. |
 

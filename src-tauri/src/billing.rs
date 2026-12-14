@@ -509,8 +509,8 @@ pub struct SupporterStatus {
     pub appstore: Option<play::PlayProgress>,
     /// The Apple Account here owns Supporter by StoreKit's current entitlements (verified on the
     /// phone; expired, refunded and revoked ones are not listed), with an account or without one.
-    /// It unlocks what is not account-based (the reading themes, the heart); sync still needs the
-    /// plan. Only the App Store build ever says true.
+    /// It unlocks what is not account-based (the reading themes, the heart, iCloud sync); sync
+    /// through the relay still needs the plan. Only the App Store build ever says true.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub store_entitled: Option<bool>,
@@ -573,6 +573,14 @@ fn effective(stored: &Stored, now: DateTime<Utc>) -> Option<Plan> {
 /// This computer has Supporter now, as the app shows it: what the paid features check.
 pub fn has_plan(app: &AppHandle) -> bool {
     service().is_some() && app.try_state::<Billing>().is_some_and(|billing| effective(&billing.get(), Utc::now()).is_some())
+}
+
+/// iCloud sync's gate (commercial/sync/icloud.rs), decided on the device: the plan as the app shows
+/// it, or the App Store purchase alone (StoreKit's entitlements as last listed, `store_entitled`,
+/// which only the App Store build ever sets). It asks no server: a purchase in the App Store needs no
+/// account, no email and no licence check to turn iCloud sync on or to keep it running.
+pub fn icloud_allowed(app: &AppHandle) -> bool {
+    app.try_state::<Billing>().is_some_and(|billing| billing.allows_icloud(Utc::now()))
 }
 
 /// For a signed-in account: one check a week (a plan bought on another computer shows too), one a
@@ -676,7 +684,14 @@ pub struct Billing {
 }
 
 impl Billing {
-    fn load(path: PathBuf) -> Self {
+    /// [`icloud_allowed`] of this state: the plan (with a billing service in the build) or
+    /// StoreKit's entitlement. Reads what is kept here and nothing else.
+    pub(crate) fn allows_icloud(&self, now: DateTime<Utc>) -> bool {
+        let stored = self.get();
+        stored.store_entitled || (service().is_some() && effective(&stored, now).is_some())
+    }
+
+    pub(crate) fn load(path: PathBuf) -> Self {
         let (stored, unread) = match crate::secrets::read(&path) {
             Ok(text) => (stored_of(text), false),
             Err(error) => {

@@ -12,7 +12,17 @@
 //! off keeps the library a replica and the device registered: turning it on again goes on where
 //! it stopped. `sync-notices.json` keeps the notices until the person dismisses them. `sync.log`
 //! keeps what sync did, in ids and states (`log.rs`), for the report; turning sync off keeps it.
+//!
+//! The App Store builds have a second way to sync, the person's own iCloud (`icloud.rs`, with
+//! `icloud_status.rs` for what the interface is told). A library syncs through one of the two or
+//! none: `enable_sync` here is refused (`conflict`) while iCloud sync is on, and iCloud sync
+//! (`relay_sync_on`) while this is.
 
+// On a Mac's tests too, without the App Store feature: they run the core over the transport's
+// in-process stand-in (the dev-dependency's feature `fake`).
+#[cfg(any(appstore, all(test, target_os = "macos")))]
+pub mod icloud;
+pub mod icloud_status;
 pub mod identity;
 pub mod log;
 pub mod status;
@@ -612,6 +622,40 @@ fn expire_kept(kept: &mut KeptToken, model: &mut Model, now: Instant) -> bool {
     true
 }
 
+/// Sync through the relay is turned on for this library, running or not: what iCloud sync asks
+/// before it is turned on, and while it runs (`icloud.rs`).
+#[cfg_attr(not(appstore), allow(dead_code))]
+pub(crate) fn relay_enabled(app: &AppHandle) -> bool {
+    app.try_state::<SyncState>().is_some_and(|state| state.stored().enabled)
+}
+
+/// One sync mode a library: the relay's sync is not turned on while iCloud sync is on. Only an App
+/// Store build has iCloud sync. Waits for the library: on the blocking pool.
+async fn need_no_icloud(app: &AppHandle) -> Result<(), CommandError> {
+    #[cfg(appstore)]
+    {
+        let handle = app.clone();
+        let on = tauri::async_runtime::spawn_blocking(move || icloud::is_on(&handle)).await.map_err(CommandError::internal)?;
+        return one_mode(on);
+    }
+    #[cfg(not(appstore))]
+    {
+        let _ = app;
+        one_mode(false)
+    }
+}
+
+/// The refusal of the relay's sync for a library that syncs through iCloud: the code `conflict`,
+/// which turning the relay's sync on answers for nothing else. Without a detail of its own: a
+/// detail needs a sentence in every language, and only an App Store build's interface, which
+/// knows from `IcloudStatus` that iCloud sync is on, can meet it.
+pub fn one_mode(icloud_on: bool) -> Result<(), CommandError> {
+    if icloud_on {
+        return Err(CommandError::new(ErrorCode::Conflict, "iCloud sync is on for this library"));
+    }
+    Ok(())
+}
+
 /// The guards of turning sync on: a relay in this build, then Supporter.
 pub fn need_sync(service: bool, plan: bool) -> Result<(), CommandError> {
     if !service {
@@ -672,6 +716,7 @@ pub fn get_sync_status(app: AppHandle) -> SyncStatus {
 #[tauri::command]
 pub async fn enable_sync(app: AppHandle, name: Option<String>) -> Result<SyncStatus, CommandError> {
     need_sync(sync_url().is_some(), billing::has_plan(&app))?;
+    need_no_icloud(&app).await?;
     let state = app.state::<SyncState>();
     let db = app
         .try_state::<Arc<DbState>>()
@@ -1172,6 +1217,13 @@ mod tests {
         let no_plan = need_sync(true, false).unwrap_err();
         assert_eq!(no_plan.detail, Some(ErrorDetail::NotSupporter));
         assert!(need_sync(true, true).is_ok());
+    }
+
+    #[test]
+    fn the_relay_is_refused_for_a_library_that_syncs_through_icloud() {
+        let refused = one_mode(true).unwrap_err();
+        assert_eq!((refused.code, refused.detail), (ErrorCode::Conflict, None));
+        assert!(one_mode(false).is_ok());
     }
 
     #[test]

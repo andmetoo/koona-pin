@@ -170,6 +170,11 @@ tauri-plugin-koona-play = { path = "commercial/koona-play" }
 # The same for the App Store plugin's answers (billing/appstore.rs).
 tauri-plugin-koona-appstore = { path = "commercial/koona-appstore" }
 
+# iCloud sync's app side (commercial/sync/icloud.rs) is tested on a Mac over the transport's
+# in-process stand-in for CloudKit; no build of the app has the feature `fake`.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+tauri-plugin-koona-icloud = { path = "commercial/koona-icloud", features = ["fake"] }
+
 # Native messaging (NP-016): the user's SID for the pipe name and its access
 # rule, registry keys for the browsers, starting the app from the host.
 [target.'cfg(windows)'.dependencies]
