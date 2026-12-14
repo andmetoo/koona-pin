@@ -1,6 +1,6 @@
 # Preview photos
 
-Pictures in the app screenshots of koona.app/pin (`scripts/site-screenshots.mjs`, `scripts/site-screenshots-macos.mjs`). All from Unsplash under the [Unsplash License](https://unsplash.com/license) (free, no attribution required); downloaded 14 December 2026 at 800×500. Chosen from the photos an Unsplash search for each subject finds: of its 200 first results, sorted by likes, the 40 most liked are left out (seen too often) and so are Unsplash+ photos (another licence); nothing with a brand, a logo, a readable product name or a face. Judged against the set of 18 October side by side and by the owner, a new photo stays only where it is as calm, as cleanly made and as plainly on its subject; ten were chosen again from any rank (wafer, desk, white-building, keyboard, power, home-router, sticky-notes, trail, notebook, street-dusk). Two of the earlier set came back because nothing found was better and they have no licence, brand or face problem: coffee.jpg (soft, even light, no blown highlights) and servers.jpg (a quiet cable instead of a loud rack).
+Pictures in the app screenshots of koona.app/pin (`scripts/site-screenshots.mjs`, `scripts/site-screenshots-macos.mjs`). All from Unsplash under the [Unsplash License](https://unsplash.com/license) (free, no attribution required); downloaded 14 December 2026 at 800×500. Chosen from the photos an Unsplash search for each subject finds: of its 200 first results, sorted by likes, the 40 most liked are left out (seen too often) and so are Unsplash+ photos (another licence); nothing with a brand, a logo, a readable product name or a face. Judged against the set of 18 October side by side and by the owner, a new photo stays only where it is as calm, as cleanly made and as plainly on its subject; ten were chosen again from any rank, the last three by the owner from numbered sheets (wafer, desk, white-building, keyboard, power, home-router, sticky-notes, trail, notebook, street-dusk). Two of the earlier set came back because nothing found was better and they have no licence, brand or face problem: coffee.jpg (soft, even light, no blown highlights) and servers.jpg (a quiet cable instead of a loud rack).
 
 Bookmark previews (`library.json`):
 
@@ -11,9 +11,9 @@ Bookmark previews (`library.json`):
 | desk.jpg | https://unsplash.com/photos/aOC7TSLb1o8 | Lauren Mancke |
 | gradient.jpg | https://unsplash.com/photos/aE8Mx8-vQss | Plufow Le Studio |
 | home-router.jpg | https://unsplash.com/photos/hokONTrHIAQ | Steve A Johnson |
-| sticky-notes.jpg | https://unsplash.com/photos/BoAbPMRKLS0 | Kelly Sikkema |
+| sticky-notes.jpg | https://unsplash.com/photos/nil1zgH28dc | Raj Tuladhar |
 | white-building.jpg | https://unsplash.com/photos/mQiZnKwGXW0 | Kimon Maritz |
-| power.jpg | https://unsplash.com/photos/uW0Tj-GgaZw | Vertex Designs |
+| power.jpg | https://unsplash.com/photos/wLCtMeH6cw4 | Ghost |
 | books.jpg | https://unsplash.com/photos/JMATuFkXeHU | Olga Tutunaru |
 | bread.jpg | https://unsplash.com/photos/vEtYK2wkOt0 | Tommaso Urli |
 | coffee.jpg | https://unsplash.com/photos/Ve2SL0zMhWk | Zarak Khan |
@@ -22,7 +22,7 @@ Bookmark previews (`library.json`):
 | type.jpg | https://unsplash.com/photos/T5zvlG90MKI | Shaun Meintjes |
 | keyboard.jpg | https://unsplash.com/photos/16XP6JpbcAk | Kamil Switalski |
 | notebook.jpg | https://unsplash.com/photos/n9AaeihA9HI | Clay Banks |
-| street-dusk.jpg | https://unsplash.com/photos/dRMrNeTUk1k | Bohdan Hyrovych |
+| street-dusk.jpg | https://unsplash.com/photos/12GJKEeZkJU | Konstantin Kitsenuik |
 
 Feed pictures and the open post (`feeds.json`); lighthouse.jpg is also the page pasted into New link (`NEW_LINK` in `scripts/lib/shots.mjs`):
 
