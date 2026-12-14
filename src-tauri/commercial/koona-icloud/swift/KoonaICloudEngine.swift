@@ -140,8 +140,10 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
   }
 
   /// A CKRecord from what Rust sent: on the system fields it was last saved with (so its change tag
-  /// goes with it), or a new one when it has none or they name another record.
-  func record(_ wire: WireRecord) -> CKRecord {
+  /// goes with it), or a new one when it has none or they name another record. Nil when its state
+  /// does not decode: saving empty bytes would wipe the record on every device.
+  func record(_ wire: WireRecord) -> CKRecord? {
+    guard let state = Data(base64Encoded: wire.state) else { return nil }
     let id = CKRecord.ID(recordName: wire.name, zoneID: zoneID)
     var kept: CKRecord?
     if let system = wire.system.flatMap({ Data(base64Encoded: $0) }),
@@ -155,7 +157,7 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
       ?? CKRecord(recordType: recordType, recordID: id)
     record.encryptedValues["k"] = wire.kind as NSString
     record.encryptedValues["n"] = NSNumber(value: wire.version)
-    record.encryptedValues["s"] = (Data(base64Encoded: wire.state) ?? Data()) as NSData
+    record.encryptedValues["s"] = state as NSData
     return record
   }
 
@@ -240,7 +242,7 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
     if pending.isEmpty { return nil }
     let host = self.host
     return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pending) { [self] id in
-      host.record(zone: id.zoneID.zoneName, name: id.recordName).map { self.record($0) }
+      host.record(zone: id.zoneID.zoneName, name: id.recordName).flatMap { self.record($0) }
     }
   }
 }

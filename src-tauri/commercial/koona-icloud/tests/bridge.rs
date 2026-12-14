@@ -472,3 +472,22 @@ fn a_saved_state_that_does_not_decode_fails_the_open() {
         assert_eq!(error.code, "badState", "{state}");
     }
 }
+
+#[test]
+fn deleting_a_zone_that_is_already_gone_fails_with_zone_not_found() {
+    let _cloud = cloud();
+    let a = device_with(&["b1"]);
+    a.engine().delete_zone().unwrap();
+    a.engine().send().unwrap();
+    assert!(a.take_events().iter().any(|e| matches!(e, Event::SentDatabase { deleted, failed, .. } if deleted == &vec![ZONE.to_string()] && failed.is_empty())));
+    assert!(list_zones(EngineKind::Fake).unwrap().is_empty());
+    a.engine().delete_zone().unwrap();
+    a.engine().send().unwrap();
+    let failed = a
+        .take_events()
+        .into_iter()
+        .find_map(|e| if let Event::SentDatabase { failed, .. } = e { Some(failed) } else { None })
+        .expect("a database event");
+    assert_eq!(failed.len(), 1);
+    assert_eq!((failed[0].zone.as_str(), &failed[0].code), (ZONE, &FailureCode::ZoneNotFound));
+}

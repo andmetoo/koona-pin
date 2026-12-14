@@ -258,6 +258,7 @@ final class FakeEngine: Transport, @unchecked Sendable {
     let zone = db.zone(zoneName)
     var saved: [String] = []
     var deleted: [String] = []
+    var failed: [WireZoneFailure] = []
     if state.pendingZoneDelete {
       if zone.exists {
         zone.records = [:]
@@ -265,8 +266,11 @@ final class FakeEngine: Transport, @unchecked Sendable {
         zone.generation += 1
         zone.deletedReason = "deleted"
         db.note(zoneName, deleted: "deleted")
+        deleted.append(zoneName)
+      } else {
+        // Already gone (another device turned sync off, or the user purged it).
+        failed.append(WireZoneFailure(zone: zoneName, code: "zoneNotFound"))
       }
-      deleted.append(zoneName)
     } else {
       if !zone.exists {
         zone.exists = true
@@ -278,7 +282,7 @@ final class FakeEngine: Transport, @unchecked Sendable {
     cloud.lock.unlock()
     state.pendingZoneSave = false
     state.pendingZoneDelete = false
-    host.send(.sentDatabase(saved: saved, deleted: deleted, failed: []))
+    host.send(.sentDatabase(saved: saved, deleted: deleted, failed: failed))
     persist()
   }
 
