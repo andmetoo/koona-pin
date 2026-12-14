@@ -1632,7 +1632,9 @@ pub fn set_source_name(conn: &Connection, id: i64, name: &str) -> Result<()> {
 /// meanwhile the address may have been edited or the library replaced (the
 /// same id is another bookmark then). When `revision` moved (e.g. Favorite or
 /// Move during Inbox triage), `description` still fills in if empty, while a
-/// non-empty user-edited description is never overwritten.
+/// non-empty user-edited description is never overwritten; the title fills in too while it is
+/// still the address the link was saved under (a link pasted into the library is sorted at once,
+/// before its page is read), and a title the person gave is never overwritten.
 pub fn enrich_bookmark(
     conn: &Connection,
     id: i64,
@@ -1641,7 +1643,7 @@ pub fn enrich_bookmark(
     meta: &crate::metadata::PageMetadata,
 ) -> Result<Option<Bookmark>> {
     let changed = conn.execute("UPDATE bookmarks SET
-        title=CASE WHEN revision=?1 THEN COALESCE(?2,title) ELSE title END,
+        title=CASE WHEN revision=?1 OR title='' OR title=url THEN COALESCE(?2,title) ELSE title END,
         description=CASE WHEN revision=?1 THEN COALESCE(?3,description) ELSE COALESCE(NULLIF(description,''),?3) END,
         image_url=COALESCE(?4,image_url),favicon_url=COALESCE(?5,favicon_url),
         site_name=COALESCE(?8,site_name),
