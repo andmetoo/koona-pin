@@ -1833,7 +1833,7 @@
       "askingMain": "正在等待 {{name}}",
       "askingMainBody": "请在 {{name}} 上允许，将此电脑设为主电脑。",
       "startOver": "重新开始…",
-      "alone": "这台电脑已开启同步",
+      "alone": "此设备已开启同步",
       "aloneBody": "添加另一台电脑或手机即可开始同步。"
     },
     "problem": {

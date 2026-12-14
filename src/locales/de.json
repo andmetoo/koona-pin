@@ -1941,7 +1941,7 @@
       "askingMain": "Warten auf {{name}}",
       "askingMainBody": "Erlauben Sie es auf {{name}}, um diesen Computer zum Hauptcomputer zu machen.",
       "startOver": "Neu beginnen…",
-      "alone": "Die Synchronisierung ist auf diesem Computer an",
+      "alone": "Die Synchronisierung ist auf diesem Gerät an",
       "aloneBody": "Fügen Sie einen weiteren Computer oder ein Telefon hinzu, um zu synchronisieren."
     },
     "problem": {

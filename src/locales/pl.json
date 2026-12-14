@@ -2157,7 +2157,7 @@
       "askingMain": "Czekamy na {{name}}",
       "askingMainBody": "Zezwól na to na komputerze głównym ({{name}}), aby ten komputer stał się głównym.",
       "startOver": "Zacznij od nowa…",
-      "alone": "Synchronizacja jest włączona na tym komputerze",
+      "alone": "Synchronizacja jest włączona na tym urządzeniu",
       "aloneBody": "Dodaj kolejny komputer lub telefon, aby zacząć synchronizację."
     },
     "problem": {

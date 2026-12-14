@@ -2049,7 +2049,7 @@
       "askingMain": "Čeka se računar {{name}}",
       "askingMainBody": "Dozvolite to na računaru {{name}} da bi ovaj računar postao glavni.",
       "startOver": "Počni iznova…",
-      "alone": "Sinhronizacija je uključena na ovom računaru",
+      "alone": "Sinhronizacija je uključena na ovom uređaju",
       "aloneBody": "Dodajte još jedan računar ili telefon da biste počeli sinhronizaciju."
     },
     "problem": {

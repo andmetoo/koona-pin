@@ -108,7 +108,7 @@ describe("sync texts (sheet 46)", () => {
     expect(statusBanner(alone, t, "en")).toMatchObject({
       id: "online:alone",
       tone: "sync",
-      title: "Sync is on for this computer",
+      title: "Sync is on for this device",
       body: "Add another computer or phone to start syncing.",
     });
     // Two computers that have not synced yet: no check mark either, and «Sync now» has someone to reach.

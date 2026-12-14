@@ -527,6 +527,9 @@ pub fn write_atomically(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
 }
 
 /// The file itself, without a neighbour: for a folder that takes no new file (see `write_atomically`).
+/// Not atomic: a file being replaced is emptied first, so a write that fails (a full disk) leaves
+/// neither the old contents nor the new. The sandbox leaves no other way short of AppKit's item
+/// replacement folder; the alert names the failure, and the library itself is untouched.
 #[cfg_attr(not(macstore), allow(dead_code))]
 fn write_in_place(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut file = std::fs::File::create(target)?;

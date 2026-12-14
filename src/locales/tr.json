@@ -1941,7 +1941,7 @@
       "askingMain": "{{name}} bekleniyor",
       "askingMainBody": "Bunu ana bilgisayar yapmak için {{name}} üzerinde izin verin.",
       "startOver": "Baştan başlat…",
-      "alone": "Eşitleme bu bilgisayarda açık",
+      "alone": "Eşitleme bu cihazda açık",
       "aloneBody": "Eşitlemeye başlamak için başka bir bilgisayar veya telefon ekleyin."
     },
     "problem": {

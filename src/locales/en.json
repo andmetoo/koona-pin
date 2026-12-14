@@ -1941,7 +1941,7 @@
       "askingMain": "Waiting for {{name}}",
       "askingMainBody": "Allow it on {{name}} to make this the main computer.",
       "startOver": "Start over…",
-      "alone": "Sync is on for this computer",
+      "alone": "Sync is on for this device",
       "aloneBody": "Add another computer or phone to start syncing."
     },
     "problem": {

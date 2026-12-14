@@ -2049,7 +2049,7 @@
       "askingMain": "Aguardando {{name}}",
       "askingMainBody": "Permita em {{name}} para tornar este o computador principal.",
       "startOver": "Recomeçar…",
-      "alone": "A sincronização está ativada neste computador",
+      "alone": "A sincronização está ativada neste dispositivo",
       "aloneBody": "Adicione outro computador ou celular para começar a sincronizar."
     },
     "problem": {

@@ -49,10 +49,18 @@ pub fn write_copy(conn: &Connection, target: &Path) -> Result<(), String> {
 #[cfg_attr(not(macstore), allow(dead_code))]
 fn write_copy_through_temp(conn: &Connection, target: &Path) -> Result<(), String> {
     let temporary = std::env::temp_dir().join(format!("koonapin-copy-{}.db", uuid::Uuid::new_v4().simple()));
+    // The bytes go through an open file, not `fs::copy`: that one clones the file first, which is
+    // another right than writing the file the Save panel granted.
+    let pour = || -> std::io::Result<()> {
+        let mut from = fs::File::open(&temporary)?;
+        let mut to = fs::File::create(target)?;
+        std::io::copy(&mut from, &mut to)?;
+        to.sync_all()
+    };
     let written = conn
         .execute("VACUUM INTO ?1", [temporary.to_string_lossy()])
         .map_err(|e| e.to_string())
-        .and_then(|_| fs::copy(&temporary, target).map(|_| ()).map_err(|e| e.to_string()));
+        .and_then(|_| pour().map_err(|e| e.to_string()));
     let _ = fs::remove_file(&temporary);
     written
 }

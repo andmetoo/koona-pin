@@ -79,8 +79,8 @@ pub mod login_item {
         std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some()
     }
 
-    /// The names `tauri-plugin-autostart` gave its Launch Agent, as the file's name and as the
-    /// job's label: the product's name in the builds that shipped, the package's in case of one.
+    /// The names `tauri-plugin-autostart` gave its Launch Agent's file: the product's name in the
+    /// builds that shipped, the package's in case of one.
     const AGENT_NAMES: [&str; 2] = ["Koona Pin", env!("CARGO_PKG_NAME")];
 
     /// The Launch Agents `tauri-plugin-autostart` wrote for the builds before, in the person's
@@ -89,17 +89,36 @@ pub mod login_item {
         AGENT_NAMES.map(|name| home.join("Library/LaunchAgents").join(format!("{name}.plist")))
     }
 
-    /// launchd started this process as the old Launch Agent's job: the job's label is in
-    /// `XPC_SERVICE_NAME` and the agent's argument is on the command line. A login item, the Dock
-    /// and the Safari extension start the app as an application, under another service name.
+    /// The Mac App Store build, started with the agent's argument: only the Launch Agent of a
+    /// direct-download build does that there (a login item and the Safari extension pass none, and
+    /// the browsers' host is not in that build). True when this start must end at once.
+    ///
+    /// The first such start is how the build learns that the person had the start at login on: it
+    /// becomes the login item, once (`marker` remembers), and that start goes on, without a window.
+    /// From then on «Open at login» alone decides, and the agent's starts end here: the sandbox
+    /// cannot remove its file (App Review 2.4.5(iii)).
     #[cfg_attr(not(macstore), allow(dead_code))]
-    pub fn started_by_old_launch_agent() -> bool {
-        let job = std::env::var("XPC_SERVICE_NAME").unwrap_or_default();
-        is_agent_start(&job, std::env::args())
+    pub fn ends_old_agent_start(marker: &Path) -> bool {
+        if !has_agent_argument(std::env::args()) {
+            return false;
+        }
+        if marker.exists() {
+            return true;
+        }
+        if let Some(folder) = marker.parent() {
+            let _ = std::fs::create_dir_all(folder);
+        }
+        match enable().and_then(|()| std::fs::write(marker, b"").map_err(|error| error.to_string())) {
+            Ok(()) => false,
+            Err(error) => {
+                eprintln!("Keeping the start at login as a login item failed, will try again: {error}");
+                true
+            }
+        }
     }
 
-    fn is_agent_start(job: &str, mut args: impl Iterator<Item = String>) -> bool {
-        AGENT_NAMES.contains(&job) && args.any(|arg| arg == super::ARG)
+    fn has_agent_argument(mut args: impl Iterator<Item = String>) -> bool {
+        args.any(|arg| arg == super::ARG)
     }
 
     /// Ours only: it starts a program with `--autostart`. A file of that name written by anything
@@ -198,11 +217,11 @@ pub mod login_item {
                     Path::new("/Users/anna/Library/LaunchAgents/koonapin.plist")
                 ]
             );
-            // The Mac App Store build ends a start made by that agent, and no other.
+            // The Mac App Store build knows a start made by that agent by its argument.
             let args = |list: &[&str]| list.iter().map(|arg| arg.to_string()).collect::<Vec<_>>().into_iter();
-            assert!(is_agent_start("Koona Pin", args(&["koonapin", "--autostart"])));
-            assert!(!is_agent_start("application.app.koona.pin.1234.5678", args(&["koonapin", "--autostart"])));
-            assert!(!is_agent_start("Koona Pin", args(&["koonapin"])));
+            assert!(has_agent_argument(args(&["koonapin", "--autostart"])));
+            assert!(!has_agent_argument(args(&["koonapin"])));
+            assert!(!has_agent_argument(args(&["koonapin", "/Users/anna/list.kpin"])));
             // As auto-launch 0.6 wrote it.
             let ours = "<plist version=\"1.0\">\n  <dict>\n  <key>Label</key>\n  <string>koonapin</string>\n  <key>ProgramArguments</key>\n  <array><string>/Applications/Koona Pin.app/Contents/MacOS/koonapin</string><string>--autostart</string></array>\n  <key>RunAtLoad</key>\n  <true/>\n  </dict>\n</plist>";
             assert!(is_ours(ours));

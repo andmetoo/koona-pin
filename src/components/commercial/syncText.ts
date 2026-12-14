@@ -149,7 +149,8 @@ export const hubName = (status: SyncStatus, t: TFunction) =>
   status.pairing?.role === "asking" ? status.pairing.peer_name : (hubDevice(status)?.name ?? t("sync.pair.mainComputer"));
 
 const computers = (status: SyncStatus, t: TFunction) => t("sync.computers", { count: Math.max(1, activeDevices(status).length) });
-/** Sync is on with this computer alone: there is nobody to sync with, and «Sync now» has nothing to do. */
+/** Sync is on with this device alone. Only the calm online banner (`online:alone`) acts on it: the
+ *  list is short too while another device waits to be approved, or before the first directory. */
 export const aloneInSync = (status: SyncStatus) => activeDevices(status).length <= 1;
 /** Others exist and none of them is online: changes wait here. */
 const othersAway = (status: SyncStatus) => {
