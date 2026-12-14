@@ -188,6 +188,8 @@ The system fields are opaque bytes. The real engine's are an `encodeSystemFields
   - `fake::set_quota(Some(bytes))`;
   - `fake::set_rate_limited(on)`: every save fails with `requestRateLimited` and stays pending
     (`Sent::waiting`);
+  - `fake::set_zone_delete_fails(on)`: a zone deletion fails with `networkFailure` and stays
+    pending;
   - `fake::delete_zone(zone, reason)`;
   - `fake::put(&record)`: another device's save, whatever its tag; returns the new system fields;
   - `fake::record(zone, name)`;
@@ -262,7 +264,7 @@ that thread but hand over to a task.
 | `fetch()`, `send()` | The two halves of `sync`, for a push or a timer. `send` answers whether another round is due. |
 | `status()` | Where sync stands. Reads the library only. |
 | `stop()` | Closes the engine and keeps everything (the app quits, or goes to the background). |
-| `turn_off(delete_copy)` | Sync off; the library stays on the device as it is. With `delete_copy` the zone is deleted first, and the other devices then pause and ask; if the deletion does not go through (offline, rate limit) this is an error and sync stays on, for another try. |
+| `turn_off(delete_copy)` | Sync off; the library stays on the device as it is. With `delete_copy` the zone is deleted first, and the other devices then pause and ask; if the deletion does not go through (offline, rate limit) this is an error and sync stays on, for another try: nothing stays pending that a later sync would delete the zone with. While the account is signed out or another one is signed in (`SignedOut`, `AccountSwitched`) it answers `Error::Paused`: the copy is in the account from before and cannot be deleted from here; `turn_off(false)` turns sync off. |
 
 With none or one zone in `zones()` the choice is plain (make one, or join it). With more than one,
 or when the person wants a second library in one account, the app asks.
@@ -283,6 +285,7 @@ says other devices' changes are in the library (the same value the relay's sessi
 | `quota_full` | The account's iCloud storage was full at the last send. The next `sync` tries again; once a day, or on an account change, is often enough. |
 | `too_large` | Records that cannot be sent as they are, by uid: a note over 500 KB of text, or a state over 900 KB. They go once they fit. |
 | `moving_to` | The library is moving to this zone. |
+| `move_needs_update` | The move waits for an update of the app: this device must close its zone, and the zone's own record is one only a newer build reads. Sync goes on where it is. |
 | `last_error` | CloudKit's code of the last failed command, fetch or save. |
 
 | `Pause` | When | What ends it |
@@ -309,9 +312,14 @@ fields, a joined conflict) are written before the answer goes back.
 
 A copy of a library does not go on in the zone of the one it was made from: `sync_library::forget`
 (a restore, a copy opened as a library) clears both tables with the engine's, so iCloud sync is
-off afterwards. A device that had it on reads `status().zone` before the restore and calls
-`start(Start::Join(zone))` after it. Should a library become another replica with the tables
-left in place, the driver flags that replica's changes from the start.
+off afterwards, the same whether the app was open or closed. Under an open driver the next call
+finds its tables emptied, closes the engine and answers `Error::Off`; `status()` is then
+`Status::default()`, a `Notice::Status` says so, and nothing is fetched or sent (events the
+transport still brings before that call are ignored). The zone's newer state must not undo a
+restore unasked: turning sync on again is the person's choice, with `start(Start::Join(zone))`.
+The app reads `status().zone` before the restore if it wants to offer that zone. Should a
+library become another replica with the tables left in place, the driver flags that replica's
+changes from the start.
 
 ### How it holds to the design
 
@@ -346,6 +354,11 @@ left in place, the driver flags that replica's changes from the start.
 - Zone changes of the account reach an engine through `Database { modified }` on its first fetch
   (that is how a device sees the older of two zones); and the reasons of a zone's deletion.
 - `quotaExceeded`, `unknownItem` and `userDeletedZone`, as listed for the fake above.
+- An encrypted data reset reaches every device as its own `Database` deletion with that reason.
+  A device that never gets one (another device made the zone again first, and the reason is no
+  longer reported) keeps the system fields of records the new zone does not have and does not
+  upload them again by itself. The fake behaves like that; whether CloudKit does is not known.
+  Open: a generation number in the zone's `Library` record would let such a device notice.
 - Size: the driver sends no state over 900 KB; CloudKit's limit is about 1 MB a record with
   system fields and encryption overhead, which was seen for a 1.2 MB record only.
 - System fields are about 2 KB a record on the real container and are stored as they are.

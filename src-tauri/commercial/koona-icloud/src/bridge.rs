@@ -503,6 +503,11 @@ mod apple {
             control("fakeRateLimit", json!({ "on": on }));
         }
 
+        /// While on, a zone deletion fails with `networkFailure` and stays pending.
+        pub fn set_zone_delete_fails(on: bool) {
+            control("fakeZoneDeleteFails", json!({ "on": on }));
+        }
+
         /// The bytes of record state the account may hold; none is no limit.
         pub fn set_quota(bytes: Option<usize>) {
             control("fakeQuota", json!({ "bytes": bytes }));

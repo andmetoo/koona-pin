@@ -184,6 +184,9 @@ pub struct Status {
     /// The library is moving to this zone (its own was closed, or an older one was made at the
     /// same moment).
     pub moving_to: Option<String>,
+    /// The move waits for an update of the app: this device must close its zone, and the zone's
+    /// own record is one only a newer build may read. Sync goes on where it is.
+    pub move_needs_update: bool,
     /// The last failure by CloudKit's code, of a command, a fetch or a save; none after a clean
     /// round.
     pub last_error: Option<String>,
@@ -237,6 +240,8 @@ const UPLOAD_ALL: &str = "upload_all";
 const MOVING_TO: &str = "moving_to";
 const MOVING_CLOSE: &str = "moving_close";
 const MOVING_CONTAINER: &str = "moving_container";
+/// `1`: the move waits for a build that reads the zone's own record.
+const MOVING_BLOCKED: &str = "moving_blocked";
 /// The model the kept records were last read with: a build of another model reads them again.
 const MODEL_SEEN: &str = "model";
 /// The replica `QUEUED` counts for: a library that became another replica starts from nothing.
@@ -528,7 +533,9 @@ fn absorb(conn: &Connection, incoming: Vec<Incoming>) -> Result<Absorbed> {
                             name: incoming.name.clone(),
                             kind: LIBRARY_KIND.into(),
                             version: incoming.version,
-                            system: incoming.system.clone(),
+                            // A copy applied again (not one the zone just gave) keeps the
+                            // system fields the zone gave with it.
+                            system: if incoming.fresh { incoming.system.clone() } else { old.as_ref().and_then(|row| row.system.clone()) },
                             held: Some(joined.encode()),
                             flags: if joined != server { UNSENT } else { 0 },
                         },
@@ -567,7 +574,7 @@ fn absorb(conn: &Connection, incoming: Vec<Incoming>) -> Result<Absorbed> {
     // data from one device must not stop the rest.
     let batch: Vec<Group> = known.iter().flat_map(|k| k.groups.iter().cloned()).collect();
     let mut refused: BTreeSet<Uuid> = BTreeSet::new();
-    match koona_sync::apply(conn, &batch) {
+    match if batch.is_empty() { Ok(Applied::default()) } else { koona_sync::apply(conn, &batch) } {
         Ok(applied) => out.applied = applied,
         Err(_) => {
             for k in &known {
@@ -624,9 +631,7 @@ fn settle(conn: &Connection, kept_too: bool) -> Result<Applied> {
         let mut incoming = Vec::new();
         for name in &names {
             if let Some(Row { name, kind, version, held: Some(state), .. }) = row(conn, name)? {
-                if name != LIBRARY_NAME {
-                    incoming.push(Incoming { name, kind, version, state, system: None, fresh: false });
-                }
+                incoming.push(Incoming { name, kind, version, state, system: None, fresh: false });
             }
         }
         let applied = absorb(conn, incoming)?.applied;
@@ -662,6 +667,10 @@ struct Shared {
     reupload: bool,
     /// The zone's deletion was saved, or the zone was not there to delete ([`Driver::turn_off`]).
     zone_deleted: bool,
+    /// A save found no zone where one was: the next fetch says why (deleted, purged, reset).
+    zone_missing: bool,
+    /// The fetch after such a save explained nothing: one more send is tried, not more.
+    unexplained: bool,
     waiting: usize,
     quota_full: bool,
     last_error: Option<String>,
@@ -695,6 +704,12 @@ impl Core {
         out.unwrap_or_else(|| Err(Error::Library("no connection".into())))
     }
 
+    /// Sync is on in memory and the library says nothing of it: the library was replaced under
+    /// the driver (a restore), and what is in memory is of the library that was there before.
+    fn orphaned(&self) -> bool {
+        self.shared().zone.is_some() && matches!(self.tx(|conn| meta(conn, ZONE)), Ok(None))
+    }
+
     fn notify(&self, notice: Notice) {
         if let Some(notify) = &self.config.notify {
             notify(notice);
@@ -720,7 +735,9 @@ impl Core {
     fn handle(&self, event: Event) -> Reply {
         let provider = matches!(event, Event::Record { .. });
         let sent = matches!(event, Event::Sent { .. });
-        if self.shared().broken.is_some() {
+        // Broken, or the library was replaced under the driver: nothing is taken and nothing is
+        // given, until the next call closes the engine.
+        if self.shared().broken.is_some() || self.orphaned() {
             return if sent { Reply::Sent { requeue: Vec::new(), create_zone: false } } else { Reply::Nothing };
         }
         match self.event(event) {
@@ -917,6 +934,7 @@ impl Core {
         let mut requeue: Vec<String> = Vec::new();
         let mut create_zone = false;
         let mut pause = None;
+        let mut zone_missing = false;
         let mut quota_full = false;
         let mut last_error = None;
         let applied = self.tx(|conn| {
@@ -952,7 +970,9 @@ impl Core {
                         create_zone = true;
                         requeue.push(failure.name.clone());
                     }
-                    FailureCode::ZoneNotFound => pause = Some(Pause::ZoneDeleted),
+                    // The zone was there and is not: a save cannot tell a deletion from an
+                    // encrypted data reset, the fetch after it can.
+                    FailureCode::ZoneNotFound => zone_missing = true,
                     FailureCode::UserDeletedZone => pause = Some(Pause::ZonePurged),
                     FailureCode::UnknownItem => {
                         conn.execute("UPDATE icloud_records SET system = NULL WHERE name = ?1", [&failure.name])?;
@@ -980,6 +1000,7 @@ impl Core {
         {
             let mut shared = self.shared();
             shared.waiting = waiting.len();
+            shared.zone_missing |= zone_missing;
             shared.moving = moving;
             shared.quota_full |= quota_full;
             shared.again |= !requeue.is_empty() || create_zone;
@@ -989,6 +1010,10 @@ impl Core {
         }
         if let Some(pause) = pause.filter(|_| !paused) {
             self.pause(pause);
+        }
+        if zone_missing {
+            // Work for `Driver::sync`, also when the transport sent by itself.
+            self.notify(Notice::Status);
         }
         self.applied(applied);
         Ok(Reply::Sent { requeue, create_zone })
@@ -1135,7 +1160,7 @@ impl Driver {
             set_meta(conn, ZONE_MADE, Some(if made_here { "0" } else { "1" }))?;
             set_meta(conn, SEEN, Some(&serde_json::to_string(&zones).unwrap_or_else(|_| "[]".into())))?;
             set_meta(conn, UPLOAD_ALL, Some("1"))?;
-            for key in [ENGINE_STATE, PAUSE, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER, REUPLOAD] {
+            for key in [ENGINE_STATE, PAUSE, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER, MOVING_BLOCKED, REUPLOAD] {
                 set_meta(conn, key, None)?;
             }
             leave_zone(conn)?;
@@ -1163,7 +1188,12 @@ impl Driver {
     }
 
     fn fetch_with(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
-        self.core.shared().fetch_failed = false;
+        {
+            // This fetch says why a zone is gone, if a save found it gone.
+            let mut shared = self.core.shared();
+            shared.fetch_failed = false;
+            shared.zone_missing = false;
+        }
         self.command(guard, |engine| engine.fetch())?;
         let clean = !self.core.shared().fetch_failed;
         self.zone_reset(guard)?;
@@ -1176,9 +1206,17 @@ impl Driver {
             let applied = settle(conn, kept_too)?;
             if kept_too {
                 set_meta(conn, MODEL_SEEN, Some(&model))?;
+                // The zone's own record may be one this build reads now, and say it is closed.
+                let library = row(conn, LIBRARY_NAME)?.filter(|row| row.flags & KEPT == 0);
+                let library = library.and_then(|row| row.held).and_then(|held| LibraryState::decode(&held).ok());
+                if let Some(zone) = meta(conn, ZONE)? {
+                    follow(conn, &zone, library.as_ref())?;
+                }
             }
             // Once the zone was read whole (or is this device's to make): what it lacks goes up.
-            if flag(conn, UPLOAD_ALL)? && (clean || !made) && meta(conn, MOVING_TO)?.is_none() {
+            // Not into a zone the library is about to leave, unless the move waits for an update.
+            let staying = meta(conn, MOVING_TO)?.is_none() || flag(conn, MOVING_BLOCKED)?;
+            if flag(conn, UPLOAD_ALL)? && (clean || !made) && staying {
                 mark_everything(conn)?;
                 set_meta(conn, UPLOAD_ALL, None)?;
             }
@@ -1202,7 +1240,9 @@ impl Driver {
             )?;
             set_meta(conn, ZONE_MADE, Some("0"))?;
             set_meta(conn, MADE_HERE, Some("1"))?;
-            set_meta(conn, UPLOAD_ALL, Some("1"))?;
+            // The zone is empty: everything goes up, whichever of fetch and send comes first.
+            mark_everything(conn)?;
+            set_meta(conn, UPLOAD_ALL, None)?;
             set_meta(conn, REUPLOAD, None)
         })?;
         {
@@ -1260,7 +1300,24 @@ impl Driver {
         }
         self.command(guard, |engine| engine.send())?;
         self.paused()?;
-        let again = self.core.shared().again;
+        if std::mem::take(&mut self.core.shared().zone_missing) {
+            // The fetch reports why the zone is gone: it pauses, or the zone is there again
+            // (made by this device or another) and what failed goes once more. A fetch that
+            // failed itself says nothing, and nothing more is due.
+            self.fetch_with(guard)?;
+            self.paused()?;
+            self.core.notify(Notice::Status);
+            let mut shared = self.core.shared();
+            // Explained nothing twice in a row: no further round is asked for.
+            let made = shared.zone_made;
+            let repeated = std::mem::replace(&mut shared.unexplained, made);
+            return Ok(!made || !(shared.fetch_failed || repeated));
+        }
+        let again = {
+            let mut shared = self.core.shared();
+            shared.unexplained = false;
+            shared.again
+        };
         let changed = self.core.tx(|conn| Ok(own_counter(conn)? > queued(conn)?))?;
         self.core.notify(Notice::Status);
         Ok(again || changed)
@@ -1287,16 +1344,40 @@ impl Driver {
         self.status()
     }
 
+    /// The library was replaced under the driver: a restore clears what iCloud sync keeps, as it
+    /// clears the engine's state, and a restored library has sync off until the person turns it
+    /// on again ([`Driver::start`]), so that the zone's newer state does not undo the restore
+    /// unasked. The driver turns itself off: the engine is closed, nothing more is fetched or
+    /// sent, and the call that found it answers [`Error::Off`] like any call on a library with
+    /// sync off.
+    fn replaced(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
+        if !self.core.orphaned() {
+            return Ok(());
+        }
+        **guard = None;
+        // What a handler may have written since the restore belongs to no zone of this library.
+        self.core.tx(|conn| {
+            conn.execute("DELETE FROM icloud_meta", [])?;
+            conn.execute("DELETE FROM icloud_records", [])?;
+            Ok(())
+        })?;
+        *self.core.shared() = Shared::default();
+        self.core.notify(Notice::Status);
+        Ok(())
+    }
+
     /// After a sign-out: sync goes on when the same account is back (the library's zone is in
     /// it), and waits for the person when another one is.
     fn resume(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
+        self.replaced(guard)?;
         let pause = self.core.shared().pause;
         if pause == Some(Pause::UpdateNeeded) {
             // This build may be the update: it goes on once it reaches the container the
             // library moved to.
             let container = self.core.tx(|conn| meta(conn, MOVING_CONTAINER))?;
             let reachable = match container {
-                Some(container) => bridge::container()? == container,
+                // Not knowing this build's container keeps the pause.
+                Some(container) => bridge::container().is_ok_and(|own| own == container),
                 None => true,
             };
             if reachable {
@@ -1344,6 +1425,18 @@ impl Driver {
                 return Ok(false);
             }
         }
+        let blocked = close
+            && self.core.tx(|conn| {
+                let blocked = row(conn, LIBRARY_NAME)?.is_some_and(|row| row.flags & KEPT != 0);
+                set_meta(conn, MOVING_BLOCKED, blocked.then_some("1"))?;
+                Ok(blocked)
+            })?;
+        if blocked {
+            // The zone's record is one only a newer build may read: this build cannot close the
+            // zone. Only the move waits (`Status::moving_to` and `kept` say so): the library
+            // goes on syncing where it is, as the other devices in the zone do.
+            return Ok(false);
+        }
         if close {
             // The zone's record says where the library went, for every device still in it.
             self.core.tx(|conn| {
@@ -1374,8 +1467,9 @@ impl Driver {
                     break;
                 }
             }
-            if self.core.tx(|conn| Ok(row(conn, LIBRARY_NAME)?.is_some_and(|row| row.flags & UNSENT != 0)))? {
-                // Not saved (offline, rate limit): the library stays until its zone says where it went.
+            if self.core.tx(|conn| Ok(row(conn, LIBRARY_NAME)?.is_none_or(|row| row.flags & (UNSENT | KEPT) != 0)))? {
+                // Not saved (offline, rate limit), or the zone now holds a record this build
+                // may not read: the library stays until its zone says where it went.
                 return Ok(false);
             }
         }
@@ -1385,7 +1479,7 @@ impl Driver {
             set_meta(conn, MADE_HERE, Some("0"))?;
             set_meta(conn, ZONE_MADE, Some("1"))?;
             set_meta(conn, UPLOAD_ALL, Some("1"))?;
-            for key in [ENGINE_STATE, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER] {
+            for key in [ENGINE_STATE, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER, MOVING_BLOCKED] {
                 set_meta(conn, key, None)?;
             }
             leave_zone(conn)
@@ -1406,13 +1500,15 @@ impl Driver {
 
     /// Where sync stands. Reads the library only.
     pub fn status(&self) -> Result<Status> {
-        let (unsent, inbox, kept, too_large, moving_to) = self.core.tx(|conn| {
+        let (unsent, inbox, kept, too_large, moving_to, move_needs_update) = self.core.tx(|conn| {
             let count = |bit: i64| -> Result<usize> {
                 Ok(conn
                     .prepare_cached("SELECT count(*) FROM icloud_records WHERE flags != 0 AND flags & ?1 != 0")?
                     .query_row([bit], |r| r.get::<_, i64>(0))? as usize)
             };
-            Ok((count(UNSENT)?, count(INBOX)?, count(KEPT)?, names_flagged(conn, OVERSIZE)?, meta(conn, MOVING_TO)?))
+            let moving_to = meta(conn, MOVING_TO)?;
+            let blocked = moving_to.is_some() && flag(conn, MOVING_BLOCKED)?;
+            Ok((count(UNSENT)?, count(INBOX)?, count(KEPT)?, names_flagged(conn, OVERSIZE)?, moving_to, blocked))
         })?;
         let shared = self.core.shared();
         Ok(Status {
@@ -1425,6 +1521,7 @@ impl Driver {
             quota_full: shared.quota_full,
             too_large,
             moving_to,
+            move_needs_update,
             last_error: shared.last_error.clone(),
         })
     }
@@ -1438,32 +1535,59 @@ impl Driver {
     /// Turns iCloud sync off for the library, which stays on the device as it is. With
     /// `delete_copy` the zone and every record in it are deleted first ("turn off and delete the
     /// iCloud copy"); the other devices then stop and ask. If the deletion does not go through,
-    /// this is an error and sync stays on.
+    /// this is an error and sync stays on; so it is while the account is signed out or another
+    /// one is signed in ([`Pause::SignedOut`], [`Pause::AccountSwitched`]): the copy is not there.
     pub fn turn_off(&self, delete_copy: bool) -> Result<()> {
         let mut guard = self.engine();
+        // The copy is in the account that was signed in when sync ran: it cannot be deleted
+        // while that account is signed out or another one is signed in, and saying it was
+        // would be untrue.
+        let other_account = |core: &Core| core.shared().pause.filter(|pause| matches!(pause, Pause::AccountSwitched | Pause::SignedOut));
+        if delete_copy {
+            // A sign-out may have been followed by another account, or by the same one.
+            let _ = self.resume(&mut guard);
+            if let Some(pause) = other_account(&self.core) {
+                return Err(Error::Paused(pause));
+            }
+        }
         if delete_copy && self.core.shared().zone.is_some() {
             {
                 let mut shared = self.core.shared();
                 shared.zone_deleted = false;
                 shared.last_error = None;
             }
-            self.command(&mut guard, |engine| engine.delete_zone())?;
-            self.command(&mut guard, |engine| engine.send())?;
-            // Not deleted (offline, rate limit): sync stays as it is, for another try.
-            let (deleted, code) = {
-                let shared = self.core.shared();
-                (shared.zone_deleted, shared.last_error.clone())
-            };
+            let zone = self.core.shared().zone.clone().unwrap_or_default();
+            let before = self.core.tx(|conn| meta(conn, ENGINE_STATE))?;
+            let attempt = self
+                .command(&mut guard, |engine| engine.delete_zone())
+                .and_then(|()| self.command(&mut guard, |engine| engine.send()));
+            // Deleted when the transport said so, or when the account no longer lists the zone.
+            // An account change noticed during the attempt: nothing was deleted of this library's.
+            let account = other_account(&self.core);
+            let deleted = account.is_none()
+                && (self.core.shared().zone_deleted
+                    || bridge::list_zones(self.core.config.engine).is_ok_and(|zones| !zones.contains(&zone)));
             if !deleted {
-                return Err(Error::Cloud(bridge::Error {
-                    code: code.unwrap_or_else(|| "zoneNotDeleted".into()),
-                    message: "the zone was not deleted".into(),
+                // Not deleted (offline, rate limit): sync stays as it is, for another try. The
+                // deletion must not stay pending in the transport, where a later send would
+                // carry it out: the engine opens again from the state it had before.
+                *guard = None;
+                self.core.tx(|conn| set_meta(conn, ENGINE_STATE, before.as_deref()))?;
+                if let Some(pause) = account {
+                    return Err(Error::Paused(pause));
+                }
+                let code = self.core.shared().last_error.clone();
+                return Err(attempt.err().unwrap_or_else(|| {
+                    Error::Cloud(bridge::Error {
+                        code: code.unwrap_or_else(|| "zoneNotDeleted".into()),
+                        message: "the zone was not deleted".into(),
+                    })
                 }));
             }
         }
         *guard = None;
         self.core.tx(|conn| {
-            for key in [ZONE, ENGINE_STATE, PAUSE, QUEUED, QUEUED_BY, REUPLOAD, MADE_HERE, ZONE_MADE, SEEN, UPLOAD_ALL, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER] {
+            for key in [ZONE, ENGINE_STATE, PAUSE, QUEUED, QUEUED_BY, REUPLOAD, MADE_HERE, ZONE_MADE, SEEN, UPLOAD_ALL, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER, MOVING_BLOCKED] {
                 set_meta(conn, key, None)?;
             }
             leave_zone(conn)
@@ -1494,6 +1618,7 @@ mod tests {
     fn core(pause: Option<Pause>) -> (Core, Arc<Mutex<Connection>>) {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(koona_sync::SCHEMA_18).unwrap();
+        set_meta(&conn, super::ZONE, Some(ZONE)).unwrap();
         let library = Arc::new(Mutex::new(conn));
         let config = Config { engine: EngineKind::Fake, manual: true, notify: None };
         let shared = Shared { zone: Some(ZONE.into()), zone_made: true, pause, ..Shared::default() };
@@ -1521,6 +1646,47 @@ mod tests {
         let conn = library.lock().unwrap();
         assert_eq!(meta(&conn, ENGINE_STATE).unwrap().as_deref(), Some("after the page"));
         assert!(row(&conn, "a").unwrap().is_some());
+    }
+
+    #[test]
+    fn nothing_is_taken_or_given_once_the_library_was_replaced() {
+        let (core, library) = core(None);
+        library.lock().unwrap().execute_batch("DELETE FROM icloud_records; DELETE FROM icloud_meta;").unwrap();
+        core.handle(Event::Fetched { modified: vec![record("a")], deleted: Vec::new() });
+        core.handle(Event::State { state: "after the restore".into() });
+        assert_eq!(core.handle(Event::Record { zone: ZONE.into(), name: "a".into() }), Reply::Nothing);
+        let conn = library.lock().unwrap();
+        assert_eq!(meta(&conn, ENGINE_STATE).unwrap(), None);
+        assert!(row(&conn, "a").unwrap().is_none());
+    }
+
+    #[test]
+    fn a_zone_record_kept_whole_is_read_again_with_the_other_kept_records() {
+        let (_core, library) = core(None);
+        let conn = library.lock().unwrap();
+        // As a build that could not read it left it; this build can.
+        let closed = LibraryState { closed: Some(Successor { zone: "library-0193a0c4-7b2e-7c3d-9e4f-000000000002".into(), container: None, more: BTreeMap::new() }), ..LibraryState::default() };
+        put(&conn, &Row { name: LIBRARY_NAME.into(), kind: LIBRARY_KIND.into(), version: MODEL, system: Some(vec![7]), held: Some(closed.encode()), flags: KEPT }).unwrap();
+        settle(&conn, true).unwrap();
+        let row = row(&conn, LIBRARY_NAME).unwrap().unwrap();
+        assert_eq!((row.flags & KEPT, row.system), (0, Some(vec![7])), "read, on the tag the zone gave");
+        assert_eq!(LibraryState::decode(&row.held.unwrap()).unwrap(), closed);
+    }
+
+    #[test]
+    fn a_save_the_transport_made_by_itself_into_a_missing_zone_is_told() {
+        let (mut core, _library) = core(None);
+        let notices = Arc::new(Mutex::new(0));
+        let count = notices.clone();
+        core.config.notify = Some(Arc::new(move |notice| {
+            if matches!(notice, Notice::Status) {
+                *count.lock().unwrap() += 1;
+            }
+        }));
+        let failure = Failure { zone: ZONE.into(), name: "a".into(), code: FailureCode::ZoneNotFound, server: None };
+        core.handle(Event::Sent { saved: Vec::new(), failed: vec![failure], waiting: Vec::new() });
+        assert!(core.shared().zone_missing);
+        assert_eq!(*notices.lock().unwrap(), 1, "there is work for a sync");
     }
 
     #[test]
