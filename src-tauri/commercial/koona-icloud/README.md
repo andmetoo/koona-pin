@@ -1,12 +1,12 @@
 <!-- Koona Pin Commercial License (LICENSE-COMMERCIAL.md, see NOTICE.md in `commercial`). -->
 
-# koona-icloud: iCloud sync's transport
+# koona-icloud: iCloud sync's transport and driver
 
-The Swift transport of iCloud sync (one `CKSyncEngine` per library zone) and its Rust bridge, for
-the Mac App Store build and the iPhone app. It moves records and reports what CloudKit says.
-Everything else belongs to the driver (`src/{codec,driver,zone}.rs`, written on top of this crate):
+The Swift transport of iCloud sync (one `CKSyncEngine` per library zone), its Rust bridge, and the
+driver on top of them, for the Mac App Store build and the iPhone app. The transport moves records
+and reports what CloudKit says. Everything else is the driver's (`src/{codec,driver,zone}.rs`):
 which records to queue, what a record holds, the inbox, conflicts, account and zone handling, and
-persistence.
+persistence. The app talks to the driver only ("The driver", below).
 
 ## Only in the App Store builds
 
@@ -33,6 +33,10 @@ Swift and the tests compile to nothing (`#![cfg(target_os = "macos")]`).
 | `swift/KoonaICloudEngine.swift` | The real engine: the `CKSyncEngine` delegate, zone list and account status. |
 | `swift/KoonaICloudFake.swift` | CloudKit's contract in process. Compiled only with the feature `fake` (`-D KOONA_ICLOUD_FAKE`), which only this crate's tests turn on (the dev-dependency on itself). Never in a shipped build. |
 | `src/bridge.rs` | The Rust side: typed commands, events and replies. |
+| `src/codec.rs` | What a record holds: the engine's state of one record to and from the bytes of `s`, with everything a newer build wrote kept. Every platform. |
+| `src/zone.rs` | A library's zone: its name, which of two zones stays, and the zone's `Library` record. Every platform. |
+| `src/driver.rs` | The driver: between the sync engine (`koona-sync`) and the bridge. macOS and iOS. |
+| `tests/driver.rs` | Driver tests over the fake, on libraries of the engine's own tests (macOS only). |
 | `build.rs` | macOS: `swiftc` builds the Swift into a static library for macOS 15, as koona-appstore does. iOS: Tauri's plugin build compiles `ios/`. |
 | `ios/Package.swift`, `ios/Sources/` | The iPhone's Swift package for iOS 18. `KoonaICloudBridge.swift` and `KoonaICloudEngine.swift` there are symlinks into `swift/`, so both platforms build the same source. A Swift package cannot take sources from outside its own folder. `KoonaICloudPlugin.swift` is the Tauri plugin that brings the engine into the app. It has no command. |
 | `tests/bridge.rs` | Bridge tests over the fake (macOS only). |
@@ -210,10 +214,141 @@ The system fields are opaque bytes. The real engine's are an `encodeSystemFields
   - the retried codes keeping the save pending (offline cannot be made inside the check: even
     without `network.client` the sandboxed check reaches CloudKit through `cloudd`).
 
+## The driver
+
+Everything below is `tauri_plugin_koona_icloud::driver::*`, on macOS and iOS only. The app's side
+(settings, the Supporter check, when to sync, what to show) is not here.
+
+### What the app gives it
+
+```rust
+let driver = Driver::open(
+    library,                       // Arc<dyn Library>: hands out the library's connection
+    Config {
+        engine: EngineKind::CloudKit,
+        manual: true,              // false: CKSyncEngine also syncs by itself and on pushes
+        notify: Some(Arc::new(|notice| { /* any thread */ })),
+    },
+)?;
+```
+
+- `Library::with(&self, work)` calls `work` once with the library's connection, under the app's
+  own lock. The connection is the one every writer uses: the engine's functions
+  (`koona_sync::register`) and the app's are on it. `Mutex<Connection>` implements it. The driver
+  never holds the connection across a command, so the app writes between its calls.
+- The library must be a replica of the engine before `start`: `koona_sync::attach`, then
+  `koona_sync::baseline` for what was there. One sync mode a library: the relay's session must not
+  run on a library while the driver does.
+- `Driver::open` only reads the library. It makes no request.
+- The driver makes no request to koona.app or the licence server, ever: the Supporter check is the
+  app's, before it opens a driver.
+
+### Threads
+
+Every method except `open` and `status` may reach iCloud and blocks until it is done: call them
+from a blocking task (`tokio::task::spawn_blocking`), never from the main thread, and drop the
+driver there too. Calls take turns (one lock around the engine). `notify` is called on whatever
+thread the transport runs, never under a lock of the driver; it must not call the driver back on
+that thread but hand over to a task.
+
+### Calls
+
+| Call | Does |
+|---|---|
+| `zones()` | The account's library zones, the oldest first. One request. |
+| `start(Start::New)` | Turns sync on in a new zone for this library. |
+| `start(Start::Join(zone))` | Turns sync on in a zone of the account: the two libraries become one (the same address saved twice merges, as through the relay). Also the answer after a pause that asked the person. |
+| `sync()` | Fetch, apply, follow the library if its zone moved, send; again while a conflict left more to do (at most 8 rounds). Answers the `Status`. |
+| `fetch()`, `send()` | The two halves of `sync`, for a push or a timer. `send` answers whether another round is due. |
+| `status()` | Where sync stands. Reads the library only. |
+| `stop()` | Closes the engine and keeps everything (the app quits, or goes to the background). |
+| `turn_off(delete_copy)` | Sync off; the library stays on the device as it is. With `delete_copy` the zone is deleted first, and the other devices then pause and ask. |
+
+With none or one zone in `zones()` the choice is plain (make one, or join it). With more than one,
+or when the person wants a second library in one account, the app asks.
+
+### Status
+
+`Status` is what the app shows; `Notice::Status` says it changed, `Notice::Applied(koona_sync::Applied)`
+says other devices' changes are in the library (the same value the relay's session gives).
+
+| Field | Means |
+|---|---|
+| `zone` | The library's zone; none while sync is off. |
+| `pause` | Sync waits for the person (below). Every call that would sync answers `Error::Paused`. |
+| `unsent` | Records still to send. |
+| `waiting` | Of those, saves the transport retries by itself (rate limit, network): waiting, not done. |
+| `inbox` | Fetched records that wait for a record they refer to. |
+| `kept` | Records only a newer build may read: ask to update. |
+| `quota_full` | The account's iCloud storage was full at the last send. The next `sync` tries again; once a day, or on an account change, is often enough. |
+| `too_large` | Records that cannot be sent as they are, by uid: a note over 500 KB of text, or a state over 900 KB. They go once they fit. |
+| `moving_to` | The library is moving to this zone. |
+| `last_error` | CloudKit's code of the last failed command, fetch or save. |
+
+| `Pause` | When | What ends it |
+|---|---|---|
+| `SignedOut` | The account signed out. | By itself, when the same account is back. Another account turns it into `AccountSwitched`. |
+| `AccountSwitched` | Another account is signed in. Nothing was sent to it. | `start` (this library into that account) or `turn_off`. |
+| `ZoneDeleted` | The zone was deleted from another device. | `start` or `turn_off`. Nothing is uploaded again by itself. |
+| `ZonePurged` | The person deleted the app's iCloud data in Settings. | `start` or `turn_off`. Nothing is uploaded again by itself. |
+| `UpdateNeeded` | The library moved to a container this build cannot reach. | An update of the app. |
+
+An encrypted data reset (Advanced Data Protection keys) is no pause: the zone is made again and
+every device uploads what it has. A pause is kept in the library and holds across restarts. The
+library on the device is never touched by any of them.
+
+### What it keeps in the library
+
+Schema 18 (`koona_sync::SCHEMA_18`): `icloud_records`, one row a record of the zone (its system
+fields, the copy last fetched while the library does not hold all of it, and flags: to send, waits,
+kept whole, too large), and `icloud_meta` (the zone, the transport's state, the pause, counters).
+Local to the device. Each write is one savepoint with the changes it belongs to: a fetched page is
+applied and written together with the transport state that covers it; a batch's results (system
+fields, a joined conflict) are written before the answer goes back.
+
+A restored copy of a library brings these tables with it as they were when the copy was made.
+That is safe (a stale change tag is a conflict, which is joined), but the app should treat a
+restore like any other: `koona_sync::baseline` afterwards.
+
+### How it holds to the design
+
+- **A save is always a join.** What goes out under a name is the library's state of the record
+  joined with the copy last fetched, field by field by clock, so a device that holds only part of
+  a record (a placeholder for a collection's parent, a bookmark whose collection has not arrived)
+  never takes the rest away from the zone.
+- **The inbox** is the held copies the engine deferred. They are applied again after every fetch,
+  whatever page or run the missing record comes in.
+- **A conflict** (`serverRecordChanged`) applies the server's copy like a fetched one and sends
+  again, on the server's change tag, only if the library still holds more than the server.
+- **Kept whole**: a record of an unknown kind, with a minimum reader (`m`) above this build's
+  model, or that does not read, is stored as it came, never applied and never written over; this
+  build's own edits of it stay on the device until an update reads the record. A field or section
+  this build does not know inside a record it does read is sent on byte for byte with its edits.
+  When the library moves to another zone, everything kept goes along.
+- **The model version** (`n`, `codec::MODEL`) is the engine's schema of synced fields
+  (`koona_sync::library::SCHEMA`).
+- **Zones**: `zone.rs` has the rules. A device that made the newer of two zones closes it and
+  moves; a device in a closed zone follows its `Library` record. A zone that was in the account
+  when a device made its own is another library and is left alone.
+
+### Assumed about CloudKit, not proven by the fake
+
+- The order of `Fetched` and `State`: the driver writes a page with the first `State` after it.
+  If CKSyncEngine ever reports a state before the page it covers, a crash between the two would
+  skip the page until the zone is fetched from the start.
+- After a sign-out the driver opens the engine without saved state when the same account is back,
+  so it does not depend on what CKSyncEngine keeps across a sign-out.
+- Zone changes of the account reach an engine through `Database { modified }` on its first fetch
+  (that is how a device sees the older of two zones); and the reasons of a zone's deletion.
+- `quotaExceeded`, `unknownItem` and `userDeletedZone`, as listed for the fake above.
+- Size: the driver sends no state over 900 KB; CloudKit's limit is about 1 MB a record with
+  system fields and encryption overhead, which was seen for a 1.2 MB record only.
+- System fields are about 2 KB a record on the real container and are stored as they are.
+
 ## Checks
 
 ```sh
-cargo test --manifest-path src-tauri/Cargo.toml -p tauri-plugin-koona-icloud   # macOS: bridge tests over the fake
+cargo test --manifest-path src-tauri/Cargo.toml -p tauri-plugin-koona-icloud   # codec and zones everywhere; on macOS the bridge and the driver over the fake
 src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh                      # by hand: the real container, sandboxed
 ```
 

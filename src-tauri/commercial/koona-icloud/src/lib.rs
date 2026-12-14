@@ -7,10 +7,17 @@
 //!
 //! The Swift side (`swift/`) is one CKSyncEngine per library zone behind a C interface; `bridge` is
 //! its Rust side, typed commands and events with no business logic. A Mac compiles the Swift with
-//! `build.rs`; an iPhone through Tauri's plugin build (`ios/Package.swift`). README.md writes down
-//! the interface the driver codes against.
+//! `build.rs`; an iPhone through Tauri's plugin build (`ios/Package.swift`). On top of it,
+//! `driver` joins the transport to the sync engine (`koona-sync`). README.md writes down both
+//! interfaces: the bridge's for the driver, and the driver's for the app.
 
 pub mod bridge;
+// The driver on top of the bridge: what a record holds (`codec`), the library's zone (`zone`),
+// and the layer between the sync engine and the transport (`driver`).
+pub mod codec;
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+pub mod driver;
+pub mod zone;
 
 pub use bridge::*;
 

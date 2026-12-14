@@ -6,6 +6,7 @@ mod engine;
 mod measure;
 #[cfg(feature = "net")]
 mod net;
+mod ops;
 mod protocol_vectors;
 mod session;
 mod whole_records;

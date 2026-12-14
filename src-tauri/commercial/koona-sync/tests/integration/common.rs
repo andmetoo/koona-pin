@@ -1,6 +1,6 @@
 //! Koona Pin Commercial License (LICENSE-COMMERCIAL.md, see NOTICE.md in `commercial`).
 //!
-//! Libraries for the tests: schema 9 as the app makes it, schemas 10, 11, 13, 14 and 15 on top, the app's SQL
+//! Libraries for the tests: schema 9 as the app makes it, schemas 10, 11, 13, 14, 15 and 18 on top, the app's SQL
 //! functions stubbed, and the writes the app makes (`db.rs`) as plain SQL, so the triggers see
 //! what they see in the app.
 
@@ -96,11 +96,12 @@ fn template_db() -> &'static Mutex<Connection> {
         conn.execute_batch(koona_sync::SCHEMA_14).unwrap();
         conn.execute_batch(APP_SCHEMA_15).unwrap();
         conn.execute_batch(koona_sync::SCHEMA_15).unwrap();
+        conn.execute_batch(koona_sync::SCHEMA_18).unwrap();
         Mutex::new(conn)
     })
 }
 
-/// A library at schema 15 with sync attached as `replica`, foreign keys on as in the app.
+/// A library with the engine's schema 18 and sync attached as `replica`, foreign keys on as in the app.
 pub fn library_at(path: Option<&std::path::Path>, replica: Uuid) -> Connection {
     let mut conn = match path {
         Some(path) => Connection::open(path).unwrap(),

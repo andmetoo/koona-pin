@@ -495,7 +495,8 @@ impl<'c> Ctx<'c> {
                 // The later copy of a field named twice waits too: the older one must not stand
                 // in for it.
                 Incoming::Defer => values[field] = None,
-                Incoming::Invalid => unreachable!("skipped above"),
+                // Skipped above; an empty arm, so bad data from a peer can never panic here.
+                Incoming::Invalid => {}
             }
         }
         // Without every field the record cannot be made: the clock of a missing one is unknown.

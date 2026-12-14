@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 /// The newest schema this build understands. A library with a larger
 /// `user_version` is not opened at all.
-pub const SCHEMA_VERSION: i64 = 17;
+pub const SCHEMA_VERSION: i64 = 18;
 /// "NPIN" in the database header; a file without it is not a library of
 /// this schema line (Р-10, point 11).
 pub const APPLICATION_ID: i32 = 0x4E50_494E;
@@ -641,6 +641,18 @@ fn settings_17(tx: &Transaction) -> HookResult {
 /// Key, the value for a library that existed before schema 17, the value for a new library.
 const SETTINGS_17: &[(&str, &str, &str)] = &[(crate::db::MENU_BAR_ICON, "1", "0"), (crate::db::WELCOME_SEEN, "1", "0")];
 
+/// Schema 18: the tables iCloud sync keeps beside the library (`koona_sync::SCHEMA_18`,
+/// commercial): per record of the library's iCloud zone its system fields, the copy last fetched
+/// while the library does not hold all of it, and what is still to send; and the store's own
+/// state by key. Both stay strictly local to this device (excluded from `koona_sync` capture,
+/// JSON export, `.kpin` lists and MCP): they describe this device's place in one iCloud account.
+/// Every build makes them, so a library moves between builds at one schema number; only the App
+/// Store builds ever write to them.
+fn icloud_tables(tx: &Transaction) -> HookResult {
+    tx.execute_batch(koona_sync::SCHEMA_18)?;
+    Ok(())
+}
+
 /// One step per schema version, in order; never edit a released step.
 pub fn steps() -> Vec<M<'static>> {
     vec![
@@ -661,6 +673,7 @@ pub fn steps() -> Vec<M<'static>> {
         M::up_with_hook(SCHEMA_15, nest_collections),
         M::up(SCHEMA_16),
         M::up_with_hook("", settings_17),
+        M::up_with_hook("", icloud_tables),
     ]
 }
 
@@ -1759,7 +1772,8 @@ mod tests {
         let (objects_before, data_before, settings_before) = (objects(&conn), data(&conn), settings(&conn));
         assert!(db::setting(&conn, db::MENU_BAR_ICON).is_err(), "schema 16 has no such setting");
 
-        migrate(&mut conn, Some(&folder.join("backups"))).unwrap();
+        let to_17 = Migrations::new(steps().into_iter().take(17).collect());
+        migrate_with(&to_17, 17, &mut conn, Some(&folder.join("backups"))).unwrap();
         assert_eq!(user_version(&conn).unwrap(), 17);
         assert!(folder.join("backups/koonapin.before-v17.db").exists());
         let check: String = conn.query_row("PRAGMA integrity_check", [], |r| r.get(0)).unwrap();
@@ -1781,7 +1795,7 @@ mod tests {
         let mut conn = Connection::open(&path).unwrap();
         library::configure(&conn).unwrap();
         migrate(&mut conn, Some(&folder.join("backups"))).unwrap();
-        assert_eq!(user_version(&conn).unwrap(), 17);
+        assert_eq!(user_version(&conn).unwrap(), SCHEMA_VERSION);
         assert_eq!(db::setting(&conn, db::MENU_BAR_ICON).unwrap(), "0");
         assert_eq!(db::setting(&conn, db::WELCOME_SEEN).unwrap(), "0", "a new library gets the welcome");
         let state = db::DbState::new(conn);
@@ -1796,5 +1810,62 @@ mod tests {
         library::configure(&conn).unwrap();
         migrate(&mut conn, None).unwrap();
         assert_eq!(db::setting(&conn, db::MENU_BAR_ICON).unwrap(), "0");
+    }
+
+    /// Schema 18: adds the local tables of iCloud sync without touching anything else, in a
+    /// library with sync on as in one without.
+    #[test]
+    fn schema_18_adds_the_icloud_tables_and_keeps_everything_else() {
+        let folder = folder("schema-18");
+        let path = folder.join("koonapin.db");
+        let conn = fixtures::fresh_at(&path, 17);
+        fixtures::generated(&conn, 100, 18);
+        fixtures::finish(conn);
+        let mut conn = Connection::open(&path).unwrap();
+        library::configure(&conn).unwrap();
+        koona_sync::attach(&conn, uuid::Uuid::new_v4()).unwrap();
+        let objects = |conn: &Connection| {
+            rows(
+                conn,
+                "SELECT type, name, sql FROM sqlite_schema WHERE name NOT LIKE 'icloud_%' AND name NOT LIKE 'sqlite_autoindex_icloud_%' ORDER BY name",
+            )
+        };
+        let data = |conn: &Connection| {
+            ["bookmarks", "collections", "tags", "bookmark_tags", "app_settings", "tombstones", "offline_copies", "feeds", "sync_vector", "published_lists", "bundle_drafts"]
+                .iter()
+                .flat_map(|t| rows(conn, &format!("SELECT * FROM {t} ORDER BY rowid")))
+                .collect::<Vec<_>>()
+        };
+        let (objects_before, data_before) = (objects(&conn), data(&conn));
+
+        migrate(&mut conn, Some(&folder.join("backups"))).unwrap();
+        assert_eq!(user_version(&conn).unwrap(), 18);
+        assert!(folder.join("backups/koonapin.before-v18.db").exists());
+        let check: String = conn.query_row("PRAGMA integrity_check", [], |r| r.get(0)).unwrap();
+        assert_eq!(check, "ok");
+        assert!(rows(&conn, "PRAGMA foreign_key_check").is_empty());
+        assert_eq!(objects(&conn), objects_before, "no existing object changed");
+        assert_eq!(data(&conn), data_before, "no existing row changed");
+        assert_eq!(rows(&conn, "SELECT count(*) FROM sync_clock"), ["Integer(0)"]);
+
+        // The tables take what the driver writes, and writing to them records no change.
+        conn.execute(
+            "INSERT INTO icloud_records (name, kind, version, system, held, flags) VALUES ('library', 'Library', 15, x'01', x'02', 1)",
+            [],
+        )
+        .unwrap();
+        conn.execute("INSERT INTO icloud_meta (key, value) VALUES ('zone', 'library-0193a0c4-7b2e-7c3d-9e4f-000000000001')", []).unwrap();
+        assert!(conn.execute("INSERT INTO icloud_records (name, kind) VALUES ('library', 'Library')", []).is_err(), "one row a name");
+        let plan = rows(&conn, "EXPLAIN QUERY PLAN SELECT name FROM icloud_records WHERE flags != 0");
+        assert!(plan.iter().any(|p| p.contains("icloud_records_flags")), "{plan:?}");
+        assert_eq!(rows(&conn, "SELECT count(*) FROM sync_clock"), ["Integer(0)"]);
+
+        // A new library gets them with every other step.
+        let path = folder.join("new.db");
+        let mut conn = Connection::open(&path).unwrap();
+        library::configure(&conn).unwrap();
+        migrate(&mut conn, None).unwrap();
+        assert_eq!(user_version(&conn).unwrap(), SCHEMA_VERSION);
+        assert!(table_exists(&conn, "icloud_records").unwrap() && table_exists(&conn, "icloud_meta").unwrap());
     }
 }
