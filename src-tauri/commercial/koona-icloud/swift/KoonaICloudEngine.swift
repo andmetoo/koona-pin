@@ -60,6 +60,17 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
   let host: Host
   let zoneID: CKRecordZone.ID
   var engine: CKSyncEngine!
+  /// Saves skipped until the send in progress ends: the provider had no usable answer, or the
+  /// engine will retry them itself. Without this a send would ask for them again and again.
+  private let deferredLock = NSLock()
+  private var deferred = Set<CKRecord.ID>()
+
+  /// The failures CKSyncEngine retries by itself, keeping the save pending (Apple's CKSyncEngine
+  /// page, "Error Handling"; `operationCancelled` as Apple's sample treats it).
+  static let retriedByEngine: Set<CKError.Code> = [
+    .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable, .notAuthenticated, .operationCancelled,
+    .requestRateLimited, .accountTemporarilyUnavailable,
+  ]
 
   /// Throws `badState` for a state that does not decode: starting without it would silently drop
   /// its pending saves, so the driver must know and queue them again.
@@ -83,6 +94,49 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
 
   // MARK: Transport
 
+  func pending() -> [String] {
+    engine.state.pendingRecordZoneChanges.compactMap {
+      if case .saveRecord(let id) = $0, id.zoneID == zoneID { return id.recordName }
+      return nil
+    }
+  }
+
+  func shutdown() {
+    host.close()
+    let engine = self.engine!
+    blocking { await engine.cancelOperations() }
+  }
+
+  private func deferUntilSent(_ ids: [CKRecord.ID]) {
+    deferredLock.lock()
+    deferred.formUnion(ids)
+    deferredLock.unlock()
+  }
+
+  private func clearDeferred() {
+    deferredLock.lock()
+    deferred.removeAll()
+    deferredLock.unlock()
+  }
+
+  private func isDeferred(_ id: CKRecord.ID) -> Bool {
+    deferredLock.lock()
+    defer { deferredLock.unlock() }
+    return deferred.contains(id)
+  }
+
+  /// Puts these saves back among the pending changes if the engine took them out.
+  private func keepPending(_ ids: [CKRecord.ID], in syncEngine: CKSyncEngine) {
+    let pending = Set(syncEngine.state.pendingRecordZoneChanges.compactMap { change -> CKRecord.ID? in
+      if case .saveRecord(let id) = change { return id }
+      return nil
+    })
+    let missing = ids.filter { !pending.contains($0) }
+    if !missing.isEmpty {
+      syncEngine.state.add(pendingRecordZoneChanges: missing.map { .saveRecord($0) })
+    }
+  }
+
   func queue(saves: [String]) {
     engine.state.add(pendingRecordZoneChanges: saves.map { .saveRecord(CKRecord.ID(recordName: $0, zoneID: zoneID)) })
   }
@@ -97,11 +151,16 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
   }
 
   func send() -> Result<Void, BridgeError> {
+    clearDeferred()
     let engine = self.engine!
     let zoneID = self.zoneID
     return blocking {
       do {
         try await engine.sendChanges(CKSyncEngine.SendChangesOptions(scope: .zoneIDs([zoneID])))
+        return .success(())
+      } catch let error as CKError where error.code == .partialFailure {
+        // Some saves failed: each one already reached Rust in its `sent` event (seen on the real
+        // container: a stale save, a zone not found, an oversized record all end the send so).
         return .success(())
       } catch {
         return .failure(BridgeError(error))
@@ -115,6 +174,9 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
     return blocking {
       do {
         try await engine.fetchChanges(CKSyncEngine.FetchChangesOptions(scope: .zoneIDs([zoneID])))
+        return .success(())
+      } catch let error as CKError where error.code == .partialFailure {
+        // A zone's own failure already reached Rust as `fetchFailed`.
         return .success(())
       } catch {
         return .failure(BridgeError(error))
@@ -194,8 +256,15 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
         deleted: sent.deletedZoneIDs.map { $0.zoneName },
         failed: sent.failedZoneSaves.map { WireZoneFailure(zone: $0.zone.zoneID.zoneName, code: ckCodeName($0.error.code)) }
           + sent.failedZoneDeletes.map { WireZoneFailure(zone: $0.key.zoneName, code: ckCodeName($0.value.code)) }))
-    case .willFetchChanges, .willFetchRecordZoneChanges, .didFetchRecordZoneChanges, .didFetchChanges, .willSendChanges,
-      .didSendChanges:
+    case .didFetchRecordZoneChanges(let done):
+      if let error = done.error {
+        host.send(.fetchFailed(zone: done.zoneID.zoneName, code: ckCodeName(error.code)))
+      }
+    case .didSendChanges:
+      // Skipped saves are asked for again by the next send (in automatic mode, the next one the
+      // engine schedules).
+      clearDeferred()
+    case .willFetchChanges, .willFetchRecordZoneChanges, .didFetchChanges, .willSendChanges:
       break
     @unknown default:
       break
@@ -208,14 +277,14 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
     }
     var failed: [WireFailure] = []
     var retry: [CKRecord.ID] = []
+    var retried: [CKRecord.ID] = []
     for failure in sent.failedRecordSaves {
       let id = failure.record.recordID
       let code = failure.error.code
       switch code {
-      case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable, .notAuthenticated, .operationCancelled,
-        .requestRateLimited, .accountTemporarilyUnavailable:
-        // CKSyncEngine keeps these pending and retries them by itself.
-        break
+      case _ where CloudEngine.retriedByEngine.contains(code):
+        // The engine retries these; they must still be pending afterwards (checked below).
+        retried.append(id)
       case .batchRequestFailed:
         // Refused only because another save of its atomic batch failed: it goes again unchanged.
         retry.append(id)
@@ -233,16 +302,71 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
       // In manual mode these go with the next `send`, not the one running now.
       syncEngine.state.add(pendingRecordZoneChanges: retry.map { .saveRecord($0) })
     }
+    if !retried.isEmpty {
+      // Kept pending whatever the engine does, and not asked for again in this send: offline, a
+      // send would otherwise spin on them.
+      deferUntilSent(retried)
+      keepPending(retried, in: syncEngine)
+    }
   }
 
   func nextRecordZoneChangeBatch(_ context: CKSyncEngine.SendChangesContext, syncEngine: CKSyncEngine) async
     -> CKSyncEngine.RecordZoneChangeBatch?
   {
-    let pending = syncEngine.state.pendingRecordZoneChanges.filter { context.options.scope.contains($0) }
+    let pending = syncEngine.state.pendingRecordZoneChanges.filter { change in
+      guard context.options.scope.contains(change) else { return false }
+      if case .saveRecord(let id) = change { return !isDeferred(id) }
+      return true
+    }
     if pending.isEmpty { return nil }
     let host = self.host
-    return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pending) { [self] id in
-      host.record(zone: id.zoneID.zoneName, name: id.recordName).flatMap { self.record($0) }
+    let outcome = ProviderOutcome()
+    let batch = await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pending) { [self] id in
+      switch host.record(zone: id.zoneID.zoneName, name: id.recordName) {
+      case .record(let wire):
+        if let record = self.record(wire) { return record }
+        outcome.add(unavailable: id)
+      case .drop:
+        outcome.add(dropped: id)
+      case .unavailable:
+        outcome.add(unavailable: id)
+      }
+      return nil
     }
+    let (dropped, unavailable) = outcome.taken()
+    if !dropped.isEmpty {
+      // As Apple's sample does: the change is removed explicitly, whatever "skips" means.
+      syncEngine.state.remove(pendingRecordZoneChanges: dropped.map { .saveRecord($0) })
+    }
+    if !unavailable.isEmpty {
+      deferUntilSent(unavailable)
+      keepPending(unavailable, in: syncEngine)
+    }
+    return batch
+  }
+}
+
+/// What the record provider decided, collected across its calls.
+final class ProviderOutcome: @unchecked Sendable {
+  private let lock = NSLock()
+  private var dropped: [CKRecord.ID] = []
+  private var unavailable: [CKRecord.ID] = []
+
+  func add(dropped id: CKRecord.ID) {
+    lock.lock()
+    dropped.append(id)
+    lock.unlock()
+  }
+
+  func add(unavailable id: CKRecord.ID) {
+    lock.lock()
+    unavailable.append(id)
+    lock.unlock()
+  }
+
+  func taken() -> ([CKRecord.ID], [CKRecord.ID]) {
+    lock.lock()
+    defer { lock.unlock() }
+    return (dropped, unavailable)
   }
 }

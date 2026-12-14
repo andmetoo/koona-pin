@@ -83,6 +83,8 @@ enum Event {
   case sentDatabase(saved: [String], deleted: [String], failed: [WireZoneFailure])
   /// The record provider asks what the library holds under this name now.
   case record(zone: String, name: String)
+  /// A zone's fetch ended with an error (`didFetchRecordZoneChanges`).
+  case fetchFailed(zone: String, code: String)
 
   var json: [String: Any] {
     func encoded<T: Encodable>(_ value: T) -> Any {
@@ -97,6 +99,7 @@ enum Event {
     case .sent(let s, let f): return ["event": "sent", "saved": encoded(s), "failed": encoded(f)]
     case .sentDatabase(let s, let d, let f): return ["event": "sentDatabase", "saved": s, "deleted": d, "failed": encoded(f)]
     case .record(let zone, let name): return ["event": "record", "zone": zone, "name": name]
+    case .fetchFailed(let zone, let code): return ["event": "fetchFailed", "zone": zone, "code": code]
     }
   }
 }
@@ -108,11 +111,24 @@ struct SentReply {
   var createZone = false
 }
 
+/// What the record provider got for a name.
+enum Provided {
+  /// The record to send.
+  case record(WireRecord)
+  /// The driver has nothing to send under this name: the pending save is removed.
+  case drop
+  /// No usable answer (no handler, a handler that failed, a reply that does not read, an engine
+  /// being closed): the save stays pending and is skipped until the send in progress ends.
+  case unavailable
+}
+
 /// Rust on the other side of a handle.
 final class Host: @unchecked Sendable {
   let handle: UInt64
   let callback: KoonaICloudCallback
   let free: KoonaICloudFreeReply
+  private let lock = NSLock()
+  private var closed = false
 
   init(handle: UInt64, callback: @escaping KoonaICloudCallback, free: @escaping KoonaICloudFreeReply) {
     self.handle = handle
@@ -120,8 +136,23 @@ final class Host: @unchecked Sendable {
     self.free = free
   }
 
+  /// No event reaches Rust any more: the engine is being closed.
+  func close() {
+    lock.lock()
+    closed = true
+    lock.unlock()
+  }
+
+  var isClosed: Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    return closed
+  }
+
+  /// The event to Rust and its reply; nil once closed or when the reply does not read.
   @discardableResult
   func send(_ event: Event) -> Any? {
+    if isClosed { return nil }
     let data = try! JSONSerialization.data(withJSONObject: event.json)
     let text = String(data: data, encoding: .utf8)!
     guard let reply = text.withCString({ callback(handle, $0) }) else { return nil }
@@ -129,13 +160,15 @@ final class Host: @unchecked Sendable {
     return try? JSONSerialization.jsonObject(with: Data(String(cString: reply).utf8), options: [.fragmentsAllowed])
   }
 
-  /// The record provider: the library's record under this name now, or nil when it has nothing to
-  /// send (the change is dropped, as CKSyncEngine drops it).
-  func record(zone: String, name: String) -> WireRecord? {
-    guard let reply = send(.record(zone: zone, name: name)) as? [String: Any], !reply.isEmpty,
-      let data = try? JSONSerialization.data(withJSONObject: reply)
-    else { return nil }
-    return try? JSONDecoder().decode(WireRecord.self, from: data)
+  /// The record provider: the library's record under this name now (`{record}`), an explicit
+  /// `{"drop": true}`, or anything else, which keeps the save pending.
+  func record(zone: String, name: String) -> Provided {
+    guard let reply = send(.record(zone: zone, name: name)) as? [String: Any] else { return .unavailable }
+    if reply["drop"] as? Bool == true { return .drop }
+    guard let data = try? JSONSerialization.data(withJSONObject: reply),
+      let record = try? JSONDecoder().decode(WireRecord.self, from: data), Data(base64Encoded: record.state) != nil
+    else { return .unavailable }
+    return .record(record)
   }
 
   func sent(saved: [WireSaved], failed: [WireFailure]) -> SentReply {
@@ -192,12 +225,17 @@ func ckCodeName(_ code: CKError.Code) -> String {
   case .invalidArguments: return "invalidArguments"
   case .internalError: return "internalError"
   case .serverRejectedRequest: return "serverRejectedRequest"
+  case .partialFailure: return "partialFailure"
   default: return "other:\(code.rawValue)"
   }
 }
 
 /// What both engines do for one zone of the private database.
 protocol Transport: AnyObject {
+  /// The pending record saves of the zone, by name.
+  func pending() -> [String]
+  /// Stops the engine: no event reaches Rust after it returns, and running work is cancelled.
+  func shutdown()
   func queue(saves: [String])
   func createZone()
   func deleteZone()
@@ -298,9 +336,10 @@ public func koonaICloudCall(
     }
     return reply([String: Any]())
   case "close":
+    engines.get(handle)?.shutdown()
     engines.set(handle, nil)
     return reply([String: Any]())
-  case "queue", "createZone", "deleteZone", "send", "fetch":
+  case "queue", "createZone", "deleteZone", "send", "fetch", "pending":
     guard let engine = engines.get(handle) else {
       return reply(BridgeError(code: "noEngine", message: "no engine is open under this handle").json)
     }
@@ -314,6 +353,7 @@ public func koonaICloudCall(
     case "deleteZone":
       engine.deleteZone()
       return reply([String: Any]())
+    case "pending": return reply(["names": engine.pending()])
     case "send": return reply(engine.send())
     default: return reply(engine.fetch())
     }

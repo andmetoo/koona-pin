@@ -146,6 +146,8 @@ final class FakeEngine: Transport, @unchecked Sendable {
   /// CKSyncEngine sends at most this many changes a request (Apple's CKSyncEngine page); the
   /// fake's fetch pages are the same size.
   static let batch = 250
+  /// The largest record state the fake accepts, in bytes (CloudKit's limit is about 1 MB per record).
+  static let recordLimit = 1_000_000
   let host: Host
   let zoneName: String
   var state: FakeState
@@ -167,6 +169,16 @@ final class FakeEngine: Transport, @unchecked Sendable {
 
   private func persist() {
     host.send(.state(try! JSONEncoder().encode(state).base64EncodedString()))
+  }
+
+  func pending() -> [String] {
+    commands.lock()
+    defer { commands.unlock() }
+    return state.pendingSaves
+  }
+
+  func shutdown() {
+    host.close()
   }
 
   func queue(saves: [String]) {
@@ -232,12 +244,28 @@ final class FakeEngine: Transport, @unchecked Sendable {
     while true {
       let names = Array(state.pendingSaves.filter { round.contains($0) }.prefix(FakeEngine.batch))
       if names.isEmpty { break }
-      // RecordZoneChangeBatch(pendingChanges:recordProvider:): a name the provider has nothing for
-      // is dropped from the pending changes.
-      let records = names.compactMap { host.record(zone: zoneName, name: $0) }
-      let taken = Set(names)
-      round.subtract(taken)
+      // The record provider: a record is sent, an explicit drop leaves the pending changes, and no
+      // usable answer keeps the save pending, skipped until this send ends.
+      var records: [WireRecord] = []
+      var taken = Set<String>()
+      for name in names {
+        switch host.record(zone: zoneName, name: name) {
+        case .record(let record):
+          records.append(record)
+          taken.insert(name)
+        case .drop:
+          taken.insert(name)
+        case .unavailable:
+          break
+        }
+      }
+      round.subtract(names)
       state.pendingSaves.removeAll { taken.contains($0) }
+      // A batch with nothing to save is not sent (seen on the real container).
+      if records.isEmpty {
+        persist()
+        continue
+      }
       let (saved, failed) = save(records)
       let answer = host.sent(saved: saved, failed: failed)
       if answer.createZone { state.pendingZoneSave = true }
@@ -258,7 +286,7 @@ final class FakeEngine: Transport, @unchecked Sendable {
     let zone = db.zone(zoneName)
     var saved: [String] = []
     var deleted: [String] = []
-    var failed: [WireZoneFailure] = []
+    let failed: [WireZoneFailure] = []
     if state.pendingZoneDelete {
       if zone.exists {
         zone.records = [:]
@@ -266,11 +294,9 @@ final class FakeEngine: Transport, @unchecked Sendable {
         zone.generation += 1
         zone.deletedReason = "deleted"
         db.note(zoneName, deleted: "deleted")
-        deleted.append(zoneName)
-      } else {
-        // Already gone (another device turned sync off, or the user purged it).
-        failed.append(WireZoneFailure(zone: zoneName, code: "zoneNotFound"))
       }
+      // Deleting a zone that is already gone succeeds (seen on the real container).
+      deleted.append(zoneName)
     } else {
       if !zone.exists {
         zone.exists = true
@@ -300,6 +326,11 @@ final class FakeEngine: Transport, @unchecked Sendable {
       }
       guard zone.exists else {
         fail(zone.deletedReason == "purged" ? "userDeletedZone" : "zoneNotFound")
+        continue
+      }
+      if record.state.count / 4 * 3 > FakeEngine.recordLimit {
+        // CloudKit refuses a record over its size limit (a 1.2 MB one, seen on the real container).
+        fail("limitExceeded")
         continue
       }
       let stored = zone.records[record.name]

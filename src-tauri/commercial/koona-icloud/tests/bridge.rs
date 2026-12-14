@@ -35,6 +35,8 @@ struct Kept {
     requeue_conflicts: bool,
     /// Make the zone again and requeue after `zoneNotFound`.
     recreate_zone: bool,
+    /// Names the provider gives no usable answer for (as a panicking handler does).
+    unanswered: Vec<String>,
 }
 
 struct Device {
@@ -101,6 +103,7 @@ fn handle(kept: &Mutex<Kept>, event: Event) -> Reply {
             kept.state = Some(state.clone());
             Reply::Nothing
         }
+        Event::Record { name, .. } if kept.unanswered.contains(name) => Reply::Nothing,
         Event::Record { name, .. } => Reply::Record(kept.records.get(name).cloned()),
         Event::Fetched { modified, .. } => {
             for record in modified {
@@ -429,9 +432,38 @@ fn a_name_the_provider_has_nothing_for_is_dropped() {
     let a = device_with(&[]);
     a.take_events();
     a.save(&["missing"]);
-    assert_eq!(sent_events(&a.take_events()), vec![(0, vec![])]);
-    a.engine().send().unwrap();
+    // A batch with nothing in it is not sent (as on the real container).
     assert!(sent_events(&a.take_events()).is_empty());
+    assert!(a.engine().pending().unwrap().is_empty());
+}
+
+#[test]
+fn no_usable_answer_keeps_the_save_pending_and_asks_once_per_send() {
+    let _cloud = cloud();
+    let a = device_with(&[]);
+    a.write("later", "{}");
+    a.set(|k| k.unanswered = vec!["later".into()]);
+    a.save(&["later"]);
+    let events = a.take_events();
+    assert_eq!(events.iter().filter(|e| matches!(e, Event::Record { name, .. } if name == "later")).count(), 1);
+    assert!(sent_events(&events).is_empty());
+    assert_eq!(a.engine().pending().unwrap(), vec!["later".to_string()]);
+    a.set(|k| k.unanswered.clear());
+    a.engine().send().unwrap();
+    assert_eq!(sent_events(&a.take_events()), vec![(1, vec![])]);
+    assert!(a.engine().pending().unwrap().is_empty());
+}
+
+#[test]
+fn closing_stops_events_and_keeps_pending_saves_in_the_state() {
+    let _cloud = cloud();
+    let mut a = device_with(&[]);
+    a.write("kept", "{}");
+    a.engine().queue(&["kept".to_string()]).unwrap();
+    a.engine = None;
+    a.take_events();
+    a.open(true);
+    assert_eq!(a.engine().pending().unwrap(), vec!["kept".to_string()]);
 }
 
 #[test]
@@ -474,20 +506,31 @@ fn a_saved_state_that_does_not_decode_fails_the_open() {
 }
 
 #[test]
-fn deleting_a_zone_that_is_already_gone_fails_with_zone_not_found() {
+fn deleting_a_zone_that_is_already_gone_succeeds() {
     let _cloud = cloud();
     let a = device_with(&["b1"]);
-    a.engine().delete_zone().unwrap();
-    a.engine().send().unwrap();
-    assert!(a.take_events().iter().any(|e| matches!(e, Event::SentDatabase { deleted, failed, .. } if deleted == &vec![ZONE.to_string()] && failed.is_empty())));
+    for _ in 0..2 {
+        a.engine().delete_zone().unwrap();
+        a.engine().send().unwrap();
+        // As on the real container: a second delete is reported as deleted too.
+        assert!(a.take_events().iter().any(|e| matches!(e, Event::SentDatabase { deleted, failed, .. } if deleted == &vec![ZONE.to_string()] && failed.is_empty())));
+    }
     assert!(list_zones(EngineKind::Fake).unwrap().is_empty());
-    a.engine().delete_zone().unwrap();
-    a.engine().send().unwrap();
-    let failed = a
-        .take_events()
-        .into_iter()
-        .find_map(|e| if let Event::SentDatabase { failed, .. } = e { Some(failed) } else { None })
-        .expect("a database event");
-    assert_eq!(failed.len(), 1);
-    assert_eq!((failed[0].zone.as_str(), &failed[0].code), (ZONE, &FailureCode::ZoneNotFound));
+}
+
+#[test]
+fn a_record_over_the_size_limit_fails_by_name_and_leaves() {
+    let _cloud = cloud();
+    let a = device_with(&[]);
+    a.take_events();
+    a.write("huge", &"x".repeat(1_200_000));
+    a.save(&["huge"]);
+    assert_eq!(sent_events(&a.take_events()), vec![(0, vec![("huge".to_string(), FailureCode::LimitExceeded)])]);
+    assert!(a.engine().pending().unwrap().is_empty());
+}
+
+#[test]
+fn a_zone_fetch_error_reads_as_fetch_failed() {
+    let event: Event = serde_json::from_str(r#"{"event":"fetchFailed","zone":"library-x","code":"zoneNotFound"}"#).unwrap();
+    assert!(matches!(event, Event::FetchFailed { zone, code: FailureCode::ZoneNotFound } if zone == "library-x"));
 }

@@ -202,6 +202,10 @@ pub enum Event {
     /// The record provider, while a batch is built: answer with [`Reply::Record`], the library's
     /// record under this name now.
     Record { zone: String, name: String },
+    /// A zone's fetch ended with an error (`didFetchRecordZoneChanges`): `ZoneNotFound`,
+    /// `UserDeletedZone`… The command itself still returns once the fetch is over.
+    #[serde(rename = "fetchFailed")]
+    FetchFailed { zone: String, code: FailureCode },
 }
 
 /// The answer to an event.
@@ -210,7 +214,9 @@ pub enum Reply {
     /// For events that need no answer.
     #[default]
     Nothing,
-    /// For [`Event::Record`]: the record to send, or none to drop the pending save.
+    /// For [`Event::Record`]: the record to send, or none to drop the pending save for good (the
+    /// library has nothing to send under this name). Any other answer to `Record`, a handler
+    /// that panics, or no handler keeps the save pending and skips it until the send ends.
     Record(Option<Record>),
     /// For [`Event::Sent`]: names to save again (they go with the next send in manual mode), and
     /// whether to make the zone again first (after [`FailureCode::ZoneNotFound`]).
@@ -222,7 +228,7 @@ impl Reply {
         match self {
             Reply::Nothing => Value::Null,
             Reply::Record(Some(record)) => serde_json::to_value(record).unwrap_or(Value::Null),
-            Reply::Record(None) => json!({}),
+            Reply::Record(None) => json!({ "drop": true }),
             Reply::Sent { requeue, create_zone } => json!({ "requeue": requeue, "createZone": create_zone }),
         }
     }
@@ -427,6 +433,11 @@ mod apple {
             call(self.handle, "queue", json!({ "names": names })).map(drop)
         }
 
+        /// The record saves still pending in the zone, by name (for progress: queued minus pending).
+        pub fn pending(&self) -> Result<Vec<String>, Error> {
+            field(&call(self.handle, "pending", json!({}))?, "names")
+        }
+
         /// The zone is made with the next send.
         pub fn create_zone(&self) -> Result<(), Error> {
             call(self.handle, "createZone", json!({})).map(drop)
@@ -448,6 +459,8 @@ mod apple {
         }
     }
 
+    /// Closing cancels the engine's running work and waits for it, and no event reaches the handler
+    /// after it: a save whose batch was being built stays pending in the engine's last state.
     impl Drop for Engine {
         fn drop(&mut self) {
             let _ = call(self.handle, "close", json!({}));
