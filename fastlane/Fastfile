@@ -236,6 +236,8 @@ lane :pull do |options|
       sh("fastlane", "deliver", "download_metadata", "--api_key_path", path, "--app_identifier", APP_ID, "--platform", name, "--metadata_path", target, "--force", log: false)
       # Fields this app has nothing in (tvOS, sub-categories): an empty file each time is only noise.
       Dir[File.join(target, "**", "{apple_tv_privacy_policy,*_sub_category}.txt")].each { |file| File.delete(file) }
+      # A first version's «What's New» comes down as an empty file, which a lane would then refuse.
+      Dir[File.join(target, "*", "release_notes.txt")].each { |file| File.delete(file) if File.read(file).strip.empty? }
       # The app's own fields come down with each platform; one copy is kept (SHARED_FIELDS).
       if platform == "macos"
         (SHARED_FILES.map { |file| File.join(target, file) } + Dir[File.join(target, "*", "{#{SHARED_FIELDS.join(",")}}.txt")]).each { |file| FileUtils.rm_f(file) }
