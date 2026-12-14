@@ -461,6 +461,8 @@ mod apple {
 
     /// Closing cancels the engine's running work and waits for it, and no event reaches the handler
     /// after it: a save whose batch was being built stays pending in the engine's last state.
+    /// It waits for a handler call already under way, so never drop an `Engine` while holding a lock
+    /// its handler takes: that deadlocks.
     impl Drop for Engine {
         fn drop(&mut self) {
             let _ = call(self.handle, "close", json!({}));

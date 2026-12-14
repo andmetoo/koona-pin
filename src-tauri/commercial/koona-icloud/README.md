@@ -74,7 +74,9 @@ every platform. `Engine` and the free functions exist only on macOS and iOS.
   handler after that. A batch being built at that moment is not sent and its saves stay pending
   in the last `State` the driver persisted. A `Sent` that was on its way is lost, so after a close
   in the middle of a send the driver may save a record again on an old change tag and get a
-  `ServerRecordChanged` it resolves as usual. Close from a blocking task, never from a handler.
+  `ServerRecordChanged` it resolves as usual. Close from a blocking task, never from a handler,
+  and never while holding a lock the handler takes: closing waits for a handler call already under
+  way, so that deadlocks.
 
 ### Opening
 
@@ -105,7 +107,7 @@ let engine = Engine::open(
 | `engine.queue(&names)` | Adds pending saves of these record names in the zone. The record itself is asked for later (`Event::Record`). | — |
 | `engine.create_zone()` | The zone is saved with the next send. Call it when you first make the library's zone; it does no harm when the zone already exists. | — |
 | `engine.delete_zone()` | The zone and all its records are deleted with the next send ("turn off and delete iCloud data"). | — |
-| `engine.send()` | `sendChanges` scoped to the zone: zone changes first, then batches of records (CKSyncEngine sizes them, at most 250). Saves that failed come in `Sent` events; the command still returns `Ok` (CloudKit's `partialFailure` is not an error here). | `Error { code }`, e.g. `notAuthenticated` |
+| `engine.send()` | `sendChanges` scoped to the zone: zone changes first, then batches of records (CKSyncEngine sizes them, at most 250). Saves that failed come in `Sent` events and do not fail the command (CloudKit's `partialFailure` is not an error here). Saves the engine keeps for its own retry (`requestRateLimited`, `zoneBusy`…) do: the command fails with that code, and they stay pending. | `Error { code }`, e.g. `notAuthenticated` |
 | `engine.fetch()` | `fetchChanges` scoped to the zone: database changes, then pages of records. A zone's own fetch error comes as `Event::FetchFailed`; the command still returns `Ok`. | as above |
 | `engine.pending()` | The record names still pending in the zone (for progress, or a check). | — |
 | `list_zones(kind)` | The account's zones, sorted, without the default zone. One request. | CloudKit's code |
@@ -142,9 +144,11 @@ bridge's own: `noEngine`, `unavailable`, `invalidArguments`, `unknownCommand`, `
 
 The engine itself retries network failures, `zoneBusy`, `serviceUnavailable`, `requestRateLimited`,
 `notAuthenticated`, `accountTemporarilyUnavailable` and `operationCancelled` (Apple's CKSyncEngine
-page, "Error Handling"), and they are never reported. The Swift side does not rely on that: after
-such a failure it puts the save back among the pending changes if the engine took it out, and
-skips it until the send ends. A save that fails only because another save in its atomic batch
+page, "Error Handling"). They never come as a `Failure`; the `send()` command fails with the code
+instead. The Swift side does not rely on the engine keeping them: after such a failure it puts the
+save back among the pending changes if the engine took it out (not for `notAuthenticated` and
+`accountTemporarilyUnavailable`, where a sign-out clears them on purpose), and skips it until the
+send ends. A save that fails only because another save in its atomic batch
 failed (`batchRequestFailed`) is queued again by the Swift side without a report. Every other code
 reaches Rust, and that save is no longer pending (seen on the real container for
 `serverRecordChanged`, `zoneNotFound` and `limitExceeded`).

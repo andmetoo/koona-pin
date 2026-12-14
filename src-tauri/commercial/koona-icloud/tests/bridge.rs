@@ -455,7 +455,7 @@ fn no_usable_answer_keeps_the_save_pending_and_asks_once_per_send() {
 }
 
 #[test]
-fn closing_stops_events_and_keeps_pending_saves_in_the_state() {
+fn a_closed_engine_keeps_its_pending_saves_in_its_state() {
     let _cloud = cloud();
     let mut a = device_with(&[]);
     a.write("kept", "{}");
