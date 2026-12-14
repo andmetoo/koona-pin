@@ -1,0 +1,323 @@
+# The stores' listings, kept as files and sent with fastlane (docs/building.md, «Store listings»).
+#
+#   fastlane check                       every text's length and every screenshot's size, nothing sent
+#   fastlane mac listing                 what would be sent for the Mac App Store listing (a dry run)
+#   fastlane mac listing upload:true     texts, screenshots and review information → App Store Connect
+#   fastlane ios listing version:2.34.0 [upload:true]
+#   fastlane mac beta_notes build:785 [external:true]   «What to Test» and export compliance for a build
+#   fastlane android listing [upload:true]              Google Play (needs PLAY_JSON_KEY_PATH)
+#   fastlane pull                        the live App Store texts → fastlane/metadata (to see what changed)
+#   fastlane android pull                the live Google Play texts and pictures → fastlane/metadata/android
+#
+# Nothing here uploads a build, and nothing submits a version for App Review: the builds are
+# scripts/build-macos.mjs and scripts/build-ios.mjs, and a submission is the owner's click.
+# The key is the upload's (APPLE_STORE_KEY, _ISSUER, _KEY_PATH of .env). Review information (a name,
+# a phone number, the review account) is private: it is read from KOONA_STORE_REVIEW_DIR, by default
+# doc/appstore/fastlane/<platform>/review_information, and never kept in this repository.
+
+require "json"
+require "tmpdir"
+
+APP_ID = "app.koona.pin"
+ROOT = File.expand_path("..", __dir__)
+HERE = __dir__
+
+# Apple's and Google's limits, in characters.
+APPLE_LIMITS = { "name" => 30, "subtitle" => 30, "keywords" => 100, "promotional_text" => 170, "description" => 4000, "release_notes" => 4000 }.freeze
+PLAY_LIMITS = { "title" => 30, "short_description" => 80, "full_description" => 4000 }.freeze
+# What a listing must not say on a store (App Review 2.3.7, 2.3.10, 3.1.1): the other systems and stores, prices.
+APPLE_WORDS = /\b(Windows|Linux|Android|Google Play|GitHub|Paddle|free trial)\b|[$€£₽]\s?\d/i
+# Pixel sizes a store takes for a screenshot, by folder.
+SHOT_SIZES = {
+  "ios" => [[1320, 2868], [1290, 2796], [1260, 2736], [1398, 2034]],
+  "macos" => [[1280, 800], [1440, 900], [2560, 1600], [2880, 1800]],
+}.freeze
+
+# What App Store Connect keeps once for the app, not per platform. One copy, the iPhone folder's:
+# a second one under metadata/macos would be sent by the Mac lane and undo an edit made in the first.
+SHARED_FIELDS = %w[name subtitle privacy_url].freeze
+SHARED_FILES = %w[copyright.txt primary_category.txt secondary_category.txt].freeze
+API_PLATFORM = { "ios" => "IOS", "macos" => "MAC_OS" }.freeze
+
+# Where a platform's text of a field is: the shared ones only under metadata/ios.
+def field_path(platform, locale, field)
+  File.join(HERE, "metadata", SHARED_FIELDS.include?(field) ? "ios" : platform, locale, "#{field}.txt")
+end
+
+# The folder deliver reads for a platform: the platform's own texts with the shared ones laid in.
+def merged_metadata(platform, into)
+  FileUtils.cp_r(File.join(HERE, "metadata", platform, "."), into)
+  return into if platform == "ios"
+  SHARED_FILES.each { |file| FileUtils.cp(File.join(HERE, "metadata", "ios", file), into) }
+  Dir[File.join(HERE, "metadata", "ios", "*")].select { |d| File.directory?(d) }.each do |locale|
+    SHARED_FIELDS.each do |field|
+      FileUtils.mkdir_p(File.join(into, File.basename(locale)))
+      FileUtils.cp(File.join(locale, "#{field}.txt"), File.join(into, File.basename(locale)))
+    end
+  end
+  into
+end
+
+# What the store has for a platform now: the released version and its «What's New» (nil for a
+# platform never released). Read-only; nil with a note when there is no key or no connection.
+def store_state(platform)
+  @store_state ||= {}
+  return @store_state[platform] if @store_state.key?(platform)
+  @store_state[platform] = begin
+    if ENV["APPLE_STORE_KEY"].to_s.empty? || ENV["KOONA_STORE_OFFLINE"] == "1"
+      nil
+    else
+      Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(key_id: ENV["APPLE_STORE_KEY"], issuer_id: ENV["APPLE_STORE_ISSUER"], filepath: File.expand_path(ENV["APPLE_STORE_KEY_PATH"], ROOT), in_house: false)
+      app = Spaceship::ConnectAPI::App.find(APP_ID)
+      live = app.get_live_app_store_version(platform: API_PLATFORM[platform])
+      notes = live&.get_app_store_version_localizations&.to_h { |l| [l.locale, l.whats_new.to_s.strip] }
+      { version: live&.version_string, notes: notes || {} }
+    end
+  rescue StandardError => error
+    UI.important("#{platform}: App Store Connect was not asked (#{error.class}); the checks that need it are skipped")
+    nil
+  end
+end
+
+def app_version
+  JSON.parse(File.read(File.join(ROOT, "src-tauri", "tauri.conf.json")))["version"]
+end
+
+def asc_key
+  %w[APPLE_STORE_KEY APPLE_STORE_ISSUER APPLE_STORE_KEY_PATH].each do |name|
+    UI.user_error!("#{name} is not set: the App Store Connect API key of .env (docs/building.md)") if ENV[name].to_s.empty?
+  end
+  app_store_connect_api_key(key_id: ENV["APPLE_STORE_KEY"], issuer_id: ENV["APPLE_STORE_ISSUER"], key_filepath: File.expand_path(ENV["APPLE_STORE_KEY_PATH"], ROOT), in_house: false)
+end
+
+# Where the private review information is kept: KOONA_STORE_REVIEW_DIR, or the private notes' folder.
+def review_root
+  set = ENV["KOONA_STORE_REVIEW_DIR"].to_s
+  set.empty? ? File.join(ROOT, "doc", "appstore", "fastlane") : File.expand_path(set, ROOT)
+end
+
+# The private review information of a platform, as deliver's hash; nil when the folder is not there.
+def review_information(platform)
+  dir = File.join(review_root, platform, "review_information")
+  return nil unless Dir.exist?(dir)
+  %w[first_name last_name phone_number email_address demo_user demo_password notes].to_h do |field|
+    path = File.join(dir, "#{field}.txt")
+    [field.to_sym, File.exist?(path) ? File.read(path).strip : ""]
+  end
+end
+
+def pixel_size(file)
+  out = Actions.sh("sips -g pixelWidth -g pixelHeight -g hasAlpha #{file.shellescape}", log: false)
+  [out[/pixelWidth: (\d+)/, 1].to_i, out[/pixelHeight: (\d+)/, 1].to_i, out[/hasAlpha: (\w+)/, 1] == "yes"]
+end
+
+# Every problem of a platform's texts and screenshots, as lines; empty when it may be sent.
+# `version` is the version being prepared, when the caller knows it.
+def listing_problems(platform, version = nil)
+  problems = []
+  if platform == "android"
+    Dir[File.join(HERE, "metadata", "android", "*")].select { |d| File.directory?(d) }.each do |locale|
+      PLAY_LIMITS.each do |field, limit|
+        path = File.join(locale, "#{field}.txt")
+        next problems << "#{File.basename(locale)}/#{field}.txt is missing" unless File.exist?(path)
+        length = File.read(path).strip.length
+        problems << "#{File.basename(locale)}/#{field}: #{length} characters, #{limit} at most" if length > limit || length.zero?
+      end
+      Dir[File.join(locale, "changelogs", "*.txt")].each do |notes|
+        problems << "#{File.basename(notes)}: #{File.read(notes).strip.length} characters, 500 at most" if File.read(notes).strip.length > 500
+      end
+      shots = Dir[File.join(locale, "images", "phoneScreenshots", "*.png")]
+      problems << "#{File.basename(locale)}: #{shots.length} phone screenshots, Play takes 2 to 8" unless (2..8).cover?(shots.length)
+    end
+    return problems
+  end
+  state = store_state(platform)
+  Dir[File.join(HERE, "metadata", platform, "*")].select { |d| File.directory?(d) }.each do |locale|
+    name = File.basename(locale)
+    APPLE_LIMITS.each do |field, limit|
+      path = field_path(platform, name, field)
+      if field == "release_notes"
+        # A platform's first version has no «What's New» on App Store Connect: sending one is refused.
+        if state && state[:version].nil?
+          problems << "#{name}/release_notes.txt: the first #{platform} version has no «What's New»; remove the file until the second" if File.exist?(path)
+          next
+        end
+        next if state.nil? && !File.exist?(path)
+      end
+      next problems << "#{name}/#{field}.txt is missing" unless File.exist?(path)
+      text = File.read(path).strip
+      problems << "#{name}/#{field}: #{text.length} characters, #{limit} at most" if text.length > limit
+      problems << "#{name}/#{field} is empty" if text.empty?
+      # The iPhone's description names the family's other apps since its first review; a new text may not.
+      if platform == "macos" && (word = text[APPLE_WORDS])
+        problems << "#{name}/#{field} says «#{word}»: not on the App Store (2.3.7, 2.3.10, 3.1.1)"
+      end
+      # A new version sent with the released one's notes: nobody rewrote them.
+      if field == "release_notes" && state && version && state[:version] && version != state[:version] && text == state[:notes][name]
+        problems << "#{name}/release_notes.txt is still the «What's New» of #{state[:version]}; write #{version}'s"
+      end
+    end
+  end
+  if platform == "macos"
+    stray = (SHARED_FILES.map { |file| File.join(HERE, "metadata", "macos", file) } + Dir[File.join(HERE, "metadata", "macos", "*", "{#{SHARED_FIELDS.join(",")}}.txt")]).select { |file| File.exist?(file) }
+    stray.each { |file| problems << "#{file.sub("#{HERE}/", "")}: shared with the iPhone listing, kept only under metadata/ios" }
+  end
+  Dir[File.join(HERE, "screenshots", platform, "*")].select { |d| File.directory?(d) }.each do |locale|
+    shots = Dir[File.join(locale, "*.{png,jpg,jpeg}")].sort
+    sizes = shots.map { |shot| [shot, *pixel_size(shot)] }
+    sizes.each do |shot, width, height, alpha|
+      problems << "#{File.basename(shot)}: #{width}×#{height} is not a size the store takes" unless SHOT_SIZES[platform].include?([width, height])
+      problems << "#{File.basename(shot)} has an alpha channel" if alpha
+    end
+    sizes.group_by { |_, width, height, _| [width, height] }.each do |(width, height), group|
+      problems << "#{File.basename(locale)}: #{group.length} screenshots of #{width}×#{height}, the store takes 1 to 10" unless (1..10).cover?(group.length)
+    end
+  end
+  shots = Dir[File.join(HERE, "screenshots", platform, "*", "*.{png,jpg,jpeg}")]
+  problems << "no screenshots in fastlane/screenshots/#{platform}" if shots.empty?
+  problems
+end
+
+def report(platform, version = nil)
+  problems = listing_problems(platform, version)
+  problems.each { |problem| UI.error("#{platform}: #{problem}") }
+  UI.success("#{platform}: texts and screenshots fit the store's limits") if problems.empty?
+  problems
+end
+
+# deliver for one Apple platform: texts, screenshots, review information. No build, no submission.
+def send_listing(platform, fastlane_platform, version, upload)
+  problems = report(platform, version)
+  review = review_information(platform)
+  UI.important("#{platform}: no private review information found; App Store Connect keeps what it has") unless review
+  shots = File.join(HERE, "screenshots", platform)
+  unless upload
+    UI.important("Dry run: #{platform} #{version} was checked and nothing was sent. Add upload:true to send it.")
+    return
+  end
+  UI.user_error!("#{platform}: #{problems.length} problem(s) above; nothing was sent") unless problems.empty?
+  Dir.mktmpdir do |tmp|
+    deliver(
+      api_key: asc_key,
+      app_identifier: APP_ID,
+      platform: fastlane_platform,
+      app_version: version,
+      metadata_path: merged_metadata(platform, tmp),
+      screenshots_path: shots,
+      overwrite_screenshots: true,
+      app_review_information: review,
+      skip_binary_upload: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      precheck_include_in_app_purchases: false,
+      # No HTML preview to confirm by hand: the files are the preview, and `check` has read them.
+      force: true,
+    )
+  end
+end
+
+desc "Every listing's texts and screenshots against the stores' limits; nothing is sent"
+lane :check do
+  problems = %w[ios macos android].flat_map { |platform| report(platform) }
+  UI.user_error!("#{problems.length} problem(s) in the listings") unless problems.empty?
+end
+
+desc "The live App Store texts into fastlane/metadata, to compare with git (review information goes to the private folder)"
+lane :pull do |options|
+  # The download replaces the files: texts not committed yet would be gone, an empty store field blanks one.
+  dirty = `git -C #{ROOT.shellescape} status --porcelain -- fastlane/metadata/ios fastlane/metadata/macos`.strip
+  UI.user_error!("fastlane/metadata has changes that are not committed; commit them first, or pull with force:true to lose them:\n#{dirty}") unless dirty.empty? || options[:force]
+  key = asc_key
+  Dir.mktmpdir do |tmp|
+    path = File.join(tmp, "key.json")
+    File.write(path, JSON.generate(key_id: key[:key_id], issuer_id: key[:issuer_id], key: key[:key], in_house: false), perm: 0o600)
+    { "ios" => "ios", "macos" => "osx" }.each do |platform, name|
+      target = File.join(HERE, "metadata", platform)
+      sh("fastlane", "deliver", "download_metadata", "--api_key_path", path, "--app_identifier", APP_ID, "--platform", name, "--metadata_path", target, "--force", log: false)
+      # Fields this app has nothing in (tvOS, sub-categories): an empty file each time is only noise.
+      Dir[File.join(target, "**", "{apple_tv_privacy_policy,*_sub_category}.txt")].each { |file| File.delete(file) }
+      # A first version's «What's New» comes down as an empty file, which a lane would then refuse.
+      Dir[File.join(target, "*", "release_notes.txt")].each { |file| File.delete(file) if File.read(file).strip.empty? }
+      # The app's own fields come down with each platform; one copy is kept (SHARED_FIELDS).
+      if platform == "macos"
+        (SHARED_FILES.map { |file| File.join(target, file) } + Dir[File.join(target, "*", "{#{SHARED_FIELDS.join(",")}}.txt")]).each { |file| FileUtils.rm_f(file) }
+      end
+      # A name, a phone number and the review account: never beside the public texts.
+      downloaded = File.join(target, "review_information")
+      next unless Dir.exist?(downloaded)
+      kept = File.join(review_root, platform)
+      FileUtils.mkdir_p(kept)
+      FileUtils.rm_rf(File.join(kept, "review_information"))
+      FileUtils.mv(downloaded, kept)
+    end
+  end
+end
+
+platform :mac do
+  desc "The Mac App Store listing: a dry run, or with upload:true texts, screenshots and review information"
+  lane :listing do |options|
+    send_listing("macos", "osx", options[:version] || app_version, options[:upload])
+  end
+
+  desc "A processed Mac build's «What to Test» and export compliance; external:true also sends it to beta review for the group"
+  lane :beta_notes do |options|
+    UI.user_error!("build:<number> is needed, e.g. fastlane mac beta_notes build:785") unless options[:build]
+    group = options[:group] || ENV["APPLE_STORE_EXTERNAL_GROUP"].to_s
+    external = options[:external] ? { distribute_external: true, groups: [group].reject(&:empty?) } : {}
+    UI.user_error!("external:true needs group:<name> or APPLE_STORE_EXTERNAL_GROUP") if options[:external] && external[:groups].empty?
+    pilot({
+      api_key: asc_key,
+      app_identifier: APP_ID,
+      app_platform: "osx",
+      distribute_only: true,
+      app_version: options[:version] || app_version,
+      build_number: options[:build].to_s,
+      changelog: File.read(File.join(HERE, "testflight", "what_to_test.txt")).strip,
+      # The answers of src-tauri/store/appstore/README.md, «Export compliance»: standard algorithms only, exempt.
+      uses_non_exempt_encryption: false,
+      # Nobody outside the team is written to by this lane; the owner tells testers.
+      notify_external_testers: false,
+    }.merge(external))
+  end
+end
+
+platform :ios do
+  desc "The iPhone listing of a version being prepared: a dry run, or with upload:true"
+  lane :listing do |options|
+    # Without a version deliver would make one: the iPhone app is live, so the version is always named.
+    UI.user_error!("version:<x.y.z> is needed: the version being prepared in App Store Connect") unless options[:version]
+    send_listing("ios", "ios", options[:version], options[:upload])
+  end
+end
+
+platform :android do
+  desc "The live Google Play texts and pictures into fastlane/metadata/android, to compare with git before a first upload"
+  lane :pull do |options|
+    key = ENV["PLAY_JSON_KEY_PATH"].to_s
+    UI.user_error!("PLAY_JSON_KEY_PATH is not set (a Google Play service account's JSON key)") if key.empty?
+    dirty = `git -C #{ROOT.shellescape} status --porcelain -- fastlane/metadata/android`.strip
+    UI.user_error!("fastlane/metadata/android has changes that are not committed; commit them first, or pull with force:true") unless dirty.empty? || options[:force]
+    download_from_play_store(package_name: APP_ID, json_key: File.expand_path(key, ROOT), metadata_path: File.join(HERE, "metadata", "android"))
+  end
+
+  desc "The Google Play listing: checked by Google without a change, or sent with upload:true (pull first: the files were never compared with the live listing)"
+  lane :listing do |options|
+    problems = report("android")
+    key = ENV["PLAY_JSON_KEY_PATH"].to_s
+    if key.empty?
+      UI.important("PLAY_JSON_KEY_PATH is not set (a Google Play service account's JSON key): the texts were checked here and nothing was sent")
+      next
+    end
+    UI.user_error!("android: #{problems.length} problem(s) above; nothing was sent") unless problems.empty?
+    supply(
+      package_name: APP_ID,
+      json_key: File.expand_path(key, ROOT),
+      metadata_path: File.join(HERE, "metadata", "android"),
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_changelogs: true,
+      sync_image_upload: true,
+      validate_only: !options[:upload],
+    )
+  end
+end

@@ -1,0 +1,27 @@
+Koona Pin keeps the links you want to come back to: articles, videos, recipes, tools, anything with an address. It is the iPhone app of Koona Pin for Windows, macOS and Linux.
+
+Save from anywhere
+Tap Share in Safari or any app and choose Koona Pin: the link lands in your Inbox, even when the app is closed. Or paste a link or type one, and Koona Pin fetches its title and picture. When the site has a feed, it offers to follow it.
+
+Sort your Inbox
+New links wait in the Inbox. Go through them one card at a time: swipe to keep, trash or send to Reading, and file each into a collection. Add tags and notes when you edit a link.
+
+Find it again
+Search looks through titles, addresses, notes and tags as you type, in any language. Browse by collection, favourites or the Reading list.
+
+Read later
+The Reading list remembers where you stopped. Reading mode shows an article as clean text, with the text size, font and theme you choose, without the page around it. Tap a picture to see it full size.
+
+Follow sites
+Follow RSS, Atom and JSON feeds. Posts come straight from the sites to your phone, in Unread and All; save the ones worth keeping.
+
+Your library stays on your phone
+The library is a file on your device. Koona Pin shows no ads, has no tracking and sends no analytics, telemetry or crash reports. It requests pages, pictures and feeds from the sites of the links you save and the feeds you follow. It talks to Koona for your Supporter plan and, with sync on, to a relay that passes your end-to-end encrypted library between your devices and keeps nothing. Feedback goes out only when you send it.
+
+Supporter
+Koona Pin is free. Supporter is optional and adds sync between your iPhone and your computers, the Paper and Sepia reading themes and the Supporter heart. With sync, the bookmarks you import on a computer and the collections you arrange there come to your iPhone. Choose Supporter monthly, Supporter yearly (both auto-renewing subscriptions) or Supporter one-time purchase (paid once, no renewal). The price of each is shown in the app before you confirm.
+
+Payment is charged to your Apple Account at confirmation of purchase. A subscription renews automatically at the same price and length unless it is cancelled at least 24 hours before the end of the current period; your account is charged for renewal within 24 hours before the period ends. Manage or cancel a subscription in your Apple Account's subscription settings (Settings > your name > Subscriptions, or Manage in the app's Supporter screen). Restore purchases is in the Supporter screen.
+
+Terms of Use: https://koona.app/pin/terms/
+Privacy Policy: https://koona.app/pin/privacy
