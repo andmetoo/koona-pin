@@ -109,14 +109,20 @@ impl Receiving {
     }
 }
 
-/// Clears what the engine keeps: a library copied from another one must not
-/// go on as the replica it was. Sync is off afterwards, and the tombstones
-/// lose their clocks (a [`koona_sync::baseline`] gives them new ones).
+/// Clears what the engine keeps, and what iCloud sync keeps beside it: a
+/// library copied from another one must not go on as the replica it was, in
+/// the zone it was in. Sync is off afterwards, and the tombstones lose their
+/// clocks (a [`koona_sync::baseline`] gives them new ones).
 pub fn forget(conn: &Connection) -> rusqlite::Result<()> {
     conn.execute_batch(
         "DELETE FROM sync_clock; DELETE FROM sync_vector; DELETE FROM sync_origins; DELETE FROM sync_meta;
          UPDATE tombstones SET hlc = NULL, origin = NULL, counter = NULL WHERE hlc IS NOT NULL OR origin IS NOT NULL;",
     )?;
+    // What iCloud sync keeps is one device's place in one account's zone (schema 18): a copy must
+    // not go on with the change tags and the transport state of the library it was made from.
+    if crate::migrations::table_exists(conn, "icloud_meta")? {
+        conn.execute_batch("DELETE FROM icloud_records; DELETE FROM icloud_meta;")?;
+    }
     // Off on this connection too. Not by registering the functions again:
     // SQLite refuses that while a statement runs, as one may in the caller's
     // transaction.
@@ -545,6 +551,54 @@ mod tests {
             conn.execute("UPDATE bookmarks SET revision = revision + 1, updated_at = 'x' WHERE id = ?1", [b.id]).unwrap();
         });
         assert_eq!(derived, Default::default());
+    }
+
+    /// A copy of a library must not go on in the iCloud zone of the one it was made from
+    /// (schema 18): what iCloud sync keeps goes with what the engine keeps.
+    #[test]
+    fn forgetting_clears_what_icloud_sync_keeps() {
+        let conn = synced(1);
+        conn.execute_batch(
+            "INSERT INTO icloud_records (name, kind, system, flags) VALUES ('library', 'Library', x'01', 0);
+             INSERT INTO icloud_meta (key, value) VALUES ('zone', 'library-0193a0c4-7b2e-7c3d-9e4f-000000000001'), ('engine_state', 's');",
+        )
+        .unwrap();
+        forget(&conn).unwrap();
+        let one = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
+        assert_eq!((one("SELECT count(*) FROM icloud_records"), one("SELECT count(*) FROM icloud_meta")), (0, 0));
+    }
+
+    /// A copy of a library made on a device with iCloud sync on, restored into another library:
+    /// it starts with no iCloud state, in the open library and in one that did not open.
+    #[test]
+    fn a_restored_copy_brings_no_icloud_state() {
+        let folder = std::env::temp_dir().join(format!("koonapin-icloud-restore-{}", uuid::Uuid::new_v4().simple()));
+        let paths = |name: &str| crate::library::Paths { database: folder.join(name).join("koonapin.db"), backups: folder.join(name).join("backups"), cache: None };
+        let source = crate::library::open(&paths("source")).unwrap().conn;
+        save(&source, "https://example.com/a", &[]);
+        source
+            .execute_batch(
+                "INSERT INTO icloud_records (name, kind, system, held, flags) VALUES ('library', 'Library', x'01', x'02', 1);
+                 INSERT INTO icloud_meta (key, value) VALUES ('zone', 'library-0193a0c4-7b2e-7c3d-9e4f-000000000001'), ('engine_state', 's'), ('queued', '7');",
+            )
+            .unwrap();
+        let copy = folder.join("copy.db");
+        crate::backup::write_copy(&source, &copy).unwrap();
+        drop(source);
+        let state = |conn: &Connection| {
+            let one = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
+            (one("SELECT count(*) FROM bookmarks"), one("SELECT count(*) FROM icloud_records"), one("SELECT count(*) FROM icloud_meta"))
+        };
+
+        let target = paths("open");
+        let mut conn = crate::library::open(&target).unwrap().conn;
+        crate::library::restore_into(&mut conn, &target, &copy).unwrap();
+        assert_eq!(state(&conn), (1, 0, 0));
+
+        let target = paths("closed");
+        drop(crate::library::open(&target).unwrap());
+        crate::library::restore_closed(&target, &copy).unwrap();
+        assert_eq!(state(&crate::library::open(&target).unwrap().conn), (1, 0, 0));
     }
 
     /// «Заменить» from a JSON copy with sync on (NP-033): the library is the

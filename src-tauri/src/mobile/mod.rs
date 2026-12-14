@@ -24,6 +24,10 @@ pub fn plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry
     // The App Store build's purchases (billing/appstore.rs): StoreKit 2, under the commercial license.
     #[cfg(appstore)]
     let builder = builder.plugin(tauri_plugin_koona_appstore::init());
+    // The same build's iCloud sync (commercial/sync/icloud.rs): the plugin has no command, it brings
+    // the Swift engine into the app; Rust drives it. A Mac links the engine through the crate's build.
+    #[cfg(appstore)]
+    let builder = builder.plugin(tauri_plugin_koona_icloud::init());
     // iOS ended the page's WebContent process (memory, a crash): the same page again, which
     // reads the library anew. What was committed is in the library already.
     #[cfg(target_os = "ios")]

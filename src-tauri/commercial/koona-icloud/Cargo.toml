@@ -1,0 +1,43 @@
+# Koona Pin Commercial License (LICENSE-COMMERCIAL.md, see NOTICE.md in `commercial`).
+[package]
+name = "tauri-plugin-koona-icloud"
+version = "0.1.0"
+description = "Koona Pin on iPhone and Mac: iCloud sync over CKSyncEngine, the transport and its driver (the App Store builds only)"
+license-file = "../../../LICENSE-COMMERCIAL.md"
+edition = "2021"
+publish = false
+# Tauri plugins with native code name themselves here, so the app's build finds their Swift.
+links = "tauri-plugin-koona-icloud"
+
+[features]
+# CloudKit's contract in process (swift/KoonaICloudFake.swift) behind the same C interface, for
+# tests only: the crate's own tests turn it on through the dev-dependency on itself below, and no
+# build of the app ever does.
+fake = []
+
+[dependencies]
+tauri = "2.1"
+serde = { version = "1.0", features = ["derive"] }
+# `raw_value`: what a newer build wrote is kept and sent on byte for byte.
+serde_json = { version = "1.0", features = ["raw_value"] }
+# Records' bytes and system fields cross the C interface as base64. Already in the tree.
+base64 = "0.22"
+# The driver: the sync engine whose record states it carries, the library it reads and writes
+# them in (the same rusqlite as the app and the engine: one bundled SQLite), zone ids, and the
+# deflate of a record's state. All already in the tree.
+koona-sync = { path = "../koona-sync" }
+rusqlite = { version = "0.41", features = ["bundled", "functions"] }
+uuid = { version = "1", features = ["v7"] }
+flate2 = "1.1"
+
+[dev-dependencies]
+# The crate's tests run over the fake engine.
+tauri-plugin-koona-icloud = { path = ".", features = ["fake"] }
+# The driver's tests copy the engine's migrated template library (SQLite's online backup API) and
+# run random edits on several devices, as the engine's convergence tests do.
+rusqlite = { version = "0.41", features = ["backup"] }
+proptest = "1"
+
+[build-dependencies]
+# Already in the tree through the other plugins' builds.
+tauri-plugin = { version = "2", features = ["build"] }

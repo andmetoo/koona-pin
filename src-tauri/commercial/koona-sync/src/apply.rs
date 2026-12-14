@@ -6,8 +6,9 @@
 //! refers to is already there.
 //!
 //! A change the receiver cannot place yet (a record it does not have and that arrives without
-//! every field, a reference to a record it has never seen) is left out and counted in
-//! [`Applied::deferred`]: the session must not merge `covers` then, and the change comes again.
+//! every field, a reference to a record it has never seen) is left out, counted in
+//! [`Applied::deferred`] and named in [`Applied::deferred_uids`]: the session must not merge
+//! `covers` then, and the change comes again.
 
 use crate::capture::{self, Applying};
 use crate::model::{Clock, Entity, FieldChange, Gone, Group};
@@ -31,6 +32,13 @@ pub struct Applied {
     pub structure_changed: bool,
     /// Changes left for a later delivery; while any are, the batch's `covers` must not be merged.
     pub deferred: usize,
+    /// The uids of the groups those changes came in, each once, sorted: the records a store
+    /// of whole records (iCloud) keeps waiting and applies again once what they refer to arrives.
+    /// Each names the record that waits, never the one it waits for: a bookmark whose collection
+    /// is not here, a deferred tag of a bookmark (the bookmark), a tombstone merged into a record
+    /// not here yet (the merged record's own uid, not the survivor's). Empty exactly when
+    /// `deferred` is 0.
+    pub deferred_uids: Vec<Uuid>,
     /// A feed was followed, changed or left (NP-130).
     pub feeds_changed: bool,
     /// The uids of feeds no longer here: unfollowed, merged into another one with the same
@@ -69,6 +77,7 @@ fn run(conn: &Connection, groups: &[Group]) -> Result<Applied> {
         ctx.records(groups, entity)?;
     }
     for g in groups.iter().filter(|g| g.entity == Entity::Link) {
+        ctx.group = g.uid;
         ctx.links(g.uid, &g.fields)?;
     }
     // Feeds refer to nothing, so they come last (NP-130).
@@ -109,6 +118,9 @@ pub(crate) struct Ctx<'c> {
     pub bookmarks: BTreeSet<i64>,
     pub structure: bool,
     pub deferred: usize,
+    pub deferred_uids: BTreeSet<Uuid>,
+    /// The uid of the group being applied: a change deferred now is one of its.
+    pub group: Uuid,
     pub feeds: bool,
     pub feeds_gone: Vec<Uuid>,
     /// This replica in `sync_origins`.
@@ -129,6 +141,8 @@ impl<'c> Ctx<'c> {
             bookmarks: BTreeSet::new(),
             structure: false,
             deferred: 0,
+            deferred_uids: BTreeSet::new(),
+            group: Uuid::nil(),
             feeds: false,
             feeds_gone: Vec::new(),
             own,
@@ -142,9 +156,16 @@ impl<'c> Ctx<'c> {
             bookmark_ids: self.bookmarks.into_iter().collect(),
             structure_changed: self.structure,
             deferred: self.deferred,
+            deferred_uids: self.deferred_uids.into_iter().collect(),
             feeds_changed: self.feeds,
             feeds_gone: feeds_gone.into_iter().collect(),
         }
+    }
+
+    /// A change of the group being applied waits for a later delivery.
+    pub fn defer(&mut self) {
+        self.deferred += 1;
+        self.deferred_uids.insert(self.group);
     }
 
     pub fn touched(&mut self, t: &Table, id: i64) {
@@ -164,6 +185,7 @@ impl<'c> Ctx<'c> {
         // once every collection of the batch is here.
         self.parents_final = !nested;
         for g in groups.iter().filter(|g| g.entity == entity && !g.fields.is_empty()) {
+            self.group = g.uid;
             self.record(t, g.uid, &g.fields)?;
         }
         self.parents_final = true;
@@ -172,10 +194,12 @@ impl<'c> Ctx<'c> {
         }
         let gone: Vec<&Group> = groups.iter().filter(|g| g.entity == entity && g.gone.is_some()).collect();
         for g in &gone {
+            self.group = g.uid;
             self.store_gone(t, g.uid, g.gone.as_ref().expect("filtered"))?;
         }
         // Settled after every tombstone of the batch is in, so a chain of merges resolves whole.
         for g in &gone {
+            self.group = g.uid;
             self.settle(t, g.uid)?;
         }
         if nested && groups.iter().any(|g| g.entity == entity) {
@@ -193,6 +217,7 @@ impl<'c> Ctx<'c> {
             if changes.is_empty() {
                 continue;
             }
+            self.group = g.uid;
             if let Found::Live(id, here) = self.resolve(&COLLECTIONS, g.uid)? {
                 self.update(&COLLECTIONS, id, here == g.uid, &changes)?;
             }
@@ -380,7 +405,7 @@ impl<'c> Ctx<'c> {
             Found::Unknown(end) if end == uid => self.create(t, uid, fields),
             // Merged into a record not here yet: it comes with its own fields.
             Found::Unknown(_) => {
-                self.deferred += 1;
+                self.defer();
                 Ok(())
             }
         }
@@ -405,7 +430,7 @@ impl<'c> Ctx<'c> {
                 Incoming::Value(v) => (v, own),
                 Incoming::Redirected(v) => (v, false),
                 Incoming::Defer => {
-                    self.deferred += 1;
+                    self.defer();
                     continue;
                 }
                 Incoming::Later | Incoming::Invalid => continue,
@@ -445,9 +470,21 @@ impl<'c> Ctx<'c> {
     /// A record this library has never had.
     fn create(&mut self, t: &Table, uid: Uuid, fields: &[FieldChange]) -> Result<()> {
         let mut values: Vec<Option<(Value, Clock)>> = vec![None; t.fields.len()];
+        // A field named twice (a whole record joined from two copies) takes the later clock, as
+        // `update` does for a record that is here; a delta never names a field twice.
+        let mut taken: Vec<Option<Clock>> = vec![None; t.fields.len()];
         for change in fields {
             let Some(field) = t.index(&change.field) else { continue };
-            match self.incoming(t, field, &change.value)? {
+            let incoming = self.incoming(t, field, &change.value)?;
+            // A value this field does not take is ignored, as `update` ignores it, so an older
+            // valid copy still counts.
+            if matches!(incoming, Incoming::Invalid)
+                || taken[field].is_some_and(|held| !change.clock.wins_over(&held))
+            {
+                continue;
+            }
+            taken[field] = Some(change.clock);
+            match incoming {
                 Incoming::Value(v) => values[field] = Some((v, change.clock)),
                 Incoming::Redirected(v) => {
                     let stamp = self.stamp()?;
@@ -455,12 +492,16 @@ impl<'c> Ctx<'c> {
                 }
                 // At the top level until the parent is resolved after the batch's collections.
                 Incoming::Later => values[field] = Some((Value::Null, self.placeholder()?)),
-                Incoming::Defer | Incoming::Invalid => {}
+                // The later copy of a field named twice waits too: the older one must not stand
+                // in for it.
+                Incoming::Defer => values[field] = None,
+                // Skipped above; an empty arm, so bad data from a peer can never panic here.
+                Incoming::Invalid => {}
             }
         }
         // Without every field the record cannot be made: the clock of a missing one is unknown.
         if values.iter().any(Option::is_none) {
-            self.deferred += 1;
+            self.defer();
             return Ok(());
         }
         let values: Vec<(Value, Clock)> = values.into_iter().map(|v| v.expect("checked")).collect();
@@ -533,7 +574,7 @@ impl<'c> Ctx<'c> {
             Found::Gone => self.remove(t, id),
             // The survivor arrives later; until then the record stays as it is.
             Found::Unknown(_) => {
-                self.deferred += 1;
+                self.defer();
                 Ok(())
             }
         }
@@ -565,7 +606,7 @@ impl<'c> Ctx<'c> {
             Found::Live(id, here) => (id, here == uid),
             Found::Gone => return Ok(()),
             Found::Unknown(_) => {
-                self.deferred += 1;
+                self.defer();
                 return Ok(());
             }
         };
@@ -576,7 +617,7 @@ impl<'c> Ctx<'c> {
                 Found::Live(id, here) => (id, here),
                 Found::Gone => continue,
                 Found::Unknown(_) => {
-                    self.deferred += 1;
+                    self.defer();
                     continue;
                 }
             };

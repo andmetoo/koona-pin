@@ -14,7 +14,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 # The sync engine (Р-68) is its own crate under the commercial license, without Tauri, so the
 # phone apps can wrap it later. One SQLite links: both crates use rusqlite 0.32.
 [workspace]
-members = [".", "commercial/koona-sync", "commercial/koona-play", "commercial/koona-appstore", "plugins/koona-mobile", "plugins/koona-share"]
+members = [".", "commercial/koona-sync", "commercial/koona-play", "commercial/koona-appstore", "commercial/koona-icloud", "plugins/koona-mobile", "plugins/koona-share"]
 
 [build-dependencies]
 tauri-build = { version = "2.0", features = [] }
@@ -31,8 +31,9 @@ store-play = ["dep:tauri-plugin-koona-play"]
 # The App Store builds: Supporter through StoreKit 2 (`cfg(appstore)`, build.rs), on iOS and macOS only.
 # Off for the Simulator's build unless asked for (`build:ios:sim -- --appstore`). On macOS the same
 # feature makes the Mac App Store build (also `cfg(macstore)`, build.rs): sandboxed, without the updater
-# or the browser host.
-store-appstore = ["dep:tauri-plugin-koona-appstore"]
+# or the browser host. iCloud sync's transport (commercial/koona-icloud) comes with it and with no other
+# build: CloudKit kills a binary without the iCloud entitlement.
+store-appstore = ["dep:tauri-plugin-koona-appstore", "dep:tauri-plugin-koona-icloud"]
 
 [dependencies]
 tauri = { version = "2.1", features = ["tray-icon"] }
@@ -139,6 +140,8 @@ tauri-plugin-deep-link = "2.6"
 security-framework = { version = "3.7", default-features = false }
 # The App Store build only (feature `store-appstore`): StoreKit 2, under the commercial license.
 tauri-plugin-koona-appstore = { path = "commercial/koona-appstore", optional = true }
+# The same build only: iCloud sync's transport over CKSyncEngine, under the commercial license.
+tauri-plugin-koona-icloud = { path = "commercial/koona-icloud", optional = true }
 
 # The start at sign-in on Windows (the `Run` value the installer also writes); Linux registers it
 # and writes its own XDG entry. A Mac registers a login item instead (below): the plugin's Launch
@@ -166,6 +169,11 @@ rusqlite = { version = "0.41", features = ["trace"] }
 tauri-plugin-koona-play = { path = "commercial/koona-play" }
 # The same for the App Store plugin's answers (billing/appstore.rs).
 tauri-plugin-koona-appstore = { path = "commercial/koona-appstore" }
+
+# iCloud sync's app side (commercial/sync/icloud.rs) is tested on a Mac over the transport's
+# in-process stand-in for CloudKit; no build of the app has the feature `fake`.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+tauri-plugin-koona-icloud = { path = "commercial/koona-icloud", features = ["fake"] }
 
 # Native messaging (NP-016): the user's SID for the pipe name and its access
 # rule, registry keys for the browsers, starting the app from the host.
@@ -209,3 +217,6 @@ objc2 = "0.6"
 # whose Swift its build script compiles. Without the feature a Mac gets only the types, as a
 # dev-dependency.
 tauri-plugin-koona-appstore = { path = "commercial/koona-appstore", optional = true, features = ["macos"] }
+# The Mac App Store build only (feature `store-appstore`): iCloud sync's transport, whose Swift its
+# build script compiles.
+tauri-plugin-koona-icloud = { path = "commercial/koona-icloud", optional = true }

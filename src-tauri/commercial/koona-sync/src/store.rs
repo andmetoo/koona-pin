@@ -473,11 +473,11 @@ impl<'c> Delta<'c> {
             self.pos += 1;
             at = (phase, key);
             let group = if phase % 2 == 1 {
-                self.tombstone_group(&origins, key)?
+                tombstone_group(self.conn, &self.since, &origins, key)?
             } else if phase as i64 / 2 == LINK {
-                self.link_group(&origins, key)?
+                link_group(self.conn, &self.since, &origins, key)?
             } else {
-                self.record_group(&origins, entity_of(phase as i64 / 2)?, key)?
+                record_group(self.conn, &self.since, &origins, entity_of(phase as i64 / 2)?, key)?
             };
             if let Some(group) = group {
                 bytes += serde_json::to_vec(&group).map(|v| v.len()).unwrap_or(0);
@@ -486,68 +486,184 @@ impl<'c> Delta<'c> {
         }
         Ok((groups, Cursor { target: self.target.clone(), phase: at.0, after: at.1 }))
     }
+}
 
-    fn unseen(&self, origins: &Origins, clock: &Stored) -> Result<Option<Clock>> {
-        let clock = clock.clock(origins)?;
-        Ok((!self.since.covers(&clock)).then_some(clock))
-    }
+fn unseen(since: &Vector, origins: &Origins, clock: &Stored) -> Result<Option<Clock>> {
+    let clock = clock.clock(origins)?;
+    Ok((!since.covers(&clock)).then_some(clock))
+}
 
-    fn record_group(&self, origins: &Origins, entity: Entity, row: i64) -> Result<Option<Group>> {
-        let t = Table::of(entity).ok_or_else(|| crate::Error::Damaged(format!("{entity:?} is not a record")))?;
-        let Some((uid, values)) = raw_values(self.conn, t, row)? else {
-            return Ok(None);
+/// The fields of a record that `since` does not cover, with their values and clocks: what a
+/// delta sends of it, or with an empty `since` everything the library holds of it.
+fn record_group(conn: &Connection, since: &Vector, origins: &Origins, entity: Entity, row: i64) -> Result<Option<Group>> {
+    let t = Table::of(entity).ok_or_else(|| crate::Error::Damaged(format!("{entity:?} is not a record")))?;
+    let Some((uid, values)) = raw_values(conn, t, row)? else {
+        return Ok(None);
+    };
+    let clocks = clocks(conn, t.code, row)?;
+    let mut fields = Vec::new();
+    for (i, name) in t.fields.iter().enumerate() {
+        let Some(stored) = clocks.get(&(i as i64)).or_else(|| clocks.get(&ROW)) else {
+            continue;
         };
-        let clocks = clocks(self.conn, t.code, row)?;
-        let mut fields = Vec::new();
-        for (i, name) in t.fields.iter().enumerate() {
-            let Some(stored) = clocks.get(&(i as i64)).or_else(|| clocks.get(&ROW)) else {
-                continue;
-            };
-            if let Some(clock) = self.unseen(origins, stored)? {
-                let value = to_json(self.conn, t, i, &values[i])?;
-                fields.push(FieldChange { field: name.to_string(), value, clock });
-            }
+        if let Some(clock) = unseen(since, origins, stored)? {
+            let value = to_json(conn, t, i, &values[i])?;
+            fields.push(FieldChange { field: name.to_string(), value, clock });
         }
-        Ok((!fields.is_empty()).then_some(Group { entity, uid, fields, gone: None }))
     }
+    Ok((!fields.is_empty()).then_some(Group { entity, uid, fields, gone: None }))
+}
 
-    fn link_group(&self, origins: &Origins, row: i64) -> Result<Option<Group>> {
-        let Some(uid) = uid_of(self.conn, &BOOKMARKS, row)? else {
-            return Ok(None);
+fn link_group(conn: &Connection, since: &Vector, origins: &Origins, row: i64) -> Result<Option<Group>> {
+    let Some(uid) = uid_of(conn, &BOOKMARKS, row)? else {
+        return Ok(None);
+    };
+    let mut fields = Vec::new();
+    for (tag, stored) in clocks(conn, LINK, row)? {
+        let Some(clock) = unseen(since, origins, &stored)? else {
+            continue;
         };
-        let mut fields = Vec::new();
-        for (tag, stored) in clocks(self.conn, LINK, row)? {
-            let Some(clock) = self.unseen(origins, &stored)? else {
-                continue;
-            };
-            let Some(tag_uid) = uid_of(self.conn, &TAGS, tag)? else {
-                continue;
-            };
-            let linked = has_link(self.conn, row, tag)?;
-            fields.push(FieldChange { field: tag_uid.to_string(), value: Json::Bool(linked), clock });
+        let Some(tag_uid) = uid_of(conn, &TAGS, tag)? else {
+            continue;
+        };
+        let linked = has_link(conn, row, tag)?;
+        fields.push(FieldChange { field: tag_uid.to_string(), value: Json::Bool(linked), clock });
+    }
+    Ok((!fields.is_empty()).then_some(Group { entity: Entity::Link, uid, fields, gone: None }))
+}
+
+fn tombstone_group(conn: &Connection, since: &Vector, origins: &Origins, rowid: i64) -> Result<Option<Group>> {
+    let row: Option<(String, String, Option<i64>, Option<i64>, Option<i64>, Option<String>)> = conn
+        .prepare_cached("SELECT uid, kind, hlc, origin, counter, merged_into FROM tombstones WHERE rowid = ?1")?
+        .query_row([rowid], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)))
+        .optional()?;
+    let Some((uid, kind, Some(hlc), Some(origin), Some(counter), merged)) = row else {
+        return Ok(None);
+    };
+    let Some(t) = Table::of_kind(&kind) else {
+        return Ok(None);
+    };
+    let stored = Stored { hlc: hlc as u64, origin, counter: counter as u64 };
+    let Some(clock) = unseen(since, origins, &stored)? else {
+        return Ok(None);
+    };
+    let merged_into = merged.map(|m| parse_uid(&m)).transpose()?;
+    Ok(Some(Group { entity: t.entity, uid: parse_uid(&uid)?, fields: Vec::new(), gone: Some(Gone { clock, merged_into }) }))
+}
+
+/// Everything the library holds of one record, every field with its clock, as groups: the record
+/// (none once it is gone), its tags when it is a bookmark (each tag it has or had, with the clock
+/// of that link), and its tombstone when it has one, `merged_into` included. What a store of
+/// whole records (iCloud) keeps per record where a peer of the relay would get a delta; applying
+/// these groups on another replica gives it the same record. Placeholder clocks (counter 0) and a
+/// tombstone made before sync (no clock) are left out, as a delta leaves them out. A uid this
+/// library has never had gives no groups.
+///
+/// A record with a placeholder field is therefore not whole: a replica that has never had it
+/// defers it until that field arrives. A relay peer still gets the field from the replica that
+/// set it; a store that keeps one copy per record must not let this state replace a copy that has
+/// the field. [`placeholder_fields`] names those fields, so the store keeps their values from the
+/// copy it already holds.
+///
+/// Read in one savepoint, so the record, its tags and its tombstone agree. Only the records asked
+/// for are read: the relay path (`Delta`) shares the code that builds a group and nothing else.
+/// Fails with [`crate::Error::NotARecord`] for `Entity::Link`: a bookmark's tags come with the
+/// bookmark.
+pub fn record_state(conn: &Connection, entity: Entity, uid: Uuid) -> Result<Vec<Group>> {
+    let t = Table::of(entity).ok_or(crate::Error::NotARecord(entity))?;
+    conn.execute_batch("SAVEPOINT koona_sync_record")?;
+    let state = record_groups(conn, t, uid);
+    conn.execute_batch("RELEASE koona_sync_record")?;
+    state
+}
+
+fn record_groups(conn: &Connection, t: &Table, uid: Uuid) -> Result<Vec<Group>> {
+    let everything = Vector::default();
+    let origins = Origins::load(conn)?;
+    let mut groups = Vec::new();
+    if let Some(id) = id_of(conn, t, uid)? {
+        groups.extend(record_group(conn, &everything, &origins, t.entity, id)?);
+        if t.is_bookmarks() {
+            groups.extend(link_group(conn, &everything, &origins, id)?);
         }
-        Ok((!fields.is_empty()).then_some(Group { entity: Entity::Link, uid, fields, gone: None }))
     }
+    // The tombstone of this kind only: a uid is never reused across kinds, but a damaged library
+    // must not hand a collection's tombstone over as a bookmark's.
+    let rowid: Option<i64> = conn
+        .prepare_cached("SELECT rowid FROM tombstones WHERE uid = ?1 AND kind = ?2")?
+        .query_row(params![uid.to_string(), t.kind], |r| r.get(0))
+        .optional()?;
+    if let Some(rowid) = rowid {
+        groups.extend(tombstone_group(conn, &everything, &origins, rowid)?);
+    }
+    Ok(groups)
+}
 
-    fn tombstone_group(&self, origins: &Origins, rowid: i64) -> Result<Option<Group>> {
-        let row: Option<(String, String, Option<i64>, Option<i64>, Option<i64>, Option<String>)> = self
-            .conn
-            .prepare_cached("SELECT uid, kind, hlc, origin, counter, merged_into FROM tombstones WHERE rowid = ?1")?
-            .query_row([rowid], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)))
-            .optional()?;
-        let Some((uid, kind, Some(hlc), Some(origin), Some(counter), merged)) = row else {
-            return Ok(None);
-        };
-        let Some(t) = Table::of_kind(&kind) else {
-            return Ok(None);
-        };
-        let stored = Stored { hlc: hlc as u64, origin, counter: counter as u64 };
-        let Some(clock) = self.unseen(origins, &stored)? else {
-            return Ok(None);
-        };
-        let merged_into = merged.map(|m| parse_uid(&m)).transpose()?;
-        Ok(Some(Group { entity: t.entity, uid: parse_uid(&uid)?, fields: Vec::new(), gone: Some(Gone { clock, merged_into }) }))
+/// The fields of a record that this library holds only as a placeholder (a clock with counter 0:
+/// the value is not known here yet, such as the parent of a collection that arrived before its
+/// parent), by their names on the wire: the fields [`record_state`] leaves out of a record that is
+/// here (a field without any clock counts as one too). Empty for a record that is not here; fails
+/// with [`crate::Error::NotARecord`] for `Entity::Link`.
+///
+/// Read apart from [`record_state`], so another connection may fill a field in between: join a
+/// field from the held copy only when the state has no field of that name.
+pub fn placeholder_fields(conn: &Connection, entity: Entity, uid: Uuid) -> Result<Vec<String>> {
+    let t = Table::of(entity).ok_or(crate::Error::NotARecord(entity))?;
+    let Some(id) = id_of(conn, t, uid)? else {
+        return Ok(Vec::new());
+    };
+    let clocks = clocks(conn, t.code, id)?;
+    Ok(t.fields
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| clocks.get(&(*i as i64)).or_else(|| clocks.get(&ROW)).is_none_or(|c| c.counter == 0))
+        .map(|(_, name)| name.to_string())
+        .collect())
+}
+
+/// The records that carry a clock of this replica beyond `own_counter`: what this device changed
+/// since its counter was there, as (entity, uid), collections first, then tags, bookmarks and
+/// feeds, each by uid. A change to a bookmark's tags names the bookmark; a record gone from the
+/// library is named by its tombstone. Clocks of other replicas (a peer's changes applied here) and
+/// placeholder clocks (counter 0) are never named.
+///
+/// Both reads run on an index (`sync_clock_change` and `tombstones_change`, both on
+/// `(origin, counter)`), so the cost follows the number of changes, not the size of the library.
+/// Fails with [`crate::Error::NotAttached`] when sync was never turned on.
+pub fn changed_since(conn: &Connection, own_counter: u64) -> Result<Vec<(Entity, Uuid)>> {
+    let own = crate::capture::origin_of_self(conn)?;
+    let from = i64::try_from(own_counter).unwrap_or(i64::MAX);
+    conn.execute_batch("SAVEPOINT koona_sync_changed")?;
+    let changed = changed_records(conn, own, from);
+    conn.execute_batch("RELEASE koona_sync_changed")?;
+    changed
+}
+
+fn changed_records(conn: &Connection, own: i64, from: i64) -> Result<Vec<(Entity, Uuid)>> {
+    let mut rows = BTreeSet::new();
+    let mut stmt = conn.prepare_cached("SELECT entity, row FROM sync_clock WHERE origin = ?1 AND counter > ?2")?;
+    for row in stmt.query_map(params![own, from], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))? {
+        let (code, row) = row?;
+        // The tags of a bookmark are kept under the bookmark's id.
+        let code = if code == LINK { BOOKMARKS.code } else { code };
+        rows.insert((code, row));
     }
+    let mut changed = BTreeSet::new();
+    for (code, row) in rows {
+        let Some(t) = Table::of(entity_of(code)?) else { continue };
+        // A record no longer here has no uid to give: its tombstone, read below, names it.
+        if let Some(uid) = uid_of(conn, t, row)? {
+            changed.insert((t.code, uid));
+        }
+    }
+    let mut stmt = conn.prepare_cached("SELECT kind, uid FROM tombstones WHERE origin = ?1 AND counter > ?2")?;
+    for row in stmt.query_map(params![own, from], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+        let (kind, uid) = row?;
+        if let Some(t) = Table::of_kind(&kind) {
+            changed.insert((t.code, parse_uid(&uid)?));
+        }
+    }
+    changed.into_iter().map(|(code, uid)| Ok((entity_of(code)?, uid))).collect()
 }
 
 pub(crate) fn has_link(conn: &Connection, bookmark: i64, tag: i64) -> Result<bool> {
