@@ -79,7 +79,8 @@ enum Event {
   /// Zones made or deleted in the database since the last fetch, every zone of the account.
   case database(modified: [String], deleted: [WireZoneDeletion])
   case fetched(modified: [WireRecord], deleted: [WireRecordID])
-  case sent(saved: [WireSaved], failed: [WireFailure])
+  /// `waiting`: saves that failed with a code the engine retries itself; still pending.
+  case sent(saved: [WireSaved], failed: [WireFailure], waiting: [WireFailure])
   case sentDatabase(saved: [String], deleted: [String], failed: [WireZoneFailure])
   /// The record provider asks what the library holds under this name now.
   case record(zone: String, name: String)
@@ -96,7 +97,7 @@ enum Event {
     case .account(let change): return ["event": "account", "change": change]
     case .database(let m, let d): return ["event": "database", "modified": m, "deleted": encoded(d)]
     case .fetched(let m, let d): return ["event": "fetched", "modified": encoded(m), "deleted": encoded(d)]
-    case .sent(let s, let f): return ["event": "sent", "saved": encoded(s), "failed": encoded(f)]
+    case .sent(let s, let f, let w): return ["event": "sent", "saved": encoded(s), "failed": encoded(f), "waiting": encoded(w)]
     case .sentDatabase(let s, let d, let f): return ["event": "sentDatabase", "saved": s, "deleted": d, "failed": encoded(f)]
     case .record(let zone, let name): return ["event": "record", "zone": zone, "name": name]
     case .fetchFailed(let zone, let code): return ["event": "fetchFailed", "zone": zone, "code": code]
@@ -171,8 +172,8 @@ final class Host: @unchecked Sendable {
     return .record(record)
   }
 
-  func sent(saved: [WireSaved], failed: [WireFailure]) -> SentReply {
-    let answer = send(.sent(saved: saved, failed: failed)) as? [String: Any] ?? [:]
+  func sent(saved: [WireSaved], failed: [WireFailure], waiting: [WireFailure] = []) -> SentReply {
+    let answer = send(.sent(saved: saved, failed: failed, waiting: waiting)) as? [String: Any] ?? [:]
     return SentReply(requeue: answer["requeue"] as? [String] ?? [], createZone: answer["createZone"] as? Bool ?? false)
   }
 }

@@ -64,9 +64,6 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
   /// engine will retry them itself. Without this a send would ask for them again and again.
   private let deferredLock = NSLock()
   private var deferred = Set<CKRecord.ID>()
-  /// The retried failures of the sends since the last `send()` command, by code: that command
-  /// fails with one of them, so the driver knows saves are still waiting.
-  private var retriedCodes: [CKError.Code: Int] = [:]
 
   /// The failures CKSyncEngine retries by itself, keeping the save pending (Apple's CKSyncEngine
   /// page, "Error Handling"; `operationCancelled` as Apple's sample treats it).
@@ -116,20 +113,6 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
     deferredLock.unlock()
   }
 
-  private func noteRetried(_ codes: [CKError.Code]) {
-    deferredLock.lock()
-    for code in codes { retriedCodes[code, default: 0] += 1 }
-    deferredLock.unlock()
-  }
-
-  private func takeRetried() -> [CKError.Code: Int] {
-    deferredLock.lock()
-    defer { deferredLock.unlock() }
-    let codes = retriedCodes
-    retriedCodes = [:]
-    return codes
-  }
-
   private func clearDeferred() {
     deferredLock.lock()
     deferred.removeAll()
@@ -168,28 +151,21 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
   }
 
   func send() -> Result<Void, BridgeError> {
-    _ = takeRetried()
     let engine = self.engine!
     let zoneID = self.zoneID
-    let result: Result<Void, BridgeError> = blocking {
+    return blocking {
       do {
         try await engine.sendChanges(CKSyncEngine.SendChangesOptions(scope: .zoneIDs([zoneID])))
         return .success(())
       } catch let error as CKError where error.code == .partialFailure {
-        // Some saves failed: each one CloudKit will not retry already reached Rust in its `sent`
-        // event (seen on the real container: a stale save, a zone not found, an oversized record
-        // all end the send so). The retried ones are reported below.
+        // Some saves failed: each one already reached Rust in its `sent` event, in `failed` or in
+        // `waiting` (seen on the real container: a stale save, a zone not found, an oversized
+        // record all end the send so).
         return .success(())
       } catch {
         return .failure(BridgeError(error))
       }
     }
-    guard case .success = result else { return result }
-    // Saves the engine keeps for its own retry: still pending, so the send did not finish.
-    if let (code, count) = takeRetried().max(by: { $0.value < $1.value }) {
-      return .failure(BridgeError(code: ckCodeName(code), message: "\(count) save(s) wait for the engine's retry"))
-    }
-    return .success(())
   }
 
   func fetch() -> Result<Void, BridgeError> {
@@ -302,8 +278,7 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
     var failed: [WireFailure] = []
     var retry: [CKRecord.ID] = []
     var retried: [CKRecord.ID] = []
-    var deferredIDs: [CKRecord.ID] = []
-    var retriedNow: [CKError.Code] = []
+    var waiting: [WireFailure] = []
     for failure in sent.failedRecordSaves {
       let id = failure.record.recordID
       let code = failure.error.code
@@ -311,9 +286,8 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
       case _ where CloudEngine.retriedByEngine.contains(code):
         // The engine retries these; they must still be pending afterwards (checked below), except
         // after a sign-out, when the engine clears its pending changes on purpose.
-        retriedNow.append(code)
+        waiting.append(WireFailure(zone: id.zoneID.zoneName, name: id.recordName, code: ckCodeName(code), server: nil))
         if code != .notAuthenticated && code != .accountTemporarilyUnavailable { retried.append(id) }
-        deferredIDs.append(id)
       case .batchRequestFailed:
         // Refused only because another save of its atomic batch failed: it goes again unchanged.
         retry.append(id)
@@ -322,7 +296,7 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
         failed.append(WireFailure(zone: id.zoneID.zoneName, name: id.recordName, code: ckCodeName(code), server: server))
       }
     }
-    let answer = host.sent(saved: saved, failed: failed)
+    let answer = host.sent(saved: saved, failed: failed, waiting: waiting)
     if answer.createZone {
       syncEngine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zoneID))])
     }
@@ -332,8 +306,7 @@ final class CloudEngine: CKSyncEngineDelegate, Transport, @unchecked Sendable {
       syncEngine.state.add(pendingRecordZoneChanges: retry.map { .saveRecord($0) })
     }
     // Not asked for again in this send: offline, a send would otherwise spin on them.
-    deferUntilSent(deferredIDs)
-    noteRetried(retriedNow)
+    deferUntilSent(waiting.map { CKRecord.ID(recordName: $0.name, zoneID: zoneID) })
     if !retried.isEmpty {
       // Kept pending whatever the engine does.
       keepPending(retried, in: syncEngine)

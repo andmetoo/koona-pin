@@ -111,7 +111,7 @@ fn handle(kept: &Mutex<Kept>, event: Event) -> Reply {
             }
             Reply::Nothing
         }
-        Event::Sent { saved, failed } => {
+        Event::Sent { saved, failed, .. } => {
             for saved in saved {
                 if let Some(record) = kept.records.get_mut(&saved.name) {
                     record.system = Some(saved.system.clone());
@@ -153,7 +153,7 @@ fn sent_events(events: &[Event]) -> Vec<(usize, Vec<(String, FailureCode)>)> {
     events
         .iter()
         .filter_map(|e| match e {
-            Event::Sent { saved, failed } => Some((saved.len(), failed.iter().map(|f| (f.name.clone(), f.code.clone())).collect())),
+            Event::Sent { saved, failed, .. } => Some((saved.len(), failed.iter().map(|f| (f.name.clone(), f.code.clone())).collect())),
             _ => None,
         })
         .collect()
@@ -533,4 +533,26 @@ fn a_record_over_the_size_limit_fails_by_name_and_leaves() {
 fn a_zone_fetch_error_reads_as_fetch_failed() {
     let event: Event = serde_json::from_str(r#"{"event":"fetchFailed","zone":"library-x","code":"zoneNotFound"}"#).unwrap();
     assert!(matches!(event, Event::FetchFailed { zone, code: FailureCode::ZoneNotFound } if zone == "library-x"));
+}
+
+#[test]
+fn a_save_the_engine_retries_comes_as_waiting_and_stays_pending() {
+    let _cloud = cloud();
+    let a = device_with(&[]);
+    a.take_events();
+    a.write("busy", "{}");
+    fake::set_rate_limited(true);
+    a.save(&["busy"]);
+    let waiting: Vec<(String, FailureCode)> = a
+        .take_events()
+        .into_iter()
+        .flat_map(|e| if let Event::Sent { waiting, failed, .. } = e { assert!(failed.is_empty()); waiting } else { vec![] })
+        .map(|f| (f.name, f.code))
+        .collect();
+    assert_eq!(waiting, vec![("busy".to_string(), FailureCode::Other("requestRateLimited".into()))]);
+    assert_eq!(a.engine().pending().unwrap(), vec!["busy".to_string()]);
+    fake::set_rate_limited(false);
+    a.engine().send().unwrap();
+    assert_eq!(sent_events(&a.take_events()), vec![(1, vec![])]);
+    assert!(a.engine().pending().unwrap().is_empty());
 }

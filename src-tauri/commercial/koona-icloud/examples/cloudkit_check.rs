@@ -122,7 +122,7 @@ mod real {
                 }
                 Reply::Nothing
             }
-            Event::Sent { saved, failed } => {
+            Event::Sent { saved, failed, .. } => {
                 for saved in saved {
                     if let Some(record) = kept.records.get_mut(&saved.name) {
                         record.system = Some(saved.system.clone());
@@ -169,7 +169,7 @@ mod real {
             Event::Fetched { modified, deleted } => {
                 format!("Fetched {:?}, {} deleted", modified.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), deleted.len())
             }
-            Event::Sent { saved, failed } => format!(
+            Event::Sent { saved, failed, .. } => format!(
                 "Sent saved {:?} failed {:?}",
                 saved.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(),
                 failed.iter().map(|f| (f.name.as_str(), &f.code)).collect::<Vec<_>>()

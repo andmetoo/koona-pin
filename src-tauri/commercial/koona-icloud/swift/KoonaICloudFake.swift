@@ -78,6 +78,8 @@ final class FakeCloud: @unchecked Sendable {
   var databases: [String: FakeDatabase] = [:]
   /// Bytes of record state the account may hold; nil is no limit.
   var quota: Int?
+  /// Every save fails with `requestRateLimited` and stays pending, as CKSyncEngine keeps it.
+  var rateLimited = false
   var tags = 0
   var stats: [String: Int] = [:]
 
@@ -88,6 +90,7 @@ final class FakeCloud: @unchecked Sendable {
     user = "user-1"
     databases = [:]
     quota = nil
+    rateLimited = false
     tags = 0
     stats = [:]
   }
@@ -266,8 +269,12 @@ final class FakeEngine: Transport, @unchecked Sendable {
         persist()
         continue
       }
-      let (saved, failed) = save(records)
-      let answer = host.sent(saved: saved, failed: failed)
+      let (saved, failed, waiting) = save(records)
+      // Saves the engine retries itself stay pending; this send does not ask for them again.
+      for failure in waiting where !state.pendingSaves.contains(failure.name) {
+        state.pendingSaves.append(failure.name)
+      }
+      let answer = host.sent(saved: saved, failed: failed, waiting: waiting)
       if answer.createZone { state.pendingZoneSave = true }
       var seen = Set(state.pendingSaves)
       for name in answer.requeue where seen.insert(name).inserted {
@@ -312,9 +319,10 @@ final class FakeEngine: Transport, @unchecked Sendable {
     persist()
   }
 
-  private func save(_ records: [WireRecord]) -> ([WireSaved], [WireFailure]) {
+  private func save(_ records: [WireRecord]) -> ([WireSaved], [WireFailure], [WireFailure]) {
     var saved: [WireSaved] = []
     var failed: [WireFailure] = []
+    var waiting: [WireFailure] = []
     cloud.lock.lock()
     defer { cloud.lock.unlock() }
     let db = cloud.database
@@ -323,6 +331,10 @@ final class FakeEngine: Transport, @unchecked Sendable {
     for record in records {
       func fail(_ code: String, _ server: WireRecord? = nil) {
         failed.append(WireFailure(zone: zoneName, name: record.name, code: code, server: server))
+      }
+      if cloud.rateLimited {
+        waiting.append(WireFailure(zone: zoneName, name: record.name, code: "requestRateLimited"))
+        continue
       }
       guard zone.exists else {
         fail(zone.deletedReason == "purged" ? "userDeletedZone" : "zoneNotFound")
@@ -357,7 +369,7 @@ final class FakeEngine: Transport, @unchecked Sendable {
       cloud.count("savedRecords")
       saved.append(WireSaved(zone: zoneName, name: record.name, system: fakeSystem(cloud.tags)))
     }
-    return (saved, failed)
+    return (saved, failed, waiting)
   }
 
   func fetch() -> Result<Void, BridgeError> {
@@ -436,6 +448,11 @@ func fakeControl(_ command: String, _ args: [String: Any]) -> [String: Any]? {
     defer { cloud.lock.unlock() }
     if let status = args["status"] as? String { cloud.status = status }
     if let user = args["user"] as? String { cloud.user = user }
+    return [:]
+  case "fakeRateLimit":
+    cloud.lock.lock()
+    defer { cloud.lock.unlock() }
+    cloud.rateLimited = args["on"] as? Bool ?? false
     return [:]
   case "fakeQuota":
     cloud.lock.lock()

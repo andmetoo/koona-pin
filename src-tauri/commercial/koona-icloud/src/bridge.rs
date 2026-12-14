@@ -86,8 +86,8 @@ pub struct RecordId {
     pub name: String,
 }
 
-/// Why a save failed, as CloudKit names it (`CKError.Code`). The engine retries network,
-/// rate-limit, busy and account-temporarily-unavailable failures itself and never reports them.
+/// Why a save failed, as CloudKit names it (`CKError.Code`). The codes the engine retries itself
+/// (network, rate limit, busy, sign-in) come only in [`Event::Sent`]'s `waiting`, as `Other(name)`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FailureCode {
     /// The server's record moved on since the change tag the save was built on;
@@ -127,8 +127,8 @@ impl<'de> Deserialize<'de> for FailureCode {
     }
 }
 
-/// A save the server refused. The record is no longer pending: the driver decides whether it goes
-/// again (its [`Reply::Sent`]).
+/// A save the server refused. In `failed` the record is no longer pending: the driver decides
+/// whether it goes again (its [`Reply::Sent`]). In `waiting` it still is.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Failure {
     pub zone: String,
@@ -194,8 +194,16 @@ pub enum Event {
     /// Records changed on the server, one page, in no order of kinds. With automatic sync records
     /// of other zones may come too.
     Fetched { modified: Vec<Record>, deleted: Vec<RecordId> },
-    /// One batch sent: answer with [`Reply::Sent`].
-    Sent { saved: Vec<Saved>, failed: Vec<Failure> },
+    /// One batch sent: answer with [`Reply::Sent`]. `failed` saves are no longer pending.
+    /// `waiting` saves failed with a code the engine retries itself (`RequestRateLimited`,
+    /// `ZoneBusy`, a network failure…): they **stay pending**, so do not requeue them; show them as
+    /// waiting, not done.
+    Sent {
+        saved: Vec<Saved>,
+        failed: Vec<Failure>,
+        #[serde(default)]
+        waiting: Vec<Failure>,
+    },
     /// Zones saved or deleted by [`Engine::create_zone`] and [`Engine::delete_zone`].
     #[serde(rename = "sentDatabase")]
     SentDatabase { saved: Vec<String>, deleted: Vec<String>, failed: Vec<ZoneFailure> },
@@ -491,6 +499,11 @@ mod apple {
         }
 
         /// The bytes of record state the account may hold; none is no limit.
+        /// While on, every save fails with `requestRateLimited` and stays pending (`Sent::waiting`).
+        pub fn set_rate_limited(on: bool) {
+            control("fakeRateLimit", json!({ "on": on }));
+        }
+
         pub fn set_quota(bytes: Option<usize>) {
             control("fakeQuota", json!({ "bytes": bytes }));
         }

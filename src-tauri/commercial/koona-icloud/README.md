@@ -107,7 +107,7 @@ let engine = Engine::open(
 | `engine.queue(&names)` | Adds pending saves of these record names in the zone. The record itself is asked for later (`Event::Record`). | — |
 | `engine.create_zone()` | The zone is saved with the next send. Call it when you first make the library's zone; it does no harm when the zone already exists. | — |
 | `engine.delete_zone()` | The zone and all its records are deleted with the next send ("turn off and delete iCloud data"). | — |
-| `engine.send()` | `sendChanges` scoped to the zone: zone changes first, then batches of records (CKSyncEngine sizes them, at most 250). Saves that failed come in `Sent` events and do not fail the command (CloudKit's `partialFailure` is not an error here). Saves the engine keeps for its own retry (`requestRateLimited`, `zoneBusy`…) do: the command fails with that code, and they stay pending. | `Error { code }`, e.g. `notAuthenticated` |
+| `engine.send()` | `sendChanges` scoped to the zone: zone changes first, then batches of records (CKSyncEngine sizes them, at most 250). Saves that failed, and saves left for the engine's own retry, come in `Sent` events and do not fail the command (CloudKit's `partialFailure` is not an error here). | `Error { code }`, e.g. `notAuthenticated` |
 | `engine.fetch()` | `fetchChanges` scoped to the zone: database changes, then pages of records. A zone's own fetch error comes as `Event::FetchFailed`; the command still returns `Ok`. | as above |
 | `engine.pending()` | The record names still pending in the zone (for progress, or a check). | — |
 | `list_zones(kind)` | The account's zones, sorted, without the default zone. One request. | CloudKit's code |
@@ -126,7 +126,7 @@ bridge's own: `noEngine`, `unavailable`, `invalidArguments`, `unknownCommand`, `
 | `Database { modified, deleted }` | On fetch: zones made (`modified`) or deleted (`ZoneDeletion { zone, reason }`) in the account. This covers **every zone**, not only the engine's. `reason` is `Deleted` (by the app), `Purged` (the user in Settings: do not upload again unasked), `EncryptedDataReset` (ADP keys reset: upload everything again) or `Unknown`. Each deletion is reported once. | `Nothing` |
 | `Fetched { modified, deleted }` | One page of changed records, in no order of kinds (a bookmark may come before its collection, or a page earlier). With `manual: false`, records of other zones may come too. Filter by `record.zone`. `deleted` lists CloudKit deletions (`RecordId`), which Koona Pin itself never makes. | `Nothing` |
 | `Record { zone, name }` | The record provider, while a batch is built. | `Record(Some(record))` with the library's record now, carrying the system fields last kept for it; `Record(None)` drops the pending save (the library has nothing under that name). Anything else keeps it pending. A batch with nothing in it is not sent and gives no `Sent`. |
-| `Sent { saved, failed }` | One batch done. `Saved { zone, name, system }`: keep `system` for that record's next save. `Failure { zone, name, code, server }` is listed below. A failed record is **no longer pending**. | `Sent { requeue, create_zone }`: names to save again, and whether to make the zone first. They go with the **next** `send()` in manual mode, not the one running. |
+| `Sent { saved, failed, waiting }` | One batch done. `Saved { zone, name, system }`: keep `system` for that record's next save. `Failure { zone, name, code, server }` is listed below. A record in `failed` is **no longer pending**. A record in `waiting` failed with a code the engine retries itself (`requestRateLimited`, `zoneBusy`, a network failure…, as `FailureCode::Other(name)`): it **stays pending**; do not requeue it, show it as waiting rather than done. | `Sent { requeue, create_zone }`: names to save again, and whether to make the zone first. They go with the **next** `send()` in manual mode, not the one running. |
 | `SentDatabase { saved, deleted, failed }` | Zone saves and deletes done, by name; `ZoneFailure { zone, code }`. Deleting a zone that is already gone is reported as deleted. | `Nothing` |
 | `FetchFailed { zone, code }` | A zone's fetch ended with an error (`didFetchRecordZoneChanges`). A zone deleted elsewhere does not come here but as `Database { deleted }`. | `Nothing` |
 
@@ -144,8 +144,8 @@ bridge's own: `noEngine`, `unavailable`, `invalidArguments`, `unknownCommand`, `
 
 The engine itself retries network failures, `zoneBusy`, `serviceUnavailable`, `requestRateLimited`,
 `notAuthenticated`, `accountTemporarilyUnavailable` and `operationCancelled` (Apple's CKSyncEngine
-page, "Error Handling"). They never come as a `Failure`; the `send()` command fails with the code
-instead. The Swift side does not rely on the engine keeping them: after such a failure it puts the
+page, "Error Handling"). They come in `Sent::waiting`, never in `failed`. The Swift side does not
+rely on the engine keeping them: after such a failure it puts the
 save back among the pending changes if the engine took it out (not for `notAuthenticated` and
 `accountTemporarilyUnavailable`, where a sign-out clears them on purpose), and skips it until the
 send ends. A save that fails only because another save in its atomic batch
@@ -182,6 +182,8 @@ The system fields are opaque bytes. The real engine's are an `encodeSystemFields
   - `fake::set_account(status, user)`: another `user` is another database and causes
     `SwitchAccounts`;
   - `fake::set_quota(Some(bytes))`;
+  - `fake::set_rate_limited(on)`: every save fails with `requestRateLimited` and stays pending
+    (`Sent::waiting`);
   - `fake::delete_zone(zone, reason)`;
   - `fake::put(&record)`: another device's save, whatever its tag; returns the new system fields;
   - `fake::record(zone, name)`;
