@@ -498,12 +498,12 @@ mod apple {
             control("fakeAccount", json!({ "status": status, "user": user }));
         }
 
-        /// The bytes of record state the account may hold; none is no limit.
         /// While on, every save fails with `requestRateLimited` and stays pending (`Sent::waiting`).
         pub fn set_rate_limited(on: bool) {
             control("fakeRateLimit", json!({ "on": on }));
         }
 
+        /// The bytes of record state the account may hold; none is no limit.
         pub fn set_quota(bytes: Option<usize>) {
             control("fakeQuota", json!({ "bytes": bytes }));
         }

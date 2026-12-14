@@ -5259,11 +5259,16 @@ name = "tauri-plugin-koona-icloud"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "flate2",
+ "koona-sync",
+ "proptest",
+ "rusqlite",
  "serde",
  "serde_json",
  "tauri",
  "tauri-plugin",
  "tauri-plugin-koona-icloud",
+ "uuid",
 ]
 
 [[package]]

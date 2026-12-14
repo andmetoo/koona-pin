@@ -52,6 +52,10 @@ pub const SCHEMA_14: &str = include_str!("schema14.sql");
 /// Schema 15 (2.19.0): the capture of a collection's parent, run after the app adds its column.
 pub const SCHEMA_15: &str = include_str!("schema15.sql");
 
+/// Schema 18: the tables a store of whole records (iCloud sync) keeps beside the library, local
+/// to the device. No capture changes.
+pub const SCHEMA_18: &str = include_str!("schema18.sql");
+
 /// [`SCHEMA_10`] in two parts: the tables and columns, then the triggers that record changes. A
 /// migration that fills the new columns does it between the two, so the filling records nothing
 /// and needs none of the engine's functions.
