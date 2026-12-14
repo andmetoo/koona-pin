@@ -375,3 +375,36 @@ fn a_field_named_twice_takes_the_later_clock_on_a_new_record() {
         assert_eq!(dump(&a), dump(&b));
     }
 }
+
+/// The later copy of a field named twice refers to a collection not here yet: the new record
+/// waits for it, whatever the order, instead of taking the older copy.
+#[test]
+fn a_later_copy_that_waits_keeps_a_new_record_waiting() {
+    let a = library(replica_id(1));
+    let first = add_collection(&a, uid(5), "First").unwrap();
+    let second = add_collection(&a, uid(6), "Second").unwrap();
+    let id = add_bookmark(&a, uid(10), "https://example.com/a", "A").unwrap();
+    set_bookmark(&a, id, "collection_id", Value::Integer(first));
+    let older = field(&koona_sync::record_state(&a, Entity::Bookmark, uid(10)).unwrap()[0], "collection").unwrap().clone();
+    set_bookmark(&a, id, "collection_id", Value::Integer(second));
+    let newer = koona_sync::record_state(&a, Entity::Bookmark, uid(10)).unwrap();
+    let first_state = koona_sync::record_state(&a, Entity::Collection, uid(5)).unwrap();
+    for (n, older_first) in [(2u8, true), (3, false)] {
+        let mut group = newer[0].clone();
+        if older_first {
+            group.fields.insert(0, older.clone());
+        } else {
+            group.fields.push(older.clone());
+        }
+        let b = library(replica_id(n));
+        // Only the older collection is here.
+        koona_sync::apply(&b, &first_state).unwrap();
+        let applied = koona_sync::apply(&b, &[group]).unwrap();
+        assert_eq!(applied.deferred_uids, [uid(10)], "older copy first: {older_first}");
+        assert_eq!(one::<i64>(&b, "SELECT count(*) FROM bookmarks"), 0);
+        let mut rest = koona_sync::record_state(&a, Entity::Collection, uid(6)).unwrap();
+        rest.extend(newer.clone());
+        assert!(koona_sync::apply(&b, &rest).unwrap().deferred_uids.is_empty());
+        assert_eq!(dump(&a), dump(&b));
+    }
+}

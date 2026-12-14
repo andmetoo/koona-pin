@@ -487,7 +487,10 @@ impl<'c> Ctx<'c> {
                 }
                 // At the top level until the parent is resolved after the batch's collections.
                 Incoming::Later => values[field] = Some((Value::Null, self.placeholder()?)),
-                Incoming::Defer | Incoming::Invalid => {}
+                // The later copy of a field named twice waits too: the older one must not stand
+                // in for it.
+                Incoming::Defer => values[field] = None,
+                Incoming::Invalid => {}
             }
         }
         // Without every field the record cannot be made: the clock of a missing one is unknown.
