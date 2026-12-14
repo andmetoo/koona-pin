@@ -447,7 +447,10 @@ mod tests {
         let pasted = CaptureRequest { title: None, ..request("pasted") };
         let saved = save(&c, &pasted, Source::App).unwrap().bookmark.unwrap();
         assert_eq!(saved.title, saved.url, "saved under its address");
-        c.execute("UPDATE bookmarks SET triaged_at=updated_at, revision=revision+1 WHERE id=?1", [saved.id]).unwrap();
+        // Sorted as the interface sorts a pasted link: the bulk move out of the inbox.
+        let (_, moved) = db::apply_bulk(&c, &[saved.id], &db::Bulk::Move(saved.collection_id)).unwrap();
+        assert!(moved[0].revision > saved.revision, "the move changed the bookmark");
+        assert_eq!(moved[0].title, saved.url, "and left its title as it was");
         let enriched = db::enrich_bookmark(&c, saved.id, &saved.url, saved.revision, &page).unwrap().unwrap();
         assert_eq!(enriched.title, "The page's own title");
 

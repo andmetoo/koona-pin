@@ -1634,7 +1634,9 @@ pub fn set_source_name(conn: &Connection, id: i64, name: &str) -> Result<()> {
 /// Move during Inbox triage), `description` still fills in if empty, while a
 /// non-empty user-edited description is never overwritten; the title fills in too while it is
 /// still the address the link was saved under (a link pasted into the library is sorted at once,
-/// before its page is read), and a title the person gave is never overwritten.
+/// before its page is read), and a title the person gave is never overwritten. A title that
+/// equals the address counts as never given, as in `refresh_preview`: one set to the address on
+/// purpose in those first seconds is replaced too.
 pub fn enrich_bookmark(
     conn: &Connection,
     id: i64,
