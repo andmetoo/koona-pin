@@ -486,6 +486,24 @@ fn a_device_follows_a_closed_zone_and_stops_at_another_container() {
     assert_eq!(status.zone.as_deref(), Some("library-0193a0c4-7b2e-7c3d-9e4f-0000000000cc"));
 }
 
+#[test]
+fn a_closed_zone_learned_from_a_conflict_on_its_record_is_followed() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let old = a.zone();
+    let next = "library-0193a0c4-7b2e-7c3d-9e4f-0000000000bb".to_string();
+    let library = |zone: &str, json: String| Record { zone: zone.into(), name: "library".into(), kind: "Library".into(), version: MODEL, state: deflate(&json), system: None };
+    fake::put(&library(&next, "{\"v\":1}".into()));
+    fake::put(&library(&old, format!("{{\"v\":1,\"closed\":{{\"zone\":\"{next}\"}}}}")));
+    // This device saves the zone's record on the tag it has, before it fetched the closed one.
+    a.db().execute("UPDATE icloud_records SET flags = 1 WHERE name = 'library'", []).unwrap();
+    a.driver.send().unwrap();
+    assert_eq!(a.status().moving_to.as_deref(), Some(next.as_str()), "the conflict's copy says where the library went");
+    assert_eq!(a.sync().zone.as_deref(), Some(next.as_str()));
+}
+
 // The account and the zone's fate.
 
 #[test]
@@ -783,6 +801,8 @@ fn a_library_that_became_another_replica_still_sends_its_changes() {
     a.add(10, "https://example.com/a", "A");
     a.sync();
     let zone = a.zone();
+    // Nothing more is on its way from the zone that would have the record sent for another reason.
+    a.sync();
     // As after a restore: the counter of what was flagged belongs to a replica this library no
     // longer is, and is far ahead of the new one's.
     a.db()

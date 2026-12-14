@@ -1482,3 +1482,60 @@ fn leave_zone(conn: &Connection) -> Result<()> {
     conn.execute("UPDATE icloud_records SET system = NULL, flags = flags & ~?1", [UNSENT | OVERSIZE])?;
     Ok(())
 }
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use super::*;
+    use crate::bridge::ZoneDeletion;
+
+    const ZONE: &str = "library-0193a0c4-7b2e-7c3d-9e4f-000000000001";
+
+    /// The driver's own tables are all these events touch.
+    fn core(pause: Option<Pause>) -> (Core, Arc<Mutex<Connection>>) {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(koona_sync::SCHEMA_18).unwrap();
+        let library = Arc::new(Mutex::new(conn));
+        let config = Config { engine: EngineKind::Fake, manual: true, notify: None };
+        let shared = Shared { zone: Some(ZONE.into()), zone_made: true, pause, ..Shared::default() };
+        (Core { library: library.clone(), config, shared: Mutex::new(shared) }, library)
+    }
+
+    fn record(name: &str) -> Record {
+        Record { zone: ZONE.into(), name: name.into(), kind: "Highlight".into(), version: MODEL, state: vec![1], system: None }
+    }
+
+    #[test]
+    fn the_state_that_covers_pages_dropped_while_paused_is_not_kept() {
+        let (core, library) = core(Some(Pause::ZoneDeleted));
+        core.handle(Event::Fetched { modified: vec![record("a")], deleted: Vec::new() });
+        core.handle(Event::State { state: "after the page".into() });
+        let conn = library.lock().unwrap();
+        assert_eq!(meta(&conn, ENGINE_STATE).unwrap(), None, "the page would never be fetched again");
+        assert!(row(&conn, "a").unwrap().is_none());
+        drop(conn);
+
+        // Not paused: the page and the state that covers it are written together.
+        let (core, library) = self::core(None);
+        core.handle(Event::Fetched { modified: vec![record("a")], deleted: Vec::new() });
+        core.handle(Event::State { state: "after the page".into() });
+        let conn = library.lock().unwrap();
+        assert_eq!(meta(&conn, ENGINE_STATE).unwrap().as_deref(), Some("after the page"));
+        assert!(row(&conn, "a").unwrap().is_some());
+    }
+
+    #[test]
+    fn an_encrypted_data_reset_is_kept_in_the_library_and_is_no_deleted_zone() {
+        let (core, library) = core(None);
+        let reset = ZoneDeletion { zone: ZONE.into(), reason: ZoneDeletionReason::EncryptedDataReset };
+        core.handle(Event::Database { modified: Vec::new(), deleted: vec![reset] });
+        assert!(flag(&library.lock().unwrap(), REUPLOAD).unwrap(), "known after a quit too");
+        // The zone is not there until this device makes it again: that is no deletion to ask about.
+        core.handle(Event::FetchFailed { zone: ZONE.into(), code: FailureCode::ZoneNotFound });
+        assert_eq!(core.shared().pause, None);
+
+        // Without a reset a zone that was there and is gone pauses.
+        let (core, _library) = self::core(None);
+        core.handle(Event::FetchFailed { zone: ZONE.into(), code: FailureCode::ZoneNotFound });
+        assert_eq!(core.shared().pause, Some(Pause::ZoneDeleted));
+    }
+}
