@@ -237,8 +237,12 @@ const UPLOAD_ALL: &str = "upload_all";
 const MOVING_TO: &str = "moving_to";
 const MOVING_CLOSE: &str = "moving_close";
 const MOVING_CONTAINER: &str = "moving_container";
-/// The model this build last ran with: after an update the kept records are read again.
+/// The model the kept records were last read with: a build of another model reads them again.
 const MODEL_SEEN: &str = "model";
+/// The replica `QUEUED` counts for: a library that became another replica starts from nothing.
+const QUEUED_BY: &str = "queued_by";
+/// `1`: encrypted data was reset; the zone is made and filled again by the next call.
+const REUPLOAD: &str = "reupload";
 
 fn meta(conn: &Connection, key: &str) -> Result<Option<String>> {
     Ok(conn
@@ -329,10 +333,32 @@ fn own_counter(conn: &Connection) -> Result<u64> {
     Ok(koona_sync::vector(conn)?.get(&replica))
 }
 
+/// This replica's counter up to which its changes are flagged to send. A library that became
+/// another replica (a restore) has flagged none of that replica's changes.
+fn queued(conn: &Connection) -> Result<u64> {
+    let replica = koona_sync::replica(conn)?.ok_or(koona_sync::Error::NotAttached)?;
+    if meta(conn, QUEUED_BY)?.as_deref() != Some(replica.to_string().as_str()) {
+        return Ok(0);
+    }
+    Ok(meta(conn, QUEUED)?.and_then(|q| q.parse().ok()).unwrap_or(0))
+}
+
+/// A closed zone: the library goes where its record points.
+fn follow(conn: &Connection, zone: &str, library: Option<&LibraryState>) -> Result<()> {
+    if let Some(Successor { zone: to, container, .. }) = library.and_then(|l| l.closed.clone()) {
+        if to != zone && meta(conn, MOVING_TO)?.is_none() {
+            set_meta(conn, MOVING_TO, Some(&to))?;
+            set_meta(conn, MOVING_CLOSE, None)?;
+            set_meta(conn, MOVING_CONTAINER, container.as_deref())?;
+        }
+    }
+    Ok(())
+}
+
 /// Flags what this replica changed since the last call.
 fn mark_local(conn: &Connection) -> Result<()> {
     let own = own_counter(conn)?;
-    let queued: u64 = meta(conn, QUEUED)?.and_then(|q| q.parse().ok()).unwrap_or(0);
+    let queued = queued(conn)?;
     if own > queued {
         for (entity, uid) in koona_sync::changed_since(conn, queued)? {
             if let Some(kind) = codec::kind_of(entity) {
@@ -341,6 +367,8 @@ fn mark_local(conn: &Connection) -> Result<()> {
         }
         set_meta(conn, QUEUED, Some(&own.to_string()))?;
     }
+    let replica = koona_sync::replica(conn)?.ok_or(koona_sync::Error::NotAttached)?;
+    set_meta(conn, QUEUED_BY, Some(&replica.to_string()))?;
     Ok(())
 }
 
@@ -630,8 +658,10 @@ struct Shared {
     pages: Vec<Record>,
     /// CloudKit deletions of records, which Koona Pin never makes: taken as "the zone lost it".
     lost: Vec<String>,
-    /// Encrypted data was reset: the zone is made and filled again by the next sync.
+    /// Encrypted data was reset: the zone is made and filled again by the next call (`REUPLOAD`).
     reupload: bool,
+    /// The zone's deletion was saved, or the zone was not there to delete ([`Driver::turn_off`]).
+    zone_deleted: bool,
     waiting: usize,
     quota_full: bool,
     last_error: Option<String>,
@@ -640,8 +670,6 @@ struct Shared {
     fetch_failed: bool,
     /// A write in a handler failed: the engine is closed after the command.
     broken: Option<String>,
-    /// The kept records are read again at the next settle (the app was updated).
-    recheck_kept: bool,
 }
 
 struct Core {
@@ -758,6 +786,10 @@ impl Core {
                     let mut shared = self.shared();
                     (std::mem::take(&mut shared.pages), std::mem::take(&mut shared.lost))
                 };
+                // Paused: the pages were not taken, so the state that covers them is not kept.
+                if paused {
+                    return Ok(Reply::Nothing);
+                }
                 let fetched = !pages.is_empty();
                 let absorbed = self.tx(|conn| {
                     let incoming = pages
@@ -775,14 +807,7 @@ impl Core {
                     if fetched {
                         set_meta(conn, ZONE_MADE, Some("1"))?;
                     }
-                    // A closed zone: the library goes where its record points.
-                    if let Some(Successor { zone: to, container, .. }) = absorbed.library.as_ref().and_then(|l| l.closed.clone()) {
-                        if to != zone && meta(conn, MOVING_TO)?.is_none() {
-                            set_meta(conn, MOVING_TO, Some(&to))?;
-                            set_meta(conn, MOVING_CLOSE, None)?;
-                            set_meta(conn, MOVING_CONTAINER, container.as_deref())?;
-                        }
-                    }
+                    follow(conn, &zone, absorbed.library.as_ref())?;
                     set_meta(conn, ENGINE_STATE, Some(&state))?;
                     Ok((absorbed, meta(conn, MOVING_TO)?.is_some()))
                 })?;
@@ -812,6 +837,7 @@ impl Core {
                     match deletion.reason {
                         ZoneDeletionReason::Purged => self.pause(Pause::ZonePurged),
                         ZoneDeletionReason::EncryptedDataReset => {
+                            self.tx(|conn| set_meta(conn, REUPLOAD, Some("1")))?;
                             self.shared().reupload = true;
                             self.notify(Notice::Status);
                         }
@@ -841,12 +867,19 @@ impl Core {
                 Ok(Reply::Nothing)
             }
             Event::Sent { saved, failed, waiting } => self.sent(&zone, paused, saved, failed, waiting),
-            Event::SentDatabase { saved, failed, .. } => {
+            Event::SentDatabase { saved, deleted, failed } => {
                 if saved.contains(&zone) {
                     self.tx(|conn| set_meta(conn, ZONE_MADE, Some("1")))?;
                     self.shared().zone_made = true;
                 }
+                if deleted.contains(&zone) {
+                    self.shared().zone_deleted = true;
+                }
                 for failure in failed.iter().filter(|f| f.zone == zone) {
+                    // A zone that is not there is as good as deleted.
+                    if matches!(failure.code, FailureCode::ZoneNotFound | FailureCode::UserDeletedZone) {
+                        self.shared().zone_deleted = true;
+                    }
                     match &failure.code {
                         FailureCode::QuotaExceeded => self.shared().quota_full = true,
                         FailureCode::UserDeletedZone => self.pause(Pause::ZonePurged),
@@ -857,10 +890,11 @@ impl Core {
             }
             Event::FetchFailed { zone: failed, code } => {
                 if failed == zone {
+                    // After an encrypted data reset the zone is this device's to make again.
                     let made = {
                         let mut shared = self.shared();
                         shared.fetch_failed = true;
-                        shared.zone_made
+                        shared.zone_made && !shared.reupload
                     };
                     match code {
                         FailureCode::UserDeletedZone if !paused => self.pause(Pause::ZonePurged),
@@ -876,7 +910,10 @@ impl Core {
     }
 
     fn sent(&self, zone: &str, paused: bool, saved: Vec<bridge::Saved>, failed: Vec<Failure>, waiting: Vec<Failure>) -> Result<Reply> {
-        let zone_made = self.shared().zone_made;
+        let zone_made = {
+            let shared = self.shared();
+            shared.zone_made && !shared.reupload
+        };
         let mut requeue: Vec<String> = Vec::new();
         let mut create_zone = false;
         let mut pause = None;
@@ -902,7 +939,10 @@ impl Core {
                             system: server.system,
                             fresh: true,
                         };
-                        merge_applied(&mut applied, absorb(conn, vec![incoming])?.applied);
+                        let absorbed = absorb(conn, vec![incoming])?;
+                        // The zone's own record may say the zone is closed, as a fetched one may.
+                        follow(conn, zone, absorbed.library.as_ref())?;
+                        merge_applied(&mut applied, absorbed.applied);
                         if row(conn, &failure.name)?.is_some_and(|row| row.flags & UNSENT != 0) {
                             requeue.push(failure.name.clone());
                         }
@@ -930,8 +970,9 @@ impl Core {
                     }
                 }
             }
-            Ok(applied)
+            Ok((applied, meta(conn, MOVING_TO)?.is_some()))
         })?;
+        let (applied, moving) = applied;
         if paused || pause.is_some() {
             requeue.clear();
             create_zone = false;
@@ -939,6 +980,7 @@ impl Core {
         {
             let mut shared = self.shared();
             shared.waiting = waiting.len();
+            shared.moving = moving;
             shared.quota_full |= quota_full;
             shared.again |= !requeue.is_empty() || create_zone;
             if last_error.is_some() {
@@ -981,8 +1023,6 @@ impl Driver {
     pub fn open(library: Arc<dyn Library>, config: Config) -> Result<Driver> {
         let core = Arc::new(Core { library, config, shared: Mutex::new(Shared::default()) });
         let shared = core.tx(|conn| {
-            let recheck_kept = meta(conn, MODEL_SEEN)?.is_some_and(|model| model != MODEL.to_string());
-            set_meta(conn, MODEL_SEEN, Some(&MODEL.to_string()))?;
             Ok(Shared {
                 zone: meta(conn, ZONE)?,
                 pause: meta(conn, PAUSE)?.and_then(|name| Pause::named(&name)),
@@ -990,7 +1030,7 @@ impl Driver {
                 made_here: flag(conn, MADE_HERE)?,
                 seen: meta(conn, SEEN)?.and_then(|seen| serde_json::from_str(&seen).ok()).unwrap_or_default(),
                 moving: meta(conn, MOVING_TO)?.is_some(),
-                recheck_kept,
+                reupload: flag(conn, REUPLOAD)?,
                 ..Shared::default()
             })
         })?;
@@ -1095,7 +1135,7 @@ impl Driver {
             set_meta(conn, ZONE_MADE, Some(if made_here { "0" } else { "1" }))?;
             set_meta(conn, SEEN, Some(&serde_json::to_string(&zones).unwrap_or_else(|_| "[]".into())))?;
             set_meta(conn, UPLOAD_ALL, Some("1"))?;
-            for key in [ENGINE_STATE, PAUSE, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER] {
+            for key in [ENGINE_STATE, PAUSE, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER, REUPLOAD] {
                 set_meta(conn, key, None)?;
             }
             leave_zone(conn)?;
@@ -1106,8 +1146,7 @@ impl Driver {
         })?;
         {
             let mut shared = self.core.shared();
-            let recheck_kept = shared.recheck_kept;
-            *shared = Shared { zone: Some(zone), zone_made: !made_here, made_here, seen: zones, recheck_kept, ..Shared::default() };
+            *shared = Shared { zone: Some(zone), zone_made: !made_here, made_here, seen: zones, ..Shared::default() };
         }
         self.opened(&mut guard)?;
         self.core.notify(Notice::Status);
@@ -1126,33 +1165,18 @@ impl Driver {
     fn fetch_with(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
         self.core.shared().fetch_failed = false;
         self.command(guard, |engine| engine.fetch())?;
-        let (clean, kept_too, reupload) = {
-            let mut shared = self.core.shared();
-            (!shared.fetch_failed, std::mem::take(&mut shared.recheck_kept), std::mem::take(&mut shared.reupload))
-        };
-        if reupload {
-            // Encrypted data was reset: the zone is made again and everything goes up again.
-            self.core.tx(|conn| {
-                conn.execute("UPDATE icloud_records SET system = NULL", [])?;
-                conn.execute(
-                    "INSERT INTO icloud_records (name, kind, version, flags) VALUES (?1, ?2, ?3, ?4)
-                     ON CONFLICT (name) DO UPDATE SET flags = flags | ?4",
-                    params![LIBRARY_NAME, LIBRARY_KIND, MODEL, UNSENT],
-                )?;
-                set_meta(conn, ZONE_MADE, Some("0"))?;
-                set_meta(conn, MADE_HERE, Some("1"))?;
-                set_meta(conn, UPLOAD_ALL, Some("1"))
-            })?;
-            {
-                let mut shared = self.core.shared();
-                shared.zone_made = false;
-                shared.made_here = true;
-            }
-            self.command(guard, |engine| engine.create_zone())?;
-        }
+        let clean = !self.core.shared().fetch_failed;
+        self.zone_reset(guard)?;
         let made = self.core.shared().zone_made;
         let applied = self.core.tx(|conn| {
+            // A build of another model than the one that last read them reads the kept records
+            // again; the model is noted only with the pass that did.
+            let model = MODEL.to_string();
+            let kept_too = meta(conn, MODEL_SEEN)?.as_deref() != Some(model.as_str());
             let applied = settle(conn, kept_too)?;
+            if kept_too {
+                set_meta(conn, MODEL_SEEN, Some(&model))?;
+            }
             // Once the zone was read whole (or is this device's to make): what it lacks goes up.
             if flag(conn, UPLOAD_ALL)? && (clean || !made) && meta(conn, MOVING_TO)?.is_none() {
                 mark_everything(conn)?;
@@ -1162,6 +1186,32 @@ impl Driver {
         })?;
         self.core.applied(applied);
         Ok(())
+    }
+
+    /// After an encrypted data reset: the zone is made again and everything goes up again.
+    fn zone_reset(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
+        if !self.core.shared().reupload {
+            return Ok(());
+        }
+        self.core.tx(|conn| {
+            conn.execute("UPDATE icloud_records SET system = NULL", [])?;
+            conn.execute(
+                "INSERT INTO icloud_records (name, kind, version, flags) VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT (name) DO UPDATE SET flags = flags | ?4",
+                params![LIBRARY_NAME, LIBRARY_KIND, MODEL, UNSENT],
+            )?;
+            set_meta(conn, ZONE_MADE, Some("0"))?;
+            set_meta(conn, MADE_HERE, Some("1"))?;
+            set_meta(conn, UPLOAD_ALL, Some("1"))?;
+            set_meta(conn, REUPLOAD, None)
+        })?;
+        {
+            let mut shared = self.core.shared();
+            shared.zone_made = false;
+            shared.made_here = true;
+            shared.reupload = false;
+        }
+        self.command(guard, |engine| engine.create_zone())
     }
 
     /// Flags what this device changed, and sends everything flagged that fits. Answers whether
@@ -1176,6 +1226,7 @@ impl Driver {
 
     fn send_with(&self, guard: &mut EngineGuard<'_>) -> Result<bool> {
         let zone = self.core.shared().zone.clone().ok_or(Error::Off)?;
+        self.zone_reset(guard)?;
         let names = self.core.tx(|conn| {
             mark_local(conn)?;
             let mut names = Vec::new();
@@ -1210,7 +1261,7 @@ impl Driver {
         self.command(guard, |engine| engine.send())?;
         self.paused()?;
         let again = self.core.shared().again;
-        let changed = self.core.tx(|conn| Ok(own_counter(conn)? > meta(conn, QUEUED)?.and_then(|q| q.parse().ok()).unwrap_or(0)))?;
+        let changed = self.core.tx(|conn| Ok(own_counter(conn)? > queued(conn)?))?;
         self.core.notify(Notice::Status);
         Ok(again || changed)
     }
@@ -1239,7 +1290,23 @@ impl Driver {
     /// After a sign-out: sync goes on when the same account is back (the library's zone is in
     /// it), and waits for the person when another one is.
     fn resume(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
-        if self.core.shared().pause != Some(Pause::SignedOut) {
+        let pause = self.core.shared().pause;
+        if pause == Some(Pause::UpdateNeeded) {
+            // This build may be the update: it goes on once it reaches the container the
+            // library moved to.
+            let container = self.core.tx(|conn| meta(conn, MOVING_CONTAINER))?;
+            let reachable = match container {
+                Some(container) => bridge::container()? == container,
+                None => true,
+            };
+            if reachable {
+                self.core.tx(|conn| set_meta(conn, PAUSE, None))?;
+                self.core.shared().pause = None;
+                self.core.notify(Notice::Status);
+            }
+            return Ok(());
+        }
+        if pause != Some(Pause::SignedOut) {
             return Ok(());
         }
         let kind = self.core.config.engine;
@@ -1269,10 +1336,13 @@ impl Driver {
     fn relocate(&self, guard: &mut EngineGuard<'_>) -> Result<bool> {
         let moving = self.core.tx(|conn| Ok((meta(conn, MOVING_TO)?, flag(conn, MOVING_CLOSE)?, meta(conn, MOVING_CONTAINER)?)))?;
         let (Some(target), close, container) = moving else { return Ok(false) };
-        if container.is_some_and(|container| bridge::container().is_ok_and(|own| own != container)) {
-            // Another container: only a build that lists it can follow.
-            self.core.pause(Pause::UpdateNeeded);
-            return Ok(false);
+        if let Some(container) = container {
+            // Another container: only a build that lists it can follow. Not knowing this
+            // build's own is no reason to move.
+            if bridge::container()? != container {
+                self.core.pause(Pause::UpdateNeeded);
+                return Ok(false);
+            }
         }
         if close {
             // The zone's record says where the library went, for every device still in it.
@@ -1367,16 +1437,33 @@ impl Driver {
 
     /// Turns iCloud sync off for the library, which stays on the device as it is. With
     /// `delete_copy` the zone and every record in it are deleted first ("turn off and delete the
-    /// iCloud copy"); the other devices then stop and ask.
+    /// iCloud copy"); the other devices then stop and ask. If the deletion does not go through,
+    /// this is an error and sync stays on.
     pub fn turn_off(&self, delete_copy: bool) -> Result<()> {
         let mut guard = self.engine();
         if delete_copy && self.core.shared().zone.is_some() {
+            {
+                let mut shared = self.core.shared();
+                shared.zone_deleted = false;
+                shared.last_error = None;
+            }
             self.command(&mut guard, |engine| engine.delete_zone())?;
             self.command(&mut guard, |engine| engine.send())?;
+            // Not deleted (offline, rate limit): sync stays as it is, for another try.
+            let (deleted, code) = {
+                let shared = self.core.shared();
+                (shared.zone_deleted, shared.last_error.clone())
+            };
+            if !deleted {
+                return Err(Error::Cloud(bridge::Error {
+                    code: code.unwrap_or_else(|| "zoneNotDeleted".into()),
+                    message: "the zone was not deleted".into(),
+                }));
+            }
         }
         *guard = None;
         self.core.tx(|conn| {
-            for key in [ZONE, ENGINE_STATE, PAUSE, QUEUED, MADE_HERE, ZONE_MADE, SEEN, UPLOAD_ALL, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER] {
+            for key in [ZONE, ENGINE_STATE, PAUSE, QUEUED, QUEUED_BY, REUPLOAD, MADE_HERE, ZONE_MADE, SEEN, UPLOAD_ALL, MOVING_TO, MOVING_CLOSE, MOVING_CONTAINER] {
                 set_meta(conn, key, None)?;
             }
             leave_zone(conn)

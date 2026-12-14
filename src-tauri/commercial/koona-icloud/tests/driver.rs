@@ -474,6 +474,16 @@ fn a_device_follows_a_closed_zone_and_stops_at_another_container() {
     assert_eq!(a.zone(), next);
     a.restart(true);
     assert_eq!(a.status().pause, Some(Pause::UpdateNeeded), "kept across a restart");
+    assert!(matches!(a.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))), "this build still cannot reach it");
+
+    // The update: a build whose container is the one the library moved to goes on by itself.
+    let own = tauri_plugin_koona_icloud::container().unwrap();
+    fake::put(&library("library-0193a0c4-7b2e-7c3d-9e4f-0000000000cc", "{\"v\":1}".into()));
+    a.db().execute("UPDATE icloud_meta SET value = ?1 WHERE key = 'moving_container'", [&own]).unwrap();
+    a.restart(true);
+    let status = a.sync();
+    assert_eq!(status.pause, None);
+    assert_eq!(status.zone.as_deref(), Some("library-0193a0c4-7b2e-7c3d-9e4f-0000000000cc"));
 }
 
 // The account and the zone's fate.
@@ -720,6 +730,8 @@ fn what_a_newer_build_wrote_survives_this_builds_edit() {
         entry.extend(clock);
         json["f"].as_object_mut().unwrap().insert("rating".into(), entry.into());
         json.insert("highlights".into(), serde_json::json!([{"at": 12, "text": "kept"}]));
+        // And something after the clock of a field this build does know.
+        json["f"]["url"].as_array_mut().unwrap().push(serde_json::json!({"by": "newer"}));
     });
     let status = a.sync();
     assert_eq!((status.kept, status.unsent), (0, 0), "read and joined, nothing to send");
@@ -731,6 +743,7 @@ fn what_a_newer_build_wrote_survives_this_builds_edit() {
     let json = inflate(&record.state);
     assert!(json.contains("\"rating\":[{\"stars\":5,\"why\":[1.5,\"x\"]},"), "{json}");
     assert!(json.contains("\"highlights\":[{\"at\":12,\"text\":\"kept\"}]"), "{json}");
+    assert!(json.contains(",{\"by\":\"newer\"}]"), "what follows a known field's clock stays with it: {json}");
     assert!(json.contains("edited by the older build"));
 
     // A device that joins later keeps them too, and sends them on with its own edit.
@@ -739,8 +752,49 @@ fn what_a_newer_build_wrote_survives_this_builds_edit() {
     b.sync();
     let json = server_json(&zone, uid(10));
     assert!(json.contains("\"rating\":[{\"stars\":5,\"why\":[1.5,\"x\"]},") && json.contains("\"highlights\":"), "{json}");
+    assert!(json.contains(",{\"by\":\"newer\"}]"), "{json}");
     a.sync();
     assert_eq!(a.dump(), b.dump());
+}
+
+#[test]
+fn what_an_older_build_kept_is_read_by_the_update_even_if_its_first_runs_reach_nothing() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    let mut b = Device::joined(2);
+    // As an older build left it: the record kept whole, the model it last read with noted.
+    let held = server(&zone, uid(10)).unwrap().state;
+    b.db().execute("UPDATE icloud_records SET flags = 4, held = ?1 WHERE name = ?2", rusqlite::params![held, uid(10).to_string()]).unwrap();
+    b.db().execute("INSERT INTO icloud_meta (key, value) VALUES ('model', ?1) ON CONFLICT (key) DO UPDATE SET value = excluded.value", [(MODEL - 1).to_string()]).unwrap();
+    // The update starts twice without a sync (offline, or quit at once).
+    b.restart(true);
+    assert_eq!(b.status().kept, 1);
+    b.restart(true);
+    assert_eq!(b.sync().kept, 0, "read again by the first sync that runs");
+}
+
+#[test]
+fn a_library_that_became_another_replica_still_sends_its_changes() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    // As after a restore: the counter of what was flagged belongs to a replica this library no
+    // longer is, and is far ahead of the new one's.
+    a.db()
+        .execute_batch(&format!(
+            "UPDATE icloud_meta SET value = '1000000' WHERE key = 'queued';
+             UPDATE icloud_meta SET value = '{}' WHERE key = 'queued_by';",
+            uid(999)
+        ))
+        .unwrap();
+    a.set(a.id_of(10), "title", Value::Text("after the restore".into()));
+    assert_eq!(a.sync().unsent, 0);
+    assert!(server_json(&zone, uid(10)).contains("after the restore"));
 }
 
 #[test]

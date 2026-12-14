@@ -109,14 +109,20 @@ impl Receiving {
     }
 }
 
-/// Clears what the engine keeps: a library copied from another one must not
-/// go on as the replica it was. Sync is off afterwards, and the tombstones
-/// lose their clocks (a [`koona_sync::baseline`] gives them new ones).
+/// Clears what the engine keeps, and what iCloud sync keeps beside it: a
+/// library copied from another one must not go on as the replica it was, in
+/// the zone it was in. Sync is off afterwards, and the tombstones lose their
+/// clocks (a [`koona_sync::baseline`] gives them new ones).
 pub fn forget(conn: &Connection) -> rusqlite::Result<()> {
     conn.execute_batch(
         "DELETE FROM sync_clock; DELETE FROM sync_vector; DELETE FROM sync_origins; DELETE FROM sync_meta;
          UPDATE tombstones SET hlc = NULL, origin = NULL, counter = NULL WHERE hlc IS NOT NULL OR origin IS NOT NULL;",
     )?;
+    // What iCloud sync keeps is one device's place in one account's zone (schema 18): a copy must
+    // not go on with the change tags and the transport state of the library it was made from.
+    if crate::migrations::table_exists(conn, "icloud_meta")? {
+        conn.execute_batch("DELETE FROM icloud_records; DELETE FROM icloud_meta;")?;
+    }
     // Off on this connection too. Not by registering the functions again:
     // SQLite refuses that while a statement runs, as one may in the caller's
     // transaction.
@@ -545,6 +551,21 @@ mod tests {
             conn.execute("UPDATE bookmarks SET revision = revision + 1, updated_at = 'x' WHERE id = ?1", [b.id]).unwrap();
         });
         assert_eq!(derived, Default::default());
+    }
+
+    /// A copy of a library must not go on in the iCloud zone of the one it was made from
+    /// (schema 18): what iCloud sync keeps goes with what the engine keeps.
+    #[test]
+    fn forgetting_clears_what_icloud_sync_keeps() {
+        let conn = synced(1);
+        conn.execute_batch(
+            "INSERT INTO icloud_records (name, kind, system, flags) VALUES ('library', 'Library', x'01', 0);
+             INSERT INTO icloud_meta (key, value) VALUES ('zone', 'library-0193a0c4-7b2e-7c3d-9e4f-000000000001'), ('engine_state', 's');",
+        )
+        .unwrap();
+        forget(&conn).unwrap();
+        let one = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
+        assert_eq!((one("SELECT count(*) FROM icloud_records"), one("SELECT count(*) FROM icloud_meta")), (0, 0));
     }
 
     /// «Заменить» from a JSON copy with sync on (NP-033): the library is the

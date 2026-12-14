@@ -312,8 +312,12 @@ impl State {
     pub fn encode_checked(&self) -> Result<Vec<u8>, TooLarge> {
         if self.gone.is_none() {
             // The JSON text of the note, quotes and escapes included: about its bytes.
+            // Only a note whose JSON text is over the cap is read: its bytes, not its escapes, count.
             if let Some(note) = self.fields.get("notes").filter(|n| n.value.get().len() > NOTE_CAP + 2) {
-                return Err(TooLarge::Note(note.value.get().len() - 2));
+                let bytes = serde_json::from_str::<String>(note.value.get()).map_or(note.value.get().len() - 2, |text| text.len());
+                if bytes > NOTE_CAP {
+                    return Err(TooLarge::Note(bytes));
+                }
             }
         }
         let bytes = self.encode();
@@ -377,12 +381,19 @@ impl State {
     pub fn exceeds(&self, other: &State) -> bool {
         let extras = self.sections.keys().any(|name| !other.sections.contains_key(name)) || self.min > other.min;
         match (&self.gone, &other.gone) {
-            (Some(mine), Some(theirs)) => extras || beats(&mine.gone, &theirs.gone),
+            (Some(mine), Some(theirs)) => {
+                extras || beats(&mine.gone, &theirs.gone) || (mine.gone == theirs.gone && !mine.rest.is_empty() && theirs.rest.is_empty())
+            }
             (Some(_), None) => true,
             (None, Some(_)) => extras,
             (None, None) => {
                 let newer = |mine: &BTreeMap<String, Entry>, theirs: &BTreeMap<String, Entry>| {
-                    mine.iter().any(|(name, entry)| theirs.get(name).is_none_or(|held| entry.clock.wins_over(&held.clock)))
+                    mine.iter().any(|(name, entry)| {
+                        theirs.get(name).is_none_or(|held| {
+                            // The same write, with elements of a newer build the other lacks.
+                            entry.clock.wins_over(&held.clock) || (entry.clock == held.clock && !entry.rest.is_empty() && held.rest.is_empty())
+                        })
+                    })
                 };
                 extras || newer(&self.fields, &other.fields) || newer(&self.links, &other.links)
             }
@@ -395,16 +406,31 @@ impl State {
     pub fn join(&mut self, other: &State) {
         let take = |mine: &mut BTreeMap<String, Entry>, theirs: &BTreeMap<String, Entry>| {
             for (name, entry) in theirs {
-                if mine.get(name).is_none_or(|held| entry.clock.wins_over(&held.clock)) {
-                    mine.insert(name.clone(), entry.clone());
+                match mine.get_mut(name) {
+                    // The same write: what a newer build put after it stays with it.
+                    Some(held) if held.clock == entry.clock => {
+                        if held.rest.is_empty() {
+                            held.rest = entry.rest.clone();
+                        }
+                    }
+                    Some(held) if !entry.clock.wins_over(&held.clock) => {}
+                    _ => {
+                        mine.insert(name.clone(), entry.clone());
+                    }
                 }
             }
         };
         take(&mut self.fields, &other.fields);
         take(&mut self.links, &other.links);
         if let Some(theirs) = &other.gone {
-            if self.gone.as_ref().is_none_or(|mine| beats(&theirs.gone, &mine.gone)) {
-                self.gone = Some(theirs.clone());
+            match &mut self.gone {
+                Some(mine) if mine.gone == theirs.gone => {
+                    if mine.rest.is_empty() {
+                        mine.rest = theirs.rest.clone();
+                    }
+                }
+                Some(mine) if !beats(&theirs.gone, &mine.gone) => {}
+                _ => self.gone = Some(theirs.clone()),
             }
         }
         self.min = self.min.max(other.min);
@@ -619,6 +645,9 @@ mod tests {
         let note = |bytes: usize| State::from_groups(&[Group { entity: Entity::Bookmark, uid: uid(1), fields: vec![change("notes", json!("n".repeat(bytes)), at(1, 1, 1))], gone: None }]);
         assert!(note(NOTE_CAP).encode_checked().is_ok());
         assert_eq!(note(NOTE_CAP + 1).encode_checked(), Err(TooLarge::Note(NOTE_CAP + 1)));
+        // Its bytes count, not what JSON makes of them.
+        let breaks = State::from_groups(&[Group { entity: Entity::Bookmark, uid: uid(1), fields: vec![change("notes", json!("\n".repeat(NOTE_CAP)), at(1, 1, 1))], gone: None }]);
+        assert!(breaks.encode_checked().is_ok());
         // Text that deflates to half: a state over the cap with no note in it.
         let mut seed = 0x9E37_79B9_7F4A_7C15u64;
         let mut noise = String::new();

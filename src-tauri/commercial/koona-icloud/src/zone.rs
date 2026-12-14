@@ -98,7 +98,13 @@ impl LibraryState {
     /// as it does between two zones.
     pub fn join(&mut self, other: &LibraryState) {
         if let Some(theirs) = &other.closed {
-            if self.closed.as_ref().is_none_or(|mine| id_of(&theirs.zone) < id_of(&mine.zone)) {
+            // A successor that is no library zone never replaces one that is.
+            let older = |mine: &Successor| match (id_of(&theirs.zone), id_of(&mine.zone)) {
+                (Some(theirs), Some(mine)) => theirs < mine,
+                (Some(_), None) => true,
+                (None, _) => false,
+            };
+            if self.closed.as_ref().is_none_or(older) {
                 self.closed = Some(theirs.clone());
             }
         }
@@ -158,6 +164,9 @@ mod tests {
         other.join(&state);
         assert_eq!(other.closed.as_ref().unwrap().zone, OLD);
         assert!(other.sections.contains_key("later"));
+        // A successor that is no library zone does not take a library zone's place.
+        other.join(&LibraryState { closed: Some(Successor { zone: "elsewhere".into(), container: None, more: BTreeMap::new() }), sections: BTreeMap::new() });
+        assert_eq!(other.closed.as_ref().unwrap().zone, OLD);
 
         assert_eq!(LibraryState::decode(&codec::deflate(b"{\"v\":2}")), Err(Unreadable::Newer));
         assert!(matches!(LibraryState::decode(&codec::deflate(b"{\"v\":1,\"closed\":5}")), Err(Unreadable::Damaged(_))));

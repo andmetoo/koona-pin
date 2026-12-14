@@ -262,7 +262,7 @@ that thread but hand over to a task.
 | `fetch()`, `send()` | The two halves of `sync`, for a push or a timer. `send` answers whether another round is due. |
 | `status()` | Where sync stands. Reads the library only. |
 | `stop()` | Closes the engine and keeps everything (the app quits, or goes to the background). |
-| `turn_off(delete_copy)` | Sync off; the library stays on the device as it is. With `delete_copy` the zone is deleted first, and the other devices then pause and ask. |
+| `turn_off(delete_copy)` | Sync off; the library stays on the device as it is. With `delete_copy` the zone is deleted first, and the other devices then pause and ask; if the deletion does not go through (offline, rate limit) this is an error and sync stays on, for another try. |
 
 With none or one zone in `zones()` the choice is plain (make one, or join it). With more than one,
 or when the person wants a second library in one account, the app asks.
@@ -291,10 +291,11 @@ says other devices' changes are in the library (the same value the relay's sessi
 | `AccountSwitched` | Another account is signed in. Nothing was sent to it. | `start` (this library into that account) or `turn_off`. |
 | `ZoneDeleted` | The zone was deleted from another device. | `start` or `turn_off`. Nothing is uploaded again by itself. |
 | `ZonePurged` | The person deleted the app's iCloud data in Settings. | `start` or `turn_off`. Nothing is uploaded again by itself. |
-| `UpdateNeeded` | The library moved to a container this build cannot reach. | An update of the app. |
+| `UpdateNeeded` | The library moved to a container this build cannot reach. | By itself, in a build whose container is that one. |
 
 An encrypted data reset (Advanced Data Protection keys) is no pause: the zone is made again and
-every device uploads what it has. A pause is kept in the library and holds across restarts. The
+every device uploads what it has, also when the app quit between hearing of the reset and the next
+call. A pause is kept in the library and holds across restarts. The
 library on the device is never touched by any of them.
 
 ### What it keeps in the library
@@ -306,9 +307,11 @@ Local to the device. Each write is one savepoint with the changes it belongs to:
 applied and written together with the transport state that covers it; a batch's results (system
 fields, a joined conflict) are written before the answer goes back.
 
-A restored copy of a library brings these tables with it as they were when the copy was made.
-That is safe (a stale change tag is a conflict, which is joined), but the app should treat a
-restore like any other: `koona_sync::baseline` afterwards.
+A copy of a library does not go on in the zone of the one it was made from: `sync_library::forget`
+(a restore, a copy opened as a library) clears both tables with the engine's, so iCloud sync is
+off afterwards. A device that had it on reads `status().zone` before the restore and calls
+`start(Start::Join(zone))` after it. Should a library become another replica with the tables
+left in place, the driver flags that replica's changes from the start.
 
 ### How it holds to the design
 
@@ -322,8 +325,10 @@ restore like any other: `koona_sync::baseline` afterwards.
   again, on the server's change tag, only if the library still holds more than the server.
 - **Kept whole**: a record of an unknown kind, with a minimum reader (`m`) above this build's
   model, or that does not read, is stored as it came, never applied and never written over; this
-  build's own edits of it stay on the device until an update reads the record. A field or section
-  this build does not know inside a record it does read is sent on byte for byte with its edits.
+  build's own edits of it stay on the device until an update reads the record (the first fetch of
+  a build of another model reads everything kept again). A field or section this build does not
+  know inside a record it does read, and what follows the clock of a field it does know, is sent
+  on byte for byte with its edits.
   When the library moves to another zone, everything kept goes along.
 - **The model version** (`n`, `codec::MODEL`) is the engine's schema of synced fields
   (`koona_sync::library::SCHEMA`).
