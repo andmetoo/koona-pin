@@ -21,6 +21,10 @@ import Foundation
 // - zones: saving into a missing zone fails with `zoneNotFound`, or `userDeletedZone` after the
 //   user purged it; a zone deleted with a reason is reported once to every device by `database`;
 // - restarts: the engine's state is its serialization; none means a full fetch.
+//
+// One guess: on `signOut` the fake drops the engine's whole state (tokens included), so a later
+// sign-in fetches from the start. Apple documents that the engine clears its pending changes; that
+// it also drops its tokens is not confirmed on a device.
 
 /// One zone of the fake private database.
 final class FakeZone {
@@ -146,6 +150,8 @@ final class FakeEngine: Transport, @unchecked Sendable {
   let zoneName: String
   var state: FakeState
   let cloud = FakeCloud.shared
+  /// One command at a time, as from several threads the real engine takes them safely.
+  private let commands = NSLock()
 
   init(host: Host, zone: String, serialization: String?) {
     self.host = host
@@ -159,6 +165,8 @@ final class FakeEngine: Transport, @unchecked Sendable {
   }
 
   func queue(saves: [String]) {
+    commands.lock()
+    defer { commands.unlock() }
     var seen = Set(state.pendingSaves)
     for name in saves where seen.insert(name).inserted {
       state.pendingSaves.append(name)
@@ -167,12 +175,16 @@ final class FakeEngine: Transport, @unchecked Sendable {
   }
 
   func createZone() {
+    commands.lock()
+    defer { commands.unlock() }
     state.pendingZoneSave = true
     state.pendingZoneDelete = false
     persist()
   }
 
   func deleteZone() {
+    commands.lock()
+    defer { commands.unlock() }
     state.pendingZoneDelete = true
     state.pendingZoneSave = false
     persist()
@@ -206,6 +218,8 @@ final class FakeEngine: Transport, @unchecked Sendable {
   }
 
   func send() -> Result<Void, BridgeError> {
+    commands.lock()
+    defer { commands.unlock() }
     guard checkAccount() else { return .failure(BridgeError(code: "notAuthenticated", message: "no iCloud account")) }
     sendDatabaseChanges()
     // Names queued again during this send go with the next one.
@@ -307,6 +321,8 @@ final class FakeEngine: Transport, @unchecked Sendable {
   }
 
   func fetch() -> Result<Void, BridgeError> {
+    commands.lock()
+    defer { commands.unlock() }
     guard checkAccount() else { return .failure(BridgeError(code: "notAuthenticated", message: "no iCloud account")) }
     // The database's changes first: zones made or deleted since this device last looked.
     cloud.lock.lock()

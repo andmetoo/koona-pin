@@ -453,11 +453,9 @@ fn a_record_another_device_put_arrives_with_its_kind_and_version() {
 }
 
 #[test]
-fn the_container_is_one_constant_and_a_closed_handle_answers_no_engine() {
+fn the_container_is_one_constant_and_an_engine_needs_a_zone() {
     let _cloud = cloud();
     assert_eq!(tauri_plugin_koona_icloud::container(), "iCloud.app.koona.pin");
-    let mut a = Device::opened();
-    a.engine = None;
     let error = Engine::open(Options { engine: EngineKind::Fake, zone: String::new(), state: None, manual: true }, |_| Reply::Nothing)
         .err()
         .expect("a zone is needed");

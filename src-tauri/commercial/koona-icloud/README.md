@@ -36,7 +36,7 @@ Swift and the tests compile to nothing (`#![cfg(target_os = "macos")]`).
 | `build.rs` | macOS: `swiftc` builds the Swift into a static library for macOS 15, as koona-appstore does. iOS: Tauri's plugin build compiles `ios/`. |
 | `ios/Package.swift`, `ios/Sources/` | The iPhone's Swift package for iOS 18. `KoonaICloudBridge.swift` and `KoonaICloudEngine.swift` there are symlinks into `swift/`, so both platforms build the same source. A Swift package cannot take sources from outside its own folder. `KoonaICloudPlugin.swift` is the Tauri plugin that brings the engine into the app. It has no command. |
 | `tests/bridge.rs` | Bridge tests over the fake (macOS only). |
-| `examples/cloudkit_check.rs`, `scripts/cloudkit-check.sh` | The bridge against the real container (Development environment) in a sandboxed bundle signed for development. Run by hand. |
+| `examples/cloudkit_check.rs`, `scripts/cloudkit-check.sh` | The bridge against the real container (Development environment) in a sandboxed bundle signed for development. Run by hand. As an example it gets the dev-dependencies, so the fake is compiled in, though never reached. |
 
 ## The schema (fixed for good)
 
@@ -65,7 +65,13 @@ every platform. `Engine` and the free functions exist only on macOS and iOS.
   - The real engine calls it on its own threads. With automatic sync that can happen when no
     command is running.
 - **A handler must never call a command of its own engine.** It answers through its `Reply`.
-- A handler that panics answers `Reply::Nothing`. The panic is caught at the C boundary.
+- A handler that panics answers `Reply::Nothing`. The panic is caught at the C boundary. An
+  event that does not parse gets the same answer. For `Event::Record` that answer **drops the
+  pending save**, so the record provider must never panic. After any error, the driver queues the
+  name again from its own record of what is unsent.
+- Close an engine (drop `Engine`) only when none of its commands is running. The real engine holds
+  its delegate weakly, so events of a run still in flight would be lost, including a `Sent` whose
+  system fields the driver needs.
 
 ### Opening
 
@@ -173,6 +179,8 @@ The system fields are opaque bytes. The real engine's are an `encodeSystemFields
   - `zoneNotFound` and `userDeletedZone` saves;
   - restarts with and without state;
   - names requeued during a send going with the next one.
+- One guess in the fake: a sign-out drops the engine's tokens too, so a later sign-in fetches from
+  the start. Apple documents only that pending changes are cleared.
 
 ## Checks
 

@@ -4,6 +4,9 @@
 //! signed app bundle (`scripts/cloudkit-check.sh`): CloudKit kills an unsigned binary. One device
 //! makes a zone and saves a record, a second engine with no state fetches it, then the zone is
 //! deleted. Each step prints one line; the last line is `result: ok` or `result: failed`.
+//!
+//! Examples get the crate's dev-dependencies, so this binary also contains the fake engine; it
+//! never reaches it (every call here names `EngineKind::CloudKit`).
 
 #[cfg(target_os = "macos")]
 fn main() {
