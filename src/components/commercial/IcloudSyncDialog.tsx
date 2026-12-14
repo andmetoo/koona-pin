@@ -425,7 +425,7 @@ function IcloudDialog({
     const waits = status.phase === "syncing" || status.phase === "paused";
     return (
       <div className="flex min-h-0 flex-1 flex-col" data-icloud-view={sizing ? undefined : "overview"} data-icloud-phase={sizing ? undefined : status.phase}>
-        <div className="-m-1 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto p-1">
+        <div className="icloud-more -m-1 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto p-1">
           <div className="flex flex-col gap-2">
             {banners.map((banner) => (
               <BannerView key={banner.id} banner={banner} busy={busy} onAction={act} />
@@ -464,8 +464,8 @@ function IcloudDialog({
             ))}
           </dl>
           {!sizing && <TroubleNote trouble={trouble} />}
-          {/* More below the fold fades out instead of ending in a cut line. */}
-          <div aria-hidden className="icloud-more pointer-events-none sticky bottom-0 -mb-1 h-5 shrink-0" />
+          {/* Room for the fade (.icloud-more): the last line scrolls clear of it. */}
+          <div aria-hidden className="-mb-1 h-5 shrink-0" />
         </div>
         {/* As the relay's overview: long labels take a line of their own, and no label breaks. */}
         <footer className="mt-5 flex flex-wrap items-center justify-end gap-x-2 gap-y-3 border-t border-divider pt-4">
@@ -491,10 +491,11 @@ function IcloudDialog({
   // Turning off: the library stays here either way; the copy in iCloud is kept unless asked.
   const turnOffPanel = (sizing: boolean) => (
     <div className="flex flex-1 flex-col" data-icloud-view={sizing ? undefined : "turnOff"}>
-      <p className="text-sm leading-[18px]">{t("icloud.off.lead")}</p>
-      <Choices label={sizing ? undefined : t("icloud.off.title")}>
-        <Choice checked={!removing} onSelect={() => setDeleteCopy(false)} title={t("icloud.off.keep")} hint={t("icloud.off.keepHint")} value="keep" />
-        {(sizing || !copyGone) && (
+      {/* A copy that is gone leaves nothing to choose: no copy to keep, none to delete. */}
+      <p className="text-sm leading-[18px]">{t(!sizing && copyGone ? "icloud.off.goneLead" : "icloud.off.lead")}</p>
+      {(sizing || !copyGone) && (
+        <Choices label={sizing ? undefined : t("icloud.off.title")}>
+          <Choice checked={!removing} onSelect={() => setDeleteCopy(false)} title={t("icloud.off.keep")} hint={t("icloud.off.keepHint")} value="keep" />
           <Choice
             checked={removing}
             disabled={!sizing && !!outOfReach}
@@ -503,8 +504,8 @@ function IcloudDialog({
             hint={t(!sizing && outOfReach ? outOfReach : "icloud.off.deleteHint")}
             value="delete"
           />
-        )}
-      </Choices>
+        </Choices>
+      )}
       {note(sizing, t("icloud.off.deleteFailed"))}
       <Footer>
         <Button variant="outline" size="lg" disabled={busy} onClick={back}>

@@ -3015,7 +3015,8 @@
       "deleteConfirm": "Elimina da iCloud",
       "deleteFailed": "Impossibile eliminare la copia iCloud, quindi la sincronizzazione resta attiva. Controlla la connessione e riprova, oppure tieni la copia e disattiva.",
       "otherAccount": "La copia è nell’altro account iCloud e non si può eliminare da qui.",
-      "signedOut": "Accedi a iCloud per eliminare la copia, oppure tienila e disattiva."
+      "signedOut": "Accedi a iCloud per eliminare la copia, oppure tienila e disattiva.",
+      "goneLead": "La copia iCloud non c’è più, quindi non c’è nulla da eliminare. Questa libreria resta su questo dispositivo."
     },
     "pause": {
       "signed_out": {

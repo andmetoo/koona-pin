@@ -2743,7 +2743,8 @@
       "deleteConfirm": "iCloud에서 삭제",
       "deleteFailed": "iCloud 사본을 삭제하지 못해서 동기화는 켜진 채로 있어요. 연결을 확인하고 다시 시도하거나, 사본을 유지하고 끄세요.",
       "otherAccount": "사본이 다른 iCloud 계정에 있어서 여기서는 삭제할 수 없어요.",
-      "signedOut": "사본을 삭제하려면 iCloud에 로그인하세요. 사본을 유지하고 끌 수도 있어요."
+      "signedOut": "사본을 삭제하려면 iCloud에 로그인하세요. 사본을 유지하고 끌 수도 있어요.",
+      "goneLead": "iCloud 사본이 이미 없어서 삭제할 것이 없어요. 이 라이브러리는 이 기기에 남아요."
     },
     "pause": {
       "signed_out": {

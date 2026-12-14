@@ -2879,7 +2879,8 @@
       "deleteConfirm": "Aus iCloud löschen",
       "deleteFailed": "Die iCloud-Kopie konnte nicht gelöscht werden, die Synchronisierung bleibt deshalb an. Prüfen Sie die Verbindung und versuchen Sie es erneut, oder behalten Sie die Kopie und schalten Sie aus.",
       "otherAccount": "Die Kopie liegt im anderen iCloud-Konto und lässt sich von hier aus nicht löschen.",
-      "signedOut": "Melden Sie sich bei iCloud an, um die Kopie zu löschen, oder behalten Sie sie und schalten Sie aus."
+      "signedOut": "Melden Sie sich bei iCloud an, um die Kopie zu löschen, oder behalten Sie sie und schalten Sie aus.",
+      "goneLead": "Die iCloud-Kopie gibt es nicht mehr, es ist also nichts zu löschen. Diese Bibliothek bleibt auf diesem Gerät."
     },
     "pause": {
       "signed_out": {

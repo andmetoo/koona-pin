@@ -2879,7 +2879,8 @@
       "deleteConfirm": "Delete from iCloud",
       "deleteFailed": "Couldn’t delete the iCloud copy, so sync is still on. Check the connection and try again, or keep the copy and turn off.",
       "otherAccount": "The copy is in the other iCloud account and can’t be deleted from here.",
-      "signedOut": "Sign in to iCloud to delete the copy, or keep it and turn off."
+      "signedOut": "Sign in to iCloud to delete the copy, or keep it and turn off.",
+      "goneLead": "The iCloud copy is already gone, so there’s nothing to delete. This library stays on this device."
     },
     "pause": {
       "signed_out": {

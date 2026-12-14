@@ -3015,7 +3015,8 @@
       "deleteConfirm": "Obriši iz iCloud-a",
       "deleteFailed": "Kopija u iCloud-u nije obrisana, pa je sinhronizacija i dalje uključena. Proverite vezu i pokušajte ponovo, ili zadržite kopiju i isključite sinhronizaciju.",
       "otherAccount": "Kopija je na drugom iCloud nalogu i odavde se ne može obrisati.",
-      "signedOut": "Prijavite se na iCloud da biste obrisali kopiju, ili je zadržite i isključite sinhronizaciju."
+      "signedOut": "Prijavite se na iCloud da biste obrisali kopiju, ili je zadržite i isključite sinhronizaciju.",
+      "goneLead": "Kopije u iCloud-u više nema, pa nema šta da se briše. Biblioteka ostaje na ovom uređaju."
     },
     "pause": {
       "signed_out": {
