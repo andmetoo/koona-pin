@@ -475,11 +475,16 @@ impl<'c> Ctx<'c> {
         let mut taken: Vec<Option<Clock>> = vec![None; t.fields.len()];
         for change in fields {
             let Some(field) = t.index(&change.field) else { continue };
-            if taken[field].is_some_and(|held| !change.clock.wins_over(&held)) {
+            let incoming = self.incoming(t, field, &change.value)?;
+            // A value this field does not take is ignored, as `update` ignores it, so an older
+            // valid copy still counts.
+            if matches!(incoming, Incoming::Invalid)
+                || taken[field].is_some_and(|held| !change.clock.wins_over(&held))
+            {
                 continue;
             }
             taken[field] = Some(change.clock);
-            match self.incoming(t, field, &change.value)? {
+            match incoming {
                 Incoming::Value(v) => values[field] = Some((v, change.clock)),
                 Incoming::Redirected(v) => {
                     let stamp = self.stamp()?;
@@ -490,7 +495,7 @@ impl<'c> Ctx<'c> {
                 // The later copy of a field named twice waits too: the older one must not stand
                 // in for it.
                 Incoming::Defer => values[field] = None,
-                Incoming::Invalid => {}
+                Incoming::Invalid => unreachable!("skipped above"),
             }
         }
         // Without every field the record cannot be made: the clock of a missing one is unknown.
