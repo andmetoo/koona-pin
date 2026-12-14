@@ -53,19 +53,20 @@ const VIEWS = ["grid", "list", "reading", "feeds", "triage", "sync", ...Object.k
  */
 const APPSTORE_SET = [
   { file: "01-library", theme: "light", view: "grid" },
-  { file: "02-inbox", theme: "light", view: "triage" },
   // Read in place: a recipe in the sheet over the library, in the White theme.
-  { file: "03-read-in-place", theme: "light", view: "sheet" },
-  // The dark images: Feeds in the dark app; Reading mode in the free Dark theme with its text panel.
-  { file: "05-feeds", theme: "dark", view: "feeds" },
-  { file: "07-bulk-edit", theme: "light", view: "bulk" },
-  { file: "08-search", theme: "light", view: "search" },
-  { file: "09-bookmark", theme: "light", view: "editor" },
-  { file: "10-link-check", theme: "light", view: "link-check" },
+  { file: "02-read-in-place", theme: "light", view: "sheet" },
+  { file: "03-inbox", theme: "light", view: "triage" },
+  // Feeds on a post with a picture that makes one hungry: the light app, for the dark image is 08.
+  { file: "04-feeds", theme: "light", view: "feeds-other" },
+  { file: "05-new-link", theme: "light", view: "new-link-all" },
+  { file: "06-bulk-edit", theme: "light", view: "bulk" },
+  { file: "09-search", theme: "light", view: "search" },
+  { file: "10-bookmark", theme: "light", view: "editor" },
   // Shot last, out of upload order: the bundle stays filled and the text panel's scroll moves the
-  // article's progress, for every view after them.
-  { file: "06-bundle", theme: "light", view: "share-list" },
-  { file: "04-reading", theme: "light", view: "aa" },
+  // article's progress, for every view after them. 08 is the set's dark image: Reading mode in the
+  // free Dark theme with its text panel.
+  { file: "07-bundle", theme: "light", view: "share-list" },
+  { file: "08-reading", theme: "light", view: "aa" },
 ];
 /**
  * Candidates for the set (--candidates): every view the store build can show, each shot as the
@@ -85,7 +86,7 @@ const CANDIDATES = [
   { file: "editor", theme: "light", view: "editor" },
   { file: "tags", theme: "light", view: "tags" },
   { file: "collection", theme: "light", view: "collection" },
-  { file: "new-link", theme: "light", view: "new-link" },
+  { file: "new-link", theme: "light", view: "new-link-all" },
   { file: "duplicates", theme: "light", view: "duplicates" },
   { file: "link-check", theme: "light", view: "link-check" },
   { file: "reading-queue", theme: "light", view: "reading-queue" },
@@ -365,7 +366,18 @@ const SELECT = (titles) =>
 const SHEET_TITLE = "Fresh pasta with flour, eggs and patience";
 const READ_IN_PLACE = [ALL_ROW, NAMED(label("card.readOf").replace("{{title}}", SHEET_TITLE))];
 const READ_IN_PLACE_READY = `[...document.querySelectorAll("[data-reading-sheet] h1")].some((h) => h.textContent === ${lit(SHEET_TITLE)}) && [...document.querySelectorAll("[data-reading-sheet] img")].some((i) => i.complete && i.naturalWidth > 0)`;
-const BULK = ["The making of a microchip", "Writing code you can read in a year", "How small teams make decisions", "Buildings made of simple shapes", "A sourdough schedule for busy weeks"];
+/** Five cards in view in the large-card grid, as the bulk edit selects them. */
+const BULK = ["Ten principles for good design", "The making of a microchip", "Writing code you can read in a year", "Gradients that don't look muddy", "How small teams make decisions"];
+/** The list the Bundle shares: the Recipes collection and three links for the kitchen, named and described. */
+const SHARE = {
+  title: "Weekend cooking",
+  description: "Five dishes for a slow Saturday and Sunday, and three things that make the kitchen nicer to be in.",
+  links: ["Pour-over coffee without the fuss", "Handmade mugs and the potters behind them", "Starting herbs from seed on a windowsill"],
+};
+/** A text field of the bundle panel set as typing sets it. */
+const BUNDLE_FIELD = (selector, proto, value) =>
+  `(() => { const f = document.querySelector(${lit(`[data-bundle-panel] ${selector}`)}); if (!f) return false; Object.getOwnPropertyDescriptor(${proto}.prototype, "value").set.call(f, ${lit(value)}); f.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`;
+const OPEN_BUNDLE = `(() => { if (document.querySelector("[data-bundle-panel]")) return true; document.querySelector("[data-bundle-capsule] > button")?.click(); return false; })()`;
 /** The reading mode's article, scrolled down to its text. */
 const SCROLL_ARTICLE = `(() => { const e = [...document.querySelectorAll("div.pane-scroll")].find((e) => e.scrollHeight > e.clientHeight + 50); if (!e) return false; e.scrollTop = 660; return true; })()`;
 const VIEW_STEPS = {
@@ -396,6 +408,7 @@ const VIEW_STEPS = {
   },
   // Candidates for the Mac App Store set (CANDIDATES).
   bulk: {
+    mode: "grid",
     open: [ALL_ROW, SELECT(BULK), `document.querySelectorAll("[data-bookmark-id][data-selected]").length === ${BULK.length}`, NAMED(label("selection.move"))],
     ready: `[...document.querySelectorAll("[role=menuitem]")].length > 3`,
   },
@@ -454,21 +467,37 @@ const VIEW_STEPS = {
     ready: `[...document.querySelectorAll("h2")].some((h) => h.textContent.trim() === ${lit(label("links.group_moved"))})`,
   },
   "share-list": {
-    // The recipes as a list to share: the bundle emptied (it outlives the app), the collection
-    // added from its panel, which names the list after it.
+    // A list to share: the bundle emptied (it outlives a reload), three kitchen links added from a
+    // selection, the Recipes collection from the panel, a title and a description; the library behind.
     open: [
-      ROW("Recipes"),
-      `(() => { const b = document.querySelector("[data-bundle-capsule] > button"); if (!b) return false; b.click(); return true; })()`,
-      `(() => { if (!document.querySelector("[data-bundle-panel]")) return false; document.querySelectorAll("[data-bundle-panel] [data-bundle-row]").length && [...document.querySelectorAll("[data-bundle-panel] button")].find((b) => b.textContent.trim() === "Clear")?.click(); return true; })()`,
+      OPEN_BUNDLE,
+      `(() => { if (document.querySelectorAll("[data-bundle-panel] [data-bundle-row]").length) [...document.querySelectorAll("[data-bundle-panel] button")].find((b) => b.textContent.trim() === ${lit(label("bundle.clear"))})?.click(); return true; })()`,
       `!document.querySelector("[data-bundle-panel] [data-bundle-row]")`,
+      NAMED(label("bundle.close")),
+      ROW("Home & kitchen"),
+      SELECT(SHARE.links),
+      `document.querySelectorAll("[data-bookmark-id][data-selected]").length === ${SHARE.links.length}`,
+      NAMED(label("selection.export")),
+      ITEM(label("bundle.addToBundle")),
+      NAMED(label("selection.clear")),
+      `document.querySelector("[data-bundle-count]")?.textContent.trim() === "${SHARE.links.length}"`,
+      ROW("Recipes"),
+      OPEN_BUNDLE,
       `(() => { const b = [...document.querySelectorAll("[data-bundle-panel] button")].find((b) => b.textContent.trim().startsWith("Add Recipes")); if (!b) return false; b.click(); return true; })()`,
-      `document.querySelectorAll("[data-bundle-panel] [data-bundle-row]").length >= 5`,
+      `document.querySelectorAll("[data-bundle-panel] [data-bundle-row]").length === ${SHARE.links.length + 5}`,
+      BUNDLE_FIELD("header input", "HTMLInputElement", SHARE.title),
+      `(() => { const b = [...document.querySelectorAll("[data-bundle-panel] button[aria-expanded]")].find((b) => b.textContent.trim() === ${lit(label("bundle.addDetails"))}); if (!b) return false; if (b.getAttribute("aria-expanded") !== "true") b.click(); return true; })()`,
+      BUNDLE_FIELD(`textarea[aria-label="${label("bundle.description")}"]`, "HTMLTextAreaElement", SHARE.description),
+      // Folded again: the fields would push the links out of the panel.
+      `(() => { const b = [...document.querySelectorAll("[data-bundle-panel] button[aria-expanded]")].find((b) => b.textContent.trim() === ${lit(label("bundle.addDetails"))}); if (!b) return false; if (b.getAttribute("aria-expanded") === "true") b.click(); return b.getAttribute("aria-expanded") === "false"; })()`,
       // The whole library behind the panel, not the collection's five cards.
       ALL_ROW,
-      `(() => { if (document.querySelector("[data-bundle-panel]")) return true; document.querySelector("[data-bundle-capsule] > button")?.click(); return false; })()`,
+      OPEN_BUNDLE,
     ],
-    ready: `document.querySelectorAll("[data-bundle-panel] [data-bundle-row]").length >= 5 && document.querySelectorAll("[data-bookmark-id]").length > 10`,
+    ready: `document.querySelectorAll("[data-bundle-panel] [data-bundle-row]").length === ${SHARE.links.length + 5} && document.querySelector("[data-bundle-panel] header input")?.value === ${lit(SHARE.title)} && document.querySelectorAll("[data-bookmark-id]").length > 10`,
   },
+  // New link from the whole library, its grid behind the dialog.
+  "new-link-all": { open: [ALL_ROW, ...HELP_VIEWS["new-link"].open], ready: HELP_VIEWS["new-link"].ready },
   "saved-feeds": {
     mode: "grid",
     storage: { mode: "feeds", "sidebar.feeds": "open", "sidebar.collections": "folded" },
