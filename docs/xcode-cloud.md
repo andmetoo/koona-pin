@@ -63,12 +63,14 @@ would sell through Paddle, which App Review refuses. Xcode Cloud runs plain xcod
 - **`ci_scripts/ci_post_xcodebuild.sh`** runs `bun scripts/xcode-cloud.mjs check`: the checks of
   `build:ios` (`scripts/lib/ios-checks.mjs`) on the IPA Xcode Cloud exported for App Store Connect:
   bundle id, versions and build number, an Apple Distribution signature and App Store profiles of one
-  team, the App Group `group.app.koona.pin` on the app and the share extension, both privacy
+  team, the App Group `group.app.koona.pin` on the app and the share extension, iCloud sync's
+  CloudKit container, `aps-environment` = `production` and the `remote-notification` background mode
+  on the app and none of it on the extension, both privacy
   manifests, no export compliance key, StoreKit's commands and plugin in the binary (`store-appstore`)
   and every asset of the web build embedded. A failed check turns the run red, **but Xcode Cloud
   uploads the export anyway** (build 4 of 07.12.2026 reached App Store Connect after its check had
   failed). So what must never reach TestFlight is checked before the archive is finished: `prepare`
-  (variables, build number) and `serve`, which fails the «Build Rust Code» phase when the Rust
+  (variables, build number, the entitlements files) and `serve`, which fails the «Build Rust Code» phase when the Rust
   library lacks StoreKit's side of `store-appstore` or any asset of the web build. The signing checks
   can only report afterwards: a red run's build is not one to submit.
 
@@ -111,3 +113,9 @@ latest.
 3. Its environment variables: App Store Connect › Koona Pin › Xcode Cloud › Manage Workflows › iPhone
    Release › Environment › Environment Variables, the five names with the values of `.env`, each
    marked Secret (Xcode Cloud then shows asterisks in its logs). The API has no field for them.
+4. For iCloud sync, in the developer account: iCloud (CloudKit, the container `iCloud.app.koona.pin`)
+   and Push Notifications on `app.koona.pin`, and the CloudKit schema deployed to Production by the
+   owner before the first TestFlight build with sync ([building.md](building.md#icloud-sync-in-the-app-store-builds)).
+   Xcode Cloud's automatic signing makes the profiles with both capabilities itself; nothing in the
+   workflow changes. A TestFlight build always uses CloudKit's Production environment, so without the
+   deployed schema its first upload fails.

@@ -22,7 +22,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import os from "node:os";
 import path from "node:path";
 import { appleProject, requireLlvmTools, version } from "./lib/ios.mjs";
-import { checkIpa, contentFailures, plist } from "./lib/ios-checks.mjs";
+import { checkIpa, contentFailures, entitlementsFileFailures, plist } from "./lib/ios-checks.mjs";
 import { root } from "./lib/paths.mjs";
 import { buildNumber } from "./lib/store-build.mjs";
 
@@ -117,6 +117,9 @@ function prepare() {
   if (odd.length > 0) fail(`${odd.join(", ")} hold spaces, #, quotes or backslashes, which .env cannot carry as they are`);
   // A release build with sandbox turns Supporter's account service off (service_of in billing.rs).
   if (process.env.PADDLE_ENVIRONMENT !== "production") fail("PADDLE_ENVIRONMENT must be production for the App Store build");
+  // iCloud sync's entitlements on the app and none on the share extension (scripts/lib/icloud-entitlements.mjs).
+  const entitlementProblems = entitlementsFileFailures();
+  if (entitlementProblems.length > 0) fail(`the entitlements files are wrong: ${entitlementProblems.join("; ")}`);
   const team = teamId();
   const build = theBuildNumber();
   console.log(`xcode-cloud prepare: Koona Pin ${version} (${build})${process.env.CI_TAG ? `, started by the tag ${process.env.CI_TAG}` : ""}`);

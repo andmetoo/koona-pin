@@ -123,11 +123,39 @@ Feeds (RSS, Atom and JSON Feed) are fetched by the app itself, from the person's
 
 ## Sync (Supporter)
 
-Sync lives in `commercial` directories under the commercial licence: the engine and its protocol in `src-tauri/commercial/koona-sync` (`PROTOCOL.md`), the app's side in `src-tauri/src/commercial/sync`, the dialogs in `src/components/commercial`.
+Sync lives in `commercial` directories under the commercial licence: the engine and its protocol in `src-tauri/commercial/koona-sync` (`PROTOCOL.md`), the app's side in `src-tauri/src/commercial/sync`, the dialogs in `src/components/commercial`. The engine has two drivers: the relay, below, and iCloud in the App Store builds ([iCloud](#icloud-app-store-builds)). A library syncs through one of them or none ([decisions](decisions.md#one-sync-mode-per-library)).
+
+### Relay
 
 - Every computer dials out over WSS to a relay. The relay routes end-to-end encrypted frames between the account's computers and keeps only the list of devices (id, public key, name, last seen); it stores nothing of the library and nothing for a computer that is offline. **So changes travel only while Koona Pin runs on two computers at the same time**; until then they wait on the computer where they were made.
 - One computer is the main one (the hub): it approves a new computer, which the person confirms by comparing a 6-digit code on both, and it rotates the library key. All computers share that key, so the relay cannot read or forge what it passes.
 - Synced: bookmarks, collections, tags, the Reading list with progress and read state, and followed feeds. Not synced: feed posts and their read marks, and offline copies. After an update that changes what sync carries (1.8.0, 2.0.0), computers on different versions pause sync until all are updated.
+
+### iCloud (App Store builds)
+
+Being built: the Mac App Store build and the iPhone app sync a library through the person's own iCloud account, with the same engine and the same rules of what is synced as the relay. The reasons for each choice are in [decisions.md](decisions.md#icloud-sync-a-second-driver-over-the-same-engine).
+
+| Part | Where | What it is |
+| --- | --- | --- |
+| The iCloud driver | `src-tauri/commercial/koona-icloud/` | A crate under the commercial licence. Its Swift side drives Apple's `CKSyncEngine` against the private database of the container `iCloud.app.koona.pin`, behind a small C interface with JSON in and out (the shape of `koona-appstore`'s Mac bridge), with an in-process stand-in for CloudKit that the tests run against. Its Rust side is the codec of the record (`Entity`: `k`, `n`, `s`), the zone of each library and its `Library` record, the inbox, the join of what is sent, conflicts, account and zone events, and the full re-upload. |
+| The app's side | `src-tauri/src/commercial/sync/icloud.rs` | Beside the relay's worker in `sync/`: the sync mode of the library, the hook on the library's changes that queues records, the commands and the status the interface shows, and the Supporter check. Compiled only with `cfg(appstore)`. |
+| The engine | `src-tauri/commercial/koona-sync/` | Unchanged in its rules: a record's state with its per-field clocks, `apply` that joins states, tombstones. The iCloud driver asks it for a record's state and for the records this replica changed since a counter. |
+
+**The path of a change.**
+
+```text
+local edit ─▶ SQLite (clock of this replica) ─▶ queued record name ─▶ CKSyncEngine ─▶ the library's zone
+the library's zone ─▶ CKSyncEngine ─▶ fetched record ─▶ inbox ─▶ koona_sync::apply ─▶ SQLite ─▶ interface events
+```
+
+- Out: after a write, the driver queues the names of the records whose clocks belong to this replica and are newer than what it already queued. When `CKSyncEngine` asks for a batch, each record is built from the library's state of it, joined with any state of it still waiting in the inbox and with what this build keeps of it for newer builds, and sent on the change tag the server last gave. A record that comes back changed on the server goes through the inbox like a fetched one, and is sent again only if the join differs from the server's state.
+- In: fetched records are written to the inbox in the same transaction as the engine's state that follows them, then applied with the engine's `apply`, which takes the later clock field by field; a record whose collection or tag has not arrived yet waits there. Applying a record twice changes nothing, so a lost engine state costs a full download and nothing else.
+- Records of a kind this build does not know, and records marked for a newer build (the minimum reader), are kept as they came and never applied.
+- An account that signs out pauses sync and keeps the library. An account switch stops sync, drops the iCloud state of the library and asks before joining the other account's data. A full iCloud keeps changes on the device and tries again later. A zone that iCloud reports deleted is uploaded again only when the reason allows it (Advanced Data Protection keys reset); when the person deleted the app's iCloud data, nothing is uploaded until they turn sync on again.
+
+**What the library file stores for iCloud.** Beside the relay's `sync_meta`, `sync_vector` and the engine's own tables: the library's id (so its zone), the container and zone it syncs with (a change of either drops the rest, as for a fresh upload), `CKSyncEngine`'s serialized state (change tokens and pending changes), and how far this replica's changes have been queued; per record, the system fields CloudKit needs to send it on its change tag and the hash of the server's state of it; the inbox; and what this build keeps for newer builds. All of it is in the library file, so it travels with its backups and copies; a restored or copied library is detected by the replica check and its iCloud state dropped, as its relay state is. Previews, icons and offline copies are not synced: each device loads them itself from the addresses in the record.
+
+**The security boundary.** The records live in the person's private CloudKit database, under their Apple Account. `k`, `n` and `s` are CloudKit encrypted fields, so their contents are encrypted with keys of the person's account, end to end with Advanced Data Protection on; the developer can see neither the records nor their contents (CloudKit Console shows a developer only their own account's private data). Nothing goes to the developer's servers: no copy of the library, no list of devices, no account. The app reaches Apple through `CKSyncEngine` alone; its network guard is not involved, because no address in the library is ever fetched by this path.
 
 ## Backups and restore
 
@@ -159,7 +187,7 @@ The app accepts input from outside in one place, the capture channel above; the 
 
 **WebView.** The CSP in `tauri.conf.json` allows scripts, styles and fonts only from the app, no `eval`, images from the app, `data:` and the web (site previews), and IPC as the only connection. `src-tauri/capabilities/default.json` grants the interface only events, the app version and the frameless window's buttons. The opener plugin is not available to the interface: links open through the app's own `open_url_external` command, which accepts only HTTP(S).
 
-**Outgoing requests the app makes on its own:** metadata, link checks, reading mode's pages, pictures of offline copies and feeds, preview pictures and icons (all guarded as above), the update check, with Supporter the plan check and the sync relay, and feedback, which is sent only when the person presses Send in the feedback dialog, to an address set at build time (`KOONAPIN_FEEDBACK_URL`). The receiving function lives in `supabase/`.
+**Outgoing requests the app makes on its own:** metadata, link checks, reading mode's pages, pictures of offline copies and feeds, preview pictures and icons (all guarded as above), the update check, with Supporter the plan check and the sync relay (or, in the App Store builds, iCloud: Apple's CloudKit through `CKSyncEngine`, no server of ours), and feedback, which is sent only when the person presses Send in the feedback dialog, to an address set at build time (`KOONAPIN_FEEDBACK_URL`). The receiving function lives in `supabase/`.
 
 **Logs.** The app and the host write to stderr only errors about opening the library, backups and the channel, without URLs or library content.
 

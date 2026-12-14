@@ -4,7 +4,8 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { app, appGroup, bundleId, extensions } from "./ios.mjs";
+import { icloudFailures, parseEntitlements } from "./icloud-entitlements.mjs";
+import { app, appEntitlements, appGroup, bundleId, extensions } from "./ios.mjs";
 
 /** A key of a property list file, as PlistBuddy prints it; undefined when the key is missing. */
 export const plist = (file, key) => {
@@ -29,6 +30,23 @@ function profilePlist(file) {
   const end = bytes.indexOf("</plist>", start);
   if (start < 0 || end < 0) return "";
   return bytes.subarray(start, end + "</plist>".length);
+}
+
+/** The entitlements a signed bundle carries, as an object (iCloud's checks). */
+const signedEntitlements = (bundle) =>
+  parseEntitlements(execFileSync("codesign", ["-d", "--entitlements", "-", "--xml", bundle],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
+
+/**
+ * The entitlements files the iPhone build signs with, before any build: the app's must ask for iCloud sync
+ * (CloudKit, the container, push), the extensions' for none of it (scripts/lib/icloud-entitlements.mjs).
+ */
+export function entitlementsFileFailures() {
+  return [
+    ...icloudFailures(parseEntitlements(readFileSync(appEntitlements, "utf8")), { what: path.basename(appEntitlements), store: true, platform: "ios" }),
+    ...extensions.flatMap(({ entitlements }) =>
+      icloudFailures(parseEntitlements(readFileSync(entitlements, "utf8")), { what: path.basename(entitlements), store: false, platform: "ios" })),
+  ];
 }
 
 /**
@@ -105,6 +123,12 @@ export function checkIpa(ipa, { team, version, build, work, dist }) {
   expect("the profile's team", plist(profileFile, "TeamIdentifier:0"), team);
   // The App Group on the app and the extension (koona-share's queue), and the extension signed and versioned as the app.
   if (!groups(entitlementsFile).includes(appGroup)) failures.push(`the app's entitlements have no App Group ${appGroup}`);
+  // iCloud sync: CloudKit with the app's container, and push signed for production by the App Store profile.
+  failures.push(...icloudFailures(signedEntitlements(bundle), { what: "the app", store: true, platform: "ios" }));
+  expect("aps-environment", plist(entitlementsFile, "aps-environment"), "production");
+  if (plist(info, "UIBackgroundModes:0") !== "remote-notification" || plist(info, "UIBackgroundModes:1") !== undefined) {
+    failures.push(`UIBackgroundModes is ${plist(info, "UIBackgroundModes")?.replace(/\s+/g, " ") ?? "missing"}, not remote-notification alone`);
+  }
   for (const { appex, id } of extensions) {
     const extension = path.join(bundle, "PlugIns", appex);
     if (!existsSync(extension)) {
@@ -123,10 +147,12 @@ export function checkIpa(ipa, { team, version, build, work, dist }) {
     expect(`${appex}'s application-identifier`, plist(extensionEntitlements, "application-identifier"), `${team}.${id}`);
     if (!groups(extensionEntitlements).includes(appGroup)) failures.push(`${appex}'s entitlements have no App Group ${appGroup} (tauri#15663)`);
     if (plist(extensionEntitlements, "get-task-allow") === "true") failures.push(`${appex}'s get-task-allow is on`);
+    failures.push(...icloudFailures(signedEntitlements(extension), { what: appex, store: false, platform: "ios" }));
     if (!existsSync(path.join(extension, "embedded.mobileprovision"))) failures.push(`${appex} has no provisioning profile`);
   }
   const summary = `${bundleId} ${version} (${build}), Apple Distribution, ${given ? "the expected team" : "one team throughout"}, an App Store profile, `
     + "no export compliance key, the privacy manifest present, StoreKit's commands and plugin (store-appstore), the web build "
-    + `embedded; the share extension signed alike, with the App Group ${appGroup}`;
+    + "embedded, iCloud sync's CloudKit container and production push with the remote-notification background mode; "
+    + `the share extension signed alike, with the App Group ${appGroup} and without iCloud`;
   return { failures, summary };
 }
