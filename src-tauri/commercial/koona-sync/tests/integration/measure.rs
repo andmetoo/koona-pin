@@ -1,7 +1,7 @@
 //! Koona Pin Commercial License (LICENSE-COMMERCIAL.md, see NOTICE.md in `commercial`).
 //!
-//! What sync costs on a large library: 100 000 bookmarks with collections and tags. Not run by
-//! default:
+//! What sync costs on a large library: 100 000 bookmarks with collections and tags, and what a
+//! store of whole records asks of a library of 50 000. Not run by default:
 //!
 //! cargo test -p koona-sync --release --test integration measure -- --ignored --nocapture
 
@@ -41,7 +41,7 @@ impl Random {
 }
 
 /// A library as a person keeps it: titles, descriptions, images, a few notes, collections, tags.
-fn fill(conn: &Connection) {
+fn fill(conn: &Connection, bookmarks: usize) {
     let mut random = Random(0x9E37_79B9_7F4A_7C15);
     let tx = conn.unchecked_transaction().unwrap();
     for i in 0..COLLECTIONS {
@@ -67,7 +67,7 @@ fn fill(conn: &Connection) {
             )
             .unwrap();
         let mut link = tx.prepare("INSERT OR IGNORE INTO bookmark_tags (bookmark_id, tag_id) VALUES (?1, ?2)").unwrap();
-        for i in 0..BOOKMARKS {
+        for i in 0..bookmarks {
             let site = random.below(5_000);
             let url = format!("https://site{site}.example.com/articles/{}/{i}", random.words(2).replace(' ', "-"));
             let time = format!("2025-{:02}-{:02}T10:{:02}:{:02}.000Z", 1 + i % 12, 1 + i % 28, i % 60, i % 59);
@@ -128,7 +128,7 @@ fn one_hundred_thousand_bookmarks() {
     let a = open(&folder.join("a.db"), replica_id(1));
     koona_sync::set_capture(&a, false).unwrap();
     let started = Instant::now();
-    fill(&a);
+    fill(&a, BOOKMARKS);
     println!("filled {BOOKMARKS} bookmarks in {:?}", started.elapsed());
     let links: i64 = one(&a, "SELECT count(*) FROM bookmark_tags");
     koona_sync::set_capture(&a, true).unwrap();
@@ -230,7 +230,7 @@ fn one_hundred_thousand_bookmarks() {
     }
     koona_sync::set_capture(&d, false).unwrap();
     let started = Instant::now();
-    fill(&d);
+    fill(&d, BOOKMARKS);
     println!("the same rows written directly, without those triggers: {:?}", started.elapsed());
 
     // Day to day: one edit, then the delta and its apply.
@@ -250,4 +250,47 @@ fn one_hundred_thousand_bookmarks() {
         started.elapsed()
     );
     assert_eq!(one::<String>(&b, "SELECT title FROM bookmarks WHERE id = 777"), "one edit");
+}
+
+/// What a store of whole records (iCloud) asks of a library of 50 000 bookmarks: the records
+/// this replica changed since a counter (`changed_since`), and the state of each (`record_state`).
+#[test]
+#[ignore]
+fn whole_records_of_fifty_thousand_bookmarks() {
+    const FIFTY: usize = 50_000;
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("koona-sync-measure");
+    std::fs::create_dir_all(&folder).unwrap();
+    let a = open(&folder.join("whole.db"), replica_id(1));
+    koona_sync::set_capture(&a, false).unwrap();
+    fill(&a, FIFTY);
+    koona_sync::set_capture(&a, true).unwrap();
+    koona_sync::baseline(&a).unwrap();
+    let clocks: i64 = one(&a, "SELECT count(*) FROM sync_clock");
+    let own = || vector(&a).get(&replica_id(1));
+
+    // The first upload: every record is this replica's.
+    let started = Instant::now();
+    let all = koona_sync::changed_since(&a, 0).unwrap();
+    println!("changed_since(0): {} records of {clocks} clocks in {:?}", all.len(), started.elapsed());
+    let started = Instant::now();
+    let mut groups = 0;
+    for (entity, uid) in &all {
+        groups += koona_sync::record_state(&a, *entity, *uid).unwrap().len();
+    }
+    println!("record_state of each: {groups} groups in {:?}", started.elapsed());
+
+    // Day to day: nothing changed, then one edit, then a hundred.
+    let counter = own();
+    let started = Instant::now();
+    assert!(koona_sync::changed_since(&a, counter).unwrap().is_empty());
+    println!("changed_since, nothing changed: {:?}", started.elapsed());
+    set_bookmark(&a, 777, "title", rusqlite::types::Value::Text("one edit".into()));
+    let started = Instant::now();
+    assert_eq!(koona_sync::changed_since(&a, counter).unwrap().len(), 1);
+    println!("changed_since, one edit: {:?}", started.elapsed());
+    let counter = own();
+    a.execute_batch("UPDATE bookmarks SET notes = 'seen' WHERE id % 500 = 0").unwrap();
+    let started = Instant::now();
+    assert_eq!(koona_sync::changed_since(&a, counter).unwrap().len(), FIFTY / 500);
+    println!("changed_since, {} edits: {:?}", FIFTY / 500, started.elapsed());
 }

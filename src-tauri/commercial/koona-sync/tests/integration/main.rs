@@ -8,3 +8,4 @@ mod measure;
 mod net;
 mod protocol_vectors;
 mod session;
+mod whole_records;
