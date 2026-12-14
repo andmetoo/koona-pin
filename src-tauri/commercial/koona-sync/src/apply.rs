@@ -34,7 +34,10 @@ pub struct Applied {
     pub deferred: usize,
     /// The uids of the groups those changes came in, each once, sorted: the records a store
     /// of whole records (iCloud) keeps waiting and applies again once what they refer to arrives.
-    /// A deferred tag of a bookmark names the bookmark. Empty exactly when `deferred` is 0.
+    /// Each names the record that waits, never the one it waits for: a bookmark whose collection
+    /// is not here, a deferred tag of a bookmark (the bookmark), a tombstone merged into a record
+    /// not here yet (the merged record's own uid, not the survivor's). Empty exactly when
+    /// `deferred` is 0.
     pub deferred_uids: Vec<Uuid>,
     /// A feed was followed, changed or left (NP-130).
     pub feeds_changed: bool,
@@ -467,8 +470,15 @@ impl<'c> Ctx<'c> {
     /// A record this library has never had.
     fn create(&mut self, t: &Table, uid: Uuid, fields: &[FieldChange]) -> Result<()> {
         let mut values: Vec<Option<(Value, Clock)>> = vec![None; t.fields.len()];
+        // A field named twice (a whole record joined from two copies) takes the later clock, as
+        // `update` does for a record that is here; a delta never names a field twice.
+        let mut taken: Vec<Option<Clock>> = vec![None; t.fields.len()];
         for change in fields {
             let Some(field) = t.index(&change.field) else { continue };
+            if taken[field].is_some_and(|held| !change.clock.wins_over(&held)) {
+                continue;
+            }
+            taken[field] = Some(change.clock);
             match self.incoming(t, field, &change.value)? {
                 Incoming::Value(v) => values[field] = Some((v, change.clock)),
                 Incoming::Redirected(v) => {

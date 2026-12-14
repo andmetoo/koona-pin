@@ -559,10 +559,18 @@ fn tombstone_group(conn: &Connection, since: &Vector, origins: &Origins, rowid: 
 /// tombstone made before sync (no clock) are left out, as a delta leaves them out. A uid this
 /// library has never had gives no groups.
 ///
+/// A record with a placeholder field is therefore not whole: a replica that has never had it
+/// defers it until that field arrives. A relay peer still gets the field from the replica that
+/// set it; a store that keeps one copy per record must not let this state replace a copy that has
+/// the field. [`placeholder_fields`] names those fields, so the store keeps their values from the
+/// copy it already holds.
+///
 /// Read in one savepoint, so the record, its tags and its tombstone agree. Only the records asked
 /// for are read: the relay path (`Delta`) shares the code that builds a group and nothing else.
+/// Fails with [`crate::Error::NotARecord`] for `Entity::Link`: a bookmark's tags come with the
+/// bookmark.
 pub fn record_state(conn: &Connection, entity: Entity, uid: Uuid) -> Result<Vec<Group>> {
-    let t = Table::of(entity).ok_or_else(|| crate::Error::Damaged(format!("{entity:?} is not a record")))?;
+    let t = Table::of(entity).ok_or(crate::Error::NotARecord(entity))?;
     conn.execute_batch("SAVEPOINT koona_sync_record")?;
     let state = record_groups(conn, t, uid);
     conn.execute_batch("RELEASE koona_sync_record")?;
@@ -589,6 +597,28 @@ fn record_groups(conn: &Connection, t: &Table, uid: Uuid) -> Result<Vec<Group>> 
         groups.extend(tombstone_group(conn, &everything, &origins, rowid)?);
     }
     Ok(groups)
+}
+
+/// The fields of a record that this library holds only as a placeholder (a clock with counter 0:
+/// the value is not known here yet, such as the parent of a collection that arrived before its
+/// parent), by their names on the wire: the fields [`record_state`] leaves out of a record that is
+/// here (a field without any clock counts as one too). Empty for a record that is not here; fails
+/// with [`crate::Error::NotARecord`] for `Entity::Link`.
+///
+/// Read apart from [`record_state`], so another connection may fill a field in between: join a
+/// field from the held copy only when the state has no field of that name.
+pub fn placeholder_fields(conn: &Connection, entity: Entity, uid: Uuid) -> Result<Vec<String>> {
+    let t = Table::of(entity).ok_or(crate::Error::NotARecord(entity))?;
+    let Some(id) = id_of(conn, t, uid)? else {
+        return Ok(Vec::new());
+    };
+    let clocks = clocks(conn, t.code, id)?;
+    Ok(t.fields
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| clocks.get(&(*i as i64)).or_else(|| clocks.get(&ROW)).is_none_or(|c| c.counter == 0))
+        .map(|(_, name)| name.to_string())
+        .collect())
 }
 
 /// The records that carry a clock of this replica beyond `own_counter`: what this device changed

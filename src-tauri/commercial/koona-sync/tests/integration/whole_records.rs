@@ -70,7 +70,13 @@ fn the_state_of_a_live_record_has_every_field_with_its_clock() {
     assert_eq!(field(&feed[0], "title").unwrap().value, serde_json::json!("Feed"));
     assert!(koona_sync::record_state(&a, Entity::Bookmark, uid(99)).unwrap().is_empty());
     assert!(koona_sync::record_state(&a, Entity::Collection, uid(10)).unwrap().is_empty(), "the kind must match");
-    assert!(koona_sync::record_state(&a, Entity::Link, uid(10)).is_err(), "tags of a bookmark are not a record");
+    assert!(
+        matches!(koona_sync::record_state(&a, Entity::Link, uid(10)), Err(koona_sync::Error::NotARecord(Entity::Link))),
+        "tags of a bookmark are not a record"
+    );
+    assert!(matches!(koona_sync::placeholder_fields(&a, Entity::Link, uid(10)), Err(koona_sync::Error::NotARecord(_))));
+    assert!(koona_sync::placeholder_fields(&a, Entity::Bookmark, uid(10)).unwrap().is_empty());
+    assert!(koona_sync::placeholder_fields(&a, Entity::Bookmark, uid(99)).unwrap().is_empty());
 }
 
 #[test]
@@ -154,8 +160,40 @@ fn placeholder_clocks_are_left_out() {
     let state = koona_sync::record_state(&b, Entity::Collection, uid(7)).unwrap();
     assert!(field(&state[0], "parent").is_none(), "{state:?}");
     assert!(field(&state[0], "name").is_some());
+    assert_eq!(koona_sync::placeholder_fields(&b, Entity::Collection, uid(7)).unwrap(), ["parent"]);
     assert!(koona_sync::changed_since(&b, before).unwrap().is_empty(), "nothing of b's own");
     assert!(koona_sync::changed_since(&b, 0).unwrap().is_empty());
+
+    // b renames the child: its own state is not whole, so a replica that never had the child
+    // defers it on b's state alone.
+    b.execute("UPDATE collections SET name = 'Renamed' WHERE id = ?1", [child_b]).unwrap();
+    let renamed = koona_sync::record_state(&b, Entity::Collection, uid(7)).unwrap();
+    let fresh = library(replica_id(3));
+    assert_eq!(koona_sync::apply(&fresh, &renamed).unwrap().deferred_uids, [uid(7)]);
+    assert_eq!(one::<i64>(&fresh, "SELECT count(*) FROM collections"), 0);
+
+    // A store of one copy per record keeps the placeholder fields from the copy it holds (a's):
+    // the joined copy is whole, and with its parent it lands nested and renamed.
+    let mut joined = renamed.clone();
+    for name in koona_sync::placeholder_fields(&b, Entity::Collection, uid(7)).unwrap() {
+        if field(&joined[0], &name).is_none() {
+            joined[0].fields.push(field(&child_state[0], &name).unwrap().clone());
+        }
+    }
+    let mut batch = koona_sync::record_state(&a, Entity::Collection, uid(50)).unwrap();
+    batch.extend(joined);
+    let applied = koona_sync::apply(&fresh, &batch).unwrap();
+    assert!(applied.deferred_uids.is_empty(), "{:?}", applied.deferred_uids);
+    assert_eq!(
+        one::<String>(&fresh, "SELECT c.name || ' in ' || p.name FROM collections c JOIN collections p ON p.id = c.parent_id"),
+        "Renamed in Parent"
+    );
+
+    // Once b gets the parent, the placeholder is gone.
+    let applied = koona_sync::apply(&b, &koona_sync::record_state(&a, Entity::Collection, uid(50)).unwrap()).unwrap();
+    assert!(applied.deferred_uids.is_empty());
+    assert!(koona_sync::apply(&b, &child_state).unwrap().deferred_uids.is_empty());
+    assert!(koona_sync::placeholder_fields(&b, Entity::Collection, uid(7)).unwrap().is_empty());
 }
 
 #[test]
@@ -312,4 +350,28 @@ fn every_records_state_rebuilds_the_library() {
     assert!(applied.deferred_uids.is_empty(), "{:?}", applied.deferred_uids);
     assert_eq!(dump(&a), dump(&c));
     check_invariants(&c);
+}
+
+/// A whole record joined from two copies may name a field twice: a new record takes the later
+/// clock whatever the order, as a record that is here does.
+#[test]
+fn a_field_named_twice_takes_the_later_clock_on_a_new_record() {
+    let a = library(replica_id(1));
+    let id = add_bookmark(&a, uid(10), "https://example.com/a", "Old").unwrap();
+    let old = koona_sync::record_state(&a, Entity::Bookmark, uid(10)).unwrap();
+    set_bookmark(&a, id, "title", Value::Text("New".into()));
+    let new = koona_sync::record_state(&a, Entity::Bookmark, uid(10)).unwrap();
+    let stale_title = field(&old[0], "title").unwrap().clone();
+    for (n, stale_first) in [(2u8, true), (3, false)] {
+        let mut group = new[0].clone();
+        if stale_first {
+            group.fields.insert(0, stale_title.clone());
+        } else {
+            group.fields.push(stale_title.clone());
+        }
+        let b = library(replica_id(n));
+        assert!(koona_sync::apply(&b, &[group]).unwrap().deferred_uids.is_empty());
+        assert_eq!(one::<String>(&b, "SELECT title FROM bookmarks"), "New", "stale title first: {stale_first}");
+        assert_eq!(dump(&a), dump(&b));
+    }
 }

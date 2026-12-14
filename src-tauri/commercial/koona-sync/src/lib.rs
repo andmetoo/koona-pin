@@ -13,8 +13,8 @@
 //!
 //! A store of whole records (iCloud) uses the same engine per record instead of per delta:
 //! [`changed_since`] names what this replica changed, [`record_state`] reads each such record
-//! whole, and [`apply`] takes records back, naming in [`Applied::deferred_uids`] those that wait
-//! for something not here yet.
+//! whole ([`placeholder_fields`] names what it leaves out), and [`apply`] takes records back,
+//! naming in [`Applied::deferred_uids`] those that wait for something not here yet.
 
 mod apply;
 mod baseline;
@@ -34,7 +34,7 @@ mod unique;
 pub use apply::{apply, Applied};
 pub use baseline::baseline;
 pub use capture::{attach, register, replica, set_capture, set_wall_clock, Applying};
-pub use store::{changed_since, merge_vector, record_state, vector, Chunk, Cursor, Delta};
+pub use store::{changed_since, merge_vector, placeholder_fields, record_state, vector, Chunk, Cursor, Delta};
 
 /// Schema 10: the tables and triggers of sync, for the app's migration.
 pub const SCHEMA_10: &str = include_str!("schema10.sql");
@@ -71,6 +71,9 @@ pub enum Error {
     OtherReplica { stored: uuid::Uuid, given: uuid::Uuid },
     /// Something stored makes no sense: a uid that is not one, a replica without a number.
     Damaged(String),
+    /// The caller asked for a record of an entity that is not one: the tags of a bookmark
+    /// (`Entity::Link`) are part of the bookmark's record. Nothing stored is wrong.
+    NotARecord(model::Entity),
 }
 
 impl From<rusqlite::Error> for Error {
@@ -87,6 +90,7 @@ impl std::fmt::Display for Error {
             Error::NotAttached => write!(f, "sync is not turned on for this library"),
             Error::OtherReplica { stored, given } => write!(f, "the library is replica {stored}, not {given}"),
             Error::Damaged(what) => write!(f, "damaged sync data: {what}"),
+            Error::NotARecord(entity) => write!(f, "{entity:?} is not a record"),
         }
     }
 }
