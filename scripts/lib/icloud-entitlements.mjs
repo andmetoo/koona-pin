@@ -1,8 +1,9 @@
 // The entitlements of iCloud sync (docs/decisions.md «iCloud sync»), checked on signed bundles: the App
 // Store builds, Mac (build-macos.mjs --appstore) and iPhone (ios-checks.mjs), must carry CloudKit with the
 // app's container and push for CloudKit's silent notifications; every other bundle must carry none of it.
-// A key a provisioning profile does not grant makes a bundle unlaunchable, so the direct-download build,
-// the test builds, the ad hoc sandbox test and the extensions must never ask for these.
+// macOS kills at launch an app that asks for iCloud or push without a provisioning profile granting them
+// (an App Group alone does not stop an ad hoc app), so the direct-download build, the test builds, the ad
+// hoc sandbox test and the extensions must never ask for these.
 import { execFileSync } from "node:child_process";
 
 /** The app's one CloudKit container, as the app's code names it (commercial/koona-icloud). */

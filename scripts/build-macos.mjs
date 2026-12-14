@@ -362,7 +362,11 @@ if (storeBuild) {
   }
   if (!existsSync(path.join(bundle, "Contents", "Resources", "PrivacyInfo.xcprivacy"))) problems.push("the app has no privacy manifest");
   // iCloud sync: CloudKit, the container and push on the app; on the sandbox test (ad hoc) and the extensions, none.
-  problems.push(...icloudFailures(parseEntitlements(granted), { what: "the app", store: !sandboxTest, platform: "macos" }));
+  const signed = parseEntitlements(granted);
+  problems.push(...icloudFailures(signed, { what: "the app", store: !sandboxTest, platform: "macos" }));
+  // Exported only with an App Store profile, which grants push for production alone.
+  const push = signed["com.apple.developer.aps-environment"];
+  if (!sandboxTest && push !== undefined && push !== "production") problems.push(`the app's com.apple.developer.aps-environment is ${push}, not production`);
   if (!sandboxTest) {
     for (const appex of ["Koona Pin Safari.appex", "Koona Pin Thumbnail.appex"]) {
       const inside = path.join(bundle, "Contents", "PlugIns", appex);
