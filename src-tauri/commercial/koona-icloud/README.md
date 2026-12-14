@@ -41,6 +41,7 @@ Swift and the tests compile to nothing (`#![cfg(target_os = "macos")]`).
 | `ios/Package.swift`, `ios/Sources/` | The iPhone's Swift package for iOS 18. `KoonaICloudBridge.swift` and `KoonaICloudEngine.swift` are kept there and nowhere else: a Swift package cannot take sources from outside its own folder, so the Mac's `build.rs` compiles the same two files from it and both platforms build one source. They are real files, not links, so a checkout without symlinks (`core.symlinks=false`) builds too. `KoonaICloudPlugin.swift` is the Tauri plugin that brings the engine into the app. It has no command. |
 | `tests/bridge.rs` | Bridge tests over the fake (macOS only). |
 | `examples/cloudkit_check.rs`, `scripts/cloudkit-check.sh` | The bridge against the real container (Development environment) in a sandboxed bundle signed for development. Run by hand. As an example it gets the dev-dependencies, so the fake is compiled in, though never reached. |
+| `examples/driver_check.rs` (`cloudkit-check.sh driver`) | The driver against the real container: two libraries as two devices that are never open at once, the first makes the zone, the second joins, each gets what the other added. Run by hand. |
 
 ## The schema (fixed for good)
 
@@ -205,7 +206,16 @@ The system fields are opaque bytes. The real engine's are an `encodeSystemFields
   - a save into a zone deleted elsewhere fails with `zoneNotFound`; deleting a zone that is gone
     succeeds; the deletion reaches other engines as `Database { deleted }` with its reason;
   - a state that does not decode fails the open with `badState`;
-  - another engine without state fetches everything; a restart with state fetches nothing again.
+  - another engine without state fetches everything; a restart with state fetches nothing again;
+  - every fetch that runs reports the transport's state at least once, also when nothing changed
+    (the driver takes a fetch that reports nothing for one that did not run: `fetchNotRun`).
+- What CloudKit does and the fake does not (`cloudkit-check.sh driver --automatic`): a
+  CKSyncEngine with `automaticallySync` (`manual: false`), opened again on its saved state,
+  fetches nothing, neither by itself nor when `fetch()` asks, and reports no event and no error;
+  opened manual on the same state, it fetches everything. A device that quit and started again
+  would never hear of another device's changes. So the app runs the engine manual, and the
+  driver fails such a fetch with `fetchNotRun` instead of a clean round. `fake::set_fetches_nothing`
+  makes the fake behave so.
 - What the fake does from Apple's documentation, **not yet seen** on the real container:
   - pages and batches of 250, and the page order;
   - quota (`quotaExceeded` drops the save like the other failures above);
@@ -228,11 +238,14 @@ let driver = Driver::open(
     library,                       // Arc<dyn Library>: hands out the library's connection
     Config {
         engine: EngineKind::CloudKit,
-        manual: true,              // false: CKSyncEngine also syncs by itself and on pushes
+        manual: true,              // keep: see «What CloudKit does and the fake does not»
         notify: Some(Arc::new(|notice| { /* any thread */ })),
     },
 )?;
 ```
+
+Run it manual. With `manual: false` the engine also syncs by itself and on pushes, but opened again
+on its saved state it was seen never to fetch, and every fetch then fails with `fetchNotRun`.
 
 - `Library::with(&self, work)` calls `work` once with the library's connection, under the app's
   own lock. The connection is the one every writer uses: the engine's functions
@@ -354,6 +367,8 @@ changes from the start.
 - Zone changes of the account reach an engine through `Database { modified }` on its first fetch
   (that is how a device sees the older of two zones); and the reasons of a zone's deletion.
 - `quotaExceeded`, `unknownItem` and `userDeletedZone`, as listed for the fake above.
+- That a fetch which runs reports at least one event, as seen in every run on the real container;
+  the driver fails one that reports none (`fetchNotRun`) and opens the engine again.
 - An encrypted data reset reaches every device as its own `Database` deletion with that reason.
   A device that never gets one (another device made the zone again first, and the reason is no
   longer reported) keeps the system fields of records the new zone does not have and does not
@@ -368,7 +383,12 @@ changes from the start.
 ```sh
 cargo test --manifest-path src-tauri/Cargo.toml -p tauri-plugin-koona-icloud   # codec and zones everywhere; on macOS the bridge and the driver over the fake
 src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh                      # by hand: the real container, sandboxed
+src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh driver               # by hand: the driver, two devices, one zone
 ```
+
+`KOONA_ICLOUD_TRACE=1` in the environment of any build that links the bridge (the checks, the
+app) prints every event and command of the transport to stderr: kinds, counts, zone and record
+names, never a record's contents.
 
 `cloudkit-check.sh` signs a bundle as `app.koona.pin` with the Apple Development identity and embeds
 the Xcode-managed Mac development profile. The bundle gets the Mac App Store build's sandbox

@@ -50,6 +50,9 @@ const KEPT: i64 = 4;
 /// Too large to send as it is.
 const OVERSIZE: i64 = 8;
 
+/// The code of a fetch the transport answered without running it (`Status::last_error`).
+pub const FETCH_NOT_RUN: &str = "fetchNotRun";
+
 /// The most rounds of fetch and send one [`Driver::sync`] makes: enough for a conflict to be
 /// joined and sent again, bounded so two devices editing at once cannot keep one call running.
 const ROUNDS: usize = 8;
@@ -215,7 +218,9 @@ pub enum Start {
 pub struct Config {
     pub engine: EngineKind,
     /// Sync only on the driver's calls; otherwise CKSyncEngine also syncs by itself and on
-    /// pushes, and the driver's handler takes what it brings.
+    /// pushes, and the driver's handler takes what it brings. Use `true`: a CKSyncEngine that
+    /// syncs by itself, opened again on its saved state, was seen never to fetch, on its own or
+    /// when asked (README.md); such a fetch fails with [`FETCH_NOT_RUN`].
     pub manual: bool,
     /// Called with every [`Notice`].
     pub notify: Option<Arc<dyn Fn(Notice) + Send + Sync>>,
@@ -679,6 +684,8 @@ struct Shared {
     fetch_failed: bool,
     /// A write in a handler failed: the engine is closed after the command.
     broken: Option<String>,
+    /// Every event the transport reported, counted: a fetch that reports none did not run.
+    events: u64,
 }
 
 struct Core {
@@ -733,6 +740,7 @@ impl Core {
     /// The transport's events. Never a command, never a panic: a failure is noted, answered with
     /// nothing, and the caller closes the engine.
     fn handle(&self, event: Event) -> Reply {
+        self.shared().events += 1;
         let provider = matches!(event, Event::Record { .. });
         let sent = matches!(event, Event::Sent { .. });
         // Broken, or the library was replaced under the driver: nothing is taken and nothing is
@@ -1194,7 +1202,21 @@ impl Driver {
             shared.fetch_failed = false;
             shared.zone_missing = false;
         }
+        // Opened first: an engine may report its account as it opens, which is no fetch.
+        self.opened(guard)?;
+        let before = self.core.shared().events;
         self.command(guard, |engine| engine.fetch())?;
+        if self.core.shared().events == before {
+            // Every fetch that runs reports at least the transport's state, also when nothing
+            // changed (seen on the real container). One that reports nothing did not run: a
+            // CKSyncEngine that syncs by itself, opened again on its saved state, answers every
+            // fetch so and never fetches (seen on the real container; README.md, "What the fake
+            // does like CloudKit"). It is a failure, never a clean round that looks synced, and the
+            // engine opens again from its saved state with the next call.
+            **guard = None;
+            self.core.shared().last_error = Some(FETCH_NOT_RUN.into());
+            return Err(Error::Cloud(bridge::Error { code: FETCH_NOT_RUN.into(), message: "the fetch reported nothing: it did not run".into() }));
+        }
         let clean = !self.core.shared().fetch_failed;
         self.zone_reset(guard)?;
         let made = self.core.shared().zone_made;

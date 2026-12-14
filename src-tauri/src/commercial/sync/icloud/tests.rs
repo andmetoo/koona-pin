@@ -28,7 +28,6 @@ fn cloud() -> MutexGuard<'static, ()> {
 #[derive(Default)]
 struct Seen {
     applied: usize,
-    remote: usize,
 }
 
 /// One device: a library of the app, its folder, and the switches the app would read.
@@ -70,11 +69,9 @@ impl Device {
             allowed: Box::new(gate),
             relay_on: Box::new(move || relay.load(Ordering::SeqCst)),
             engine: EngineKind::Fake,
-            automatic: false,
             folder: folder.to_path_buf(),
             signal: Box::new(move |signal| match signal {
                 Signal::Applied(..) => lock(&seen).applied += 1,
-                Signal::Remote => lock(&seen).remote += 1,
                 Signal::Status => {}
             }),
         })
@@ -701,4 +698,65 @@ fn a_long_note_a_full_account_and_a_failure_are_in_the_status() {
     fake::set_rate_limited(false);
     assert_eq!(a.core.sync(), Outcome::Synced);
     assert_eq!(a.core.status().unsent, 0);
+}
+
+/// As two fresh installs meet: each library has the same starter links under its own uids, so
+/// joining merges every one of them by its address, and what either adds afterwards still travels.
+#[test]
+fn two_fresh_libraries_with_the_same_starter_links_exchange_what_is_added() {
+    let _cloud = cloud();
+    let a = Device::new();
+    for n in 1..=5 {
+        a.add(&format!("starter-{n}"), "Starter");
+    }
+    a.core.turn_on(None).unwrap();
+    a.add("from-a", "Added on A");
+    assert_eq!(a.core.send(), Outcome::Synced);
+
+    let b = Device::new();
+    for n in 1..=5 {
+        b.add(&format!("starter-{n}"), "Starter");
+    }
+    let zone = b.core.libraries().unwrap()[0].zone.clone();
+    let status = b.core.turn_on(Some(zone)).unwrap();
+    assert_eq!((status.unsent, status.inbox, status.kept, status.last_error.clone()), (0, 0, 0, None));
+    assert_eq!(b.titles().len(), 6, "five starter links, merged, and A's bookmark: {:?}", b.dump());
+    b.add("from-b", "Added on B");
+    assert_eq!(b.core.send(), Outcome::Synced);
+
+    assert_eq!(a.core.sync(), Outcome::Synced);
+    settle(&[&a, &b]);
+    assert_eq!(a.titles().len(), 7, "{:?}", a.dump());
+    assert_eq!(a.dump(), b.dump());
+}
+
+/// The transport answers a fetch without running it, as a CKSyncEngine that syncs by itself does
+/// once opened again on its saved state: nothing arrives, and that must not read as synced.
+#[test]
+fn a_fetch_that_does_not_run_is_a_failure_not_synced() {
+    let _cloud = cloud();
+    let a = Device::first();
+    a.add("a", "A");
+    assert_eq!(a.core.sync(), Outcome::Synced);
+    let b = Device::joined();
+    let synced = b.core.status().last_sync_at;
+    a.add("new", "Added on A");
+    assert_eq!(a.core.send(), Outcome::Synced);
+
+    fake::set_fetches_nothing(true);
+    assert_eq!(b.core.sync(), Outcome::Failed, "nothing came, so it is no clean round");
+    let status = b.core.status();
+    assert_eq!(status.last_error.as_deref(), Some(tauri_plugin_koona_icloud::driver::FETCH_NOT_RUN));
+    assert_eq!(status.notices, [IcloudNotice::Failed]);
+    assert_eq!(status.last_sync_at, synced, "the last sync stays the last real one");
+    assert_eq!(b.core.sync_now().unwrap().last_error.as_deref(), Some("fetchNotRun"), "«Sync now» says so too");
+    assert_eq!(b.titles(), ["A"]);
+
+    // The transport runs again: what was waiting arrives, and the failure is gone.
+    fake::set_fetches_nothing(false);
+    assert_eq!(b.core.sync(), Outcome::Synced);
+    let status = b.core.status();
+    assert_eq!((status.last_error, status.notices.len()), (None, 0));
+    assert!(status.last_sync_at > synced);
+    assert_eq!(b.titles(), ["A", "Added on A"]);
 }
