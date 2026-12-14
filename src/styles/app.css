@@ -2872,11 +2872,15 @@
     }
   }
   .add-sheet:focus-visible,
-  /* iCloud sync's exchange under way (IcloudSyncDialog): how much is left is not known, so the
-     bar only says that it runs. Without motion it rests, filled. */
+  .app-dialog:focus-visible {
+    outline: none;
+  }
+  /* iCloud sync's overview (IcloudSyncDialog): more below the fold fades out instead of ending in a cut line. */
   .icloud-more {
     background: linear-gradient(to top, var(--np-card), transparent);
   }
+  /* iCloud sync's exchange under way (IcloudSyncDialog): how much is left is not known, so the
+     bar only says that it runs. Without motion it rests, filled. */
   .icloud-running > span {
     animation: icloud-running 1.6s var(--ease-decel) infinite;
   }
@@ -2893,9 +2897,6 @@
       width: 100%;
       animation: none;
     }
-  }
-  .app-dialog:focus-visible {
-    outline: none;
   }
   .add-sheet::backdrop,
   .app-dialog::backdrop,
