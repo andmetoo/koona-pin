@@ -4,6 +4,8 @@ What App Store Connect asks for, for the iPhone app `app.koona.pin` (and, under 
 
 The review information (the review account, its code, the contact and the notes for App Review) is kept privately, not here.
 
+**The texts and pictures that are sent** live in [`fastlane/`](../../../fastlane/): `metadata/ios` and `metadata/macos` for the texts, `screenshots/ios` and `screenshots/macos` for the pictures, and they go to App Store Connect with `fastlane ios listing` and `fastlane mac listing` ([docs/building.md](../../../docs/building.md#store-listings)). This page keeps the reasons and the answers of the forms that have no API (App Privacy, the in-app purchases, content rights, availability).
+
 **Before the first submission**: the three in-app purchases exist in App Store Connect with the ids below (they can never be reused), with the App Store Server Notifications V2 URLs (production and sandbox) and the In-App Purchase key of the server; the subscriptions go to review together with the first app version, so they must be "Ready to Submit" and added to it.
 
 The build is `bun run build:ios` ([docs/building.md](../../../docs/building.md)), uploaded with `--upload`.
@@ -104,7 +106,7 @@ Three products, made by hand in App Store Connect; their ids are the app's (`src
 - The prices are the USD and EUR points of 2.14.0; App Store Connect picks the nearest price point in each storefront: check that it is the one meant.
 - `src-tauri/gen/apple/Supporter.storekit` (the test products of a Debug Run from Xcode) names them "Supporter · Monthly", "Supporter · Yearly" and "Supporter · One-time"; the store's display names above are the ones App Store Connect shows to buyers.
 - No introductory offer or free trial: the app and the terms promise none.
-- Each product needs a **review screenshot**: the same one for all three, the app's Supporter sheet with the three plans and their prices, [`review/supporter.png`](review/supporter.png) (below), and review notes ("Sandbox purchase; see the app review notes").
+- Each product needs a **review screenshot**: the same one for all three, the app's Supporter sheet with the three plans and their prices, [`fastlane/iap-review/supporter.png`](../../../fastlane/iap-review/supporter.png) (below), and review notes ("Sandbox purchase; see the app review notes").
 
 ### The Mac app
 
@@ -198,10 +200,10 @@ The "nutrition label", from what the app sends, read from the code. Answer in Ap
 Koona Pin is iPhone only (device family iPhone), so only iPhone screenshots are asked for.
 
 - **6.9-inch display**, portrait **1320 × 2868** (iPhone 16/17 Pro Max class; 1290 × 2796 and 1260 × 2736 are also accepted for that slot). Every smaller iPhone size is scaled from this set. Check App Store Connect's list on the day: it changes with new phones.
-- **iPhone Duo**, the inner display, portrait **1398 × 2034** (App Store Connect's slot `APP_IPHONE_DUO`), in `iphone-duo/`: required for every submission from April 2027 ([Apple, 5 October 2026](https://developer.apple.com/news/?id=kkphp5qo)), uploaded from the first release. Five shots with the navigation rail on the right beside the vertical status bar: `duo-1-library`, `duo-2-inbox` (Sort inbox, the first card), `duo-3-reading` (the Reading list), `duo-4-feeds` (Unread), `duo-5-reading-mode` (a post as clean text).
+- **iPhone Duo**, the inner display, portrait **1398 × 2034** (App Store Connect's slot `APP_IPHONE_DUO`), in the same folder as `duo-*.png`: required for every submission from April 2027 ([Apple, 5 October 2026](https://developer.apple.com/news/?id=kkphp5qo)), uploaded from the first release. Five shots with the navigation rail on the right beside the vertical status bar: `duo-1-library`, `duo-2-inbox` (Sort inbox, the first card), `duo-3-reading` (the Reading list), `duo-4-feeds` (Unread), `duo-5-reading-mode` (a post as clean text).
 - 3 to 10 screenshots: 6 here. None shows a price or the word "free": App Review guideline 2.3.7 counts both as pricing information in a screenshot, text inside the captured screen included, so the Supporter sheet (prices, "Koona Pin stays free") is only the in-app purchases' review screenshot below, never a store one. PNG, RGB, no alpha. Light theme, English, the status bar in its demo state (9:41, full battery and signal), the sample library of `scripts/shots/library.json` and `feeds.json`, as Play's. No device frames, no captions in the picture (a caption for each is suggested below, if the owner wants them). No App Preview video. The icon (1024 × 1024, no alpha) is in the asset catalog (`gen/apple/Assets.xcassets`).
 
-| # | File (`en-US/`) | Screen | Caption |
+| # | File (`fastlane/screenshots/ios/en-US/`) | Screen | Caption |
 | --- | --- | --- | --- |
 | 1 | `iphone-1-library.png` | The library, its list with the sample's previews | Everything you saved |
 | 2 | `iphone-2-inbox.png` | The Inbox mid-triage: the first card dragged towards Keep, the next one under it, the three actions | Sort in one swipe |
@@ -210,7 +212,7 @@ Koona Pin is iPhone only (device family iPhone), so only iPhone screenshots are 
 | 5 | `iphone-5-feeds.png` | Feeds, Unread, posts with their pictures | Follow the sites you like |
 | 6 | `iphone-6-share.png` | The share extension's "Saved to Koona Pin" confirmation over a page of koona.app in Safari (greyed behind it): In Inbox, the page's title, Done. Not the share sheet itself, whose row of apps shows other apps' icons | Save from any app |
 
-The in-app purchases' review screenshot (not shown on the store), 1320 × 2868: `review/supporter.png`, the Supporter sheet as the app shows it, with Yearly, Monthly and One-time and their prices, Restore purchases and the terms; the same file for all three products. Apple's own purchase sheet is left out, because in the StoreKit test environment it is titled "Xcode" and says "For testing purposes only".
+The in-app purchases' review screenshot (not shown on the store), 1320 × 2868: `fastlane/iap-review/supporter.png`, the Supporter sheet as the app shows it, with Yearly, Monthly and One-time and their prices, Restore purchases and the terms; the same file for all three products. Apple's own purchase sheet is left out, because in the StoreKit test environment it is titled "Xcode" and says "For testing purposes only".
 
 How they are made: an iPhone 17 Pro Max Simulator (iOS 27.0, English (U.S.)) with the Simulator build of the app (`bun run build:ios:sim -- --appstore`), filled with the sample library, its pictures and the feeds and with the status bar set by `bun scripts/appstore-shots.mjs` (`--demo` only the status bar, `--shoot <file>` a screenshot without alpha); the screens are reached by hand. The sample feed whose made-up name carries another company's brand is left out of the iPhone set: no other company's name on the store's pictures. The review screenshot comes from a Debug Run from Xcode on the same Simulator, whose scheme gives the test products of `src-tauri/gen/apple/Supporter.storekit`: no purchase is made. Retake them when a shown screen changes.
 

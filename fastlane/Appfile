@@ -1,0 +1,3 @@
+# One app on both stores (docs/building.md, «Store listings»). The key is the Fastfile's, from .env.
+app_identifier("app.koona.pin")
+package_name("app.koona.pin")
