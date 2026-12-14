@@ -141,13 +141,19 @@ test("a desktop without a tray reads “in the background”, as its Settings do
   await expect(dialog).not.toContainText("tray");
 });
 
-test("the Mac App Store build's Settings: no changelog link, and «How to connect…» for its one browser", async ({ page }) => {
+test("the Mac App Store build's Settings: what is new opens the store's page, and «How to connect…» for its one browser", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("koonapin.demo.capture", "connected"));
   await open(page, store, true);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const general = page.locator('section[data-settings-group="general"]');
   await expect(general).toContainText("Koona Pin");
-  await expect(general.getByRole("button", { name: /Changelog/ })).toHaveCount(0);
+  // The store's page, not the site's changelog (which speaks of the other systems' builds).
+  await page.evaluate(() => {
+    (window as { opened?: string[] }).opened = [];
+    window.open = (url) => ((window as { opened?: string[] }).opened!.push(String(url)), null);
+  });
+  await general.getByRole("button", { name: /Changelog/ }).click();
+  await expect.poll(() => page.evaluate(() => (window as { opened?: string[] }).opened)).toEqual(["https://apps.apple.com/app/id6824566988"]);
   const connections = await settingsGroup(page, "connections");
   await expect(connections.getByRole("button", { name: "How to connect…" })).toBeVisible();
   await expect(connections.getByRole("button", { name: "Connect another browser" })).toHaveCount(0);

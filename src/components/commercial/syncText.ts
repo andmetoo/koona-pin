@@ -366,7 +366,8 @@ export function statusBanner(status: SyncStatus, t: TFunction, language: string)
   if (othersAway(status)) return b("online:others_offline", "warn", "othersOffline");
   const when = status.last_sync_at ? ago(Date.parse(status.last_sync_at), t, language) : null;
   // Nothing has synced and nothing can: not a green «done», but what to do next.
-  if (!when && aloneInSync(status)) return b("online:alone", "sync", "alone");
+  // On the main device only: one just approved has a list of one too, until the directory comes.
+  if (!when && status.is_hub && aloneInSync(status)) return b("online:alone", "sync", "alone");
   const title = when ? t("sync.banner.synced", { when }) : t("sync.banner.notSynced");
   const hub = hubDevice(status);
   // Another computer, the main one away: the others still sync with each other.

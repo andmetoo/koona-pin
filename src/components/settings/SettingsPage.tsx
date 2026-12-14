@@ -20,6 +20,7 @@ import {
 import { describeError } from "../../services/errors";
 import { clearFeedCache, setFeedsRefreshMinutes } from "../../services/feeds";
 import { GITHUB_ISSUES_URL, licensesUrl } from "../../services/feedback";
+import { APP_STORE_URL } from "../../services/thanks";
 import { shortcut } from "../../services/keys";
 import { changelogUrl, offer, percent } from "../../services/update";
 import { languages, LanguageSetting, setLanguage, storedLanguage, systemLanguage } from "../../i18n";
@@ -672,13 +673,15 @@ function UpdateRow({
   return (
     <div data-settings-update={state}>
       <Row title={`Koona Pin ${version}`} description={description}>
-        {/* Not in an App Store build: the store lists what is new, and the site's changelog speaks of
-            the other systems' builds and of the app updating itself (App Review 2.3.10). */}
-        {!capabilities.app_store && (
-          <button type="button" onClick={() => onOpen(changelogUrl(version))} className="px-1 text-sm font-medium text-accent hover:underline">
-            {t("settings.changelog")} ↗
-          </button>
-        )}
+        {/* An App Store build opens its page in the store, which lists what is new: the site's
+            changelog speaks of the other systems' builds and of the app updating itself (App Review 2.3.10). */}
+        <button
+          type="button"
+          onClick={() => onOpen(capabilities.app_store ? APP_STORE_URL : changelogUrl(version))}
+          className="px-1 text-sm font-medium text-accent hover:underline"
+        >
+          {t("settings.changelog")} ↗
+        </button>
         {controls}
       </Row>
     </div>

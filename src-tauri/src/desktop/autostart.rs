@@ -99,21 +99,43 @@ pub mod login_item {
     /// cannot remove its file (App Review 2.4.5(iii)).
     #[cfg_attr(not(macstore), allow(dead_code))]
     pub fn ends_old_agent_start(marker: &Path) -> bool {
-        if !has_agent_argument(std::env::args()) {
-            return false;
-        }
-        if marker.exists() {
-            return true;
-        }
-        if let Some(folder) = marker.parent() {
-            let _ = std::fs::create_dir_all(folder);
-        }
-        match enable().and_then(|()| std::fs::write(marker, b"").map_err(|error| error.to_string())) {
-            Ok(()) => false,
-            Err(error) => {
-                eprintln!("Keeping the start at login as a login item failed, will try again: {error}");
-                true
+        match agent_start(has_agent_argument(std::env::args()), marker.exists()) {
+            AgentStart::No => false,
+            AgentStart::End => true,
+            AgentStart::Adopt => {
+                // The marker first: a login item registered without it would be registered again
+                // at every login, over the person's «off». macOS itself tells the person that a
+                // login item was added (System Settings → General → Login Items).
+                if let Some(folder) = marker.parent() {
+                    let _ = std::fs::create_dir_all(folder);
+                }
+                match std::fs::write(marker, b"").map_err(|error| error.to_string()).and_then(|()| enable()) {
+                    Ok(()) => false,
+                    Err(error) => {
+                        eprintln!("Keeping the start at login as a login item failed: {error}");
+                        true
+                    }
+                }
             }
+        }
+    }
+
+    /// What a start of the Mac App Store build is, by the agent's argument and the marker.
+    #[derive(Debug, PartialEq)]
+    enum AgentStart {
+        /// Not the old agent's: the Dock, a login item, the Safari extension.
+        No,
+        /// The agent's first: the person's choice becomes the login item and the start goes on.
+        Adopt,
+        /// The agent's, after that: it ends at once.
+        End,
+    }
+
+    fn agent_start(argument: bool, adopted: bool) -> AgentStart {
+        match (argument, adopted) {
+            (false, _) => AgentStart::No,
+            (true, false) => AgentStart::Adopt,
+            (true, true) => AgentStart::End,
         }
     }
 
@@ -222,6 +244,11 @@ pub mod login_item {
             assert!(has_agent_argument(args(&["koonapin", "--autostart"])));
             assert!(!has_agent_argument(args(&["koonapin"])));
             assert!(!has_agent_argument(args(&["koonapin", "/Users/anna/list.kpin"])));
+            // Its first start is adopted, the later ones end; any other start is left alone.
+            assert_eq!(agent_start(true, false), AgentStart::Adopt);
+            assert_eq!(agent_start(true, true), AgentStart::End);
+            assert_eq!(agent_start(false, false), AgentStart::No);
+            assert_eq!(agent_start(false, true), AgentStart::No);
             // As auto-launch 0.6 wrote it.
             let ours = "<plist version=\"1.0\">\n  <dict>\n  <key>Label</key>\n  <string>koonapin</string>\n  <key>ProgramArguments</key>\n  <array><string>/Applications/Koona Pin.app/Contents/MacOS/koonapin</string><string>--autostart</string></array>\n  <key>RunAtLoad</key>\n  <true/>\n  </dict>\n</plist>";
             assert!(is_ours(ours));
