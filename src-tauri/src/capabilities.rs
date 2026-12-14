@@ -74,7 +74,8 @@ pub struct Capabilities {
     pub share_intake: bool,
     /// Haptic feedback.
     pub haptics: bool,
-    /// Site icons from Google's icon service; a phone asks only the site (`metadata::fetched_icon`).
+    /// Site icons from Google's icon service (`metadata::base_metadata`): every app asks it since
+    /// 14 December 2026; kept for the pages built before, which read it.
     pub icon_service: bool,
     pub purchase: Purchase,
     /// The third-party notices inside the app: macOS and iOS, the builds the list of
@@ -124,7 +125,7 @@ impl AppInfo {
                 share_intake: share_intake(platform),
                 // Played by the `haptic` command of koona-mobile, a plugin registered on phones only.
                 haptics: !desktop,
-                icon_service: desktop,
+                icon_service: true,
                 purchase: purchase(desktop),
                 in_app_notices: cfg!(any(target_os = "macos", target_os = "ios")),
                 app_store: cfg!(appstore) || cfg!(macstore),

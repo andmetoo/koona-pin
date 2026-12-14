@@ -49,7 +49,7 @@ Follow sites
 Follow RSS, Atom and JSON feeds. Posts come straight from the sites to your phone; save the ones worth keeping.
 
 Your library stays on your phone
-The library is a file on your device. Koona Pin shows no ads and sends no analytics, telemetry or crash reports. It requests pages, pictures and feeds from the sites of the links you save and the feeds you follow, and site icons from those sites too. It talks to Koona for your Supporter plan (with a purchase, Google Play's receipt of it and the email you give to claim it), with sync on to the sync relay, which passes your end-to-end encrypted library between your devices and keeps nothing, and for feedback, only when you send it.
+The library is a file on your device. Koona Pin shows no ads and sends no analytics, telemetry or crash reports. It requests pages, pictures and feeds from the sites of the links you save and the feeds you follow, and asks Google's icon service for the icon of a site that names none. It talks to Koona for your Supporter plan (with a purchase, Google Play's receipt of it and the email you give to claim it), with sync on to the sync relay, which passes your end-to-end encrypted library between your devices and keeps nothing, and for feedback, only when you send it.
 
 Bring your bookmarks
 Import bookmarks from a browser's HTML export, and feeds from OPML.
@@ -70,7 +70,7 @@ Later releases summarise what changed since the previous one, from the changelog
 
 ## App content (Policy → App content)
 
-- **Privacy policy:** https://koona.app/pin/privacy. Its section "On phones" covers the phone apps: the library in the app's own storage, Android backup and device transfer off, and site icons asked only from the sites, never from Google.
+- **Privacy policy:** https://koona.app/pin/privacy. Its section "On phones" covers the phone apps: the library in the app's own storage, Android backup and device transfer off. Site icons: its "Network requests" section says that Google's favicon service is asked for a missing one, on every app.
 - **Ads:** No, the app contains no ads.
 - **App access:** "Yes, some functionality is restricted" (Supporter), with the review account: its email as the user name and its fixed 6-digit code as the password. They live in Play Console and in the server's secrets `REVIEW_EMAIL` and `REVIEW_CODE` (koona-services, `review_sign_in`: the server gives that account an active Supporter plan), never here: ten wrong codes lock it for a day. "Other data required to sign in" (446 of 500 characters), as submitted:
 
@@ -119,4 +119,4 @@ Not declared, with the reason (check each against Play's help before submitting)
 - **Device or other IDs:** a Google Play purchase carries a random id made on the phone for that purchase (the hash of a secret), not a device or advertising id; it only ties the purchase to its claim.
 - **The library through sync:** end-to-end encrypted with a key only the person's devices have; the relay passes it between devices online at the same time and keeps nothing.
 - **The pages, feeds and pictures of links:** requested from those sites at the person's action (saving a link, following a feed, opening reading mode); they never pass through Koona.
-- **Site icons:** a phone asks only the site itself for its icon (`capabilities.rs`: `icon_service` is off on phones, `metadata::fetched_icon`), as for the page and its pictures; Google's favicon service is the desktop's only. Nothing goes to Google, and the privacy policy says so.
+- **Site icons:** for a site that names no icon the app asks Google's favicon service by the site's name, as every Koona Pin app does (owner, 14 December 2026; from 25 October until then the phones asked only the site). Google answers the request at once and the app keeps the picture; nothing links it to the person or to an account. **Check this against Play's data safety definitions before the next release**: a request that only says a site's name, made to serve the picture, reads as neither "collected" nor "shared" user data, but the answer is the owner's, and the privacy policy must say that the service is asked.

@@ -118,8 +118,10 @@ pub async fn guard_pictures(meta: &mut PageMetadata) {
 const ICON_SERVICE: &str = "https://www.google.com/s2/favicons?domain=";
 
 /// What is known of a page before it is read: its domain and Google's icon. Every device keeps the
-/// same address, so a link synced between them has the same icon; only the fetch differs
-/// ([`fetched_icon`]).
+/// same address, so a link synced between them has the same icon, and every app fetches it as it
+/// is. The phones asked only the site itself from 25 October to 14 December 2026; the owner then
+/// chose icons on every app: the request is answered at once and says only a site's name, the
+/// listings and the privacy policy say that the service is asked, and the code is open.
 pub fn base_metadata(target_url: &str) -> PageMetadata {
     let domain = extract_domain(target_url);
     PageMetadata {
@@ -127,25 +129,6 @@ pub fn base_metadata(target_url: &str) -> PageMetadata {
         favicon_url: Some(format!("{ICON_SERVICE}{domain}&sz=128")),
         ..Default::default()
     }
-}
-
-/// Where an icon is fetched from. A phone never asks Google's icon service, so no third party
-/// learns which sites the person saves (owner, 25 October 2026: the App Store and Play privacy
-/// labels): its address becomes the site's own `/favicon.ico`. Anything else, and every address on
-/// a computer, is fetched as it is.
-pub fn fetched_icon(address: &str) -> std::borrow::Cow<'_, str> {
-    if cfg!(mobile) {
-        if let Some(icon) = own_icon(address) {
-            return icon.into();
-        }
-    }
-    address.into()
-}
-
-fn own_icon(address: &str) -> Option<String> {
-    let rest = address.trim().strip_prefix(ICON_SERVICE)?;
-    let domain = rest.split('&').next().filter(|d| !d.is_empty() && !d.contains(['/', '?', '#', '@']))?;
-    Some(format!("https://{domain}/favicon.ico"))
 }
 
 pub async fn fetch_with(target_url: &str, limits: &Limits) -> PageMetadata {
@@ -744,13 +727,6 @@ pub fn read_page(html: &str, base: &Url, meta: &mut PageMetadata) {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn a_google_icon_becomes_the_sites_own() {
-        assert_eq!(own_icon("https://www.google.com/s2/favicons?domain=example.org&sz=128").as_deref(), Some("https://example.org/favicon.ico"));
-        assert_eq!(own_icon("https://www.google.com/s2/favicons?domain=evil.test/x&sz=128"), None);
-        assert_eq!(own_icon("https://example.org/touch.png"), None);
-    }
-
     use super::*;
 
     #[test]

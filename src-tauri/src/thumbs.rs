@@ -891,8 +891,7 @@ async fn fetch_with_key(thumbs: &Arc<Thumbs>, address: &str, key: String, size: 
     if thumbs.broken() {
         return Outcome::Nothing;
     }
-    // Kept under the address it was asked by; a phone fetches a synced Google icon from the site.
-    let url = match Url::parse(crate::metadata::fetched_icon(address).trim()) {
+    let url = match Url::parse(address.trim()) {
         Ok(url) if matches!(url.scheme(), "http" | "https") && url.host_str().is_some() => url,
         // Not the web: never asked, the card shows its cover.
         _ => {

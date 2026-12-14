@@ -50,7 +50,8 @@ share_intake: boolean,
  */
 haptics: boolean, 
 /**
- * Site icons from Google's icon service; a phone asks only the site (`metadata::fetched_icon`).
+ * Site icons from Google's icon service (`metadata::base_metadata`): every app asks it since
+ * 14 December 2026; kept for the pages built before, which read it.
  */
 icon_service: boolean, purchase: Purchase, 
 /**
