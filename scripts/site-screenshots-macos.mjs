@@ -58,7 +58,6 @@ const APPSTORE_SET = [
   { file: "03-feeds", theme: "dark", view: "feeds" },
   { file: "04-reading", theme: "light", view: "reading" },
   { file: "05-search", theme: "light", view: "search" },
-  { file: "06-safari", theme: "light", view: "safari" },
 ];
 const { values: args } = parseArgs({
   strict: false,
@@ -314,13 +313,6 @@ const VIEW_STEPS = {
       `(() => { const i = document.querySelector(${lit(`input[aria-label="${label("toolbar.searchLabel")}"]`)}); if (!i) return false; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, ${lit(SEARCH)}); i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
     ],
     ready: `document.querySelectorAll("[data-bookmark-id]").length > 0 && document.querySelectorAll("[data-bookmark-id]").length < ${library.bookmarks.length}`,
-  },
-  // The browser's dialog of the sidebar's foot (the row above Settings): Safari, connected.
-  safari: {
-    open: [
-      `(() => { const rows = [...document.querySelectorAll(".sidebar-foot button")]; const i = rows.findIndex((b) => b.textContent.trim() === ${lit(label("nav.settings"))}); if (i < 1) return false; rows[i - 1].click(); return true; })()`,
-    ],
-    ready: `!!document.querySelector("dialog[open]")`,
   },
   ...HELP_VIEWS,
 };
