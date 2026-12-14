@@ -311,12 +311,15 @@ applied and written together with the transport state that covers it; a batch's 
 fields, a joined conflict) are written before the answer goes back.
 
 A copy of a library does not go on in the zone of the one it was made from: `sync_library::forget`
-(a restore, a copy opened as a library) clears both tables with the engine's. A restore into
-the library an open driver syncs keeps sync on: the driver's next call finds its tables empty
-and goes on in the same zone as a device that joins it (everything is fetched, and what the zone
-lacks of the restored library goes up). A library restored while the app was closed starts with
-iCloud sync off, as it starts with the relay's off. Should a library become another replica
-with the tables left in place, the driver flags that replica's changes from the start.
+(a restore, a copy opened as a library) clears both tables with the engine's, so iCloud sync is
+off afterwards, the same whether the app was open or closed. Under an open driver the next call
+finds its tables emptied, closes the engine and answers `Error::Off`; `status()` is then
+`Status::default()`, a `Notice::Status` says so, and nothing is fetched or sent (events the
+transport still brings before that call are ignored). The zone's newer state must not undo a
+restore unasked: turning sync on again is the person's choice, with `start(Start::Join(zone))`.
+The app reads `status().zone` before the restore if it wants to offer that zone. Should a
+library become another replica with the tables left in place, the driver flags that replica's
+changes from the start.
 
 ### How it holds to the design
 

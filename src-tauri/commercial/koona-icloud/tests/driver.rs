@@ -634,23 +634,38 @@ fn a_copy_that_could_not_be_deleted_is_not_deleted_later_by_itself() {
 }
 
 #[test]
-fn a_library_replaced_under_the_driver_stays_in_its_zone() {
+fn a_library_replaced_under_the_driver_has_sync_off_until_it_is_turned_on_again() {
     let _cloud = cloud();
     let mut a = Device::first(1);
     a.add(10, "https://example.com/a", "A");
     a.sync();
     let zone = a.zone();
     let b = Device::joined(2);
+    b.add(20, "https://example.com/b", "B");
+    b.sync();
     // A restore: the library is another one, and what iCloud sync kept went with the old one.
     a.db().execute_batch("DELETE FROM icloud_records; DELETE FROM icloud_meta;").unwrap();
     a.set(a.id_of(10), "title", Value::Text("from the restored copy".into()));
-    let status = a.sync();
-    assert_eq!((status.zone.as_deref(), status.pause, status.unsent), (Some(zone.as_str()), None, 0));
-    assert!(server_json(&zone, uid(10)).contains("from the restored copy"));
+    let (saved, before) = (fake::stats()["savedRecords"].as_i64(), server(&zone, uid(10)).unwrap().state);
+
+    // Nothing goes up and nothing comes down: the zone's newer state must not undo the restore.
+    assert!(matches!(a.driver.sync(), Err(Error::Off)));
+    assert!(matches!(a.driver.fetch(), Err(Error::Off)));
+    assert!(matches!(a.driver.send(), Err(Error::Off)));
+    assert_eq!(a.status(), Status::default());
+    assert_eq!(a.count("bookmarks"), 1, "b's bookmark was not fetched");
+    assert_eq!(fake::stats()["savedRecords"].as_i64(), saved, "nothing was sent");
+    assert_eq!(server(&zone, uid(10)).unwrap().state, before, "the zone is as it was");
+    assert_eq!(list_zones(EngineKind::Fake).unwrap(), [zone.clone()]);
     a.restart(true);
-    assert_eq!(a.status().zone.as_deref(), Some(zone.as_str()), "and after the next start");
-    b.sync();
-    assert_eq!(a.dump(), b.dump());
+    assert_eq!(a.status(), Status::default(), "and after the next start");
+
+    // The person turns it on again: the two become one.
+    a.driver.start(Start::Join(zone.clone())).unwrap();
+    let mut devices = [a, b];
+    settle(&mut devices);
+    assert_eq!(devices[0].count("bookmarks"), 2);
+    assert!(server_json(&zone, uid(10)).contains("from the restored copy"));
 }
 
 #[test]
@@ -679,33 +694,6 @@ fn a_copy_in_another_account_is_not_said_to_be_deleted() {
     // The copy is where it was.
     fake::set_account("available", Some("user-1"));
     assert_eq!(list_zones(EngineKind::Fake).unwrap(), [zone]);
-}
-
-#[test]
-fn a_restore_fetches_the_zone_from_the_start_whatever_the_transport_reported_since() {
-    let _cloud = cloud();
-    let a = Device::first(1);
-    a.add(10, "https://example.com/a", "A");
-    a.sync();
-    let b = Device::joined(2);
-    b.add(20, "https://example.com/b", "B");
-    b.sync();
-    a.sync();
-    assert_eq!(a.count("bookmarks"), 2);
-    // A restore to a copy from before b's bookmark, and then a state the transport reports by
-    // itself before the app's next call: it covers a record this library no longer has.
-    let state: String = one(&a.db(), "SELECT value FROM icloud_meta WHERE key = 'engine_state'");
-    {
-        let db = a.db();
-        koona_sync::set_capture(&db, false).unwrap();
-        db.execute("DELETE FROM bookmarks WHERE uid = ?1", [uid(20).to_string()]).unwrap();
-        koona_sync::set_capture(&db, true).unwrap();
-        db.execute_batch("DELETE FROM icloud_records; DELETE FROM icloud_meta;").unwrap();
-        db.execute("INSERT INTO icloud_meta (key, value) VALUES ('engine_state', ?1)", [&state]).unwrap();
-    }
-    a.sync();
-    assert_eq!(a.count("bookmarks"), 2, "what the zone has comes back");
-    assert!(server(&a.zone(), uid(20)).is_some());
 }
 
 #[test]

@@ -704,6 +704,12 @@ impl Core {
         out.unwrap_or_else(|| Err(Error::Library("no connection".into())))
     }
 
+    /// Sync is on in memory and the library says nothing of it: the library was replaced under
+    /// the driver (a restore), and what is in memory is of the library that was there before.
+    fn orphaned(&self) -> bool {
+        self.shared().zone.is_some() && matches!(self.tx(|conn| meta(conn, ZONE)), Ok(None))
+    }
+
     fn notify(&self, notice: Notice) {
         if let Some(notify) = &self.config.notify {
             notify(notice);
@@ -729,7 +735,9 @@ impl Core {
     fn handle(&self, event: Event) -> Reply {
         let provider = matches!(event, Event::Record { .. });
         let sent = matches!(event, Event::Sent { .. });
-        if self.shared().broken.is_some() {
+        // Broken, or the library was replaced under the driver: nothing is taken and nothing is
+        // given, until the next call closes the engine.
+        if self.shared().broken.is_some() || self.orphaned() {
             return if sent { Reply::Sent { requeue: Vec::new(), create_zone: false } } else { Reply::Nothing };
         }
         match self.event(event) {
@@ -1336,37 +1344,24 @@ impl Driver {
         self.status()
     }
 
-    /// The library was replaced under the driver (a restore clears what iCloud sync keeps, as it
-    /// clears the engine's state): sync stays on in the same zone, as a device that joins it. The
-    /// restored library is fetched into, and what the zone lacks of it goes up.
-    fn rejoin(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
-        let (zone, pause, reupload, made_here, zone_made, seen) = {
-            let shared = self.core.shared();
-            let Some(zone) = shared.zone.clone() else { return Ok(()) };
-            (zone, shared.pause, shared.reupload, shared.made_here, shared.zone_made, shared.seen.clone())
-        };
-        if self.core.tx(|conn| meta(conn, ZONE))?.is_some() {
+    /// The library was replaced under the driver: a restore clears what iCloud sync keeps, as it
+    /// clears the engine's state, and a restored library has sync off until the person turns it
+    /// on again ([`Driver::start`]), so that the zone's newer state does not undo the restore
+    /// unasked. The driver turns itself off: the engine is closed, nothing more is fetched or
+    /// sent, and the call that found it answers [`Error::Off`] like any call on a library with
+    /// sync off.
+    fn replaced(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
+        if !self.core.orphaned() {
             return Ok(());
         }
         **guard = None;
+        // What a handler may have written since the restore belongs to no zone of this library.
         self.core.tx(|conn| {
-            set_meta(conn, ZONE, Some(&zone))?;
-            set_meta(conn, MADE_HERE, Some(if made_here { "1" } else { "0" }))?;
-            set_meta(conn, ZONE_MADE, Some(if zone_made { "1" } else { "0" }))?;
-            set_meta(conn, SEEN, Some(&serde_json::to_string(&seen).unwrap_or_else(|_| "[]".into())))?;
-            set_meta(conn, UPLOAD_ALL, Some("1"))?;
-            set_meta(conn, PAUSE, pause.map(Pause::name))?;
-            // A state the transport reported since the restore covers what the library as it
-            // is now never got: the zone is fetched from the start.
-            set_meta(conn, ENGINE_STATE, None)?;
-            set_meta(conn, REUPLOAD, reupload.then_some("1"))
+            conn.execute("DELETE FROM icloud_meta", [])?;
+            conn.execute("DELETE FROM icloud_records", [])?;
+            Ok(())
         })?;
-        {
-            let mut shared = self.core.shared();
-            shared.pages.clear();
-            shared.lost.clear();
-            shared.moving = false;
-        }
+        *self.core.shared() = Shared::default();
         self.core.notify(Notice::Status);
         Ok(())
     }
@@ -1374,7 +1369,7 @@ impl Driver {
     /// After a sign-out: sync goes on when the same account is back (the library's zone is in
     /// it), and waits for the person when another one is.
     fn resume(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
-        self.rejoin(guard)?;
+        self.replaced(guard)?;
         let pause = self.core.shared().pause;
         if pause == Some(Pause::UpdateNeeded) {
             // This build may be the update: it goes on once it reaches the container the
@@ -1623,6 +1618,7 @@ mod tests {
     fn core(pause: Option<Pause>) -> (Core, Arc<Mutex<Connection>>) {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(koona_sync::SCHEMA_18).unwrap();
+        set_meta(&conn, super::ZONE, Some(ZONE)).unwrap();
         let library = Arc::new(Mutex::new(conn));
         let config = Config { engine: EngineKind::Fake, manual: true, notify: None };
         let shared = Shared { zone: Some(ZONE.into()), zone_made: true, pause, ..Shared::default() };
@@ -1650,6 +1646,18 @@ mod tests {
         let conn = library.lock().unwrap();
         assert_eq!(meta(&conn, ENGINE_STATE).unwrap().as_deref(), Some("after the page"));
         assert!(row(&conn, "a").unwrap().is_some());
+    }
+
+    #[test]
+    fn nothing_is_taken_or_given_once_the_library_was_replaced() {
+        let (core, library) = core(None);
+        library.lock().unwrap().execute_batch("DELETE FROM icloud_records; DELETE FROM icloud_meta;").unwrap();
+        core.handle(Event::Fetched { modified: vec![record("a")], deleted: Vec::new() });
+        core.handle(Event::State { state: "after the restore".into() });
+        assert_eq!(core.handle(Event::Record { zone: ZONE.into(), name: "a".into() }), Reply::Nothing);
+        let conn = library.lock().unwrap();
+        assert_eq!(meta(&conn, ENGINE_STATE).unwrap(), None);
+        assert!(row(&conn, "a").unwrap().is_none());
     }
 
     #[test]
