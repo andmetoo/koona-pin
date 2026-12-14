@@ -11,6 +11,7 @@
 //   bun run site:shots:mac   (builds the debug app with its interface embedded first)
 //   bun scripts/site-screenshots-macos.mjs --theme dark --view feeds   (only those; each takes a list: light,dark)
 //   … --keep   (a failure leaves the test app open for a look, its socket named)
+//   bun run store:shots:mac   (the Mac App Store set: --appstore, below)
 //
 // Writes release/shots/app-en-<theme>-<view>.webp (1920 px wide) and -1280.webp, and the 2× PNGs
 // for a look in release/shots/png/. Views: grid, list, reading, feeds, triage, sync, and those of the
@@ -20,9 +21,20 @@
 // (the first section). Quit your own
 // Koona Pin first: only one instance runs per user. Needs Screen Recording for the terminal
 // (System Settings → Privacy & Security), and moves the test window to the front while it runs.
+//
+// --appstore shoots the Mac App Store listing instead (APPSTORE_SET below): a debug build with the
+// store feature (`bun scripts/build-test-app.mjs --appstore`: no updater, no assistants, Safari as the
+// only browser, no backup folder). Its window keeps the site's 1280 × 800 points (a 1440 × 900 one
+// does not fit the visible frame of a 14-inch MacBook's screen, under the menu bar and the Dock) and
+// is shot with the system's own shadow, centred on a plain backdrop of 1440 × 900 points: 2880 × 1800
+// pixels, App Store Connect's largest Mac size, written without alpha (oxipng) to
+// fastlane/screenshots/macos/en-US/NN-name.png for `fastlane deliver`. No caption, as the iPhone set. That build opens no capture
+// pipe and no Safari socket (a bare binary embeds no appex), so a sandboxed Koona Pin from the Mac
+// App Store or TestFlight may stay open beside it; an unsandboxed one may not.
 import { chromium } from "@playwright/test";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -35,6 +47,19 @@ import {
 if (process.platform !== "darwin") throw new Error("site-screenshots-macos.mjs shoots a Mac window: run it on a Mac");
 
 const VIEWS = ["grid", "list", "reading", "feeds", "triage", "sync", ...Object.keys(HELP_VIEWS)];
+/**
+ * The Mac App Store set (--appstore), in upload order: the file, the theme, the view. App Store
+ * Connect takes one to ten, all of one size of 16:10 (2880 × 1800 here).
+ */
+const APPSTORE_SET = [
+  { file: "01-library", theme: "light", view: "grid" },
+  { file: "02-inbox", theme: "light", view: "triage" },
+  // The one dark image: the dark theme shown on a view of its own, not the library again.
+  { file: "03-feeds", theme: "dark", view: "feeds" },
+  { file: "04-reading", theme: "light", view: "reading" },
+  { file: "05-search", theme: "light", view: "search" },
+  { file: "06-safari", theme: "light", view: "safari" },
+];
 const { values: args } = parseArgs({
   strict: false,
   options: {
@@ -42,14 +67,23 @@ const { values: args } = parseArgs({
     view: { type: "string", default: VIEWS.join(",") },
     // After a failure the test app stays open, its socket named, for a look (kill it by its path after).
     keep: { type: "boolean", default: false },
+    // The Mac App Store set (APPSTORE_SET) instead of the site's.
+    appstore: { type: "boolean", default: false },
+    // After the shots the test app stays open, its socket named, for a look.
+    hold: { type: "boolean", default: false },
   },
 });
+const appstore = args.appstore;
 const pick = (value, all) => value.split(",").filter((v) => all.includes(v));
 const themes = pick(args.theme, ["light", "dark"]);
 const views = pick(args.view, VIEWS);
 
 /** The window's inner size in points; the shot is twice that on a Retina screen. */
 const SIZE = { width: 1280, height: 800 };
+/** The Mac App Store image in points (16:10), the window centred on it; twice that in pixels. */
+const STORE = { width: 1440, height: 900 };
+/** Where the Mac App Store set goes: fastlane deliver's screenshots folder, English only. */
+const appstoreOut = path.join(root, "fastlane", "screenshots", "macos", "en-US");
 /** The bookmark grid of the shots: the app's default, the compact grid (`dense`). */
 const GRID = "dense";
 /**
@@ -138,9 +172,11 @@ function windowOf(pid) {
   return windows.sort((a, b) => b[3] * b[4] - a[3] * a[4])[0];
 }
 
-/** Starts the test app with a fresh data folder and connects to its socket; `base` serves the previews. */
-async function startApp(base) {
-  const data = path.join(root, ".test-data", `mac-shots-${Date.now()}`);
+/**
+ * Starts the test app with a fresh data folder, or again on `data`, and connects to its socket; `base`
+ * serves the previews.
+ */
+async function startApp(base, data = path.join(root, ".test-data", `mac-shots-${Date.now()}`)) {
   await mkdir(data, { recursive: true });
   // The answers New link gets for the sample's page and its feed (HELP_VIEWS["new-link"]).
   const seed = path.join(data, "previews.json");
@@ -159,7 +195,15 @@ async function startApp(base) {
     return true;
   }, "the shots socket (a test build? bun run site:shots:mac builds one)");
   await driver.until(`document.readyState === "complete" && !!window.__TAURI_INTERNALS__`, "the page");
-  await until(() => pipeReady(pipe, env), "the capture pipe");
+  if (appstore) {
+    // The store's behaviour comes from the build, not from a setting: a plain test build would show
+    // the update row, the assistants and the other browsers.
+    if (!(await driver.js("window.__KOONA__?.capabilities?.app_store === true")))
+      throw new Error("--appstore needs the store build: bun scripts/build-test-app.mjs --appstore");
+  } else {
+    // The Mac App Store build opens no capture pipe: its capture is the Safari extension alone.
+    await until(() => pipeReady(pipe, env), "the capture pipe");
+  }
   return {
     app, driver, data, env, socket,
     async stop() {
@@ -187,8 +231,22 @@ async function fill({ driver, data, env }, base) {
   await driver.sql(
     library.bookmarks.map((b, i) => `UPDATE bookmarks SET image_url = ${q(`${base}/${b.preview}`)} WHERE uid = 'site-bookmark-${i}';`).join(" "),
   );
-  // The sidebar shows Chrome as connected after a hello through the host.
-  await hostMessage(hello("chrome"), { env });
+  // The library's first run is over: no Welcome over the shots (commands.rs, `welcome_seen`).
+  await driver.sql(`INSERT INTO app_settings (key, value) VALUES ('welcome_seen', '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value;`);
+  if (appstore) {
+    // Safari connected, as its extension's hello leaves it (browsers.rs, `capture_connections`): the
+    // test binary embeds no appex to say it, and the store build has no host for the others. The
+    // app reads the record at start (capture_server::start): shootApp starts it again after this.
+    // Seen and last used this morning, before the sample's newest save (ANCHOR, 11:30).
+    const seen = new Date(Math.min(Date.now(), ANCHOR - 25 * 60e3)).toISOString();
+    const connections = { browsers: { safari: { last_seen: seen, extension_version: null, protocol: 2 } }, last_capture: { at: seen, browser: "safari" } };
+    await driver.sql(`INSERT INTO app_settings (key, value) VALUES ('capture_connections', ${q(JSON.stringify(connections))}) ON CONFLICT(key) DO UPDATE SET value = excluded.value;`);
+    // The sample's Inbox came from a browser of the site's shots: in the store's build, from Safari.
+    await driver.sql(`UPDATE bookmarks SET source = 'safari' WHERE source IN ('chrome', 'edge', 'firefox');`);
+  } else {
+    // The sidebar shows Chrome as connected after a hello through the host.
+    await hostMessage(hello("chrome"), { env });
+  }
 
   // Feeds: the subscriptions in the library, their posts in the cache as a fetch leaves them,
   // fetched a moment ago and not due again for a month, so the app fetches nothing.
@@ -227,8 +285,12 @@ async function fill({ driver, data, env }, base) {
  * the feed open on their article, the triage on the first card of the inbox; the help's views
  * (HELP_VIEWS, scripts/lib/shots.mjs) start from the grid.
  */
+/** The Mac App Store set's search: a title, tags, an address and a note of the sample have it. */
+const SEARCH = "home";
+/** The sidebar's «All» row (its count after it): the app remembers the section a view left open. */
+const ALL_ROW = `(() => { const b = [...document.querySelectorAll("button")].find((b) => b.textContent.trim().replace(/\\d+$/, "").trim() === ${lit(label("nav.allRow"))}); if (!b) return false; b.click(); return true; })()`;
 const VIEW_STEPS = {
-  grid: { mode: GRID, open: [], ready: "document.querySelectorAll('[data-bookmark-id] img').length >= 6" },
+  grid: { mode: GRID, open: [ALL_ROW], ready: "document.querySelectorAll('[data-bookmark-id] img').length >= 6" },
   list: { mode: "list", open: [], ready: "document.querySelectorAll('[data-bookmark-id]').length >= 10" },
   reading: {
     open: [click(label("nav.reading")), click(label("readingMode.read"), true)],
@@ -242,6 +304,23 @@ const VIEW_STEPS = {
   triage: {
     open: [click(label("nav.inbox")), `(document.querySelector(".inbox-pill-sort")?.click(), true)`],
     ready: `!!document.querySelector("[data-triage-card] img")`,
+  },
+  // The Mac App Store set's own (APPSTORE_SET). Search: a query typed into the toolbar's field.
+  search: {
+    // The list: a match's tag and address show beside its title, so the reason it matched is in view.
+    mode: "list",
+    open: [
+      ALL_ROW,
+      `(() => { const i = document.querySelector(${lit(`input[aria-label="${label("toolbar.searchLabel")}"]`)}); if (!i) return false; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, ${lit(SEARCH)}); i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+    ],
+    ready: `document.querySelectorAll("[data-bookmark-id]").length > 0 && document.querySelectorAll("[data-bookmark-id]").length < ${library.bookmarks.length}`,
+  },
+  // The browser's dialog of the sidebar's foot (the row above Settings): Safari, connected.
+  safari: {
+    open: [
+      `(() => { const rows = [...document.querySelectorAll(".sidebar-foot button")]; const i = rows.findIndex((b) => b.textContent.trim() === ${lit(label("nav.settings"))}); if (i < 1) return false; rows[i - 1].click(); return true; })()`,
+    ],
+    ready: `!!document.querySelector("dialog[open]")`,
   },
   ...HELP_VIEWS,
 };
@@ -288,6 +367,8 @@ async function show(driver, theme, view) {
   await driver.until(`document.readyState === "complete" && document.querySelectorAll("[data-bookmark-id], [data-feed-item]").length > 0`, "the library or the feeds after a reload");
   // Opened once, the notifications are read: the bell has no badge.
   await driver.until(`(() => { const bell = document.querySelector("[data-notification-bell]"); if (!/\\d/.test(bell.textContent)) return true; bell.click(); setTimeout(() => bell.click(), 200); return false; })()`, "the bell read");
+  // The store build's sidebar has its Supporter row once the plan is known: in every shot, or in none.
+  if (appstore) await driver.until(`!!document.querySelector("[data-plan-row]")`, "the Supporter row of the sidebar");
   for (const step of steps.open) {
     await driver.until(step, step.slice(0, 80));
     await sleep(250);
@@ -307,13 +388,14 @@ async function show(driver, theme, view) {
  * system may keep another app in front, and an inactive window has grey traffic lights: it is brought
  * forward and shot again until they are lit.
  */
-async function capture({ app, driver }, file, page) {
+async function capture({ app, driver }, file, page, { shadow = false } = {}) {
   for (let attempt = 1; ; attempt++) {
     await driver.focus();
     await driver.until("document.hasFocus()", "the window in front", 5000).catch(() => {});
     await sleep(300);
     const [id] = windowOf(app.pid);
-    execFileSync("screencapture", ["-x", "-o", "-l", String(id), file]);
+    // `shadow`: with the system's shadow around it (the store's set), else the window alone (-o).
+    execFileSync("screencapture", ["-x", ...(shadow ? [] : ["-o"]), "-l", String(id), file]);
     const shot = await readFile(file);
     if ((await litLights(page, shot)) === 3) return shot;
     if (attempt === 5) throw new Error("The test window never came to the front: its traffic lights stay grey. Click it, or leave the Mac alone while the script runs.");
@@ -328,14 +410,83 @@ async function save(name, shot, encode) {
   console.log(`${name}.webp`);
 }
 
+/** The plain backdrop the window lies on in the store's set, by theme. */
+// The dark one lighter than the dark window, so its edge and shadow still show.
+const BACKDROP = { light: "#e6e3de", dark: "#4a494d" };
+
+/**
+ * One image of the Mac App Store set: the window's shot with the system's shadow, the window itself
+ * centred on a plain backdrop of its theme, exactly 2880 × 1800, written as PNG without an alpha
+ * channel (App Store Connect refuses one; oxipng drops it without changing a pixel, as
+ * scripts/appstore-shots.mjs does for the iPhone's). The window's place inside the shadowed shot is
+ * where its pixels turn opaque: the middle column from the top, the middle row from the left.
+ */
+async function saveStore(file, shot, page) {
+  const theme = APPSTORE_SET.find((s) => s.file === file).theme;
+  const b64 = await page.evaluate(
+    async ([src, store, size, fill]) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const source = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }).getContext("2d");
+      source.drawImage(img, 0, 0);
+      const { data } = source.getImageData(0, 0, img.width, img.height);
+      const alpha = (x, y) => data[(y * img.width + x) * 4 + 3];
+      let top = 0;
+      while (top < img.height && alpha(img.width >> 1, top) < 255) top++;
+      let left = 0;
+      while (left < img.width && alpha(left, img.height >> 1) < 255) left++;
+      const [w, h] = [store.width * 2, store.height * 2];
+      const inner = [size.width * 2, size.height * 2];
+      if (img.width - 2 * left !== inner[0]) throw new Error(`the window in the shot is ${img.width - 2 * left} pixels wide, not ${inner[0]}`);
+      const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h });
+      const context = canvas.getContext("2d");
+      context.fillStyle = fill;
+      context.fillRect(0, 0, w, h);
+      context.drawImage(img, (w - inner[0]) / 2 - left, (h - inner[1]) / 2 - top);
+      return canvas.toDataURL("image/png").split(",")[1];
+    },
+    [`data:image/png;base64,${shot.toString("base64")}`, STORE, SIZE, BACKDROP[theme]],
+  );
+  await mkdir(appstoreOut, { recursive: true });
+  const target = path.join(appstoreOut, `${file}.png`);
+  await writeFile(target, Buffer.from(b64, "base64"));
+  execFileSync("oxipng", ["-q", "-o", "2", "--strip", "safe", target]);
+  console.log(path.relative(root, target));
+}
+
 /** The app's views in each theme; the first PNG of each theme is kept as the sync shot's frame. */
 async function shootApp(base, encode, frames, page) {
-  const app = await startApp(base);
+  let app = await startApp(base);
   let failed = true;
   try {
     await fill(app, base);
+    if (appstore) {
+      await app.stop();
+      // The picture cache (thumbs.rs) has the previews' local addresses as misses: net_guard refuses
+      // them, and a miss shows a letter card after a restart. Instead it holds the pictures, as on a
+      // Mac that saved those links: `thumbs/<aa>/<sha256 of the address>.jpg`, at most 640 px wide.
+      const thumbs = path.join(app.data, "thumbs");
+      await rm(thumbs, { recursive: true, force: true });
+      for (const file of (await readdir(previews)).filter((f) => f.endsWith(".jpg"))) {
+        const key = createHash("sha256").update(`${base}/${file}`).digest("hex");
+        await mkdir(path.join(thumbs, key.slice(0, 2)), { recursive: true });
+        execFileSync("sips", ["-s", "format", "jpeg", "--resampleWidth", "640", path.join(previews, file), "--out", path.join(thumbs, key.slice(0, 2), `${key}.jpg`)], { stdio: "ignore" });
+      }
+      app = await startApp(base, app.data);
+    }
     await app.driver.size(SIZE.width, SIZE.height);
     await app.driver.until(`innerWidth === ${SIZE.width} && innerHeight === ${SIZE.height}`, "the window's size");
+    if (appstore) {
+      const only = args.view === VIEWS.join(",") ? null : args.view.split(",");
+      for (const { file, theme, view } of APPSTORE_SET) {
+        if (only && !only.includes(file) && !only.includes(view)) continue;
+        await show(app.driver, theme, view);
+        await saveStore(file, await capture(app, path.join(png, `${file}.png`), page, { shadow: true }), page);
+      }
+      failed = false;
+      return;
+    }
     for (const theme of themes) {
       const list = views.filter((v) => v !== "sync");
       if (views.includes("sync") && !list.length) list.push("grid");
@@ -349,8 +500,11 @@ async function shootApp(base, encode, frames, page) {
     }
     failed = false;
   } finally {
-    if (failed && args.keep) console.error(`--keep: the app runs, pid ${app.app.pid}, socket ${app.socket}`);
-    else await app.stop();
+    if ((failed && args.keep) || args.hold) {
+      // The socket serves one client at a time: let go of it, for a look from another.
+      app.driver.close();
+      console.error(`${args.hold ? "--hold" : "--keep"}: the app runs, pid ${app.app.pid}, socket ${app.socket}`);
+    } else await app.stop();
   }
 }
 
@@ -423,8 +577,16 @@ async function shootSync(base, encode, frames, encoderPage) {
 async function defineLights(page) {
   await page.evaluate(() => {
     window.trafficLights = (image) => {
+      // A shot with the system's shadow: the window starts where its pixels turn opaque.
+      const whole = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }).getContext("2d");
+      whole.drawImage(image, 0, 0);
+      const opaque = (x, y) => whole.getImageData(x, y, 1, 1).data[3] === 255;
+      let top = 0;
+      while (top < image.height - 1 && !opaque(image.width >> 1, top)) top++;
+      let left = 0;
+      while (left < image.width - 1 && !opaque(left, image.height >> 1)) left++;
       const corner = Object.assign(document.createElement("canvas"), { width: 240, height: 120 }).getContext("2d");
-      corner.drawImage(image, 0, 0);
+      corner.drawImage(image, -left, -top);
       const { data } = corner.getImageData(0, 0, 240, 120);
       const lights = [];
       for (let x = 0; x < 240; x++)
@@ -490,7 +652,7 @@ async function framed(shot, frame, page) {
   return Buffer.from(b64, "base64");
 }
 
-assertNoOtherApp();
+assertNoOtherApp({ sandboxed: appstore });
 // A display gone to sleep stops WebKit's animations, and the page would never settle: awake while this runs.
 spawn("caffeinate", ["-d", "-u", "-w", String(process.pid)], { stdio: "ignore" }).unref();
 await mkdir(png, { recursive: true });
@@ -500,8 +662,9 @@ await defineLights(webp.page);
 /** The real window in each theme: the sync shot borrows its frame. */
 const frames = {};
 try {
-  if (views.length) await shootApp(base, webp.encode, frames, webp.page);
-  if (views.includes("sync")) await shootSync(base, webp.encode, frames, webp.page);
+  if (appstore) await shootApp(base, webp.encode, frames, webp.page);
+  else if (views.length) await shootApp(base, webp.encode, frames, webp.page);
+  if (!appstore && views.includes("sync")) await shootSync(base, webp.encode, frames, webp.page);
 } finally {
   await webp.close();
   server.close();

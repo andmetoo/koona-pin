@@ -25,7 +25,43 @@ const SELECTION_BAR = 120;
 export type Arrows = (key: Arrow, from: number | null) => Bookmark | null;
 
 /** `place`: the row's place among the rows, not counting headers. */
-type ListEntry = { kind: "header"; group: DateGroup; size: number } | { kind: "row"; bookmark: Bookmark; place: number };
+export type ListEntry = { kind: "header"; key: string; group: DateGroup; size: number } | { kind: "row"; bookmark: Bookmark; place: number };
+
+/**
+ * The list view's entries: a date header above each run of one group, when the order is by time.
+ * A group can come back further down: for the one render after a section switch, `grouped` is new
+ * while the bookmarks are still the old section's, in its own order (Reading's queue: earlier,
+ * this week, earlier). Its header's key then counts, so no two entries share a key: React leaves
+ * the node of a duplicated key on the screen, a header drawn over the next list's.
+ */
+export function listEntries(
+  bookmarks: Bookmark[],
+  grouped: boolean,
+  dateGroups: { starts: string[]; sizes: Record<DateGroup, number> | null },
+): ListEntry[] {
+  if (!grouped) return bookmarks.map((bookmark, place) => ({ kind: "row", bookmark, place }));
+  const loaded = new Map<DateGroup, number>();
+  // Grouped by when the list places them: saved, or deleted in the trash.
+  for (const b of bookmarks) {
+    const group = groupOf(listTime(b), dateGroups.starts);
+    loaded.set(group, (loaded.get(group) ?? 0) + 1);
+  }
+  const result: ListEntry[] = [];
+  const seen = new Map<DateGroup, number>();
+  let current: DateGroup | null = null;
+  for (const [place, bookmark] of bookmarks.entries()) {
+    const group = groupOf(listTime(bookmark), dateGroups.starts);
+    if (group !== current) {
+      current = group;
+      const times = seen.get(group) ?? 0;
+      seen.set(group, times + 1);
+      // The size over every page when the database counted it.
+      result.push({ kind: "header", key: times ? `g-${group}-${times}` : `g-${group}`, group, size: dateGroups.sizes?.[group] ?? loaded.get(group) ?? 0 });
+    }
+    result.push({ kind: "row", bookmark, place });
+  }
+  return result;
+}
 
 /** The selection frame starts after this many pixels; a shorter press is a click. */
 const DRAG_START = 4;
@@ -283,25 +319,7 @@ export function BookmarkList({
   const noteColumn = useMemo(() => view === "list" && bookmarks.some((b) => b.notes?.trim()), [view, bookmarks]);
   const entries = useMemo<ListEntry[]>(() => {
     if (view !== "list") return [];
-    if (!grouped) return bookmarks.map((bookmark, place) => ({ kind: "row", bookmark, place }));
-    const loaded = new Map<DateGroup, number>();
-    // Grouped by when the list places them: saved, or deleted in the trash.
-    for (const b of bookmarks) {
-      const group = groupOf(listTime(b), dateGroups.starts);
-      loaded.set(group, (loaded.get(group) ?? 0) + 1);
-    }
-    const result: ListEntry[] = [];
-    let current: DateGroup | null = null;
-    for (const [place, bookmark] of bookmarks.entries()) {
-      const group = groupOf(listTime(bookmark), dateGroups.starts);
-      if (group !== current) {
-        current = group;
-        // The size over every page when the database counted it.
-        result.push({ kind: "header", group, size: dateGroups.sizes?.[group] ?? loaded.get(group) ?? 0 });
-      }
-      result.push({ kind: "row", bookmark, place });
-    }
-    return result;
+    return listEntries(bookmarks, grouped, dateGroups);
   }, [view, bookmarks, dateGroups, grouped]);
 
   const grid = view !== "list";
@@ -319,7 +337,7 @@ export function BookmarkList({
     getItemKey: (index) => {
       if (grid) return `r${index}`;
       const entry = entries[index];
-      return entry?.kind === "header" ? `g-${entry.group}` : `r${entry?.place ?? index}`;
+      return entry?.kind === "header" ? entry.key : `r${entry?.place ?? index}`;
     },
     overscan: grid ? 2 : 8,
   });

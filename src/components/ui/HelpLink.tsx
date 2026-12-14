@@ -23,7 +23,8 @@ export function HelpLink({
   const { t } = useTranslation();
   const style = look === "inherit" ? "underline hover:no-underline" : `${look === "sm" ? "text-sm" : "text-xs"} text-accent hover:underline`;
   return (
-    <button type="button" onClick={() => onOpen(helpUrl(topic))} className={`font-medium ${style} ${className}`}>
+    // One line: the arrow of «Help ↗» never wraps under its word.
+    <button type="button" onClick={() => onOpen(helpUrl(topic))} className={`font-medium whitespace-nowrap ${style} ${className}`}>
       {t(`help.${label}`)}
     </button>
   );
