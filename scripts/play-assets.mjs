@@ -1,5 +1,6 @@
 // The pictures of the Google Play listing that are not screenshots (src-tauri/store/play/README.md):
-//   bun scripts/play-assets.mjs   icon-512.png and feature-1024x500.png into src-tauri/store/play/en-US/
+//   bun scripts/play-assets.mjs   icon.png (512×512) and featureGraphic.png (1024×500) into
+//                                 fastlane/metadata/android/en-US/images/, under the names fastlane supply takes
 // Both from app-icon.svg: Play asks for a full square icon (it rounds the corners itself), so the
 // rounded plate becomes the whole square; the feature graphic sets the spirit beside the name in Onest.
 import { mkdirSync, readFileSync } from "node:fs";
@@ -8,7 +9,7 @@ import path from "node:path";
 import { chromium } from "@playwright/test";
 import { root } from "./lib/paths.mjs";
 
-const target = path.join(root, "src-tauri", "store", "play", "en-US");
+const target = path.join(root, "fastlane", "metadata", "android", "en-US", "images");
 const svg = readFileSync(path.join(root, "app-icon.svg"), "utf8");
 const green = svg.match(/<rect[^>]*fill="(#[0-9A-Fa-f]{6})"/)[1];
 const cream = svg.match(/<path[^>]*fill="(#[0-9A-Fa-f]{6})"/)[1];
@@ -19,11 +20,11 @@ const font = readFileSync(inter).toString("base64");
 /** The spirit alone on a 1024 square, as in the icon; `size` is the square's side in CSS pixels. */
 const spiritSvg = (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024">${spirit}</svg>`;
 const pages = {
-  "icon-512.png": {
+  "icon.png": {
     width: 512, height: 512,
     html: `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="${green}"/>${spirit}</svg>`,
   },
-  "feature-1024x500.png": {
+  "featureGraphic.png": {
     width: 1024, height: 500,
     html: `<div style="display:flex;align-items:center;justify-content:center;gap:40px;width:1024px;height:500px">
       ${spiritSvg(280)}

@@ -6,6 +6,8 @@ What Play Console asks for, for the app `app.koona.pin` (English (US) by default
 
 The App Bundle is `release/publish/android/<version>/koona-pin-<version>-<build>.aab` from `bun run build:android` with the upload key ([docs/building.md](../../../docs/building.md)).
 
+**The texts and pictures that are sent** live in [`fastlane/metadata/android/`](../../../fastlane/metadata/android/) and go to Play with `fastlane android listing` ([docs/building.md](../../../docs/building.md#store-listings)); the copies of the texts below are the record of what was submitted first, with the reasons. Play's forms that have no API (data safety, content rating, target audience, app access) are still filled by hand from this page.
+
 | Field | Value |
 | --- | --- |
 | App name (30) | `Koona Pin: Save & Read Later` |
@@ -14,9 +16,9 @@ The App Bundle is `release/publish/android/<version>/koona-pin-<version>-<build>
 | Website | https://koona.app/pin/ |
 | Email | the owner's support address |
 | Privacy policy | https://koona.app/pin/privacy |
-| App icon 512×512 | `en-US/icon-512.png` (a full square: Play rounds the corners) |
-| Feature graphic 1024×500 | `en-US/feature-1024x500.png` |
-| Phone screenshots, in order | `en-US/phone-1-library.png`, `phone-2-inbox.png`, `phone-3-reading.png`, `phone-4-search.png`, `phone-5-library-dark.png` (1080×2160) |
+| App icon 512×512 | `fastlane/metadata/android/en-US/images/icon.png` (a full square: Play rounds the corners) |
+| Feature graphic 1024×500 | `fastlane/metadata/android/en-US/images/featureGraphic.png` |
+| Phone screenshots, in order | `fastlane/metadata/android/en-US/images/phoneScreenshots/`: `1-library.png`, `2-inbox.png`, `3-reading.png`, `4-search.png`, `5-library-dark.png` (1080×2160) |
 
 `bun scripts/play-assets.mjs` redraws the icon and the feature graphic from `app-icon.svg`. The screenshots come from a debug x86_64 build on the emulator `Medium_Phone_API_37.0` at 1080×2160 (`adb shell wm size 1080x2160`: Play refuses a side more than twice the other, and the emulator's 1080×2400 is), with the sample library of the site's shots (`scripts/shots/library.json`) restored through the WebView's DevTools and its previews put in the picture cache, and the status bar in demo mode. Retaken from 2.19.1 on 26 October 2026; retake them when a shown screen changes.
 
