@@ -32,12 +32,12 @@
         ]
       } },
     {"url": "https://slowloaf.co/sourdough-schedule", "preview": "bread.jpg", "collection": 4, "favorite": true, "inbox": false, "title": "A sourdough schedule for busy weeks", "tags": ["baking", "recipe"]},
-    {"url": "https://morningpour.net/pour-over", "preview": "coffee.jpg", "collection": 4, "favorite": false, "inbox": false, "title": "Pour-over coffee without the fuss", "tags": ["coffee"]},
+    {"url": "https://morningpour.net/pour-over", "preview": "coffee.jpg", "collection": 4, "favorite": false, "inbox": false, "title": "Pour-over coffee without the fuss", "tags": ["coffee", "home"]},
     {"url": "https://forgivingplants.org/houseplants", "preview": "plants.jpg", "collection": 4, "favorite": false, "inbox": true, "title": "Houseplants that forgive a missed watering", "tags": ["plants", "home"]},
     {"url": "https://earlytrail.org/day-hikes", "preview": "trail.jpg", "collection": 2, "favorite": false, "inbox": false, "reading": 0.6, "title": "Day hikes worth the early start", "tags": ["travel", "outdoors"]},
     {"url": "https://leadandink.studio/history-of-type", "preview": "type.jpg", "collection": 0, "favorite": true, "inbox": false, "title": "A short history of movable type", "tags": ["typography", "history"]},
     {"url": "https://homerowkeys.dev/layouts", "preview": "keyboard.jpg", "collection": 1, "favorite": false, "inbox": false, "title": "A keyboard layout that fits your hands", "tags": ["tools", "keyboard"]},
-    {"url": "https://papermargin.co/paper-notes", "preview": "notebook.jpg", "collection": 2, "favorite": false, "inbox": false, "title": "Paper notes for people who live in a browser", "tags": ["notes", "habits"]},
+    {"url": "https://papermargin.co/paper-notes", "preview": "notebook.jpg", "collection": 2, "favorite": false, "inbox": false, "title": "Paper notes for people who live in a browser", "tags": ["notes", "habits"], "notes": "Index cards by the desk at home, one idea per card."},
     {"url": "https://nightstreets.org/calm-streets", "preview": "street-dusk.jpg", "collection": 3, "favorite": false, "inbox": false, "title": "Why some streets feel calm at night", "tags": ["cities", "essay"]}
   ]
 }

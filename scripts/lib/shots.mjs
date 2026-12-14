@@ -32,7 +32,7 @@ export function copyOf(base, from) {
     const t = b.tags;
     t.forEach((name) => tags.set(name, { uid: `site-tag-${name}`, name, created_at: day(20) }));
     return {
-      uid: `site-bookmark-${i}`, url: b.url, title: b.title, description: null, notes: null,
+      uid: `site-bookmark-${i}`, url: b.url, title: b.title, description: null, notes: b.notes ?? null,
       domain: new URL(b.url).hostname.replace(/^www\./, ""), image_url: `${base}/${b.preview}`, favicon_url: null, site_name: null,
       is_favorite: b.favorite, collection: `site-collection-${b.collection}`, tags: t,
       source: b.inbox ? "chrome" : "import", created_at: day(i), updated_at: day(i),
@@ -132,7 +132,7 @@ export async function demoStorage(base, { anchor, feeds, collectionIds = [], fet
   const day = (i) => saved(i, anchor);
   const bookmarks = library.bookmarks.map((b, i) => ({
     id: i + 1, url: b.url, title: b.title, description: null, image_url: `${base}/${b.preview}`, favicon_url: null,
-    site_name: null, domain: new URL(b.url).hostname.replace(/^www\./, ""), notes: null, is_favorite: b.favorite,
+    site_name: null, domain: new URL(b.url).hostname.replace(/^www\./, ""), notes: b.notes ?? null, is_favorite: b.favorite,
     collection_id: collectionIds[b.collection] ?? b.collection + 1, created_at: day(i), updated_at: day(i), tags: b.tags, revision: 1,
     triaged_at: b.inbox ? null : day(i), deleted_at: null, source: b.inbox ? "chrome" : "import",
     reading_at: b.reading === undefined ? null : day(b.article ? -1 : i), reading_progress: b.article ? 0 : (b.reading ?? 0), read_at: null, offline_at: null,

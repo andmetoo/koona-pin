@@ -1001,15 +1001,18 @@ export function ConnectDialog({
             topic={capture && capture.state !== "connected" && capture.state !== "none" ? "savingFails" : "addExtension"}
             label="help"
             onOpen={onOpen}
-            className="ml-auto self-start"
+            className="ml-auto shrink-0 self-start"
           />
         </div>
-        <Segmented<ConnectTab>
-          label={t("connect.browsers")}
-          value={tab}
-          onChange={setTab}
-          options={tabs.map((value) => ({ value, label: connectTabName[value] }))}
-        />
+        {/* One browser (the Mac App Store build's Safari): no switcher of one; the status and the steps name it. */}
+        {tabs.length > 1 && (
+          <Segmented<ConnectTab>
+            label={t("connect.browsers")}
+            value={tab}
+            onChange={setTab}
+            options={tabs.map((value) => ({ value, label: connectTabName[value] }))}
+          />
+        )}
         <TabPanels value={tab} tabs={tabs}>
           {panel}
         </TabPanels>

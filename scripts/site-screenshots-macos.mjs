@@ -285,8 +285,8 @@ async function fill({ driver, data, env }, base) {
  * the feed open on their article, the triage on the first card of the inbox; the help's views
  * (HELP_VIEWS, scripts/lib/shots.mjs) start from the grid.
  */
-/** The Mac App Store set's search, as it is being typed: titles, a tag and an address of the sample match it. */
-const SEARCH = "ho";
+/** The Mac App Store set's search: a title, tags, an address and a note of the sample have it. */
+const SEARCH = "home";
 /** The sidebar's «All» row (its count after it): the app remembers the section a view left open. */
 const ALL_ROW = `(() => { const b = [...document.querySelectorAll("button")].find((b) => b.textContent.trim().replace(/\\d+$/, "").trim() === ${lit(label("nav.allRow"))}); if (!b) return false; b.click(); return true; })()`;
 const VIEW_STEPS = {
@@ -367,6 +367,8 @@ async function show(driver, theme, view) {
   await driver.until(`document.readyState === "complete" && document.querySelectorAll("[data-bookmark-id], [data-feed-item]").length > 0`, "the library or the feeds after a reload");
   // Opened once, the notifications are read: the bell has no badge.
   await driver.until(`(() => { const bell = document.querySelector("[data-notification-bell]"); if (!/\\d/.test(bell.textContent)) return true; bell.click(); setTimeout(() => bell.click(), 200); return false; })()`, "the bell read");
+  // The store build's sidebar has its Supporter row once the plan is known: in every shot, or in none.
+  if (appstore) await driver.until(`!!document.querySelector("[data-plan-row]")`, "the Supporter row of the sidebar");
   for (const step of steps.open) {
     await driver.until(step, step.slice(0, 80));
     await sleep(250);
@@ -498,8 +500,11 @@ async function shootApp(base, encode, frames, page) {
     }
     failed = false;
   } finally {
-    if ((failed && args.keep) || args.hold) console.error(`${args.hold ? "--hold" : "--keep"}: the app runs, pid ${app.app.pid}, socket ${app.socket}`);
-    else await app.stop();
+    if ((failed && args.keep) || args.hold) {
+      // The socket serves one client at a time: let go of it, for a look from another.
+      app.driver.close();
+      console.error(`${args.hold ? "--hold" : "--keep"}: the app runs, pid ${app.app.pid}, socket ${app.socket}`);
+    } else await app.stop();
   }
 }
 
