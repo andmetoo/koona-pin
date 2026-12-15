@@ -37,6 +37,7 @@ Koona Pin 是专为 iPhone 打造的快速、本地优先的书签库、文章�
 免费使用，按需选择 Supporter
 以上功能全部免费且无需账户。可选的 Supporter 方案将额外提供：
 • iPhone 与 Mac 之间的端到端加密同步
+• 通过 iCloud 同步，无需账户
 • “纸张”和“棕褐”阅读主题
 • 在 addme.dev/pin 发布作者精选列表（最多 5 个生效列表）
 • 应用内 Supporter 心形标志

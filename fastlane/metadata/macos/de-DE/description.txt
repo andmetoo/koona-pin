@@ -40,6 +40,7 @@ Privat und lokal auf Ihrem Mac
 Kostenlos, mit optionalem Supporter
 Alles oben ist kostenlos und ohne Konto nutzbar. Supporter ist optional und bietet:
 • Ende-zu-Ende-verschlüsselte Synchronisierung zwischen Mac und iPhone
+• iCloud-Synchronisierung ohne Konto
 • Lesedesigns Papier und Sepia
 • Autorenlisten auf addme.dev/pin (bis zu 5 aktive Listen)
 • Das Supporter-Herzsymbol

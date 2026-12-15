@@ -40,6 +40,7 @@ Confidentialité d’abord, sur votre Mac
 Gratuit, avec Supporter en option
 Tout ce qui précède est gratuit et sans compte. Supporter ajoute :
 • Synchronisation chiffrée de bout en bout entre Mac et iPhone
+• Synchronisation via iCloud, sans compte
 • Thèmes de lecture Papier et Sépia
 • Listes d’auteurs sur addme.dev/pin (jusqu’à 5 listes actives)
 • L’icône cœur Supporter

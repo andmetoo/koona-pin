@@ -37,6 +37,7 @@ Prywatność na twoim iPhonie
 Wszystko za darmo, z opcjonalnym planem Supporter
 Wszystko powyżej jest darmowe i nie wymaga konta. Opcjonalny plan Supporter dodaje:
 • Szyfrowaną synchronizację end-to-end między iPhone'em a Makiem
+• Synchronizację przez iCloud, bez konta
 • Motywy czytania „Papier” i „Sepia”
 • Listy autorskie na addme.dev/pin (do 5 aktywnych)
 • Odznakę z sercem Supportera

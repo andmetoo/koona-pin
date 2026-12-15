@@ -37,6 +37,7 @@ Privato per scelta, sul tuo iPhone
 Gratis, con Supporter facoltativo
 Tutto ciò che vedi sopra è gratuito e non richiede account. Il piano facoltativo Supporter aggiunge:
 • Sincronizzazione crittografata end-to-end tra iPhone e Mac
+• Sincronizzazione iCloud senza account
 • Temi di lettura Carta e Seppia
 • Liste autore su addme.dev/pin (fino a 5 liste attive)
 • Il badge cuore Supporter
