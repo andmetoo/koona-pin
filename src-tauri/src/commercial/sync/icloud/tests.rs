@@ -662,6 +662,25 @@ fn local_changes_do_not_go_into_a_zone_that_asks_for_a_newer_build_unseen() {
 }
 
 #[test]
+fn local_changes_follow_a_library_that_moved_and_do_not_go_where_it_was() {
+    let _cloud = cloud();
+    let a = Device::first();
+    a.add("a", "A");
+    assert_eq!(a.core.sync(), Outcome::Synced);
+    let old = a.zone();
+    // Another device moved the library and closed the zone.
+    let next = "library-0193a0c4-7b2e-7c3d-9e4f-0000000000bb";
+    let library = |zone: &str, json: String| Record { zone: zone.into(), name: "library".into(), kind: "Library".into(), version: MODEL, state: deflate(&json), system: None };
+    fake::put(&library(next, r#"{"v":1}"#.into()));
+    fake::put(&library(&old, format!("{{\"v\":1,\"closed\":{{\"zone\":\"{next}\"}}}}")));
+    a.add("b", "B");
+    assert_eq!(a.core.send(), Outcome::Synced);
+    assert_eq!(a.zone(), next);
+    assert!(fake::record(next, &a.uid("b")).is_some());
+    assert!(fake::record(&old, &a.uid("b")).is_none(), "nothing more went into the closed zone");
+}
+
+#[test]
 fn a_blocked_move_and_records_of_a_newer_build_are_in_the_status() {
     let _cloud = cloud();
     let mut a = Device::first();

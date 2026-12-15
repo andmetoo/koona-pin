@@ -1265,10 +1265,11 @@ impl Driver {
             // again; the model is noted only with the pass that did.
             let model = MODEL.to_string();
             let kept_too = meta(conn, MODEL_SEEN)?.as_deref() != Some(model.as_str());
-            let applied = settle(conn, kept_too)?;
+            // Before the copies that wait are applied again: that writes their rows anew.
             if clean {
                 restore_lost(conn)?;
             }
+            let applied = settle(conn, kept_too)?;
             if kept_too {
                 set_meta(conn, MODEL_SEEN, Some(&model))?;
                 // The zone's own record may be one this build reads now, and say it is closed.
@@ -1804,6 +1805,15 @@ mod tests {
         let conn = library.lock().unwrap();
         let row_a = row(&conn, "a").unwrap().unwrap();
         assert_eq!((row_a.flags, row_a.system), (LOST, Some(vec![7])));
+        // A copy that waits in the inbox and was reported deleted: it is flagged to go up
+        // before the inbox is applied again, which keeps that flag and no other of the two.
+        put(&conn, &held("c")).unwrap();
+        conn.execute("UPDATE icloud_records SET flags = ?1, held = x'00' WHERE name = 'c'", [INBOX | LOST]).unwrap();
+        conn.execute("UPDATE icloud_records SET flags = flags & ~?1 WHERE name = 'a'", [LOST]).unwrap();
+        restore_lost(&conn).unwrap();
+        settle(&conn, false).unwrap();
+        let row_c = row(&conn, "c").unwrap().unwrap();
+        assert_eq!((row_c.flags & UNSENT, row_c.flags & LOST, row_c.system), (UNSENT, 0, None));
         // A record the zone gives again is no longer lost; one the library leaves the zone with
         // is not either.
         put(&conn, &held("b")).unwrap();

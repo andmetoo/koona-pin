@@ -775,6 +775,20 @@ fn a_zone_whose_record_does_not_read_is_not_closed_by_this_one() {
     assert!(server(older, uid(10)).is_some() && server(older, uid(11)).is_some());
 }
 
+#[test]
+fn a_new_librarys_first_send_makes_the_zone_and_fills_it() {
+    let _cloud = cloud();
+    let a = Device::new(1);
+    a.add(10, "https://example.com/a", "A");
+    a.driver.start(Start::New).unwrap();
+    let zone = a.zone();
+    // The zone's own record goes first and alone, into a zone that is not there yet: the zone
+    // is made, and the record and everything else follow.
+    while a.driver.send().unwrap() {}
+    assert!(server(&zone, "library").is_some() && server(&zone, uid(10)).is_some());
+    assert_eq!(a.status().unsent, 0);
+}
+
 fn zone_record(zone: &str, json: String) -> Record {
     Record { zone: zone.into(), name: "library".into(), kind: "Library".into(), version: MODEL + 1, state: deflate(&json), system: None }
 }
