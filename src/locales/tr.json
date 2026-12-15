@@ -2843,8 +2843,8 @@
         "body": "Koona Pin kendiliğinden yeniden dener."
       },
       "move_blocked": {
-        "title": "Başka bir kitaplığa katılmak güncellemeyi bekliyor",
-        "body": "Bu kitaplık iCloud'unuzdaki başka bir kitaplığa katılıyor. Bitirmek için Koona Pin'i güncelleyin. Eşitleme bu sırada sürer."
+        "title": "Başka bir kitaplığa katılma bekliyor",
+        "body": "Bu kitaplık iCloud'unuzdaki başka bir kitaplığa katılıyor ama henüz bitiremiyor. Koona Pin'i güncellemeniz gerekebilir. Eşitleme bu sırada sürer."
       },
       "newer_records": {
         "title": "Koona Pin'in daha yeni sürümünden: {{count}}",

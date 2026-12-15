@@ -2843,8 +2843,8 @@
         "body": "Koona Pin tries again by itself."
       },
       "move_blocked": {
-        "title": "Joining another library waits for an update",
-        "body": "This library is joining another one in your iCloud. Update Koona Pin to finish. Sync goes on meanwhile."
+        "title": "Joining another library is waiting",
+        "body": "This library is joining another one in your iCloud and can’t finish yet. An update of Koona Pin may be needed. Sync goes on meanwhile."
       },
       "newer_records": {
         "title": "From a newer version of Koona Pin: {{count}}",

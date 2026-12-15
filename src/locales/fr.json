@@ -2979,8 +2979,8 @@
         "body": "Koona Pin réessaie tout seul."
       },
       "move_blocked": {
-        "title": "Rejoindre une autre bibliothèque attend une mise à jour",
-        "body": "Cette bibliothèque en rejoint une autre dans votre iCloud. Mettez à jour Koona Pin pour terminer. La synchronisation continue en attendant."
+        "title": "Le rattachement à une autre bibliothèque est en attente",
+        "body": "Cette bibliothèque en rejoint une autre dans votre iCloud, mais ne peut pas encore terminer. Une mise à jour de Koona Pin est peut-être nécessaire. La synchronisation continue en attendant."
       },
       "newer_records": {
         "title": "Venant d’une version plus récente de Koona Pin : {{count}}",

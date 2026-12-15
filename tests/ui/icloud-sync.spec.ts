@@ -298,7 +298,7 @@ for (const state of ["zone_deleted", "zone_purged"])
 const NOTICES: { state: string; id: string; title: string; body: string; action?: string }[] = [
   { state: "too_large", id: "notice:too_large", title: "Notes too large to sync: 3", body: "Shorten the note and the bookmark syncs.", action: "Show" },
   { state: "newer_records", id: "notice:newer_records", title: "From a newer version of Koona Pin: 3", body: "kept safe as they came", action: "Update" },
-  { state: "move_blocked", id: "notice:move_blocked", title: "Joining another library waits for an update", body: "Sync goes on meanwhile.", action: "Update" },
+  { state: "move_blocked", id: "notice:move_blocked", title: "Joining another library is waiting", body: "An update of Koona Pin may be needed. Sync goes on meanwhile.", action: "Update" },
   { state: "quota_full", id: "notice:quota_full", title: "iCloud storage is full", body: "Changes wait on this device until there’s room.", action: "Try again" },
   { state: "account", id: "notice:account", title: "iCloud isn’t available right now", body: "Sync goes on by itself.", action: "Try again" },
   { state: "failed", id: "notice:failed", title: "Couldn’t sync with iCloud", body: "Koona Pin tries again by itself.", action: "Try again" },

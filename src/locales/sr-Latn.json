@@ -2979,8 +2979,8 @@
         "body": "Koona Pin pokušava ponovo sam."
       },
       "move_blocked": {
-        "title": "Prelazak na drugu biblioteku čeka ažuriranje",
-        "body": "Ova biblioteka se pridružuje drugoj u vašem iCloud-u. Ažurirajte Koona Pin da biste završili. Sinhronizacija se za to vreme nastavlja."
+        "title": "Pridruživanje drugoj biblioteci čeka",
+        "body": "Ova biblioteka se pridružuje drugoj u vašem iCloud-u, ali to još ne može da završi. Možda je potrebno ažurirati Koona Pin. Sinhronizacija se za to vreme nastavlja."
       },
       "newer_records": {
         "title": "Iz novije verzije programa Koona Pin: {{count}}",

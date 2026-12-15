@@ -2707,8 +2707,8 @@
         "body": "Koona Pin 会自动重试。"
       },
       "move_blocked": {
-        "title": "加入另一个资料库需要先更新",
-        "body": "此资料库正在加入你 iCloud 中的另一个资料库。请更新 Koona Pin 以完成加入。期间同步会继续。"
+        "title": "加入另一个资料库的操作正在等待",
+        "body": "此资料库正在加入你 iCloud 中的另一个资料库，但暂时无法完成。可能需要更新 Koona Pin。期间同步会继续。"
       },
       "newer_records": {
         "title": "来自较新版 Koona Pin 的内容：{{count}}",

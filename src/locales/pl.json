@@ -3115,8 +3115,8 @@
         "body": "Koona Pin spróbuje ponownie sam."
       },
       "move_blocked": {
-        "title": "Przejście do innej biblioteki czeka na aktualizację",
-        "body": "Ta biblioteka dołącza do innej w twoim iCloud. Zaktualizuj Koona Pin, aby to dokończyć. Synchronizacja tymczasem trwa."
+        "title": "Dołączanie do innej biblioteki czeka",
+        "body": "Ta biblioteka dołącza do innej w twoim iCloud, ale nie może jeszcze tego dokończyć. Być może potrzebna jest aktualizacja Koona Pin. Synchronizacja tymczasem trwa."
       },
       "newer_records": {
         "title": "Z nowszej wersji Koona Pin: {{count}}",

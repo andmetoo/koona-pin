@@ -2979,8 +2979,8 @@
         "body": "O Koona Pin tenta de novo sozinho."
       },
       "move_blocked": {
-        "title": "Entrar em outra biblioteca espera uma atualização",
-        "body": "Esta biblioteca está entrando em outra no seu iCloud. Atualize o Koona Pin para concluir. Enquanto isso, a sincronização continua."
+        "title": "A entrada em outra biblioteca está em espera",
+        "body": "Esta biblioteca está entrando em outra no seu iCloud e ainda não consegue concluir. Talvez seja preciso atualizar o Koona Pin. Enquanto isso, a sincronização continua."
       },
       "newer_records": {
         "title": "De uma versão mais nova do Koona Pin: {{count}}",

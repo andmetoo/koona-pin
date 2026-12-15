@@ -789,6 +789,25 @@ fn a_new_librarys_first_send_makes_the_zone_and_fills_it() {
     assert_eq!(a.status().unsent, 0);
 }
 
+#[test]
+fn a_record_that_waits_and_was_lost_from_the_zone_goes_up_again_after_the_fetch() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    // Once more: the zone gives this device's own save back, and a record it gives is not lost.
+    a.sync();
+    let zone = a.zone();
+    // As a fetch left it: the copy waits in the inbox (2), and the zone reported the record
+    // deleted (16). The fetch that ends clean flags it to go up, on no change tag of a record
+    // that is gone, and applying the inbox again keeps that.
+    let held = server(&zone, uid(10)).unwrap().state;
+    a.db().execute("UPDATE icloud_records SET flags = 18, held = ?1 WHERE name = ?2", rusqlite::params![held, uid(10).to_string()]).unwrap();
+    a.driver.fetch().unwrap();
+    let (flags, tagged): (i64, bool) = a.db().query_row("SELECT flags, system IS NOT NULL FROM icloud_records WHERE name = ?1", [uid(10).to_string()], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+    assert_eq!((flags & 1, flags & 16, tagged), (1, 0, false));
+}
+
 fn zone_record(zone: &str, json: String) -> Record {
     Record { zone: zone.into(), name: "library".into(), kind: "Library".into(), version: MODEL + 1, state: deflate(&json), system: None }
 }

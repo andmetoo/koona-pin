@@ -65,7 +65,8 @@ pub enum IcloudNotice {
     /// Only a newer build may sync the library: it moved to a place only that build reaches,
     /// or its zone asks for a newer build (the `update_needed` pause).
     UpdateNeeded,
-    /// The library cannot move to its new place before an update (`move_needs_update`).
+    /// The library cannot move to its new place yet: its zone's own record does not read
+    /// (`move_needs_update`). An update may be what reads it.
     MoveBlocked,
     /// The iCloud storage of the account is full: changes wait on the device.
     QuotaFull,
