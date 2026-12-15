@@ -43,6 +43,7 @@ Swift and the tests compile to nothing (`#![cfg(target_os = "macos")]`).
 | `tests/bridge.rs` | Bridge tests over the fake (macOS only). |
 | `examples/cloudkit_check.rs`, `scripts/cloudkit-check.sh` | The bridge against the real container (Development environment) in a sandboxed bundle signed for development. Run by hand. As an example it gets the dev-dependencies, so the fake is compiled in, though never reached. |
 | `examples/driver_check.rs` (`cloudkit-check.sh driver`) | The driver against the real container: two libraries as two devices that are never open at once, the first makes the zone, the second joins, each gets what the other added. Run by hand. |
+| `examples/driver_cases.rs` (`cloudkit-check.sh cases`) | The driver's harder cases against the real container: a bookmark changed on both devices before either synced, one deleted for good on one and changed on the other, three 400 KB notes in one send; with `--at-once`, two devices open at the same moment as two processes. Run by hand. |
 
 ## The schema (fixed for good)
 
@@ -434,6 +435,8 @@ the log says so: pushes then start no sync.
 cargo test --manifest-path src-tauri/Cargo.toml -p tauri-plugin-koona-icloud   # codec and zones everywhere; on macOS the bridge and the driver over the fake
 src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh                      # by hand: the real container, sandboxed
 src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh driver               # by hand: the driver, two devices, one zone
+src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh cases [--at-once]    # by hand: changes on both, a deletion against a change, large notes; two devices open at once
+bun run test:icloud                                                              # every check above, one after the other (docs/testing.md)
 ```
 
 `KOONA_ICLOUD_TRACE=1` in the environment of any build that links the bridge (the checks, the

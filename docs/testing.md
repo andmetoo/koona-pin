@@ -112,6 +112,21 @@ bun run test:mcp
 
 `scripts/smoke-mcp.mjs` drives the built `koonapin-mcp` over stdio as an assistant does, on its own library and pipe: `initialize`, `tools/list` keeps a closed app closed and the first call starts it in the tray, off reads nothing, read only finds a bookmark by a word and refuses to add, read and add saves to the inbox from `mcp` once, `list_changed`, move, tag, star, an unknown tool, and the copy inside a `.mcpb` handing over to the installed server.
 
+## iCloud sync against the real container
+
+To test iCloud sync against Apple's servers, there is `bun run test:icloud`. It is a tool to take when needed: nothing runs it, and CI cannot (it needs a Mac signed in to iCloud, an Apple Development identity in the keychain and the Xcode-managed Mac development profile of `app.koona.pin`).
+
+It takes about three minutes and ends with `every check against the real container passed`, or with the checks that failed and status 1. The checks are programs of their own, not the app: their libraries are in memory, they use the container's Development environment, and each makes a zone for its run and deletes it at the end.
+
+| Check | What it shows |
+| --- | --- |
+| `cloudkit_check` | The transport: a zone and a record, an oversized record, a conflict between two engines, a zone deleted under an engine |
+| `driver_check` | Two devices that are never open at once: one makes the library's zone, the other joins, each gets what the other added |
+| `driver_cases` | A bookmark changed on both devices before either synced; one deleted for good here and changed there; three 400 KB notes in one send |
+| `driver_cases --at-once` | Two devices open at the same moment (two processes), each adding bookmarks and renaming a shared one |
+
+One of them alone: `src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh cases --at-once` (the script's header lists the others); `KOONA_ICLOUD_TRACE=1` prints the transport's events. Not covered: the app's own window and timer, pushes on an iPhone, signing out of iCloud, a full iCloud storage.
+
 ## Extension smoke tests
 
 ```powershell

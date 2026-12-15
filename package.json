@@ -19,6 +19,7 @@
     "test:perf": "playwright test --config playwright.native.config.ts --grep @perf",
     "test:webkit": "bun test --timeout 600000 tests/webkit/",
     "pretest:host": "bun scripts/clean.mjs",
+    "test:icloud": "bash src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh all",
     "test:host": "bun scripts/smoke-host.mjs",
     "test:mcp": "bun scripts/smoke-mcp.mjs",
     "pretest:extension": "bun scripts/clean.mjs",
