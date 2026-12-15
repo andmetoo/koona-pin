@@ -40,6 +40,7 @@ Privacidad de serie, en tu Mac
 Gratis, con Supporter opcional
 Todo lo anterior es gratis y sin cuenta. Supporter añade:
 • Sincronización cifrada de extremo a extremo entre Mac y iPhone
+• Sincronización por iCloud, sin cuenta
 • Temas de lectura Papel y Sepia
 • Listas de autor en addme.dev/pin (hasta 5 listas activas)
 • La insignia de corazón Supporter

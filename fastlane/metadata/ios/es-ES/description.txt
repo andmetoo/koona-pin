@@ -1,6 +1,6 @@
 Conserva los artículos, recetas, vídeos y herramientas a los que quieres volver, sin dejar decenas de pestañas abiertas ni entregar tus marcadores a una cuenta en la nube.
 
-Koona Pin es una biblioteca local y rápida de marcadores, lector de artículos y lector RSS para iPhone. Funciona por sí sola sin necesidad de cuenta y, con Supporter, se conecta con Koona Pin para Mac para sincronizar con cifrado de extremo a extremo.
+Koona Pin es una biblioteca local y rápida de marcadores, lector de artículos y lector RSS para iPhone. Funciona sin cuenta y, con Supporter, se conecta con Koona Pin para Mac para sincronizar con cifrado de extremo a extremo.
 
 Guarda en un toque desde cualquier app
 • Toca Compartir en Safari o en cualquier app y elige Koona Pin. Los enlaces van directamente a tu Bandeja de entrada, incluso con la app cerrada.
@@ -37,6 +37,7 @@ Privacidad de serie, en tu iPhone
 Gratis, con Supporter opcional
 Todo lo anterior es gratis y no requiere cuenta. El plan opcional Supporter añade:
 • Sincronización cifrada de extremo a extremo entre tu iPhone y tu Mac
+• Sincronización por iCloud, sin cuenta
 • Temas de lectura Papel y Sepia
 • Listas de autor en addme.dev/pin (hasta 5 listas activas)
 • La insignia de corazón Supporter

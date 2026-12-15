@@ -40,6 +40,7 @@ Tasarımı gereği gizlilik odaklı, Mac’inizde kalır
 Ücretsiz kullanım, isteğe bağlı Supporter
 Yukarıdaki her şey hesapsız ve ücretsizdir. İsteğe bağlı Supporter şunları ekler:
 • Mac ve iPhone arasında uçtan uca şifreli eşitleme
+• Hesap gerektirmeyen iCloud eşitlemesi
 • Kâğıt ve Sepya okuma temaları
 • addme.dev/pin üzerinde Yazar listeleri (en fazla 5 etkin liste)
 • Supporter kalp rozeti

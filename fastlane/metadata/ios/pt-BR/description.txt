@@ -37,6 +37,7 @@ Privado desde a origem, no seu iPhone
 Gratuito, com Supporter opcional
 Tudo acima é grátis e não pede conta. O plano opcional Supporter adiciona:
 • Sincronização criptografada de ponta a ponta entre seu iPhone e seu Mac
+• Sincronização pelo iCloud, sem conta
 • Temas de leitura Papel e Sépia
 • Listas de autor em addme.dev/pin (até 5 listas ativas)
 • O selo de coração Supporter
