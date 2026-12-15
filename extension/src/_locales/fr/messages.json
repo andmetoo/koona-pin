@@ -6,7 +6,7 @@
     "message": "Enregistrez toute page dans l’app Koona Pin de votre ordinateur en un clic, mettez les articles dans « À lire », cherchez vos liens."
   },
   "extensionDescriptionSafari": {
-    "message": "Enregistrez toute page dans Koona Pin en un clic, mettez les articles dans « À lire », cherchez vos liens."
+    "message": "Enregistrez toute page dans Koona Pin en un clic, mettez les articles dans « À lire », cherchez vos liens."
   },
   "menuOptions": {
     "message": "Paramètres et file d’attente"
@@ -75,7 +75,7 @@
     }
   },
   "searchNothingIn": {
-    "message": "Aucun résultat pour « $QUERY$ » dans $PLACE$",
+    "message": "Aucun résultat pour « $QUERY$ » dans « $PLACE$ »",
     "placeholders": {
       "query": {
         "content": "$1",
@@ -88,7 +88,7 @@
     }
   },
   "searchNothingHere": {
-    "message": "Rien dans $PLACE$ pour l’instant",
+    "message": "Rien dans « $PLACE$ » pour l’instant",
     "placeholders": {
       "place": {
         "content": "$1",
@@ -536,9 +536,9 @@
     "message": "Trop d’onglets pour un lien unique — téléchargez plutôt le fichier .kpin."
   },
   "exportTabsFileTooBig": {
-    "message": "Cette liste dépasse la limite de 2 Mo pour .kpin — exportez moins d'onglets."
+    "message": "Cette liste dépasse la limite de 2 Mo pour .kpin — exportez moins d’onglets."
   },
   "exportTabsFailed": {
-    "message": "Impossible de terminer l'exportation. Réessayez."
+    "message": "Impossible de terminer l’exportation. Réessayez."
   }
 }

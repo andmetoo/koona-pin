@@ -1,1 +1,5 @@
-The first release of Koona Pin for Android. Save any link with its title and picture, sort new links in the Inbox one card at a time, and find them again with search. Read later in a clean reader that remembers where you stopped, follow sites through their RSS feeds, and keep links in collections inside collections, with icons and colours. Supporter, an optional purchase, adds sync with your computers, end-to-end encrypted.
+New in 2.33:
+• Share any collection or selection as a .kpin list, Markdown, or a shareable link on addme.dev/pin.
+• Add per-link curator notes and publish Unlisted, Community, or Supporter Author lists from your phone.
+• Open .kpin files or addme.dev links to preview and selectively import links and RSS feeds.
+• Opening a link in Reading now shows its Bookmark Card right away while the article loads.

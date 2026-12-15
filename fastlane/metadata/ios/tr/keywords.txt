@@ -1,0 +1,1 @@
+okuyucu,makale,akış,haber,link,koleksiyon,etiket,not,arama,eşitleme,özel,safari,paylaş,liste,arşiv

@@ -494,7 +494,7 @@
     "message": "分享此窗口的标签页"
   },
   "exportTabsText": {
-    "message": "将此窗口中所有打开的网页标签页打包为可分享的 .kpin 1.1 列表。在您分享文件之前，网址会保留在本地。"
+    "message": "将此窗口中所有打开的网页标签页打包为可分享的 .kpin 1.1 列表。在你分享文件之前，网址会保留在本地。"
   },
   "exportTabsDownload": {
     "message": "下载 .kpin"

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { Plan, SyncAccount, SyncDevice, SyncStatus } from "../../types";
 import { api, desktopApi } from "../../services/api";
 import { describeError, toCommandError } from "../../services/errors";
+import { failureText } from "../supporterFlow";
 import { Icon } from "../icons";
 import { ConfirmDialog } from "../library/Dialogs";
 import { Button } from "../ui/Button";
@@ -97,7 +98,7 @@ export function SyncDialog({
       if (next) onStatus(next);
       return next ?? status;
     } catch (err) {
-      setError(describeError(err));
+      setError(failureText(err, t));
       return null;
     } finally {
       setBusy(false);
@@ -756,7 +757,7 @@ function StartOverDialog({ status, onStatus, onClose }: { status: SyncStatus; on
     try {
       setEmail(await api.sendStartOverCode());
     } catch (err) {
-      setError(describeError(err));
+      setError(failureText(err, t));
     } finally {
       setBusy(false);
     }
@@ -776,7 +777,7 @@ function StartOverDialog({ status, onStatus, onClose }: { status: SyncStatus; on
       // was too old (the effect below).
       setWaiting(true);
     } catch (err) {
-      setError(describeError(err));
+      setError(failureText(err, t));
       setBusy(false);
     }
   };

@@ -1,0 +1,42 @@
+Guarde os artigos, receitas, vídeos e ferramentas aos quais vale a pena voltar, sem deixar dezenas de abas abertas no navegador nem entregar seus marcadores a uma conta na nuvem.
+
+O Koona Pin é uma biblioteca local e rápida de marcadores, leitor limpo de artigos e leitor de RSS para Android. Ele funciona de forma independente, sem exigir conta, e se conecta ao Koona Pin para Windows, macOS e Linux para sincronização criptografada.
+
+Salve de qualquer app
+• Toque em Compartilhar no Chrome ou em qualquer app e escolha Koona Pin. Os links vão direto para a Caixa de entrada, mesmo com o app fechado.
+• Cole ou digite um link para buscar título e imagem de capa automaticamente.
+• Quando um site tem feed RSS, Atom ou JSON, o Koona Pin detecta para que você possa segui-lo com um toque.
+
+Organize sua Caixa de entrada em um minuto
+• Novos links ficam na Caixa de entrada para que salvar nunca interrompa o que você está lendo.
+• Revise um cartão por vez: deslize para Manter, adicionar à lista “Para ler” ou Mover para a Lixeira, e arquive cada link em uma coleção.
+• Adicione tags e notas pessoais sempre que editar um marcador.
+
+Encontre tudo enquanto digita
+• Busca instantânea em texto completo por títulos, URLs, notas e tags, em qualquer idioma.
+• Navegue por coleções aninhadas com ícones e cores personalizados, Favoritos ou sua lista “Para ler”.
+• Adapta-se com clareza a celulares, modo paisagem e telas dobráveis.
+
+Leia sem distrações
+• Envie textos longos à lista “Para ler”; o Koona Pin lembra exatamente onde você parou.
+• O modo de leitura exibe o artigo limpo com a fonte, o tamanho e o tema que você escolher. Toque em qualquer imagem para vê-la em tela cheia.
+
+Acompanhe sites com RSS
+• Assine feeds RSS, Atom e JSON direto de cada site, sem servidor intermediário.
+• Alterne entre Não lido e Todos e salve na sua biblioteca os posts que valem guardar.
+
+Compartilhe e importe listas selecionadas
+• Compartilhe qualquer coleção ou seleção como arquivo .kpin, em Markdown ou por um link em addme.dev/pin.
+• Abra arquivos .kpin ou links compartilhados para pré-visualizar e importar apenas os links e feeds que quiser.
+
+Privado desde a origem, no seu celular
+• Sua biblioteca fica em um único arquivo no aparelho, com backups diários automáticos que você pode restaurar quando quiser.
+• Sem anúncios, rastreamento, análises, telemetria ou relatórios de falha.
+• Páginas, imagens e feeds carregam direto dos próprios sites; o serviço de favicon do Google só é usado quando um site não define ícone. O Koona só é contatado para planos Supporter (recibo do Google Play e e-mail de resgate), sincronização criptografada de ponta a ponta opcional (via servidor de retransmissão sem armazenamento), publicação opcional de listas compartilhadas e feedback enviado por você.
+
+Gratuito, com Supporter opcional
+Tudo acima é grátis e não pede conta. O plano opcional Supporter (mensal, anual ou compra única pelo Google Play) adiciona:
+• Sincronização criptografada de ponta a ponta entre seu celular e seus computadores
+• Temas de leitura Papel e Sépia
+• Listas de autor em addme.dev/pin (até 5 listas ativas)
+• O selo de coração Supporter

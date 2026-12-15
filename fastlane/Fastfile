@@ -28,7 +28,7 @@ HERE = File.expand_path(__dir__)
 APPLE_LIMITS = { "name" => 30, "subtitle" => 30, "keywords" => 100, "promotional_text" => 170, "description" => 4000, "release_notes" => 4000 }.freeze
 PLAY_LIMITS = { "title" => 30, "short_description" => 80, "full_description" => 4000 }.freeze
 # What a listing must not say on a store (App Review 2.3.7, 2.3.10, 3.1.1): the other systems and stores, prices.
-APPLE_WORDS = /\b(Windows|Linux|Android|Google Play|GitHub|Paddle|free trial)\b|[$€£₽]\s?\d/i
+APPLE_WORDS = /\b(Windows|Linux|Android|Google Play|GitHub|Paddle|free trial)\b|[$€£₽¥₩₺]\s?\d|\d\s?[€£₽¥₩₺]/i
 # Pixel sizes a store takes for a screenshot, by folder.
 SHOT_SIZES = {
   "ios" => [[1320, 2868], [1290, 2796], [1260, 2736], [1398, 2034]],
@@ -128,8 +128,11 @@ def listing_problems(platform, version = nil)
       Dir[File.join(locale, "changelogs", "*.txt")].each do |notes|
         problems << "#{File.basename(notes)}: #{File.read(notes).strip.length} characters, 500 at most" if File.read(notes).strip.length > 500
       end
-      shots = Dir[File.join(locale, "images", "phoneScreenshots", "*.png")]
-      problems << "#{File.basename(locale)}: #{shots.length} phone screenshots, Play takes 2 to 8" unless (2..8).cover?(shots.length)
+      shots_dir = File.join(locale, "images", "phoneScreenshots")
+      if File.basename(locale) == "en-US" || Dir.exist?(shots_dir)
+        shots = Dir[File.join(shots_dir, "*.png")]
+        problems << "#{File.basename(locale)}: #{shots.length} phone screenshots, Play takes 2 to 8" unless (2..8).cover?(shots.length)
+      end
     end
     return problems
   end
@@ -150,8 +153,7 @@ def listing_problems(platform, version = nil)
       text = File.read(path).strip
       problems << "#{name}/#{field}: #{text.length} characters, #{limit} at most" if text.length > limit
       problems << "#{name}/#{field} is empty" if text.empty?
-      # The iPhone's description names the family's other apps since its first review; a new text may not.
-      if platform == "macos" && (word = text[APPLE_WORDS])
+      if (word = text[APPLE_WORDS])
         problems << "#{name}/#{field} says «#{word}»: not on the App Store (2.3.7, 2.3.10, 3.1.1)"
       end
       # A new version sent with the released one's notes: nobody rewrote them.

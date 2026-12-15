@@ -3,12 +3,11 @@ import { articleScrollInset } from "../shell/PageTitle";
 import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, Check, ChevronDown, ChevronUp, Heart, Link, Maximize2, Minimize2, Plus, Rss } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Bookmark, Feed, FeedArticle as CachedPost, FeedItem } from "../../types";
-import { feedName, getFeedArticle } from "../../services/feeds";
+import { describeFeedError, feedName, getFeedArticle } from "../../services/feeds";
 import { markViewable, unmarkViewable } from "../../services/articlePictures";
 import { articleOfPost, captionOf, pictureUrl, publishedLine, startsWithPicture } from "../../services/feedsView";
 import { Article, cachedArticle, readingMinutes } from "../../services/reader";
 import { ReaderChoice, ReaderLook, readerStyle } from "../../services/readerLook";
-import { describeError } from "../../services/errors";
 import { Icon } from "../icons";
 import { Hint } from "../ui/Hint";
 import { AaButton } from "../reader/AaPanel";
@@ -187,7 +186,7 @@ function Post({ item, feed, onOpen, onFeed }: { item: FeedItem; feed: Feed | und
     let alive = true;
     getFeedArticle(item.id).then(
       (next) => alive && setPost(next),
-      (err) => alive && setFailure(describeError(err)),
+      (err) => alive && setFailure(describeFeedError(err)),
     );
     return () => {
       alive = false;

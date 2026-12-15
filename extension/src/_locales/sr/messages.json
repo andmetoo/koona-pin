@@ -75,7 +75,7 @@
     }
   },
   "searchNothingIn": {
-    "message": "Ништа није пронађено за „$QUERY$“ у $PLACE$",
+    "message": "Ништа није пронађено за „$QUERY$“ у „$PLACE$“",
     "placeholders": {
       "query": {
         "content": "$1",
@@ -88,7 +88,7 @@
     }
   },
   "searchNothingHere": {
-    "message": "У $PLACE$ још нема ничега",
+    "message": "У „$PLACE$“ још нема ничега",
     "placeholders": {
       "place": {
         "content": "$1",
@@ -494,7 +494,7 @@
     "message": "Подели картице овог прозора"
   },
   "exportTabsText": {
-    "message": "Сакупи све отворене веб картице у дељиву .kpin 1.1 листу. Адресе остају локалне док не поделите датотеку."
+    "message": "Сакупите све отворене веб картице у дељиву .kpin 1.1 листу. Адресе остају локалне док не поделите датотеку."
   },
   "exportTabsDownload": {
     "message": "Преузми .kpin"
@@ -515,7 +515,7 @@
     "message": "Потребан је приступ картицама за читање адреса."
   },
   "exportTabsDone": {
-    "message": "Припремљена .kpin листа са $COUNT$ веза.",
+    "message": "Припремљена .kpin листа (линкова: $COUNT$).",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -524,7 +524,7 @@
     }
   },
   "exportTabsCopied": {
-    "message": "Копирана .kpin листа са $COUNT$ веза.",
+    "message": "Копирана .kpin листа (линкова: $COUNT$).",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -533,7 +533,7 @@
     }
   },
   "exportTabsTooBig": {
-    "message": "Превише картица за везу прегледача — преузмите .kpin датотеку."
+    "message": "Превише картица за линк прегледача — преузмите .kpin датотеку."
   },
   "exportTabsFileTooBig": {
     "message": "Ова листа прелази ограничење од 2 MB за .kpin — покушајте са мање картица."

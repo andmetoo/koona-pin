@@ -5,7 +5,7 @@ import { TFunction } from "i18next";
 import { BackupCopy, BackupRestoreOutcome, BackupSource, CopyProblem } from "../types";
 import { api, desktopApi } from "../services/api";
 import { capabilities } from "../platform/capabilities";
-import { describeError } from "../services/errors";
+import { describeError, reasonOf } from "../services/errors";
 import { shortcut } from "../services/keys";
 import { ArchiveRestoreDialog } from "./ArchiveRestoreDialog";
 import { Icon } from "./icons";
@@ -42,7 +42,7 @@ export function problemText(problem: CopyProblem, t: TFunction): string {
     case "damaged":
       return t("backup.damaged", { detail: problem.detail });
     case "unreadable":
-      return t("backup.unreadable", { detail: problem.detail });
+      return problem.detail.trim() ? t("backup.unreadable", { detail: problem.detail }) : t("backup.notDatabase");
   }
 }
 
@@ -127,7 +127,7 @@ export function BackupRestoreDialog({
         setError(t("backup.failed", { detail: outcome.detail }));
       }
     } catch (err) {
-      setError(t("backup.failed", { detail: describeError(err) }));
+      setError(t("backup.failed", { detail: reasonOf(err, t) }));
     } finally {
       setBusy(false);
       setConfirming(false);

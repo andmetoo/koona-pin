@@ -3,10 +3,10 @@
     "message": "Koona Pin — salva il link"
   },
   "extensionDescription": {
-    "message": "Salva qualsiasi pagina nell'app Koona Pin del tuo computer con un clic, manda articoli in Da leggere e cerca i link salvati."
+    "message": "Salva qualsiasi pagina nell’app Koona Pin del tuo computer con un clic, manda articoli in «Da leggere» e cerca i link salvati."
   },
   "extensionDescriptionSafari": {
-    "message": "Salva qualsiasi pagina in Koona Pin con un clic, manda articoli in Da leggere e cerca i link salvati."
+    "message": "Salva qualsiasi pagina in Koona Pin con un clic, manda articoli in «Da leggere» e cerca i link salvati."
   },
   "menuOptions": {
     "message": "Impostazioni e coda"
@@ -75,7 +75,7 @@
     }
   },
   "searchNothingIn": {
-    "message": "Nessun risultato per «$QUERY$» in $PLACE$",
+    "message": "Nessun risultato per «$QUERY$» in «$PLACE$»",
     "placeholders": {
       "query": {
         "content": "$1",
@@ -88,7 +88,7 @@
     }
   },
   "searchNothingHere": {
-    "message": "Ancora niente in $PLACE$",
+    "message": "Ancora niente in «$PLACE$»",
     "placeholders": {
       "place": {
         "content": "$1",
@@ -299,13 +299,13 @@
     "message": "Salvato in Da leggere"
   },
   "messageReadingText": {
-    "message": "Aspetta anche in In arrivo"
+    "message": "Aspetta anche in «In arrivo»"
   },
   "messageReadingExistingTitle": {
     "message": "Messo in Da leggere"
   },
   "messageReadingQueuedText": {
-    "message": "Andrà in Da leggere quando l’app si apre"
+    "message": "Andrà in «Da leggere» quando l’app si apre"
   },
   "feedbackHeading": {
     "message": "Dopo il salvataggio"

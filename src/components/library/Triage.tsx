@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../../services/api";
 import { collectionTint } from "../../services/collections";
 import { buildTree, pathPrefix } from "../../services/collectionTree";
-import { describeError, reasonOf, toCommandError } from "../../services/errors";
+import { describeError, reasonOf } from "../../services/errors";
 import { browserName, collectionKeys, nextWaiting, savedDay, Step, summary, waiting } from "../../services/triage";
 import { short, undoNotice } from "../../services/undo";
 import { Bookmark, BookmarkPage, Changed, Collection, PageCursor, Suggestion } from "../../types";
@@ -287,10 +287,7 @@ export function Triage({
   };
 
   /** Why a decision failed, short: «библиотека занята» (frame 20). */
-  const reason = (err: unknown) => {
-    const { code } = toCommandError(err);
-    return code === "database_busy" || code === "disk_full" || code === "read_only" ? reasonOf(err) : describeError(err);
-  };
+  const reason = (err: unknown) => reasonOf(err, t);
 
   /**
    * One decision about the card on screen. A failure leaves the card, the

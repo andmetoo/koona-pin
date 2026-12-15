@@ -6,7 +6,7 @@ import { api } from "../../services/api";
 import { bulkFailure, bulkNotice } from "../../services/bulk";
 import { collectionTint } from "../../services/collections";
 import { shortcut } from "../../services/keys";
-import { describeError } from "../../services/errors";
+import { describeError, reasonOf } from "../../services/errors";
 import { checkedWhen, etaText, finishedLine, FIRST_ROWS, replacedNotice, resultLabel } from "../../services/linkcheck";
 import { Icon } from "../icons";
 import { Button } from "../ui/Button";
@@ -122,7 +122,7 @@ export function LinkCheckPage({
       const { text, alert } = replacedNotice(t, result);
       onDone(text, alert, result.command);
     } catch (err) {
-      onFailed(t("links.replaceFailed", { reason: describeError(err) }));
+      onFailed(t("links.replaceFailed", { reason: reasonOf(err, t) }));
     } finally {
       setBusy(false);
       load();

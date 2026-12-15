@@ -1,0 +1,42 @@
+Dönüp tekrar bakmak istediğiniz makaleleri, tarifleri, videoları ve araçları onlarca tarayıcı sekmesi açık bırakmadan ve yer imlerinizi bir bulut hesabına teslim etmeden saklayın.
+
+Koona Pin; Android için hızlı, yerel öncelikli bir yer imi kitaplığı, sade bir makale okuyucusu ve RSS okuyucusudur. Hesap gerekmeden tek başına çalışır; Windows, macOS ve Linux için Koona Pin ile eşleştirildiğinde uçtan uca şifreli eşitleme sunar.
+
+Herhangi bir uygulamadan kaydedin
+• Chrome’da veya herhangi bir uygulamada Paylaş’a dokunup Koona Pin’i seçin. Uygulama kapalı olsa bile bağlantılar doğrudan Gelen Kutusu’na düşer.
+• Bir bağlantıyı yapıştırın veya yazın; başlığı ve kapak görseli otomatik olarak çekilsin.
+• Bir sitede RSS, Atom veya JSON akışı varsa Koona Pin bunu algılar; tek dokunuşla takip etmeye başlayabilirsiniz.
+
+Gelen Kutusu’nu bir dakikada toparlayın
+• Yeni bağlantılar Gelen Kutusu’nda bekler; bir şey kaydederken okuduğunuz içerikten kopmazsınız.
+• Kartları tek tek gözden geçirin: tutmak, Okuma Listesi’ne göndermek veya Çöp Kutusu’na taşımak için kaydırın, her bağlantıyı ilgili koleksiyona yerleştirin.
+• Bir yer imini düzenlerken dilediğiniz zaman etiketler ve kişisel notlar ekleyin.
+
+Yazdığınız anda aradığınızı bulun
+• Hangi dilde olursa olsun başlıklar, URL’ler, notlar ve etiketler arasında anında tam metin arama yapın.
+• Özel simge ve renklere sahip iç içe koleksiyonlar, Favoriler veya Okuma Listesi arasında gezinin.
+• Telefonlara, yatay görünüme ve katlanabilir ekranlara sorunsuz uyum sağlar.
+
+Göz yormayan, sade okuma deneyimi
+• Uzun yazıları Okuma Listesi’ne gönderin; Koona Pin nerede kaldığınızı hatırlar.
+• Okuma modu, makale metnini seçtiğiniz yazı tipi, boyut ve temayla temiz biçimde sunar. Herhangi bir görsele dokunup tam ekran inceleyebilirsiniz.
+
+Siteleri RSS ile takip edin
+• RSS, Atom ve JSON akışlarına aracı sunucu olmadan doğrudan kendi sitelerinden abone olun.
+• Okunmadı veya Tümü görünümlerinde gezinin; saklamak istediğiniz yazıları kitaplığınıza kaydedin.
+
+Seçki listeleri paylaşın ve içe aktarın
+• İstediğiniz koleksiyonu veya seçimi .kpin dosyası, Markdown metni ya da addme.dev/pin bağlantısı olarak paylaşın.
+• .kpin dosyalarını veya paylaşılan bağlantıları açıp içeriği önizleyin; yalnızca istediğiniz bağlantıları ve akışları içe aktarın.
+
+Tasarımı gereği gizli, telefonunuzda kalır
+• Kitaplığınız aygıtınızda tek bir dosyada durur ve dilediğiniz zaman geri yükleyebileceğiniz günlük otomatik yedekler alınır.
+• Reklam, izleme, analiz, telemetri veya çökme raporu yoktur.
+• Sayfalar, görseller ve akışlar doğrudan kendi sitelerinden yüklenir; Google favicon hizmeti yalnızca bir site kendi simgesini belirtmediğinde kullanılır. Koona ile yalnızca Supporter planları (Google Play makbuzu ve doğrulama e-postası), isteğe bağlı uçtan uca şifreli eşitleme (sıfır depolamalı aktarıcı üzerinden), isteğe bağlı paylaşılan liste yayımlama ve gönderdiğiniz geri bildirimler için iletişim kurulur.
+
+Ücretsiz kullanım, isteğe bağlı Supporter desteği
+Yukarıdaki her şey hesap gerektirmeden ücretsizdir. İsteğe bağlı Supporter (Google Play üzerinden Aylık, Yıllık veya Tek seferlik satın alma) şunları ekler:
+• Telefonunuz ve bilgisayarlarınız arasında uçtan uca şifreli eşitleme
+• Kâğıt ve Sepya okuma temaları
+• addme.dev/pin üzerinde Yazar listeleri (en fazla 5 etkin liste)
+• Supporter kalp rozeti

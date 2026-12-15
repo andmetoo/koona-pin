@@ -1,0 +1,1 @@
+lector,artículos,bandeja,clasificar,colecciones,etiquetas,notas,buscar,privado,safari,listas,sync

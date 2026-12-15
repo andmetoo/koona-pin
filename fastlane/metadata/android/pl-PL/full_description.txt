@@ -1,0 +1,42 @@
+Zachowuj artykuły, przepisy, filmy i narzędzia, do których chcesz wrócić, bez dziesiątek otwartych kart w przeglądarce i bez oddawania zakładek chmurowemu kontu.
+
+Koona Pin to szybka, lokalna biblioteka zakładek, przejrzysty czytnik artykułów i czytnik RSS dla Androida. Działa samodzielnie bez konta, a w parze z Koona Pin dla Windows, macOS i Linux zapewnia szyfrowaną synchronizację.
+
+Zapisywanie z dowolnej aplikacji
+• Stuknij „Udostępnij” w Chrome lub dowolnej innej aplikacji i wybierz Koona Pin. Linki trafiają prosto do „Skrzynki odbiorczej”, nawet gdy aplikacja jest zamknięta.
+• Wklej lub wpisz adres, a tytuł i okładka pobiorą się automatycznie.
+• Jeśli strona udostępnia kanał RSS, Atom lub JSON, Koona Pin go wykryje i pozwoli dodać jednym stuknięciem.
+
+Porządkowanie „Skrzynki odbiorczej” w minutę
+• Nowe linki czekają w „Skrzynce odbiorczej”, dzięki czemu zapisywanie nie przerywa czytania.
+• Przeglądaj karty pojedynczo: gestem przesunięcia zostaw link, wyślij go do „Do przeczytania” lub przenieś do „Kosza”, a każdy wpis przypisz do kolekcji.
+• Podczas edycji dowolnej zakładki dodawaj tagi i własne notatki.
+
+Błyskawiczne wyszukiwanie w trakcie pisania
+• Pełnotekstowe wyszukiwanie natychmiast przeszukuje tytuły, adresy URL, notatki i tagi w każdym języku.
+• Przeglądaj zagnieżdżone kolekcje z własnymi ikonami i kolorami, „Ulubione” oraz listę „Do przeczytania”.
+• Interfejs płynnie dostosowuje się do telefonów, orientacji poziomej i ekranów składanych.
+
+Czytanie bez rozpraszaczy
+• Wysyłaj dłuższe teksty do „Do przeczytania”: Koona Pin zapamiętuje miejsce, w którym przerywasz lekturę.
+• Tryb czytania pokazuje czysty tekst artykułu z wybranym krojem pisma, rozmiarem i motywem. Stuknij dowolne zdjęcie, aby otworzyć je na pełnym ekranie.
+
+Śledzenie stron przez RSS
+• Subskrybuj kanały RSS, Atom i JSON bezpośrednio ze stron, bez serwerów pośredniczących.
+• Przeglądaj „Nieprzeczytane” lub „Wszystkie” i zapisuj wartościowe wpisy w swojej bibliotece.
+
+Udostępnianie i import wybranych list
+• Udostępniaj dowolną kolekcję lub zaznaczone linki jako plik .kpin, Markdown albo link na addme.dev/pin.
+• Otwieraj pliki .kpin lub udostępnione linki, aby podejrzeć zawartość i zaimportować tylko te linki i kanały, które wybierzesz.
+
+Prywatność na twoim telefonie
+• Cała biblioteka mieści się w jednym pliku na twoim urządzeniu, z automatycznymi codziennymi kopiami zapasowymi, które możesz przywrócić w każdej chwili.
+• Bez reklam, śledzenia, analityki, telemetrii i raportów o błędach.
+• Strony, obrazy i kanały ładują się bezpośrednio ze swoich witryn; usługa favikon Google jest używana wyłącznie wtedy, gdy strona nie podaje własnej ikony. Aplikacja łączy się z serwerami Koona tylko dla planu Supporter (potwierdzenie zakupu w Google Play i e-mail do aktywacji), opcjonalnej szyfrowanej synchronizacji end-to-end (przez przekaźnik bez przechowywania danych), opcjonalnej publikacji list oraz opinii, które wyślesz.
+
+Wszystko za darmo, z opcjonalnym planem Supporter
+Wszystko powyżej jest darmowe i nie wymaga konta. Opcjonalny plan Supporter (miesięcznie, rocznie lub zakup jednorazowy przez Google Play) dodaje:
+• Szyfrowaną synchronizację end-to-end między telefonem a komputerami
+• Motywy czytania „Papier” i „Sepia”
+• Listy autorskie na addme.dev/pin (do 5 aktywnych list)
+• Odznakę z sercem Supportera

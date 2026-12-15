@@ -47,7 +47,7 @@ Your bookmarks, reading list, feeds and curated link lists, in one file on your 
 ### Local-first across platforms
 
 - **Works offline & stays out of the way.** Your library is a single SQLite file with free automatic daily backups next to it. On desktop, Koona Pin remembers window placement and your last section, offers a collapsible/resizable sidebar synced with Reading mode, lives in the tray / menu bar, and checks for updates once a day (installing only when you agree).
-- **15 interface languages** across desktop, mobile and extension (see [Translations](#translations)).
+- **15 interface languages** across desktop and mobile (**14** in the browser extension, see [Translations](#translations)).
 
 ### Supporter
 
@@ -86,7 +86,7 @@ The extension works in Chrome or Edge 120+, Firefox 140+ (including ESR 140) and
 - **Firefox:** "Add to Firefox" on the [downloads page](https://koona.app/pin/downloads/#extension).
 - **Safari:** comes with the Mac app; turn it on in Safari → Settings → Extensions and allow it on websites.
 
-The toolbar button saves the page you are on, «Save to Reading» (right-click, or `Alt+Shift+R`) sends it straight to Reading, and the popup searches your library and lets you export the current window's open tabs as a `.kpin` list. Every browser is built from one source in [`extension/src`](extension/src).
+The toolbar button saves the page you are on, «Save to Reading» (right-click, or `Alt+Shift+R`) sends it straight to Reading, the search popup searches your library, and the toolbar button's right-click menu (and extension Options) exports the current window's open tabs as a `.kpin` list (Chrome, Edge and Firefox). Every browser is built from one source in [`extension/src`](extension/src).
 
 ## Privacy and where your data lives
 

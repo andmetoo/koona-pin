@@ -5,6 +5,7 @@ import { bulkFailure, bulkNotice, readingNotice } from "./bulk";
 import { suggestedName } from "./collections";
 import { dropAttribute, dropHint, parseDrop, sameDrop } from "./drag";
 import { CommandError, describeError, reasonOf, toCommandError } from "./errors";
+import { describeFeedError } from "./feeds";
 import { starterLinks } from "./starter";
 import { undoNotice } from "./undo";
 
@@ -113,6 +114,14 @@ describe("command errors", () => {
     expect(describeError(empty)).toBe("Введите название коллекции.");
     expect(describeError(conflict)).toBe("Такое название уже есть.");
     expect(reasonOf(empty, i18n.getFixedT("ru"))).toBe("пустое название");
+  });
+  it("never shows Feedback's 'your text is kept' copy for feed network failures", async () => {
+    await i18n.changeLanguage("en");
+    const offline = { code: "network", message: "offline", detail: "no_connection" };
+    const timeout = { code: "network", message: "timeout", detail: "service_failed" };
+    expect(describeFeedError(offline)).toBe("The site could not be reached.");
+    expect(describeFeedError(timeout)).toBe("The site could not be reached.");
+    expect(describeFeedError(offline)).not.toContain("Your text is kept");
   });
   // English is enough: locales.test.ts keeps every other language's keys in step with it.
   it("has words for every detail and code", () => {

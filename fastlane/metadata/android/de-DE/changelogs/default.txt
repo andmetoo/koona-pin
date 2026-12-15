@@ -1,0 +1,5 @@
+Neu in 2.33:
+• Sammlungen oder Auswahlen als .kpin-Liste, Markdown oder Link auf addme.dev/pin teilen.
+• Notizen pro Link ergänzen und Listen als Nicht gelistet, Community oder Supporter-Autor vom Smartphone veröffentlichen.
+• .kpin-Dateien oder addme.dev-Links in der Vorschau prüfen und Links sowie RSS-Feeds gezielt importieren.
+• In der Leseliste erscheint beim Öffnen eines Links sofort die Lesezeichen-Karte, während der Artikel lädt.

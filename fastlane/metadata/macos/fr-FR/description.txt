@@ -1,0 +1,52 @@
+Gardez les articles, recettes, vidéos et outils qui comptent, sans crouler sous les onglets ni confier vos signets à un compte cloud.
+
+Koona Pin est une bibliothèque de signets locale et rapide, avec lecteur hors ligne et lecteur RSS trois colonnes pour Mac. Elle fonctionne sans compte et se synchronise de façon chiffrée avec Koona Pin pour iPhone.
+
+Enregistrez depuis Safari en un clic
+• Activez l’extension Koona Pin intégrée à Safari pour enregistrer toute page en un clic, même fenêtre fermée.
+• Appuyez sur Cmd+N, collez un lien ou déposez-le dans la fenêtre pour récupérer titre et image de couverture.
+• Koona Pin détecte les flux RSS, Atom et JSON des sites pour vous y abonner aussitôt.
+
+Importez vos signets et flux
+• Importez vos signets en HTML (dossiers sur 3 niveaux en collections, au-delà en étiquettes), flux OPML, listes .kpin ou sauvegardes Koona Pin.
+• Exportez à tout moment en HTML, JSON, CSV, OPML, .kpin ou Markdown.
+
+Classez votre Boîte de réception au clavier
+• Les nouveaux liens attendent dans la Boîte de réception sans couper votre concentration.
+• Triez carte par carte au clavier : garder, envoyer dans « À lire », mettre à la corbeille ou classer en collections imbriquées avec icônes et couleurs.
+• Ajoutez étiquettes et notes, modifiez en lot et annulez à tout moment.
+
+Retrouvez tout au fil de la frappe
+• Recherche instantanée dans titres, URL, notes et étiquettes, en toute langue.
+• Parcourez par collection, étiquette, Favoris ou « À lire ». Fusionnez les doublons et vérifiez les liens cassés ou déplacés.
+
+Lisez plus tard et hors ligne
+• « À lire » retient où vous vous êtes arrêté. Le mode lecture adapte police, largeur, taille et thème.
+• Enregistrez des copies hors ligne (texte et images) sur votre Mac pour lire sans connexion.
+
+Suivez des sites sur trois colonnes
+• Abonnez-vous aux flux RSS, Atom et JSON directement depuis chaque site, sans serveur intermédiaire.
+• Parcourez Aujourd’hui, Tous ou Enregistrés des flux, et gardez les meilleurs billets.
+
+Composez et partagez des listes
+• Rassemblez signets et flux en brouillons nommés dans Lots, ajoutez des notes de sélection et exportez en .kpin ou Markdown.
+• Publiez sur addme.dev/pin (Non répertorié, Communauté ou Auteur Supporter) et gérez vos liens dans Mes listes.
+
+Privé par conception, sur votre Mac
+• Votre bibliothèque tient dans un seul fichier sur votre Mac, avec sauvegardes quotidiennes automatiques restaurables à tout moment.
+• Sans publicité, suivi, analyse, télémétrie ni rapports de plantage.
+• Pages, images et flux chargent directement depuis leurs sites ; le service d’icônes de Google n’est utilisé que si un site n’en déclare aucune. Koona n’est contacté que pour Supporter, la synchronisation chiffrée de bout en bout facultative (relais sans stockage), la publication facultative de listes et vos retours.
+
+Gratuit, avec Supporter en option
+Tout ce qui précède est gratuit et sans compte. Supporter ajoute :
+• Synchronisation chiffrée de bout en bout entre Mac et iPhone
+• Thèmes de lecture Papier et Sépia
+• Listes d’auteurs sur addme.dev/pin (jusqu’à 5 listes actives)
+• L’icône cœur Supporter
+
+Un achat Supporter sur Mac fonctionne aussi sur iPhone. Choisissez Supporter Mensuel, Supporter Annuel (renouvellement automatique) ou Supporter Unique (achat unique sans renouvellement). Tarifs affichés dans l’app avant confirmation.
+
+Le paiement est débité sur votre compte Apple à la confirmation. Les abonnements se renouvellent automatiquement sauf résiliation au moins 24 heures avant la fin de la période ; le renouvellement est facturé dans les 24 heures précédentes. Gérez ou résiliez dans App Store > votre nom > Réglages du compte > Abonnements, ou via Gérer dans l’App Store dans la fenêtre Supporter. Restaurer les achats s’y trouve aussi.
+
+Conditions d’utilisation : https://koona.app/pin/terms/
+Politique de confidentialité : https://koona.app/pin/privacy

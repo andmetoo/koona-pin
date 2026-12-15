@@ -1,0 +1,5 @@
+Nouveautés 2.33 :
+• Partagez une collection ou sélection en liste .kpin, en Markdown ou via un lien sur addme.dev/pin.
+• Ajoutez des notes par lien et publiez en Non répertorié, Communauté ou Auteur Supporter depuis votre téléphone.
+• Ouvrez un fichier .kpin ou un lien addme.dev pour prévisualiser et importer sélectivement liens et flux RSS.
+• Dans « À lire », la carte de signet s’affiche aussitôt pendant le chargement de l’article.

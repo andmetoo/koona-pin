@@ -1,30 +1,52 @@
-Koona Pin keeps the links you want to come back to: articles, videos, recipes, tools, anything with an address. It works together with Koona Pin for iPhone.
+Keep the articles, recipes, videos, and tools worth coming back to, without drowning in open browser tabs or handing your bookmarks to a cloud account.
 
-Save from Safari
-Turn on the Koona Pin extension in Safari and save the page you are on with one click, even when the app is closed. Or paste a link, type one or drop it on the window, and Koona Pin fetches its title and picture. When the site has a feed, it offers to follow it.
+Koona Pin is a fast, local-first bookmark library, offline article reader, and three-column RSS reader for Mac. It works on its own with no account required, and pairs with Koona Pin for iPhone for encrypted sync.
 
-Bring your bookmarks
-Import bookmarks from a browser's HTML export, and feeds from OPML. Folders become collections.
+Save from Safari in one click
+• Enable the built-in Koona Pin extension in Safari to save any page in one click, even when the app window is closed.
+• Press Cmd+N, paste a link anywhere, or drop it onto the window to fetch its title and cover image automatically.
+• When a site has an RSS, Atom, or JSON feed, Koona Pin detects it so you can follow it right away.
 
-Sort your Inbox
-New links wait in the Inbox. Go through them one at a time from the keyboard: keep, trash or send to Reading, and file each into a collection. Add tags and notes, change many links at once, and take a step back with Undo.
+Bring your bookmarks and feeds
+• Import browser bookmarks from HTML (folders up to three levels become collections; deeper ones become tags), feeds from OPML, .kpin lists, or Koona Pin backups.
+• Export anytime to HTML, JSON, CSV, OPML, .kpin, or Markdown.
 
-Find it again
-Search looks through titles, addresses, notes and tags as you type, in any language. Browse by collection, tag, favourites or the Reading list. Find duplicates and check for links that no longer open.
+Clear your Inbox from the keyboard
+• New links wait in your Inbox so saving never breaks your focus.
+• Triage one card at a time from the keyboard: keep, send to Reading, move to Trash, or file into nested collections with icons and colors.
+• Add tags and notes, edit many links at once, and undo anytime.
 
-Read later
-The Reading list remembers where you stopped. Reading mode shows an article as clean text, with the text size, font and theme you choose, without the page around it. Keep a copy of an article to read offline.
+Find anything as you type
+• Instant search across titles, URLs, notes, and tags in any language.
+• Browse by collection, tag, Favorites, or Reading list. Merge duplicates and check for broken or moved links.
 
-Follow sites
-Follow RSS, Atom and JSON feeds in a three-column reader. Posts come straight from the sites to your Mac; save the ones worth keeping.
+Read later and save articles offline
+• Your Reading list remembers where you stopped. Reading mode displays clean text with your choice of font, width, size, and theme.
+• Save offline copies of articles (text and images) on your Mac to read without a connection.
 
-Your library stays on your Mac
-The library is a file on your Mac, with backup copies made automatically. Export it as HTML, JSON or CSV whenever you like. Koona Pin shows no ads, has no tracking and sends no analytics, telemetry or crash reports. It requests pages, pictures and feeds from the sites of the links you save and the feeds you follow, and asks Google's icon service for the icon of a site that names none. It talks to Koona for your Supporter plan and, with sync on, to a relay that passes your end-to-end encrypted library between your devices and keeps nothing. Feedback goes out only when you send it.
+Follow sites in three columns
+• Follow RSS, Atom, and JSON feeds directly from each site, with no intermediary server.
+• Read in Today, All, or Saved from feeds, and save posts worth keeping.
 
-Supporter
-Koona Pin is free. Supporter is optional and adds sync between your Mac and your iPhone, the Paper and Sepia reading themes and the Supporter heart. A purchase made on your iPhone is yours on the Mac too. Choose Supporter monthly, Supporter yearly (both auto-renewing subscriptions) or Supporter one-time purchase (paid once, no renewal). The price of each is shown in the app before you confirm.
+Build and share curated lists
+• Collect bookmarks and feeds into named drafts in Bundles, add curator notes, and export as .kpin or Markdown.
+• Publish shareable links on addme.dev/pin (Unlisted, Community, or Supporter Author) and manage them in My lists.
 
-Payment is charged to your Apple Account at confirmation of purchase. A subscription renews automatically at the same price and length unless it is cancelled at least 24 hours before the end of the current period; your account is charged for renewal within 24 hours before the period ends. Manage or cancel a subscription in your Apple Account's subscription settings (App Store > your name > Account Settings > Subscriptions, or Manage in the App Store in the app's Supporter dialog). Restore purchases is in the Supporter dialog.
+Private by design, on your Mac
+• Your library stays in a single file on your Mac, with automatic daily backups you can restore anytime.
+• No ads, tracking, analytics, telemetry, or crash reports.
+• Pages, images, and feeds load directly from their sites; Google's favicon service is used only when a site names no icon. Koona is contacted only for Supporter plans, optional end-to-end encrypted sync (via a zero-storage relay), optional shared-list publishing, and feedback you send.
+
+Free to use, with optional Supporter
+Everything above is free, with no account needed. Optional Supporter adds:
+• End-to-end encrypted sync between your Mac and iPhone
+• Paper and Sepia reading themes
+• Author lists on addme.dev/pin (up to 5 active lists)
+• The Supporter heart badge
+
+A Supporter purchase on Mac works on iPhone too. Choose Supporter monthly, Supporter yearly (auto-renewing subscriptions), or Supporter one-time purchase (no renewal). Prices are shown in the app before confirmation.
+
+Payment is charged to your Apple Account at confirmation. Subscriptions renew automatically unless canceled at least 24 hours before the current period ends; renewal is charged within 24 hours before the period ends. Manage or cancel anytime in App Store > your name > Account Settings > Subscriptions, or via Manage in the App Store in the Supporter dialog. Restore purchases is in the Supporter dialog.
 
 Terms of Use: https://koona.app/pin/terms/
 Privacy Policy: https://koona.app/pin/privacy

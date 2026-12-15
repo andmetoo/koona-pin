@@ -5,7 +5,7 @@ import { DropArea, DropZoneState, dropZoneText } from "../components/shell/DropZ
 import { api, desktopApi } from "../services/api";
 import { carriesLink, destinationOf, linkFrom } from "../services/addLink";
 import { describeError } from "../services/errors";
-import { exportOpml, onFollowFailed } from "../services/feeds";
+import { describeFeedError, exportOpml, onFollowFailed } from "../services/feeds";
 import { detectListUrl, draggedFile, openRequests, receiveNativeOpens } from "../services/openRequests";
 import { ImportFile, ImportRefusal, importFile, isRefusal } from "../services/importFile";
 import { capabilities } from "../platform/capabilities";
@@ -61,7 +61,7 @@ export function useImportExport(
   useEffect(() =>
     onFollowFailed((err) => {
       // Once the sheet's own closing has rendered: open, it shows the error itself.
-      window.setTimeout(() => surfaceNow.current !== "add" && surfaceNow.current !== "follow" && setNotice({ text: describeError(err), alert: true }), 50);
+      window.setTimeout(() => surfaceNow.current !== "add" && surfaceNow.current !== "follow" && setNotice({ text: describeFeedError(err), alert: true }), 50);
     }),
   []);
   // `⌘V` in the library with a link on the clipboard saves it at once (2026-10-16). The paste

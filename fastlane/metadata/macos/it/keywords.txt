@@ -1,0 +1,1 @@
+lettore,articoli,offline,arrivo,smista,raccolte,tag,note,ricerca,sync,privato,safari,liste

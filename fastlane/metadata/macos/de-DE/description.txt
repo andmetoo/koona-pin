@@ -1,0 +1,52 @@
+Behalten Sie Artikel, Rezepte, Videos und Tools, zu denen Sie zurückkehren möchten, ohne in offenen Tabs unterzugehen und ohne Cloud-Konto.
+
+Koona Pin ist eine schnelle, lokale Lesezeichen-Bibliothek mit Offline-Artikelleser und dreispaltigem RSS-Reader für den Mac. Sie läuft eigenständig ohne Konto und synchronisiert optional verschlüsselt mit Koona Pin für iPhone.
+
+Mit einem Klick aus Safari sichern
+• Aktivieren Sie die integrierte Koona-Pin-Erweiterung in Safari, um Seiten mit einem Klick zu sichern, auch bei geschlossenem Fenster.
+• Drücken Sie Cmd+N, fügen Sie einen Link ein oder ziehen Sie ihn ins Fenster für Titel und Vorschaubild.
+• RSS-, Atom- und JSON-Feeds erkennt Koona Pin sofort zum Folgen.
+
+Lesezeichen und Feeds mitbringen
+• Importieren Sie Browser-Lesezeichen aus HTML (Ordner bis 3 Ebenen werden Sammlungen, tiefere Tags), Feeds aus OPML, .kpin-Listen oder Sicherungen.
+• Exportieren Sie jederzeit als HTML, JSON, CSV, OPML, .kpin oder Markdown.
+
+Eingang per Tastatur einordnen
+• Neue Links warten im Eingang, ohne Ihren Fokus zu stören.
+• Ordnen Sie Karte für Karte per Tastatur ein: behalten, in die Leseliste, in den Papierkorb oder in verschachtelte Sammlungen mit Symbolen und Farben.
+• Ergänzen Sie Tags und Notizen, bearbeiten Sie viele Links auf einmal und machen Sie jeden Schritt rückgängig.
+
+Sofort beim Tippen finden
+• Sofortsuche über Titel, URLs, Notizen und Tags in jeder Sprache.
+• Filtern Sie nach Sammlung, Tag, Favoriten oder Leseliste. Führen Sie Duplikate zusammen und prüfen Sie Links auf defekte oder verschobene Seiten.
+
+Später lesen und offline sichern
+• Die Leseliste merkt sich Ihre Position. Der Lesemodus zeigt klaren Text mit Schriftart, Breite, Größe und Design nach Wahl.
+• Sichern Sie Offline-Kopien (Text und Bilder) auf Ihrem Mac für das Lesen ohne Verbindung.
+
+Websites in drei Spalten folgen
+• Folgen Sie RSS-, Atom- und JSON-Feeds direkt bei jeder Website, ohne Server dazwischen.
+• Lesen Sie in Heute, Alle oder Aus Feeds gespeichert und übernehmen Sie gute Beiträge.
+
+Kuratierte Listen erstellen und teilen
+• Sammeln Sie Lesezeichen und Feeds in Entwürfen unter Bündel, ergänzen Sie Kuratoren-Notizen und exportieren Sie als .kpin oder Markdown.
+• Veröffentlichen Sie Links auf addme.dev/pin (Nicht gelistet, Community oder Supporter-Autor) und verwalten Sie sie unter Listen.
+
+Privat und lokal auf Ihrem Mac
+• Ihre Bibliothek liegt in einer Datei auf Ihrem Mac, mit automatischen täglichen Sicherungen.
+• Keine Werbung, kein Tracking, keine Analyse, keine Telemetrie, keine Absturzberichte.
+• Seiten, Bilder und Feeds laden direkt von ihren Websites; Googles Favicon-Dienst greift nur ohne Website-Symbol. Koona wird nur für Supporter, optionale Ende-zu-Ende-verschlüsselte Synchronisierung (Relay ohne Speicherung), optionales Listen-Veröffentlichen und Feedback kontaktiert.
+
+Kostenlos, mit optionalem Supporter
+Alles oben ist kostenlos und ohne Konto nutzbar. Supporter ist optional und bietet:
+• Ende-zu-Ende-verschlüsselte Synchronisierung zwischen Mac und iPhone
+• Lesedesigns Papier und Sepia
+• Autorenlisten auf addme.dev/pin (bis zu 5 aktive Listen)
+• Das Supporter-Herzsymbol
+
+Ein Supporter-Kauf auf dem Mac gilt auch auf dem iPhone. Wählen Sie Supporter Monatlich, Supporter Jährlich (automatische Verlängerung) oder Supporter Einmalig (keine Verlängerung). Preise erscheinen vor Bestätigung in der App.
+
+Die Zahlung erfolgt bei Bestätigung über Ihren Apple Account. Abos verlängern sich automatisch, wenn sie nicht mindestens 24 Stunden vor Ablauf gekündigt werden; die Verlängerung wird innerhalb von 24 Stunden vor Ablauf berechnet. Verwalten oder kündigen Sie jederzeit unter App Store > Ihr Name > Account-Einstellungen > Abonnements oder über Im App Store verwalten im Supporter-Dialog. Käufe wiederherstellen finden Sie im Supporter-Dialog.
+
+Nutzungsbedingungen: https://koona.app/pin/terms/
+Datenschutzerklärung: https://koona.app/pin/privacy

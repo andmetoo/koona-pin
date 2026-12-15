@@ -1,0 +1,1 @@
+leitor,artigos,salvar,entrada,organizar,coleções,tags,notas,busca,sync,privado,safari,listas

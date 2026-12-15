@@ -3,10 +3,9 @@ import { CheckCheck, Plus, Rss, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Bookmark, Feed, FeedItem } from "../../types";
 import { api } from "../../services/api";
-import { describeError } from "../../services/errors";
 import { composing } from "../../services/ime";
 import { keyIs } from "../../services/keys";
-import { markFeedRead, refreshFeeds, saveFeedItem, setFeedItemsRead } from "../../services/feeds";
+import { describeFeedError, markFeedRead, refreshFeeds, saveFeedItem, setFeedItemsRead } from "../../services/feeds";
 import { headerLine, healthLine, listTitle } from "../../services/feedsView";
 import { ReaderLook } from "../../services/readerLook";
 import { preference, savePreference } from "../../services/preferences";
@@ -171,7 +170,7 @@ export function FeedsPage({
     return () => window.clearTimeout(timer);
   }, [itemId]);
 
-  const failed = (err: unknown) => onNotice({ text: describeError(err), alert: true });
+  const failed = (err: unknown) => onNotice({ text: describeFeedError(err), alert: true });
   const select = (item: FeedItem, focusArticle: boolean) => {
     onItem(item.id);
     if (focusArticle) requestAnimationFrame(() => scroller.current?.focus({ preventScroll: true }));

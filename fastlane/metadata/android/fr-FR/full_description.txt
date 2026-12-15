@@ -1,0 +1,42 @@
+Gardez sous la main les articles, recettes, vidéos et outils qui méritent qu’on y revienne, sans laisser des dizaines d’onglets ouverts ni confier vos signets à un compte cloud.
+
+Koona Pin est une bibliothèque de signets locale et rapide, doublée d’un lecteur d’articles épuré et d’un lecteur RSS pour Android. Elle fonctionne de façon autonome, sans compte, et s’associe à Koona Pin pour Windows, macOS et Linux pour une synchronisation chiffrée.
+
+Enregistrez depuis n’importe quelle app
+• Touchez Partager dans Chrome ou toute autre app et choisissez Koona Pin. Vos liens arrivent directement dans votre Boîte de réception, même lorsque l’app est fermée.
+• Collez ou saisissez un lien pour récupérer automatiquement son titre et son image de couverture.
+• Quand un site propose un flux RSS, Atom ou JSON, Koona Pin le détecte afin que vous puissiez vous y abonner en un geste.
+
+Classez votre Boîte de réception en une minute
+• Les nouveaux liens patientent dans votre Boîte de réception pour ne jamais interrompre votre lecture.
+• Passez chaque carte en revue : balayez pour Garder, ajouter dans « À lire » ou Mettre à la corbeille, puis rangez chaque lien dans une collection.
+• Ajoutez des étiquettes et des notes personnelles dès que vous modifiez un signet.
+
+Retrouvez tout au fil de la frappe
+• Recherche plein texte instantanée dans les titres, URL, notes et étiquettes, dans n’importe quelle langue.
+• Parcourez vos collections imbriquées avec icônes et couleurs personnalisées, vos Favoris ou votre liste « À lire ».
+• S’adapte avec soin aux téléphones, au mode paysage et aux écrans pliables.
+
+Lisez sans distraction
+• Envoyez vos lectures longues dans « À lire » ; Koona Pin retient l’endroit où vous vous êtes arrêté.
+• Le mode lecture affiche un texte épuré avec la police, la taille et le thème de votre choix. Touchez une image pour l’afficher en plein écran.
+
+Suivez des sites en RSS
+• Abonnez-vous aux flux RSS, Atom et JSON directement auprès de chaque site, sans serveur intermédiaire.
+• Parcourez Non lu ou Tous, puis enregistrez dans votre bibliothèque les billets que vous souhaitez garder.
+
+Partagez et importez des listes choisies
+• Partagez toute collection ou sélection sous forme de fichier .kpin, en Markdown ou via un lien sur addme.dev/pin.
+• Ouvrez un fichier .kpin ou un lien partagé pour afficher un aperçu et importer uniquement les liens et flux qui vous intéressent.
+
+Privé par conception, sur votre téléphone
+• Votre bibliothèque reste dans un seul fichier sur votre appareil, avec des sauvegardes quotidiennes automatiques restaurables à tout moment.
+• Sans publicité, sans suivi, sans analyse d’audience, sans télémétrie ni rapports de plantage.
+• Les pages, images et flux sont chargés directement depuis leurs sites ; le service d’icônes de Google n’est sollicité que lorsqu’un site ne fournit aucune icône. Koona n’est contacté que pour les formules Supporter (reçu Google Play et e-mail d’activation), la synchronisation chiffrée de bout en bout facultative (via un relais sans stockage), la publication facultative de listes partagées et les retours que vous envoyez.
+
+Gratuit, avec Supporter en option
+Tout ce qui précède est gratuit et ne nécessite aucun compte. L’option Supporter (mensuel, annuel ou achat unique via Google Play) ajoute :
+• La synchronisation chiffrée de bout en bout entre votre téléphone et vos ordinateurs
+• Les thèmes de lecture Papier et Sépia
+• Les listes d’auteurs sur addme.dev/pin (jusqu’à 5 listes actives)
+• L’icône cœur Supporter
