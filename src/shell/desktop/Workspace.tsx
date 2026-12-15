@@ -21,7 +21,9 @@ import { offer } from "../../services/update";
 import { BackupRestoreDialog, copyTime } from "../../components/BackupRestoreDialog";
 import { addedText, addView } from "../../components/bundle/actions";
 import { Bundle, openBundle } from "../../components/bundle/Bundle";
-import { SyncDialog } from "../../components/commercial/SyncDialog";
+import { SyncSurface } from "../../components/commercial/IcloudSyncDialog";
+import { IcloudOffNote } from "../../components/IcloudOffNote";
+import { askTurnOnSync } from "../../components/storeFlow";
 import { FeedbackDialog } from "../../components/FeedbackDialog";
 import { FeedsPage } from "../../components/feeds/FeedsPage";
 import { ClipIcon, Icon, InboxTray } from "../../components/icons";
@@ -184,6 +186,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
     setSheet,
     setSort,
     setSurface,
+    setIcloud,
     setSync,
     setTheme,
     settings,
@@ -197,6 +200,8 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
     startDrag,
     supporter,
     surface,
+    icloud,
+    icloudRestore,
     sync,
     t,
     theme,
@@ -508,7 +513,16 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
       drag={dragging ? { count: dragging.count, over: dragging.target?.kind === "bundle" } : null}
       collections={library.collections}
       isSupporter={!!supporter?.plan}
-      onOpenSupporter={supporter?.available ? () => setSurface("supporter") : undefined}
+      storeOwner={capabilities.icloud_sync && !supporter?.plan && !!supporter?.store_entitled}
+      onOpenSupporter={
+        supporter?.available
+          ? () => {
+              // The App Store's owner without an account goes straight to the optional email.
+              if (capabilities.icloud_sync && !supporter.plan && supporter.store_entitled) askTurnOnSync();
+              setSurface("supporter");
+            }
+          : undefined
+      }
       onOpen={actions.open}
       announce={setAnnouncement}
     />
@@ -721,6 +735,7 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
                     dataVersion={dataVersion}
                     supporter={supporter}
                     sync={sync}
+                    icloud={icloud}
                     onSync={() => setSurface("sync")}
                     onSupporter={() => setSurface("supporter")}
                     onImportFeeds={() => setSurface("importFeeds")}
@@ -1138,12 +1153,14 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
       )}
       {surface === "restore" && (
         <RestoreDialog
+          after={icloudRestore.turnedOff ? <IcloudOffNote onTurnOn={() => setSurface("sync")} /> : undefined}
           key={droppedFile?.surface === "restore" ? droppedFile.name : ""}
           file={droppedFile?.surface === "restore" ? droppedFile : undefined}
           onClose={() => setSurface(null)}
           onRestore={async (content, mode) => {
             const outcome = await api.restoreLibrary(content, mode);
             if (outcome.outcome === "restored") {
+              void icloudRestore.restored();
               // After a replace no open editor or selection points at a bookmark that is gone.
               closeEditor();
               selection.clear();
@@ -1163,9 +1180,11 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
       )}
       {surface === "backup" && (
         <BackupRestoreDialog
+          after={icloudRestore.turnedOff ? <IcloudOffNote onTurnOn={() => setSurface("sync")} /> : undefined}
           current={counts.total}
           onClose={() => setSurface(null)}
           onRestored={async () => {
+            void icloudRestore.restored();
             // The whole library changed: nothing open may point at what is gone.
             closeEditor();
             selection.clear();
@@ -1217,6 +1236,8 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
           paid={!!supporter?.plan}
           planUnknown={!!supporter?.plan_unknown}
           supporter={supporter}
+          icloud={icloud}
+          onSync={() => setSurface("sync")}
           onClose={() => setSurface(null)}
           onSignIn={() => setSurface("signIn")}
           pendingEmail={supporter?.deletion_pending ?? null}
@@ -1243,11 +1264,23 @@ export function Workspace({ app, windowBar, overlays }: { app: AppState; windowB
           }}
           onDelete={() => setSurface("deleteAccount")}
           sync={sync}
+          icloud={icloud}
           onSync={() => setSurface("sync")}
         />
       )}
-      {surface === "sync" && sync && (
-        <SyncDialog
+      {surface === "sync" && (sync || icloud || capabilities.icloud_sync) && (
+        <SyncSurface
+          icloud={icloud}
+          onIcloud={setIcloud}
+          supporter={supporter}
+          onAddEmail={() => {
+            askTurnOnSync();
+            setSurface("supporter");
+          }}
+          onShowBookmark={(bookmark) => {
+            setSurface(null);
+            setEditing(bookmark, "notes");
+          }}
           status={sync}
           plan={supporter?.plan ?? null}
           onStatus={setSync}

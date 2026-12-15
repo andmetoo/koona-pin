@@ -29,18 +29,20 @@ Swift and the tests compile to nothing (`#![cfg(target_os = "macos")]`).
 
 | Path | What |
 |---|---|
-| `swift/KoonaICloudBridge.swift` | The C interface: wire types, the command switch, the engine registry, the one container constant. |
-| `swift/KoonaICloudEngine.swift` | The real engine: the `CKSyncEngine` delegate, zone list and account status. |
+| `ios/Sources/KoonaICloudBridge.swift` | The C interface: wire types, the command switch, the engine registry, the one container constant. |
+| `ios/Sources/KoonaICloudEngine.swift` | The real engine: the `CKSyncEngine` delegate, zone list and account status. |
 | `swift/KoonaICloudFake.swift` | CloudKit's contract in process. Compiled only with the feature `fake` (`-D KOONA_ICLOUD_FAKE`), which only this crate's tests turn on (the dev-dependency on itself). Never in a shipped build. |
 | `src/bridge.rs` | The Rust side: typed commands, events and replies. |
 | `src/codec.rs` | What a record holds: the engine's state of one record to and from the bytes of `s`, with everything a newer build wrote kept. Every platform. |
 | `src/zone.rs` | A library's zone: its name, which of two zones stays, and the zone's `Library` record. Every platform. |
 | `src/driver.rs` | The driver: between the sync engine (`koona-sync`) and the bridge. macOS and iOS. |
+| `src/push.rs`, `ios/Sources/KoonaICloudPush.swift` | CloudKit's silent pushes on the iPhone: the Swift side takes them from the app delegate, `push.rs` hands each to the app as a `Push` it answers once ([Pushes](#pushes-iphone)). |
 | `tests/driver.rs` | Driver tests over the fake, on libraries of the engine's own tests (macOS only). |
 | `build.rs` | macOS: `swiftc` builds the Swift into a static library for macOS 15, as koona-appstore does. iOS: Tauri's plugin build compiles `ios/`. |
-| `ios/Package.swift`, `ios/Sources/` | The iPhone's Swift package for iOS 18. `KoonaICloudBridge.swift` and `KoonaICloudEngine.swift` there are symlinks into `swift/`, so both platforms build the same source. A Swift package cannot take sources from outside its own folder. `KoonaICloudPlugin.swift` is the Tauri plugin that brings the engine into the app. It has no command. |
+| `ios/Package.swift`, `ios/Sources/` | The iPhone's Swift package for iOS 18. `KoonaICloudBridge.swift` and `KoonaICloudEngine.swift` are kept there and nowhere else: a Swift package cannot take sources from outside its own folder, so the Mac's `build.rs` compiles the same two files from it and both platforms build one source. They are real files, not links, so a checkout without symlinks (`core.symlinks=false`) builds too. `KoonaICloudPlugin.swift` is the Tauri plugin that brings the engine into the app. It has no command. `KoonaICloudPush.swift` is the iPhone's only: UIKit. |
 | `tests/bridge.rs` | Bridge tests over the fake (macOS only). |
 | `examples/cloudkit_check.rs`, `scripts/cloudkit-check.sh` | The bridge against the real container (Development environment) in a sandboxed bundle signed for development. Run by hand. As an example it gets the dev-dependencies, so the fake is compiled in, though never reached. |
+| `examples/driver_check.rs` (`cloudkit-check.sh driver`) | The driver against the real container: two libraries as two devices that are never open at once, the first makes the zone, the second joins, each gets what the other added. Run by hand. |
 
 ## The schema (fixed for good)
 
@@ -188,6 +190,8 @@ The system fields are opaque bytes. The real engine's are an `encodeSystemFields
   - `fake::set_quota(Some(bytes))`;
   - `fake::set_rate_limited(on)`: every save fails with `requestRateLimited` and stays pending
     (`Sent::waiting`);
+  - `fake::set_zone_delete_fails(on)`: a zone deletion fails with `networkFailure` and stays
+    pending;
   - `fake::delete_zone(zone, reason)`;
   - `fake::put(&record)`: another device's save, whatever its tag; returns the new system fields;
   - `fake::record(zone, name)`;
@@ -203,7 +207,16 @@ The system fields are opaque bytes. The real engine's are an `encodeSystemFields
   - a save into a zone deleted elsewhere fails with `zoneNotFound`; deleting a zone that is gone
     succeeds; the deletion reaches other engines as `Database { deleted }` with its reason;
   - a state that does not decode fails the open with `badState`;
-  - another engine without state fetches everything; a restart with state fetches nothing again.
+  - another engine without state fetches everything; a restart with state fetches nothing again;
+  - every fetch that runs reports the transport's state at least once, also when nothing changed
+    (the driver takes a fetch that reports nothing for one that did not run: `fetchNotRun`).
+- What CloudKit does and the fake does not (`cloudkit-check.sh driver --automatic`): a
+  CKSyncEngine with `automaticallySync` (`manual: false`), opened again on its saved state,
+  fetches nothing, neither by itself nor when `fetch()` asks, and reports no event and no error;
+  opened manual on the same state, it fetches everything. A device that quit and started again
+  would never hear of another device's changes. So the app runs the engine manual, and the
+  driver fails such a fetch with `fetchNotRun` instead of a clean round. `fake::set_fetches_nothing`
+  makes the fake behave so.
 - What the fake does from Apple's documentation, **not yet seen** on the real container:
   - pages and batches of 250, and the page order;
   - quota (`quotaExceeded` drops the save like the other failures above);
@@ -226,11 +239,14 @@ let driver = Driver::open(
     library,                       // Arc<dyn Library>: hands out the library's connection
     Config {
         engine: EngineKind::CloudKit,
-        manual: true,              // false: CKSyncEngine also syncs by itself and on pushes
+        manual: true,              // keep: see «What CloudKit does and the fake does not»
         notify: Some(Arc::new(|notice| { /* any thread */ })),
     },
 )?;
 ```
+
+Run it manual. With `manual: false` the engine also syncs by itself and on pushes, but opened again
+on its saved state it was seen never to fetch, and every fetch then fails with `fetchNotRun`.
 
 - `Library::with(&self, work)` calls `work` once with the library's connection, under the app's
   own lock. The connection is the one every writer uses: the engine's functions
@@ -262,7 +278,7 @@ that thread but hand over to a task.
 | `fetch()`, `send()` | The two halves of `sync`, for a push or a timer. `send` answers whether another round is due. |
 | `status()` | Where sync stands. Reads the library only. |
 | `stop()` | Closes the engine and keeps everything (the app quits, or goes to the background). |
-| `turn_off(delete_copy)` | Sync off; the library stays on the device as it is. With `delete_copy` the zone is deleted first, and the other devices then pause and ask; if the deletion does not go through (offline, rate limit) this is an error and sync stays on, for another try. |
+| `turn_off(delete_copy)` | Sync off; the library stays on the device as it is. With `delete_copy` the zone is deleted first, and the other devices then pause and ask; if the deletion does not go through (offline, rate limit) this is an error and sync stays on, for another try: nothing stays pending that a later sync would delete the zone with. While the account is signed out or another one is signed in (`SignedOut`, `AccountSwitched`) it answers `Error::Paused`: the copy is in the account from before and cannot be deleted from here; `turn_off(false)` turns sync off. |
 
 With none or one zone in `zones()` the choice is plain (make one, or join it). With more than one,
 or when the person wants a second library in one account, the app asks.
@@ -283,6 +299,7 @@ says other devices' changes are in the library (the same value the relay's sessi
 | `quota_full` | The account's iCloud storage was full at the last send. The next `sync` tries again; once a day, or on an account change, is often enough. |
 | `too_large` | Records that cannot be sent as they are, by uid: a note over 500 KB of text, or a state over 900 KB. They go once they fit. |
 | `moving_to` | The library is moving to this zone. |
+| `move_needs_update` | The move waits: this device must close its zone, and the zone's own record does not read. Sync goes on where it is. (A record that asks for a newer build pauses sync instead: `UpdateNeeded`.) |
 | `last_error` | CloudKit's code of the last failed command, fetch or save. |
 
 | `Pause` | When | What ends it |
@@ -291,7 +308,7 @@ says other devices' changes are in the library (the same value the relay's sessi
 | `AccountSwitched` | Another account is signed in. Nothing was sent to it. | `start` (this library into that account) or `turn_off`. |
 | `ZoneDeleted` | The zone was deleted from another device. | `start` or `turn_off`. Nothing is uploaded again by itself. |
 | `ZonePurged` | The person deleted the app's iCloud data in Settings. | `start` or `turn_off`. Nothing is uploaded again by itself. |
-| `UpdateNeeded` | The library moved to a container this build cannot reach. | By itself, in a build whose container is that one. |
+| `UpdateNeeded` | The library moved to a container this build cannot reach, or the zone's own record asks for a newer build (below). Nothing is sent and nothing more is fetched; nothing is deleted. | By itself, in a build whose container is that one and which reads the zone's record. |
 
 An encrypted data reset (Advanced Data Protection keys) is no pause: the zone is made again and
 every device uploads what it has, also when the app quit between hearing of the reset and the next
@@ -309,9 +326,14 @@ fields, a joined conflict) are written before the answer goes back.
 
 A copy of a library does not go on in the zone of the one it was made from: `sync_library::forget`
 (a restore, a copy opened as a library) clears both tables with the engine's, so iCloud sync is
-off afterwards. A device that had it on reads `status().zone` before the restore and calls
-`start(Start::Join(zone))` after it. Should a library become another replica with the tables
-left in place, the driver flags that replica's changes from the start.
+off afterwards, the same whether the app was open or closed. Under an open driver the next call
+finds its tables emptied, closes the engine and answers `Error::Off`; `status()` is then
+`Status::default()`, a `Notice::Status` says so, and nothing is fetched or sent (events the
+transport still brings before that call are ignored). The zone's newer state must not undo a
+restore unasked: turning sync on again is the person's choice, with `start(Start::Join(zone))`.
+The app reads `status().zone` before the restore if it wants to offer that zone. Should a
+library become another replica with the tables left in place, the driver flags that replica's
+changes from the start.
 
 ### How it holds to the design
 
@@ -335,6 +357,52 @@ left in place, the driver flags that replica's changes from the start.
 - **Zones**: `zone.rs` has the rules. A device that made the newer of two zones closes it and
   moves; a device in a closed zone follows its `Library` record. A zone that was in the account
   when a device made its own is another library and is left alone.
+- **Stopping older builds** (`m` in the zone's `Library` record, `LibraryState::min`). The record
+  may name the lowest model a build needs to sync with the zone. A build below it, and a build
+  that meets a newer layout of that record (`v` above its own), stops: `Pause::UpdateNeeded`,
+  nothing sent and nothing more fetched until the app is updated. The page that brought the
+  record is in the library (each record says itself whether this build may read it), so a library
+  that joins such a zone gets what that page held and uploads nothing. It checks when the record
+  is fetched, when a save of the record conflicts, and before every call, so no other pause that
+  comes and goes opens the zone again. The record is learned from a fetch: `send` alone does not
+  fetch, so the app fetches before it sends. The zone's own record, when this device has one to
+  save, goes first and alone, so a conflict on it stops the rest. A CloudKit deletion of a
+  record goes up again only once the fetch that reported it has ended with the zone open to
+  this build; in a zone that asks for a newer build it is left for that build. Every build carries `m` on unchanged with its own edits of the record, and a join
+  keeps the higher one, so it never goes down. No build sets it yet.
+
+  This is the only way to change something about a zone that cannot be rolled out record by
+  record (compacting tombstones, deleting records in CloudKit, a field that changes its meaning):
+  builds already installed would otherwise go on writing the old way and undo it. The order for
+  such a release:
+
+  1. Ship the build that understands the change, with a higher `MODEL`. It still writes the old
+     way and does not raise `m`.
+  2. When enough devices run it, a later build raises `m` to that model in the zone's record and
+     only then starts writing the new way. Older builds stop and ask for the update.
+
+  A record that asks for a newer build is told apart from one that does not read at all (damaged):
+  the second only holds up a move (`move_needs_update`), and sync goes on.
+
+### Pushes (iPhone)
+
+The engine runs manual, so a CloudKit push starts nothing by itself. Tauri gives a plugin no
+app-delegate callback: the delegate is tao's `AppDelegate`, a class tao declares with the
+Objective-C runtime when the event loop is made, and it does not answer remote notifications. The
+plugin's setup, which Tauri runs while it builds the app (after that class exists, before
+`UIApplicationMain` makes the delegate and UIKit reads which methods it answers), calls
+`koona_icloud_listen_pushes`: it adds `application(_:didReceiveRemoteNotification:fetchCompletionHandler:)`
+(and the two registration answers, for the log) to the class unless it has them, and registers for
+remote notifications once the app has launched. No permission is asked: nothing is shown.
+
+Each push that `CKNotification` reads as CloudKit's becomes a `push::Push` for the listener the app
+sets with `push::listen` (pushes that come before it wait for it). The app answers it once with
+`Push::answer` (`NewData`, `NoData`, `Failed`: `UIBackgroundFetchResult`); one dropped unanswered
+is `Failed`. The Swift side keeps the completion handler and calls it with the answer, or by itself
+with `failed` after 25 seconds, as iOS allows 30; an answer after that is ignored. Both sides log
+to the system log (`notice`, category `icloud`): when a push came, on or behind the screen, and how
+it was answered after how long. A delegate class that answers the push already is left alone, and
+the log says so: pushes then start no sync.
 
 ### Assumed about CloudKit, not proven by the fake
 
@@ -346,6 +414,16 @@ left in place, the driver flags that replica's changes from the start.
 - Zone changes of the account reach an engine through `Database { modified }` on its first fetch
   (that is how a device sees the older of two zones); and the reasons of a zone's deletion.
 - `quotaExceeded`, `unknownItem` and `userDeletedZone`, as listed for the fake above.
+- That a manual engine still keeps the database subscription CloudKit pushes for, and that the push
+  reaches the app delegate rather than only the engine: neither is documented; seen on a device or
+  not (the system log above).
+- That a fetch which runs reports at least one event, as seen in every run on the real container;
+  the driver fails one that reports none (`fetchNotRun`) and opens the engine again.
+- An encrypted data reset reaches every device as its own `Database` deletion with that reason.
+  A device that never gets one (another device made the zone again first, and the reason is no
+  longer reported) keeps the system fields of records the new zone does not have and does not
+  upload them again by itself. The fake behaves like that; whether CloudKit does is not known.
+  Open: a generation number in the zone's `Library` record would let such a device notice.
 - Size: the driver sends no state over 900 KB; CloudKit's limit is about 1 MB a record with
   system fields and encryption overhead, which was seen for a 1.2 MB record only.
 - System fields are about 2 KB a record on the real container and are stored as they are.
@@ -355,7 +433,12 @@ left in place, the driver flags that replica's changes from the start.
 ```sh
 cargo test --manifest-path src-tauri/Cargo.toml -p tauri-plugin-koona-icloud   # codec and zones everywhere; on macOS the bridge and the driver over the fake
 src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh                      # by hand: the real container, sandboxed
+src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh driver               # by hand: the driver, two devices, one zone
 ```
+
+`KOONA_ICLOUD_TRACE=1` in the environment of any build that links the bridge (the checks, the
+app) prints every event and command of the transport to stderr: kinds, counts, zone and record
+names, never a record's contents.
 
 `cloudkit-check.sh` signs a bundle as `app.koona.pin` with the Apple Development identity and embeds
 the Xcode-managed Mac development profile. The bundle gets the Mac App Store build's sandbox

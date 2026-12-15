@@ -4,8 +4,8 @@
 import PackageDescription
 
 // The iPhone's side of iCloud sync: the engine and its C interface the Mac build compiles too
-// (`Sources/KoonaICloudBridge.swift` and `Sources/KoonaICloudEngine.swift` are links to the files
-// in `../swift`, so both platforms build one source), and the Tauri plugin that brings them into
+// (`Sources/KoonaICloudBridge.swift` and `Sources/KoonaICloudEngine.swift`, which the Mac's `build.rs`
+// compiles from here, so both platforms build one source), and the Tauri plugin that brings them into
 // the app. The fake engine is not here: it exists only in the crate's tests on a Mac.
 let package = Package(
   name: "tauri-plugin-koona-icloud",

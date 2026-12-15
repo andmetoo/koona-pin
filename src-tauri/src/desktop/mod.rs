@@ -228,6 +228,11 @@ pub fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
         tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit => {
             // Cmd+Q on macOS or tray Quit can bypass CloseRequested while the window is still open.
             window_place::keep(app);
+            // iCloud sync's engine closes with the app (the Mac App Store build).
+            #[cfg(appstore)]
+            if matches!(event, tauri::RunEvent::Exit) {
+                crate::commercial::sync::icloud::stop(app);
+            }
         }
         #[cfg(target_os = "macos")]
         tauri::RunEvent::Opened { urls } => {

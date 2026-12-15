@@ -21,7 +21,7 @@ use rusqlite::Connection;
 use std::io::{Read as _, Write as _};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tauri_plugin_koona_icloud::codec::{self, State, MODEL, NOTE_CAP};
-use tauri_plugin_koona_icloud::driver::{Config, Driver, Error, Notice, Pause, Start, Status};
+use tauri_plugin_koona_icloud::driver::{Config, Driver, Error, Notice, Pause, Start, Status, FETCH_NOT_RUN};
 use tauri_plugin_koona_icloud::zone::{self, LibraryState};
 use tauri_plugin_koona_icloud::{fake, list_zones, EngineKind, Record};
 use uuid::Uuid;
@@ -544,6 +544,9 @@ fn another_account_pauses_and_asks() {
     assert_eq!(a.status().pause, Some(Pause::AccountSwitched));
     assert!(matches!(a.driver.sync(), Err(Error::Paused(Pause::AccountSwitched))));
     assert_eq!(a.count("bookmarks"), 2);
+    // The copy is in the other account: this one cannot delete it, and does not say it did.
+    assert!(matches!(a.driver.turn_off(true), Err(Error::Paused(Pause::AccountSwitched))));
+    assert_eq!(a.status().zone.as_deref(), Some(zone.as_str()));
 
     // The person says: this library into this account.
     a.driver.start(Start::New).unwrap();
@@ -605,6 +608,300 @@ fn a_zone_deleted_from_another_device_pauses_this_one() {
     // b turns it off too, without a copy to delete.
     b.driver.turn_off(false).unwrap();
     assert_eq!((b.status(), b.count("bookmarks")), (Status::default(), 2));
+}
+
+#[test]
+fn a_copy_that_could_not_be_deleted_is_not_deleted_later_by_itself() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    let b = Device::joined(2);
+    fake::set_zone_delete_fails(true);
+    assert!(matches!(a.driver.turn_off(true), Err(Error::Cloud(error)) if error.code == "networkFailure"));
+    assert_eq!(a.status().zone.as_deref(), Some(zone.as_str()), "sync stays on");
+    fake::set_zone_delete_fails(false);
+    // The person goes on with sync: nothing deletes the zone behind their back.
+    a.add(11, "https://example.com/b", "B");
+    assert_eq!(a.sync().pause, None);
+    assert_eq!(list_zones(EngineKind::Fake).unwrap(), [zone.clone()]);
+    assert_eq!(b.sync().pause, None);
+    assert_eq!(a.dump(), b.dump());
+    // Asked again, it goes through.
+    a.driver.turn_off(true).unwrap();
+    assert!(list_zones(EngineKind::Fake).unwrap().is_empty());
+}
+
+#[test]
+fn a_library_replaced_under_the_driver_has_sync_off_until_it_is_turned_on_again() {
+    let _cloud = cloud();
+    let mut a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    let b = Device::joined(2);
+    b.add(20, "https://example.com/b", "B");
+    b.sync();
+    // A restore: the library is another one, and what iCloud sync kept went with the old one.
+    a.db().execute_batch("DELETE FROM icloud_records; DELETE FROM icloud_meta;").unwrap();
+    a.set(a.id_of(10), "title", Value::Text("from the restored copy".into()));
+    let (saved, before) = (fake::stats()["savedRecords"].as_i64(), server(&zone, uid(10)).unwrap().state);
+
+    // Nothing goes up and nothing comes down: the zone's newer state must not undo the restore.
+    assert!(matches!(a.driver.sync(), Err(Error::Off)));
+    assert!(matches!(a.driver.fetch(), Err(Error::Off)));
+    assert!(matches!(a.driver.send(), Err(Error::Off)));
+    assert_eq!(a.status(), Status::default());
+    assert_eq!(a.count("bookmarks"), 1, "b's bookmark was not fetched");
+    assert_eq!(fake::stats()["savedRecords"].as_i64(), saved, "nothing was sent");
+    assert_eq!(server(&zone, uid(10)).unwrap().state, before, "the zone is as it was");
+    assert_eq!(list_zones(EngineKind::Fake).unwrap(), [zone.clone()]);
+    a.restart(true);
+    assert_eq!(a.status(), Status::default(), "and after the next start");
+
+    // The person turns it on again: the two become one.
+    a.driver.start(Start::Join(zone.clone())).unwrap();
+    let mut devices = [a, b];
+    settle(&mut devices);
+    assert_eq!(devices[0].count("bookmarks"), 2);
+    assert!(server_json(&zone, uid(10)).contains("from the restored copy"));
+}
+
+#[test]
+fn a_copy_in_another_account_is_not_said_to_be_deleted() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    // Another account signs in, and "delete the copy" is the first thing asked.
+    fake::set_account("available", Some("user-2"));
+    assert!(matches!(a.driver.turn_off(true), Err(Error::Paused(Pause::AccountSwitched))));
+    assert_eq!(a.status().zone.as_deref(), Some(zone.as_str()), "sync is not turned off");
+
+    // Signed out, then another account: the pause is still the sign-out's when it is asked.
+    let b = Device::new(2);
+    fake::set_account("available", Some("user-1"));
+    b.driver.start(Start::Join(zone.clone())).unwrap();
+    b.sync();
+    fake::set_account("noAccount", None);
+    assert!(b.driver.sync().is_err());
+    assert_eq!(b.status().pause, Some(Pause::SignedOut));
+    assert!(matches!(b.driver.turn_off(true), Err(Error::Paused(Pause::SignedOut))));
+    fake::set_account("available", Some("user-2"));
+    assert!(matches!(b.driver.turn_off(true), Err(Error::Paused(Pause::AccountSwitched))));
+    // The copy is where it was.
+    fake::set_account("available", Some("user-1"));
+    assert_eq!(list_zones(EngineKind::Fake).unwrap(), [zone]);
+}
+
+#[test]
+fn after_a_reset_a_send_alone_fills_the_zone_again() {
+    let _cloud = cloud();
+    let mut a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    // The reset was heard of, and the app quit before it was acted on.
+    fake::delete_zone(&zone, "encryptedDataReset");
+    a.db().execute("INSERT INTO icloud_meta (key, value) VALUES ('reupload', '1')", []).unwrap();
+    a.restart(true);
+    a.driver.send().unwrap();
+    assert!(server(&zone, uid(10)).is_some(), "everything goes up, not only the zone's record");
+    assert_eq!(a.status().unsent, 0);
+}
+
+#[test]
+fn a_send_into_a_zone_that_was_reset_learns_why_before_it_pauses() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    fake::delete_zone(&zone, "encryptedDataReset");
+    // A send comes first: the save finds no zone, which alone does not say why.
+    a.add(11, "https://example.com/b", "B");
+    a.driver.send().unwrap();
+    let status = a.sync();
+    assert_eq!((status.pause, status.unsent), (None, 0));
+    assert!(server(&zone, uid(10)).is_some() && server(&zone, uid(11)).is_some());
+
+    // A zone deleted from another device still pauses, when a send is what finds it gone.
+    fake::delete_zone(&zone, "deleted");
+    a.add(12, "https://example.com/c", "C");
+    assert!(matches!(a.driver.send(), Err(Error::Paused(Pause::ZoneDeleted))));
+}
+
+#[test]
+fn a_zone_whose_record_does_not_read_is_not_closed_by_this_one() {
+    let _cloud = cloud();
+    // An older zone appears after this device made its own: both were made at once.
+    let mut a = Device::new(1);
+    a.add(10, "https://example.com/a", "A");
+    a.driver.start(Start::New).unwrap();
+    let zone = a.zone();
+    a.sync();
+    let library = |zone: &str, json: &str| Record { zone: zone.into(), name: "library".into(), kind: "Library".into(), version: MODEL + 1, state: deflate(json), system: None };
+    // Not a record that asks for a newer build (that one pauses sync): one that does not read.
+    fake::put(&library(&zone, "{\"v\":1,\"closed\":5,\"plan\":\"of a newer build\"}"));
+    let newer = server(&zone, "library").unwrap().state;
+    assert_eq!(a.sync().kept, 1);
+    let older = "library-00000000-0000-7000-8000-000000000001";
+    fake::put(&library(older, "{\"v\":1}"));
+    a.restart(false);
+    // Only the move waits: the library goes on syncing where it is.
+    a.add(11, "https://example.com/b", "B");
+    let status = a.sync();
+    assert_eq!((status.pause, status.kept, status.unsent), (None, 1, 0));
+    assert_eq!((status.zone.as_deref(), status.moving_to.as_deref()), (Some(zone.as_str()), Some(older)));
+    assert!(server(&zone, uid(11)).is_some());
+    assert_eq!(server(&zone, "library").unwrap().state, newer, "and the record is as the newer build left it");
+    assert!(status.move_needs_update);
+    a.driver.fetch().unwrap();
+    assert_eq!(a.status().pause, None);
+    // What the zone lacks still goes up once, into the zone the library stays in.
+    a.db().execute("INSERT INTO icloud_meta (key, value) VALUES ('upload_all', '1')", []).unwrap();
+    a.sync();
+    assert_eq!(one::<i64>(&a.db(), "SELECT count(*) FROM icloud_meta WHERE key = 'upload_all'"), 0);
+
+    // The record is one this build reads: the zone is closed and the library moves.
+    fake::put(&Record { version: MODEL, ..library(&zone, "{\"v\":1,\"plan\":\"of a newer build\"}") });
+    let status = a.sync();
+    assert_eq!((status.zone.as_deref(), status.moving_to, status.move_needs_update, status.unsent), (Some(older), None, false, 0));
+    let closed = LibraryState::decode(&server(&zone, "library").unwrap().state).unwrap();
+    assert_eq!(closed.closed.unwrap().zone, older);
+    assert!(closed.sections.contains_key("plan"), "with what the newer build wrote");
+    assert!(server(older, uid(10)).is_some() && server(older, uid(11)).is_some());
+}
+
+#[test]
+fn a_new_librarys_first_send_makes_the_zone_and_fills_it() {
+    let _cloud = cloud();
+    let a = Device::new(1);
+    a.add(10, "https://example.com/a", "A");
+    a.driver.start(Start::New).unwrap();
+    let zone = a.zone();
+    // The zone's own record goes first and alone, into a zone that is not there yet: the zone
+    // is made, and the record and everything else follow.
+    while a.driver.send().unwrap() {}
+    assert!(server(&zone, "library").is_some() && server(&zone, uid(10)).is_some());
+    assert_eq!(a.status().unsent, 0);
+}
+
+#[test]
+fn a_record_that_waits_and_was_lost_from_the_zone_goes_up_again_after_the_fetch() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    // Once more: the zone gives this device's own save back, and a record it gives is not lost.
+    a.sync();
+    let zone = a.zone();
+    // As a fetch left it: the copy waits in the inbox (2), and the zone reported the record
+    // deleted (16). The fetch that ends clean flags it to go up, on no change tag of a record
+    // that is gone, and applying the inbox again keeps that.
+    let held = server(&zone, uid(10)).unwrap().state;
+    a.db().execute("UPDATE icloud_records SET flags = 18, held = ?1 WHERE name = ?2", rusqlite::params![held, uid(10).to_string()]).unwrap();
+    a.driver.fetch().unwrap();
+    let (flags, tagged): (i64, bool) = a.db().query_row("SELECT flags, system IS NOT NULL FROM icloud_records WHERE name = ?1", [uid(10).to_string()], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+    assert_eq!((flags & 1, flags & 16, tagged), (1, 0, false));
+}
+
+fn zone_record(zone: &str, json: String) -> Record {
+    Record { zone: zone.into(), name: "library".into(), kind: "Library".into(), version: MODEL + 1, state: deflate(&json), system: None }
+}
+
+#[test]
+fn a_zone_that_asks_for_a_newer_build_stops_this_one_until_the_update() {
+    let _cloud = cloud();
+    let mut a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    // A newer build changed what the zone holds and says so in the zone's own record.
+    fake::put(&zone_record(&zone, format!("{{\"v\":1,\"m\":{},\"plan\":\"of a newer build\"}}", MODEL + 1)));
+    let newer = server(&zone, "library").unwrap().state;
+    a.add(11, "https://example.com/b", "made before the record was seen");
+    assert!(matches!(a.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert!(server(&zone, uid(11)).is_none(), "nothing more goes into the zone");
+    assert_eq!(server(&zone, "library").unwrap().state, newer, "and its record is as the newer build left it");
+    assert_eq!(a.count("bookmarks"), 2, "the library stays as it is");
+
+    // Kept across a restart, with or without the transport's state, and by every call.
+    a.restart(true);
+    assert_eq!(a.status().pause, Some(Pause::UpdateNeeded));
+    assert!(matches!(a.driver.send(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert!(matches!(a.driver.fetch(), Err(Error::Paused(Pause::UpdateNeeded))));
+    a.restart(false);
+    assert!(matches!(a.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
+    // Another pause that came and went does not open the zone again.
+    a.db().execute("DELETE FROM icloud_meta WHERE key = 'pause'", []).unwrap();
+    a.restart(true);
+    assert!(matches!(a.driver.send(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert!(server(&zone, uid(11)).is_none());
+
+    // A newer layout of the record stops this build as well.
+    let mut b = Device::first(2);
+    let other = b.zone();
+    fake::put(&zone_record(&other, "{\"v\":2}".into()));
+    b.add(20, "https://example.com/c", "C");
+    assert!(matches!(b.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert!(server(&other, uid(20)).is_none());
+    b.restart(true);
+    assert!(matches!(b.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
+
+    // The update: a build of the model the zone asks for goes on by itself, with what waited.
+    // (Here the record is rewritten, kept and in the zone, as that build would read it.)
+    let readable = format!("{{\"v\":1,\"m\":{MODEL},\"plan\":\"of a newer build\"}}");
+    fake::put(&zone_record(&zone, readable.clone()));
+    a.db().execute("UPDATE icloud_records SET held = ?1 WHERE name = 'library'", [deflate(&readable)]).unwrap();
+    a.restart(true);
+    let status = a.sync();
+    assert_eq!((status.pause, status.kept, status.unsent), (None, 0, 0));
+    assert!(server(&zone, uid(11)).is_some(), "what waited went up");
+    assert_eq!(server_json(&zone, "library"), readable, "and the zone's record keeps what it asks for");
+}
+
+#[test]
+fn a_conflict_on_the_zones_record_that_asks_for_a_newer_build_stops_this_one() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    fake::put(&zone_record(&zone, format!("{{\"v\":1,\"m\":{}}}", MODEL + 1)));
+    let newer = server(&zone, "library").unwrap().state;
+    // This device saves the zone's record on the tag it has, before it fetched the newer one.
+    a.db().execute("UPDATE icloud_records SET flags = 1 WHERE name = 'library'", []).unwrap();
+    a.add(11, "https://example.com/b", "B");
+    assert!(matches!(a.driver.send(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert_eq!(a.status().pause, Some(Pause::UpdateNeeded));
+    assert_eq!(server(&zone, "library").unwrap().state, newer);
+    assert!(server(&zone, uid(11)).is_none(), "the zone's record went first, and nothing after it");
+    assert!(matches!(a.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
+}
+
+#[test]
+fn a_library_does_not_join_a_zone_that_asks_for_a_newer_build() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    fake::put(&zone_record(&zone, format!("{{\"v\":1,\"m\":{}}}", MODEL + 1)));
+    let mut b = Device::new(2);
+    b.add(20, "https://example.com/b", "B");
+    b.driver.start(Start::Join(zone.clone())).unwrap();
+    assert!(matches!(b.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert!(server(&zone, uid(20)).is_none(), "nothing of this library went into the zone");
+    assert_eq!(b.status().unsent, 0, "and nothing was flagged to go: the zone was not read whole");
+    assert_eq!(one::<i64>(&b.db(), "SELECT count(*) FROM icloud_meta WHERE key = 'upload_all'"), 1);
+    // What the first fetch brought with the zone's record is in the library (each record says
+    // itself whether this build may read it); the gate is on what this build writes.
+    b.restart(true);
+    assert!(matches!(b.driver.send(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert!(server(&zone, uid(20)).is_none());
 }
 
 #[test]
@@ -695,6 +992,27 @@ fn a_full_account_and_a_rate_limit_are_shown_and_sent_later() {
     let status = a.sync();
     assert_eq!((status.unsent, status.waiting), (0, 0));
     assert!(server(&zone, uid(12)).is_some());
+}
+
+#[test]
+fn a_fetch_the_transport_does_not_run_fails_and_the_engine_opens_again() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let b = Device::joined(2);
+    a.add(11, "https://example.com/b", "B");
+    a.sync();
+    fake::set_fetches_nothing(true);
+    // Nothing reported, not even the transport's state: the fetch did not run.
+    assert!(matches!(b.driver.fetch(), Err(Error::Cloud(error)) if error.code == FETCH_NOT_RUN));
+    assert!(matches!(b.driver.sync(), Err(Error::Cloud(error)) if error.code == FETCH_NOT_RUN));
+    assert_eq!(b.status().last_error.as_deref(), Some(FETCH_NOT_RUN));
+    assert_eq!(b.count("bookmarks"), 1);
+    fake::set_fetches_nothing(false);
+    let status = b.sync();
+    assert_eq!((status.last_error, status.unsent), (None, 0));
+    assert_eq!(a.dump(), b.dump());
 }
 
 #[test]

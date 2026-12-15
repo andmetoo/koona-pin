@@ -131,6 +131,9 @@ pub fn run() {
             commercial::backup_folder::start(app.handle());
             // After billing: it waits for the plan and the library, woken by their events.
             commercial::sync::start(app.handle());
+            // iCloud sync, the App Store builds only: after the relay's, whose state it asks.
+            #[cfg(appstore)]
+            commercial::sync::icloud::start(app.handle());
             library_state::start(app.handle().clone());
             platform::setup(app, channel_state)?;
             // The feeds' refresh loop (NP-129): it waits for the library and the feed cache.

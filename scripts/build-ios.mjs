@@ -41,7 +41,7 @@ import path from "node:path";
 import { args, buildNumber, cleanMain, option, writeChecksums } from "./lib/store-build.mjs";
 import { loadEnv } from "./lib/env.mjs";
 import { app, appEntitlements, appleProject, extensions, requireLlvmTools, version } from "./lib/ios.mjs";
-import { checkIpa, plist } from "./lib/ios-checks.mjs";
+import { checkIpa, entitlementsFileFailures, plist } from "./lib/ios-checks.mjs";
 import { publish, root, test } from "./lib/paths.mjs";
 
 if (process.platform !== "darwin") throw new Error("Build this on a Mac with Xcode");
@@ -50,6 +50,9 @@ const upload = args.includes("--upload");
 const given = option("--ipa");
 // An upload always builds: the checks below on the commit and its number hold only for a fresh build.
 if (given && (upload || !validate)) throw new Error("--ipa is for --validate only; --upload builds the IPA it uploads");
+// The entitlements files before anything is built: iCloud sync on the app, nothing of it on the extensions.
+const entitlementProblems = entitlementsFileFailures();
+if (entitlementProblems.length > 0) throw new Error(`The entitlements files are wrong:\n- ${entitlementProblems.join("\n- ")}`);
 
 const git = (...parts) => execFileSync("git", parts, { cwd: root, encoding: "utf8" }).trim();
 

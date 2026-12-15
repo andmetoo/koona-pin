@@ -57,10 +57,14 @@ pub struct Successor {
 }
 
 /// The state (`s`) of a zone's `Library` record: raw deflate of
-/// `{"v":1,"closed":{"zone":"library-…","container":"…"}}`, `closed` only once the zone is.
-/// Members of a newer build are kept as they came.
+/// `{"v":1,"m":17,"closed":{"zone":"library-…","container":"…"}}`, `closed` only once the zone is
+/// and `m` only once a build asked for it. Members of a newer build are kept as they came.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct LibraryState {
+    /// The model (`codec::MODEL`) a build needs to sync with this zone at all; none while every
+    /// build may. It only ever rises. A record that asks for more than this build has does not
+    /// decode ([`Unreadable::Newer`]), and the driver stops syncing until the app is updated.
+    pub min: Option<i64>,
     pub closed: Option<Successor>,
     pub sections: BTreeMap<String, Raw>,
 }
@@ -74,12 +78,20 @@ impl LibraryState {
         if serde_json::from_str::<u64>(version.get()).map_err(damaged)? > codec::FORMAT {
             return Err(Unreadable::Newer);
         }
+        // A minimum that is no number this build reads can only be a newer build's.
+        let min = top.remove("m").map(|raw| serde_json::from_str::<i64>(raw.get()).map_err(|_| Unreadable::Newer)).transpose()?;
+        if min.is_some_and(|min| min > codec::MODEL) {
+            return Err(Unreadable::Newer);
+        }
         let closed = top.remove("closed").map(|raw| serde_json::from_str(raw.get()).map_err(damaged)).transpose()?;
-        Ok(LibraryState { closed, sections: top })
+        Ok(LibraryState { min, closed, sections: top })
     }
 
     pub fn encode(&self) -> Vec<u8> {
         let mut json = format!("{{\"v\":{}", codec::FORMAT);
+        if let Some(min) = self.min {
+            json.push_str(&format!(",\"m\":{min}"));
+        }
         if let Some(closed) = &self.closed {
             json.push_str(",\"closed\":");
             json.push_str(&serde_json::to_string(closed).unwrap_or_else(|_| "null".into()));
@@ -94,9 +106,10 @@ impl LibraryState {
         codec::deflate(json.as_bytes())
     }
 
-    /// Joins another copy in. A closed zone stays closed; of two successors the older zone stays,
-    /// as it does between two zones.
+    /// Joins another copy in. The higher minimum model stays. A closed zone stays closed; of two
+    /// successors the older zone stays, as it does between two zones.
     pub fn join(&mut self, other: &LibraryState) {
+        self.min = self.min.max(other.min);
         if let Some(theirs) = &other.closed {
             // A successor that is no library zone never replaces one that is.
             let older = |mine: &Successor| match (id_of(&theirs.zone), id_of(&mine.zone)) {
@@ -160,16 +173,42 @@ mod tests {
         // Closed stays closed, and of two successors the older zone stays.
         state.join(&open);
         assert_eq!(state.closed.as_ref().unwrap().zone, OLD);
-        let mut other = LibraryState { closed: Some(Successor { zone: MID.into(), container: None, more: BTreeMap::new() }), sections: BTreeMap::new() };
+        let mut other = LibraryState { closed: Some(Successor { zone: MID.into(), container: None, more: BTreeMap::new() }), ..LibraryState::default() };
         other.join(&state);
         assert_eq!(other.closed.as_ref().unwrap().zone, OLD);
         assert!(other.sections.contains_key("later"));
         // A successor that is no library zone does not take a library zone's place.
-        other.join(&LibraryState { closed: Some(Successor { zone: "elsewhere".into(), container: None, more: BTreeMap::new() }), sections: BTreeMap::new() });
+        other.join(&LibraryState { closed: Some(Successor { zone: "elsewhere".into(), container: None, more: BTreeMap::new() }), ..LibraryState::default() });
         assert_eq!(other.closed.as_ref().unwrap().zone, OLD);
 
         assert_eq!(LibraryState::decode(&codec::deflate(b"{\"v\":2}")), Err(Unreadable::Newer));
         assert!(matches!(LibraryState::decode(&codec::deflate(b"{\"v\":1,\"closed\":5}")), Err(Unreadable::Damaged(_))));
         assert!(matches!(LibraryState::decode(b"junk"), Err(Unreadable::Damaged(_))));
+    }
+
+    #[test]
+    fn the_library_record_can_ask_for_a_newer_build() {
+        let model = codec::MODEL;
+        // A minimum this build meets is read, kept as it came, and only ever rises.
+        let json = format!("{{\"v\":1,\"m\":{model},\"closed\":{{\"zone\":\"{OLD}\"}}}}");
+        let mut state = LibraryState::decode(&codec::deflate(json.as_bytes())).unwrap();
+        assert_eq!(state.min, Some(model));
+        assert_eq!(String::from_utf8(codec::inflate(&state.encode()).unwrap()).unwrap(), json);
+        state.join(&LibraryState::default());
+        assert_eq!(state.min, Some(model));
+        let mut open = LibraryState { min: Some(model - 1), ..LibraryState::default() };
+        open.join(&state);
+        assert_eq!(open.min, Some(model));
+        open.join(&LibraryState { min: Some(model - 2), ..LibraryState::default() });
+        assert_eq!(open.min, Some(model));
+
+        // One above this build's is not this build's to read.
+        let newer = format!("{{\"v\":1,\"m\":{}}}", model + 1);
+        assert_eq!(LibraryState::decode(&codec::deflate(newer.as_bytes())), Err(Unreadable::Newer));
+        // Nor is one written in a way this build does not read.
+        for odd in ["\"18\"", "18.5", "99999999999999999999", "null", "{}"] {
+            let json = format!("{{\"v\":1,\"m\":{odd}}}");
+            assert_eq!(LibraryState::decode(&codec::deflate(json.as_bytes())), Err(Unreadable::Newer), "{odd}");
+        }
     }
 }

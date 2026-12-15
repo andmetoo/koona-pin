@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CircleAlert, CircleCheck, FileText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { TFunction } from "i18next";
@@ -59,10 +59,13 @@ export function BackupRestoreDialog({
   current,
   onRestored,
   onClose,
+  after,
 }: {
   current?: number;
   onRestored: () => void | Promise<void>;
   onClose: () => void;
+  /** Under the result of a restore: what else changed with it (iCloud sync is off now). */
+  after?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const [copies, setCopies] = useState<BackupCopy[] | null>(null);
@@ -142,6 +145,7 @@ export function BackupRestoreDialog({
       summary={t("backup.summary", { count: copy.bookmarks ?? 0, when: copyTime(copy.created_at, t, i18n.language, true) })}
       previous={previous}
       journalCleared={current !== undefined}
+      after={after}
       onDone={onClose}
     />
   );
@@ -265,7 +269,7 @@ export function BackupRestoreDialog({
     );
   };
 
-  if (archive) return <ArchiveRestoreDialog current={current} onRestored={onRestored} onClose={onClose} onBack={() => setArchive(false)} />;
+  if (archive) return <ArchiveRestoreDialog current={current} onRestored={onRestored} onClose={onClose} onBack={() => setArchive(false)} after={after} />;
 
   const title = { list: t("backup.title"), rejected: t("backup.title"), confirm: t("backup.confirmTitle", { when }), done: t("backup.done") }[state];
   return (
@@ -297,6 +301,7 @@ export function RestoredPanel({
   previous,
   journalCleared,
   note,
+  after,
   onDone,
 }: {
   summary: string;
@@ -304,6 +309,7 @@ export function RestoredPanel({
   journalCleared: boolean;
   /** What did not come back with the library, said under the summary. */
   note?: string;
+  after?: ReactNode;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
@@ -337,6 +343,7 @@ export function RestoredPanel({
             </button>
           )}
         </div>
+        {after}
         <Failure error={error} />
       </Scrolling>
       <Footer>

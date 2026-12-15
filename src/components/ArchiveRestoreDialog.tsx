@@ -50,6 +50,7 @@ export function ArchiveRestoreDialog({
   onRestored,
   onClose,
   onBack,
+  after,
 }: {
   /** The open library's size; without it the library did not open (frame 12). */
   current?: number;
@@ -57,6 +58,8 @@ export function ArchiveRestoreDialog({
   onClose: () => void;
   /** Back to the restore dialog's backups. */
   onBack: () => void;
+  /** Under the result: what else changed with the restore. */
+  after?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const [saved, setSaved] = useState<BackupFolder[] | null>(null);
@@ -324,6 +327,7 @@ export function ArchiveRestoreDialog({
                       note={
                         [report.offlineLeftOut && t("archive.offlineLeftOut"), report.feedsLeftOut && t("archive.feedsLeftOut")].filter(Boolean).join(" ") || undefined
                       }
+                      after={after}
                       onDone={onClose}
                     />
                   )

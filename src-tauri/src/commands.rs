@@ -264,6 +264,18 @@ pub async fn get_bookmark_ids(
     })
     .await
 }
+/// The bookmarks behind sync's record names (uids): a notice names them by title. A uid that is
+/// no bookmark is left out.
+#[tauri::command]
+pub async fn get_bookmarks_by_uid(
+    state: State<'_, Arc<DbState>>,
+    uids: Vec<String>,
+) -> Result<Vec<Bookmark>, CommandError> {
+    blocking(&state, move |conn| {
+        db::get_bookmarks_by_uids(conn, &uids).map_err(text)
+    })
+    .await
+}
 /// Settings → Storage: rebuilds the search index if it has drifted from the library.
 #[tauri::command]
 pub async fn rebuild_search_index(

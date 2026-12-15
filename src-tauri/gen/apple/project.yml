@@ -70,6 +70,9 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: app.koona.pin
             CFBundleURLSchemes: [koonapin]
+        # iCloud sync (commercial/koona-icloud): CloudKit's silent pushes wake the app to fetch. They show
+        # nothing and need no notification permission; the app never asks for one.
+        UIBackgroundModes: [remote-notification]
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: app.koona.pin.list
             UTTypeDescription: Koona Pin list
@@ -87,6 +90,14 @@ targets:
         # Requires the Associated Domains capability on `app.koona.pin` in Apple Developer Portal
         # and `https://addme.dev/.well-known/apple-app-site-association` deployed.
         com.apple.developer.associated-domains: [applinks:addme.dev]
+        # iCloud sync (docs/decisions.md «iCloud sync»): the user's private database in the app's one
+        # container, and push for CloudKit's silent notifications. Needs iCloud (CloudKit, that container)
+        # and Push Notifications on `app.koona.pin`. `development` is what Xcode's own signing of a Run
+        # and an archive takes; the App Store export signs it as `production`, from the profile.
+        # The share extension asks for none of it: it only writes to the share queue.
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.koona.pin]
+        aps-environment: development
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full

@@ -18,7 +18,9 @@ fn macos_bridge() {
     use std::path::PathBuf;
     use std::process::Command;
 
-    const SOURCES: [&str; 2] = ["swift/KoonaICloudBridge.swift", "swift/KoonaICloudEngine.swift"];
+    // Real files in the iPhone's package, the one place they are kept: a Swift package takes no source
+    // from outside its folder, and a link into `swift/` is a text file in a checkout without symlinks.
+    const SOURCES: [&str; 2] = ["ios/Sources/KoonaICloudBridge.swift", "ios/Sources/KoonaICloudEngine.swift"];
     const FAKE: &str = "swift/KoonaICloudFake.swift";
     for source in SOURCES.iter().chain([&FAKE]) {
         println!("cargo:rerun-if-changed={source}");

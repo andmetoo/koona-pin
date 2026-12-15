@@ -2594,7 +2594,9 @@
       "footer": "Koona Pin {{version}} · kitaplığınız cihazlarınızda kalır",
       "activeHere": "Teşekkürler · bu iPhone'da etkin",
       "claimTitle": "Eşitleme henüz açık değil",
-      "claimText": "Bilgisayarlarınızla eşitlemek ve Supporter'ı diğer cihazlarınızda korumak için e-postanızı ekleyin."
+      "claimText": "Bilgisayarlarınızla eşitlemek ve Supporter'ı diğer cihazlarınızda korumak için e-postanızı ekleyin.",
+      "icloudDevices": "Apple cihazlarınız",
+      "icloudOffText": "Apple cihazlarınızda iCloud ile ya da her platformda Koona relay ile eşitleyin."
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2808,6 +2810,176 @@
       "networkText": "Koona Pin, eklediğiniz sayfalar ve akışlar ile güncelleme denetimi için çevrimiçi olur.",
       "networkTextStore": "Koona Pin, eklediğiniz sayfalar ve akışlar için çevrimiçi olur.",
       "loginTextBackground": "Bunu ve uygulamanın arka planda çalışmaya devam edip etmeyeceğini Ayarlar’dan değiştirebilirsiniz."
+    }
+  },
+  "icloud": {
+    "action": {
+      "manageRelay": "Koona relay eşitlemesini yönet",
+      "show": "Göster",
+      "supporter": "Supporter'a göz atın",
+      "turnOff": "Kapat…",
+      "turnOffIcloud": "iCloud eşitlemesini kapat…",
+      "turnOnAgain": "Yeniden aç…",
+      "useAccount": "Bu hesabı kullan…"
+    },
+    "mode": {
+      "addEmail": "E-posta ekle…",
+      "continue": "Devam",
+      "group": "Bu kitaplık nasıl eşitlenir",
+      "icloudHint": "Apple cihazlarınız. Hesap gerekmez.",
+      "lead": "Bu kitaplığın nasıl eşitleneceğini seçin. Aynı anda tek yöntem çalışır. Sonra değiştirebilirsiniz, hiçbir şey çoğalmaz.",
+      "leadOnly": "Bu kitaplığı Apple cihazlarınızda aynı tutun. Hesap gerekmez.",
+      "relay": "Koona relay",
+      "relayHint": "Koona Pin'in çalıştığı her platform. E-postalı bir hesap gerekir.",
+      "relayNeedsEmail": "Satın alımınız hesapsız da çalışır. E-postanızı eklemek onu bir hesaba bağlar; böylece relay hangi cihazların sizin olduğunu bilir."
+    },
+    "notice": {
+      "account": {
+        "title": "iCloud şu anda kullanılamıyor",
+        "body": "Bu cihazda iCloud'da oturum açık olduğunu ve Koona Pin için iCloud'un açık olduğunu kontrol edin. Eşitleme kendiliğinden sürer."
+      },
+      "failed": {
+        "title": "iCloud ile eşitlenemedi",
+        "body": "Koona Pin kendiliğinden yeniden dener."
+      },
+      "move_blocked": {
+        "title": "Başka bir kitaplığa katılma bekliyor",
+        "body": "Bu kitaplık iCloud'unuzdaki başka bir kitaplığa katılıyor ama henüz bitiremiyor. Koona Pin'i güncellemeniz gerekebilir. Eşitleme bu sırada sürer."
+      },
+      "newer_records": {
+        "title": "Koona Pin'in daha yeni sürümünden: {{count}}",
+        "body": "Daha yeni bir sürümün kaydettiği yer imleri ve diğer öğeler geldiği gibi güvende tutulur. Güncellemeden sonra burada görünürler."
+      },
+      "offline": {
+        "body": "Değişiklikler bu cihazda bekler ve cihaz yeniden çevrimiçi olunca gönderilir."
+      },
+      "quota_full": {
+        "title": "iCloud depolama alanı dolu",
+        "body": "Yer açılana kadar değişiklikler bu cihazda bekler. Yer açın ya da daha fazla iCloud depolama alanı alın."
+      },
+      "too_large": {
+        "title": "Eşitlenemeyecek kadar büyük notlar: {{count}}",
+        "body": "{{names}}. Notu kısaltın, yer imi eşitlenir.",
+        "bodyUnnamed": "En uzun notları kısaltın, bu yer imleri eşitlenir.",
+        "others": "{{count}} tane daha",
+        "quoted": "“{{title}}”"
+      }
+    },
+    "off": {
+      "title": "iCloud eşitlemesi kapatılsın mı?",
+      "lead": "Kitaplık her durumda bu cihazda kalır.",
+      "keep": "Kapat ve iCloud kopyasını koru",
+      "keepHint": "Yalnızca bu cihaz eşitlemeyi bırakır. Diğer cihazlarınız eşitlenmeye devam eder, siz de sonra yeniden katılabilirsiniz.",
+      "delete": "Kapat ve iCloud kopyasını sil",
+      "deleteHint": "Eşitleme tüm cihazlarınızda durur. Her biri kendi yer imlerini korur.",
+      "confirm": "Kapat",
+      "deleteNext": "iCloud'dan sil…",
+      "deleteTitle": "iCloud kopyası silinsin mi?",
+      "deleteText": "Yer imleriniz her cihazınızda kalır. Yeniden açana kadar eşitleme hepsinde durur. Bu işlem geri alınamaz.",
+      "deleteConfirm": "iCloud'dan sil",
+      "deleteFailed": "iCloud kopyası silinemedi, bu yüzden eşitleme hâlâ açık. Bağlantıyı kontrol edip yeniden deneyin ya da kopyayı koruyup eşitlemeyi kapatın.",
+      "otherAccount": "Kopya diğer iCloud hesabında ve buradan silinemez.",
+      "signedOut": "Kopyayı silmek için iCloud'da oturum açın ya da kopyayı koruyup eşitlemeyi kapatın.",
+      "goneLead": "iCloud kopyası artık yok, silinecek bir şey kalmadı. Kitaplık bu cihazda kalır."
+    },
+    "pause": {
+      "signed_out": {
+        "title": "iCloud'da oturum açılmadı",
+        "body": "Bu cihazda iCloud'da oturum açın, eşitleme kendiliğinden sürer. Hiçbir şey silinmedi."
+      },
+      "account_switched": {
+        "title": "Farklı bir iCloud hesabı",
+        "body": "Bu cihazda, bu kitaplığın eşitlendiği hesaptan farklı bir iCloud hesabıyla oturum açık. Hiçbir şey silinmedi. Bu hesabı kullanırsanız diğer cihazlarınız öncekinde kalır."
+      },
+      "zone_deleted": {
+        "title": "iCloud kopyası silindi",
+        "body": "Başka bir cihazdan silindi. Bu kitaplığa dokunulmadı. Yeniden açarsanız iCloud'a yeni bir kopya olarak gönderilir."
+      },
+      "zone_purged": {
+        "title": "Koona Pin'in iCloud verileri silindi",
+        "body": "iCloud ayarlarında silindi ya da iCloud verileri sıfırlandı. Bu cihazdaki yer imleriniz güvende. Yeniden açarsanız iCloud'a yeni bir kopya olarak gönderilir."
+      },
+      "update_needed": {
+        "title": "Eşitlemeyi sürdürmek için Koona Pin'i güncelleyin",
+        "body": "Diğer cihazlarınızdan birinde daha yeni bir sürüm var ve bu kitaplık artık yalnızca o sürümle eşitleniyor. Hiçbir şey silinmedi."
+      },
+      "not_supporter": {
+        "title": "Eşitleme duraklatıldı",
+        "body": "Supporter bu cihazda etkin değil. Ne burada ne de iCloud'da hiçbir şey silinmedi. Supporter geri gelince eşitleme kendiliğinden sürer."
+      },
+      "relay_sync_on": {
+        "title": "İki eşitleme yöntemi açık",
+        "body": "Bu kitaplık için Koona relay eşitlemesi de açık, bu yüzden iCloud bekliyor. İkisinden birini kapatın."
+      }
+    },
+    "perkOff": "Kapalı · Apple cihazlarınızda iCloud ya da her yerde Koona relay",
+    "refused": {
+      "failed": "iCloud'a ulaşılamadı. Bu cihazda iCloud'da oturum açık ve cihazın çevrimiçi olduğunu kontrol edip yeniden deneyin.",
+      "offline": "Bu cihaz çevrimdışı. İnternete bağlanıp yeniden deneyin.",
+      "library_opening": "Kitaplık hâlâ açılıyor. Biraz sonra yeniden deneyin.",
+      "no_such_library": "Bu kitaplık artık iCloud'da yok.",
+      "not_supporter": "iCloud eşitlemesi Supporter ile gelir.",
+      "off": "iCloud eşitlemesi kapalı.",
+      "paused": "iCloud eşitlemesi sizi bekliyor. Yukarıdaki nota bakın.",
+      "relay_sync_on": "Bu kitaplık için Koona relay eşitlemesi açık. Önce onu kapatın: bir kitaplık aynı anda tek yöntemle eşitlenir."
+    },
+    "relayConflict": "Bu kitaplık için iCloud eşitlemesi açık. Önce onu kapatın: bir kitaplık aynı anda tek yöntemle eşitlenir.",
+    "restore": {
+      "off": "Geri yüklemeden sonra iCloud eşitlemesi kapalı. iCloud'daki kopyanız değişmedi. Ona katılıp katılmayacağınızı seçmek için eşitlemeyi açın.",
+      "turnOn": "iCloud eşitlemesini aç…",
+      "offMaybe": "Bu kitaplık iCloud ile eşitleniyorduysa bu eşitleme artık kapalı. iCloud'daki kopyanız değişmedi. Ayarlar'dan yeniden açın."
+    },
+    "row": {
+      "heading": "Eşitleme yolu",
+      "devices": "Bu iCloud hesabında oturum açmış Apple cihazlarınız",
+      "lastSync": "Son eşitleme",
+      "never": "Henüz yok",
+      "unsent": "Yüklenecek",
+      "inbox": "Hâlâ geliyor",
+      "kept": "Yeni sürüm gerekli"
+    },
+    "settingsOff": "Kapalı · Apple cihazlarınızda iCloud ya da her yerde Koona relay",
+    "setup": {
+      "looking": "iCloud'unuzda aranıyor…",
+      "found": "Koona Pin zaten iCloud'unuzda var. O kitaplığa katılın ya da yenisini başlatın.",
+      "group": "Katıl ya da yenisini başlat",
+      "join": "{{date}} tarihli kitaplığa katıl",
+      "joinUndated": "iCloud'daki kitaplığa katıl",
+      "joinHint": "Bu kitaplık ve o kitaplık tek olur. İkisindeki yer imleri korunur, ikisinde de kayıtlı bir adres tek yer imi olur.",
+      "fresh": "iCloud'da yeni kitaplık başlat",
+      "freshHint": "Şu anda iCloud'da olandan ayrı kalır.",
+      "joinAction": "Katıl",
+      "freshAction": "Yenisini başlat",
+      "turnOn": "iCloud eşitlemesini aç"
+    },
+    "status": {
+      "first": "iCloud ile ilk eşitleme…",
+      "firstBody": "Bitene kadar Koona Pin'i açık tutun. Uygulama açık olduğu sürece devam eder.",
+      "on": "iCloud eşitlemesi açık",
+      "synced": "{{when}} iCloud ile eşitlendi",
+      "syncing": "iCloud ile eşitleniyor…"
+    },
+    "summary": {
+      "on": "iCloud · açık",
+      "synced": "iCloud · {{when}} eşitlendi",
+      "syncing": "iCloud · eşitleniyor…",
+      "waiting": "iCloud · {{what}}"
+    },
+    "supporter": {
+      "activeText": "Kâğıt, Sepya, kalp ve iCloud eşitlemesi sizin. Hesap gerekmez.",
+      "emailTitle": "İsteğe bağlı: e-postanızı ekleyin",
+      "emailAdds": "Yalnızca diğer platformlarda Koona relay ile eşitlemek ve listeleri doğrulanmış yazar olarak yayımlamak için gerekir. Atlayabilirsiniz.",
+      "addEmail": "E-posta ekle",
+      "emailStep": "Supporter ve iCloud eşitlemesi bunsuz da çalışır. E-postanız yalnızca diğer platformlarda Koona relay ile eşitleme ve doğrulanmış yazar listeleri için. Onaylamak için 6 haneli bir kod göndereceğiz; isterseniz bunu sonra yapın.",
+      "authorHint": "Satın alımınız hesapsız da çalışır. Yazar listeleri e-postayla doğrulanır: yazar olarak yayımlamak için e-postanızı ekleyin. Bu, diğer platformlarda Koona relay ile eşitlemeyi de açar.",
+      "setUp": "iCloud eşitlemesini kur",
+      "manage": "Eşitlemeyi yönet"
+    },
+    "turnOff": "Kapat…",
+    "name": "iCloud",
+    "relayOn": {
+      "title": "Bu kitaplık için Koona relay eşitlemesi açık",
+      "body": "Bir kitaplık aynı anda tek yöntemle eşitlenir."
     }
   }
 }

@@ -8,6 +8,9 @@
 # bundle. Nothing is uploaded and nothing in the developer account changes.
 #
 #   src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh [--no-sandbox] [--no-network]
+#   src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh driver [--automatic|--mixed]
+#
+# `KOONA_ICLOUD_TRACE=1` in the environment prints every event and command of the transport.
 #
 # The team is read from the profile and never printed.
 set -euo pipefail
@@ -16,10 +19,15 @@ tauri="$(cd "$here/../.." && pwd)"
 out="$tauri/target/cloudkit-check"
 sandbox=true
 network=true
+example=cloudkit_check
+pass=()
 for arg in "$@"; do
   case "$arg" in
     --no-sandbox) sandbox=false ;;
     --no-network) network=false ;;
+    # The driver over the real container (examples/driver_check.rs): two libraries as two devices.
+    driver) example=driver_check ;;
+    --automatic|--mixed) pass+=("$arg") ;;
     *) echo "unknown argument $arg" >&2; exit 2 ;;
   esac
 done
@@ -38,12 +46,12 @@ team="$(plutil -extract Entitlements.com\\.apple\\.developer\\.team-identifier r
 identity="$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development/ {print $2; exit}')"
 [ -n "$identity" ] || { echo "No Apple Development signing identity in the keychain." >&2; exit 1; }
 
-(cd "$tauri" && MACOSX_DEPLOYMENT_TARGET=15.0 cargo build --quiet --release -p tauri-plugin-koona-icloud --example cloudkit_check)
+(cd "$tauri" && MACOSX_DEPLOYMENT_TARGET=15.0 cargo build --quiet --release -p tauri-plugin-koona-icloud --example "$example")
 
 app="$out/KoonaPinCloudKitCheck.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
-cp "$tauri/target/release/examples/cloudkit_check" "$app/Contents/MacOS/cloudkit-check"
+cp "$tauri/target/release/examples/$example" "$app/Contents/MacOS/cloudkit-check"
 cp "$profile" "$app/Contents/embedded.provisionprofile"
 cat >"$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -87,4 +95,4 @@ codesign --verify --strict "$app"
 # What the bundle is signed with, the team masked.
 codesign -d --entitlements - --xml "$app" 2>/dev/null | plutil -convert xml1 -o - - | sed "s/$team/<team>/g" >"$out/signed.entitlements"
 echo "signed: sandbox=$sandbox network.client=$network ($(grep -c '<key>' "$out/signed.entitlements") entitlements, see target/cloudkit-check/signed.entitlements)"
-"$app/Contents/MacOS/cloudkit-check" 2>&1 | sed "s/$team/<team>/g"
+"$app/Contents/MacOS/cloudkit-check" ${pass[@]+"${pass[@]}"} 2>&1 | sed "s/$team/<team>/g"

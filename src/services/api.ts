@@ -83,6 +83,9 @@ import {
   PlayOffer,
   PlayState,
   BackupFolder,
+  IcloudAnswer,
+  IcloudLibraries,
+  IcloudStatus,
   SyncAccount,
   SyncStatus,
   Tag,
@@ -184,6 +187,8 @@ const native = {
   /** Every match in list order, ids only, loaded or not (NP-028). */
   getBookmarkIds: (filters: Partial<FilterState> = {}, sort?: BookmarkSort) =>
     call<number[]>("get_bookmark_ids", { query: toQuery(filters, { sort }) }),
+  /** The bookmarks behind sync's record names (uids); a uid that is no bookmark is left out. */
+  getBookmarksByUid: (uids: string[]) => call<Bookmark[]>("get_bookmarks_by_uid", { uids }),
   rebuildSearchIndex: () => call<number>("rebuild_search_index"),
   getCollections: () => call<Collection[]>("get_collections"),
   getTags: () => call<Tag[]>("get_tags"),
@@ -438,6 +443,21 @@ const native = {
   /** Restores an archive as «Restore» does a backup, with its offline copies and feed cache; `passphrase` for a sealed one. */
   restoreArchive: (bucket: BucketRef, key: string, passphrase: string | null) =>
     call<BackupRestoreOutcome>("restore_archive", { bucket, key, passphrase }),
+  // iCloud sync (commercial/sync/icloud.rs): registered in the App Store builds only, where
+  // `capabilities.icloud_sync` is true; ask it before any of these. A library syncs through iCloud
+  // or through the relay below, never both: iCloud sync is refused (`relay_sync_on`) while the
+  // relay's is on, and `enableSync` fails with the code `conflict` while iCloud sync is on. A
+  // command that is refused does not throw: its answer carries the status as it stands and
+  // `refused`, a code the interface has the words for.
+  getIcloudStatus: () => call<IcloudStatus>("get_icloud_status"),
+  onIcloudStatus: (callback: (status: IcloudStatus) => void) => subscription("icloud-status", callback),
+  /** The libraries in the person's iCloud account this one can join, the oldest first; one request to iCloud. */
+  getIcloudLibraries: () => call<IcloudLibraries>("get_icloud_libraries"),
+  /** Turns iCloud sync on: a new library in iCloud, or joined with `zone`. Also the answer to a pause that asks (another account, a deleted copy). */
+  enableIcloudSync: (zone?: string) => call<IcloudAnswer>("enable_icloud_sync", { zone: zone ?? null }),
+  /** Turns it off; the library stays here. `deleteCopy` deletes the iCloud copy first, and is refused (`failed`) with sync still on if that does not go through. */
+  disableIcloudSync: (deleteCopy: boolean) => call<IcloudAnswer>("disable_icloud_sync", { deleteCopy }),
+  icloudSyncNow: () => call<IcloudAnswer>("icloud_sync_now"),
   // Sync between a Supporter's computers (commercial/sync, NP-059); every command answers the new status.
   getSyncStatus: () => call<SyncStatus>("get_sync_status"),
   /** Before the first turn-on: whether the account has a main computer already; fails like the connection. */

@@ -2458,7 +2458,9 @@
       "footer": "Koona Pin {{version}} · 라이브러리는 내 기기에 남아요",
       "activeHere": "감사해요 · 이 iPhone에서 활성화됨",
       "claimTitle": "아직 동기화가 꺼져 있어요",
-      "claimText": "이메일을 추가하면 컴퓨터와 동기화하고 다른 기기에서도 Supporter를 유지할 수 있어요."
+      "claimText": "이메일을 추가하면 컴퓨터와 동기화하고 다른 기기에서도 Supporter를 유지할 수 있어요.",
+      "icloudDevices": "내 Apple 기기",
+      "icloudOffText": "Apple 기기는 iCloud로, 모든 플랫폼은 Koona relay로 동기화할 수 있어요."
     },
     "supporter": {
       "title": "Koona Pin Supporter",
@@ -2672,6 +2674,176 @@
       "networkText": "추가한 페이지와 피드를 가져오고 업데이트를 확인할 때 온라인에 연결해요.",
       "networkTextStore": "추가한 페이지와 피드를 가져올 때 온라인에 연결해요.",
       "loginTextBackground": "이 설정과 앱을 백그라운드에서 계속 실행할지는 설정에서 바꿀 수 있어요."
+    }
+  },
+  "icloud": {
+    "action": {
+      "manageRelay": "Koona relay 동기화 관리",
+      "show": "보기",
+      "supporter": "Supporter 알아보기",
+      "turnOff": "끄기…",
+      "turnOffIcloud": "iCloud 동기화 끄기…",
+      "turnOnAgain": "다시 켜기…",
+      "useAccount": "이 계정 사용…"
+    },
+    "mode": {
+      "addEmail": "이메일 추가…",
+      "continue": "계속",
+      "group": "이 라이브러리의 동기화 방식",
+      "icloudHint": "내 Apple 기기끼리 동기화해요. 계정은 필요 없어요.",
+      "lead": "이 라이브러리를 어떻게 동기화할지 선택하세요. 동기화는 한 번에 한 가지 방식만 쓸 수 있어요. 나중에 바꿔도 내용이 중복되지 않아요.",
+      "leadOnly": "내 Apple 기기에서 이 라이브러리를 똑같이 유지해요. 계정은 필요 없어요.",
+      "relay": "Koona relay",
+      "relayHint": "Koona Pin이 실행되는 모든 플랫폼에서 쓸 수 있어요. 이메일 계정이 필요해요.",
+      "relayNeedsEmail": "구매는 계정 없이도 적용돼요. 이메일을 추가하면 구매가 계정에 연결되어, relay가 어느 기기가 내 기기인지 알 수 있어요."
+    },
+    "notice": {
+      "account": {
+        "title": "지금은 iCloud를 쓸 수 없어요",
+        "body": "이 기기가 iCloud에 로그인되어 있고 Koona Pin에서 iCloud가 켜져 있는지 확인하세요. 동기화는 저절로 이어져요."
+      },
+      "failed": {
+        "title": "iCloud와 동기화하지 못했어요",
+        "body": "Koona Pin이 저절로 다시 시도해요."
+      },
+      "move_blocked": {
+        "title": "다른 라이브러리 참여가 대기 중이에요",
+        "body": "이 라이브러리가 iCloud의 다른 라이브러리에 참여하는 중인데, 아직 마칠 수 없어요. Koona Pin 업데이트가 필요할 수 있어요. 그동안에도 동기화는 이어져요."
+      },
+      "newer_records": {
+        "title": "더 새로운 버전의 Koona Pin에서 온 항목: {{count}}",
+        "body": "더 새로운 버전이 저장한 북마크 등은 받은 그대로 안전하게 보관돼요. 업데이트하면 여기에 나타나요."
+      },
+      "offline": {
+        "body": "변경 사항은 이 기기에서 대기하다가 다시 온라인이 되면 전송돼요."
+      },
+      "quota_full": {
+        "title": "iCloud 저장 공간이 가득 찼어요",
+        "body": "공간이 생길 때까지 변경 사항은 이 기기에서 대기해요. 공간을 비우거나 iCloud 저장 공간을 더 구매하세요."
+      },
+      "too_large": {
+        "title": "너무 커서 동기화되지 않는 메모: {{count}}",
+        "body": "{{names}}. 메모를 줄이면 북마크가 동기화돼요.",
+        "bodyUnnamed": "가장 긴 메모를 줄이면 해당 북마크가 동기화돼요.",
+        "others": "외 {{count}}개",
+        "quoted": "“{{title}}”"
+      }
+    },
+    "off": {
+      "title": "iCloud 동기화를 끌까요?",
+      "lead": "어느 쪽을 선택해도 이 라이브러리는 이 기기에 남아요.",
+      "keep": "끄고 iCloud 사본 유지",
+      "keepHint": "이 기기만 동기화가 멈춰요. 다른 기기는 계속 동기화되고, 나중에 다시 참여할 수 있어요.",
+      "delete": "끄고 iCloud 사본 삭제",
+      "deleteHint": "모든 기기에서 동기화가 멈춰요. 각 기기에는 북마크가 그대로 남아요.",
+      "confirm": "끄기",
+      "deleteNext": "iCloud에서 삭제…",
+      "deleteTitle": "iCloud 사본을 삭제할까요?",
+      "deleteText": "북마크는 각 기기에 남아요. 다시 켤 때까지 모든 기기에서 동기화가 멈춰요. 되돌릴 수 없어요.",
+      "deleteConfirm": "iCloud에서 삭제",
+      "deleteFailed": "iCloud 사본을 삭제하지 못해서 동기화는 켜진 채로 있어요. 연결을 확인하고 다시 시도하거나, 사본을 유지하고 끄세요.",
+      "otherAccount": "사본이 다른 iCloud 계정에 있어서 여기서는 삭제할 수 없어요.",
+      "signedOut": "사본을 삭제하려면 iCloud에 로그인하세요. 사본을 유지하고 끌 수도 있어요.",
+      "goneLead": "iCloud 사본이 이미 없어서 삭제할 것이 없어요. 이 라이브러리는 이 기기에 남아요."
+    },
+    "pause": {
+      "signed_out": {
+        "title": "iCloud에 로그인되어 있지 않아요",
+        "body": "이 기기에서 iCloud에 로그인하면 동기화가 저절로 이어져요. 삭제된 것은 없어요."
+      },
+      "account_switched": {
+        "title": "다른 iCloud 계정이에요",
+        "body": "이 기기는 이 라이브러리가 동기화하던 계정과 다른 iCloud 계정에 로그인되어 있어요. 삭제된 것은 없어요. 이 계정을 쓰면 다른 기기는 이전 계정에 남아요."
+      },
+      "zone_deleted": {
+        "title": "iCloud 사본이 삭제되었어요",
+        "body": "다른 기기에서 삭제했어요. 이 라이브러리는 그대로예요. 다시 켜면 새 사본으로 iCloud에 올라가요."
+      },
+      "zone_purged": {
+        "title": "iCloud의 Koona Pin 데이터가 지워졌어요",
+        "body": "iCloud 설정에서 삭제했거나 iCloud 데이터가 초기화되었어요. 이 기기의 북마크는 안전해요. 다시 켜면 새 사본으로 iCloud에 올라가요."
+      },
+      "update_needed": {
+        "title": "동기화를 이어가려면 Koona Pin을 업데이트하세요",
+        "body": "다른 기기의 버전이 더 새로워서, 이제 이 라이브러리는 그 버전에서만 동기화돼요. 삭제된 것은 없어요."
+      },
+      "not_supporter": {
+        "title": "동기화가 일시 중지되었어요",
+        "body": "이 기기에서는 Supporter가 활성 상태가 아니에요. 여기에도 iCloud에도 삭제된 것은 없어요. Supporter가 다시 활성화되면 동기화가 저절로 이어져요."
+      },
+      "relay_sync_on": {
+        "title": "동기화 방식 두 가지가 켜져 있어요",
+        "body": "이 라이브러리는 Koona relay 동기화도 켜져 있어서 iCloud는 대기 중이에요. 둘 중 하나를 끄세요."
+      }
+    },
+    "perkOff": "꺼짐 · Apple 기기는 iCloud, 모든 플랫폼은 Koona relay",
+    "refused": {
+      "failed": "iCloud에 연결하지 못했어요. 이 기기가 iCloud에 로그인되어 있고 온라인인지 확인한 뒤 다시 시도하세요.",
+      "offline": "이 기기는 오프라인이에요. 인터넷에 연결한 뒤 다시 시도하세요.",
+      "library_opening": "라이브러리를 아직 여는 중이에요. 잠시 후 다시 시도하세요.",
+      "no_such_library": "그 라이브러리는 더 이상 iCloud에 없어요.",
+      "not_supporter": "iCloud 동기화는 Supporter에 포함돼요.",
+      "off": "iCloud 동기화가 꺼져 있어요.",
+      "paused": "iCloud 동기화가 확인을 기다리고 있어요. 위의 안내를 확인하세요.",
+      "relay_sync_on": "이 라이브러리는 Koona relay 동기화가 켜져 있어요. 먼저 끄세요. 라이브러리는 한 번에 한 가지 방식으로만 동기화돼요."
+    },
+    "relayConflict": "이 라이브러리는 iCloud 동기화가 켜져 있어요. 먼저 끄세요. 라이브러리는 한 번에 한 가지 방식으로만 동기화돼요.",
+    "restore": {
+      "off": "복원 후 iCloud 동기화가 꺼졌어요. iCloud에 있는 사본은 바뀌지 않았어요. 동기화를 켜고 참여할지 선택하세요.",
+      "turnOn": "iCloud 동기화 켜기…",
+      "offMaybe": "이 라이브러리를 iCloud와 동기화하고 있었다면 지금은 동기화가 꺼져 있어요. iCloud의 사본은 바뀌지 않았어요. 설정에서 다시 켜세요."
+    },
+    "row": {
+      "heading": "동기화 위치",
+      "devices": "이 iCloud 계정에 로그인된 내 Apple 기기",
+      "lastSync": "마지막 동기화",
+      "never": "아직 없음",
+      "unsent": "업로드 대기",
+      "inbox": "받는 중",
+      "kept": "더 새로운 버전 필요"
+    },
+    "settingsOff": "꺼짐 · Apple 기기는 iCloud, 모든 플랫폼은 Koona relay",
+    "setup": {
+      "looking": "iCloud를 확인하는 중…",
+      "found": "iCloud에 이미 Koona Pin 라이브러리가 있어요. 그 라이브러리에 참여하거나 새로 시작하세요.",
+      "group": "참여 또는 새로 시작",
+      "join": "{{date}} 라이브러리에 참여",
+      "joinUndated": "iCloud의 라이브러리에 참여",
+      "joinHint": "이 라이브러리와 iCloud의 라이브러리가 하나로 합쳐져요. 양쪽 북마크가 모두 남고, 둘 다에 저장된 주소는 북마크 하나가 돼요.",
+      "fresh": "iCloud에 새 라이브러리 시작",
+      "freshHint": "지금 iCloud에 있는 것과는 따로 관리돼요.",
+      "joinAction": "참여",
+      "freshAction": "새로 시작",
+      "turnOn": "iCloud 동기화 켜기"
+    },
+    "status": {
+      "first": "iCloud와 첫 동기화 중…",
+      "firstBody": "끝날 때까지 Koona Pin을 열어 두세요. 앱이 열려 있는 동안 계속 진행돼요.",
+      "on": "iCloud 동기화가 켜져 있어요",
+      "synced": "{{when}} iCloud와 동기화됨",
+      "syncing": "iCloud와 동기화 중…"
+    },
+    "summary": {
+      "on": "iCloud · 켜짐",
+      "synced": "iCloud · {{when}} 동기화됨",
+      "syncing": "iCloud · 동기화 중…",
+      "waiting": "iCloud · {{what}}"
+    },
+    "supporter": {
+      "activeText": "페이퍼, 세피아, 하트, iCloud 동기화를 쓸 수 있어요. 계정은 필요 없어요.",
+      "emailTitle": "선택 사항: 이메일 추가",
+      "emailAdds": "다른 플랫폼에서 Koona relay로 동기화하거나 인증된 작성자로 리스트를 게시할 때만 필요해요. 건너뛰어도 돼요.",
+      "addEmail": "이메일 추가",
+      "emailStep": "Supporter와 iCloud 동기화는 이메일 없이도 쓸 수 있어요. 이메일은 다른 플랫폼에서 Koona relay로 동기화하거나 인증된 작성자 리스트를 게시할 때만 쓰여요. 확인용 6자리 코드를 보내 드려요. 나중에 해도 돼요.",
+      "authorHint": "구매는 계정 없이도 적용돼요. 작성자 리스트는 이메일로 인증해요. 작성자로 게시하려면 이메일을 추가하세요. 다른 플랫폼에서 Koona relay로 동기화할 수도 있게 돼요.",
+      "setUp": "iCloud 동기화 설정",
+      "manage": "동기화 관리"
+    },
+    "turnOff": "끄기…",
+    "name": "iCloud",
+    "relayOn": {
+      "title": "이 라이브러리는 Koona relay 동기화가 켜져 있어요",
+      "body": "라이브러리는 한 번에 한 가지 방식으로만 동기화돼요."
     }
   }
 }

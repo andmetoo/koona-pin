@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, isTauri } from "../services/api";
 import { describeError } from "../services/errors";
 import { preference } from "../services/preferences";
-import type { AppSettings, BackupCopy, LibraryStatus, SupporterStatus, SyncStatus } from "../types";
+import { capabilities } from "../platform/capabilities";
+import type { AppSettings, BackupCopy, IcloudStatus, LibraryStatus, SupporterStatus, SyncStatus } from "../types";
 import { newerSync } from "./syncOrder";
 
 /** Supporter (NP-066, sheet 45) and sync between a Supporter's devices (commercial/sync, sheet 46). */
@@ -47,7 +48,35 @@ export function useSupporter() {
       stop();
     };
   }, [setSync]);
-  return { supporter, sync, setSync, badge, setBadge };
+  const { icloud, setIcloud } = useIcloud();
+  return { supporter, sync, setSync, icloud, setIcloud, badge, setBadge };
+}
+
+/**
+ * iCloud sync of the open library (commercial/sync/icloud.rs): asked only where the build has it
+ * (`capabilities.icloud_sync`, the App Store builds); null everywhere else, and nothing is shown.
+ */
+function useIcloud() {
+  const [icloud, setIcloud] = useState<IcloudStatus | null>(null);
+  useEffect(() => {
+    if (!capabilities.icloud_sync) return;
+    let alive = true;
+    let updated = false;
+    const stop = api.onIcloudStatus((status) => {
+      if (!alive) return;
+      updated = true;
+      setIcloud(status);
+    });
+    void api
+      .getIcloudStatus()
+      .then((status) => alive && !updated && setIcloud(status))
+      .catch(() => {});
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, []);
+  return { icloud, setIcloud };
 }
 
 /**
@@ -120,4 +149,36 @@ export function useAppSettings(page: string, say: (text: string, alert?: boolean
     };
   }, [page]);
   return { settings, setSettings };
+}
+
+/**
+ * A restored library starts with iCloud sync off (docs/decisions.md): whether a restore made
+ * through `surface` just turned it off, so its result can say so and offer the way back.
+ * `restored` is called once the restore went through; it reads the status again, and the status's
+ * own events are followed after it.
+ */
+export function useIcloudAfterRestore(icloud: IcloudStatus | null, setIcloud: (status: IcloudStatus) => void, surface: string | null) {
+  const [wasOn, setWasOn] = useState(false);
+  const [done, setDone] = useState(false);
+  const enabled = !!icloud?.enabled;
+  const enabledRef = useRef(enabled);
+  enabledRef.current = enabled;
+  // As the surface opens: what a restore made from it would turn off.
+  useEffect(() => {
+    setWasOn(enabledRef.current);
+    setDone(false);
+  }, [surface]);
+  // A status that answers only after the surface opened still counts as «was on».
+  useEffect(() => {
+    if (enabled && !done) setWasOn(true);
+  }, [enabled, done]);
+  const restored = useCallback(async () => {
+    if (!capabilities.icloud_sync) return;
+    setDone(true);
+    const now = await api.getIcloudStatus().catch(() => null);
+    if (now) setIcloud(now);
+  }, [setIcloud]);
+  // From the status as it stands, not from one read of it: sync that goes off a moment after the
+  // restore answered (its event comes later) is still said.
+  return { turnedOff: done && wasOn && !enabled, restored };
 }

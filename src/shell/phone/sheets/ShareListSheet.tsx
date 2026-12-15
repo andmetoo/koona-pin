@@ -1,3 +1,5 @@
+import { capabilities } from "../../../platform/capabilities";
+import { askTurnOnSync } from "../../../components/storeFlow";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, ChevronDown, Copy, ExternalLink, FileText, Link2, Pencil, Share2, Trash2, X } from "lucide-react";
 import type { Bookmark, Collection, Feed } from "../../../types";
@@ -1305,14 +1307,20 @@ export function ShareListSheet({ props: { scope } }: { props: ShareListSheetProp
             {visibility === "author" && !isSupporter && showAuthorTier ? (
               <div className="sl-info" data-share-supporter-info>
                 <p className="ph-meta">
-                  {t(app.supporter?.store_entitled ? "phone.shareList.linkEmailHint" : "phone.shareList.authorRequiresSupporter")}
+                  {t(app.supporter?.store_entitled ? (capabilities.icloud_sync ? "icloud.supporter.authorHint" : "phone.shareList.linkEmailHint") : "phone.shareList.authorRequiresSupporter")}
                 </p>
                 <Button
                   compact
                   kind="soft"
-                  onClick={() => app.setSurface(app.supporter?.store_entitled ? "signIn" : "supporter")}
+                  onClick={() => {
+                    if (!app.supporter?.store_entitled) return app.setSurface("supporter");
+                    // The App Store's owner: the optional email of the Supporter sheet where iCloud sync needs none, else the sign-in.
+                    if (!capabilities.icloud_sync) return app.setSurface("signIn");
+                    askTurnOnSync();
+                    app.setSurface("supporter");
+                  }}
                 >
-                  {t(app.supporter?.store_entitled ? "supporter.signIn" : "bundle.openSupporter")}
+                  {t(app.supporter?.store_entitled ? (capabilities.icloud_sync ? "icloud.supporter.addEmail" : "supporter.signIn") : "bundle.openSupporter")}
                 </Button>
               </div>
             ) : (

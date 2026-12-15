@@ -65,4 +65,9 @@ in_app_notices: boolean,
  * site when sharing, and Help in place of the site among the starter links. Apart from
  * `purchase`: the Mac build is an App Store build before it can sell through StoreKit.
  */
-app_store: boolean, };
+app_store: boolean, 
+/**
+ * iCloud sync (commercial/sync/icloud.rs): the App Store builds only, the Mac's and the
+ * iPhone's. Its commands exist nowhere else, so the interface asks this before any of them.
+ */
+icloud_sync: boolean, };

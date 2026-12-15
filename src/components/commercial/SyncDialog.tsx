@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Check, Monitor, RefreshCw, Smartphone, Tablet, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Plan, SyncAccount, SyncDevice, SyncStatus } from "../../types";
+import { capabilities } from "../../platform/capabilities";
 import { api, desktopApi } from "../../services/api";
 import { describeError, toCommandError } from "../../services/errors";
 import { failureText } from "../supporterFlow";
@@ -90,7 +91,7 @@ export function SyncDialog({
   }, []);
 
   /** Runs a command; its status is shown, a failure stays in the dialog. Returns whether it worked. */
-  const run = async (action: () => Promise<SyncStatus | void>): Promise<SyncStatus | null> => {
+  const run = async (action: () => Promise<SyncStatus | void>, turningOn = false): Promise<SyncStatus | null> => {
     setBusy(true);
     setError(null);
     try {
@@ -98,7 +99,8 @@ export function SyncDialog({
       if (next) onStatus(next);
       return next ?? status;
     } catch (err) {
-      setError(failureText(err, t));
+      // One sync mode a library: turning the relay's sync on answers `conflict`, with no detail, while iCloud sync is on.
+      setError(turningOn && capabilities.icloud_sync && toCommandError(err).code === "conflict" ? t("icloud.relayConflict") : failureText(err, t));
       return null;
     } finally {
       setBusy(false);
@@ -142,7 +144,7 @@ export function SyncDialog({
     else if (kind === "renew") onRenew();
     else if (kind === "signIn") onSignIn();
     else if (kind === "join") void run(api.joinSyncAgain);
-    else if (kind === "addAgain") void run(() => api.enableSync(status.device.name));
+    else if (kind === "addAgain") void run(() => api.enableSync(status.device.name), true);
     else if (kind === "startOver") setOpened({ kind: "startOver" });
     else if (kind === "review" && banner.notice) {
       const notice = status.notices.find((n) => n.id === banner.notice);
@@ -189,7 +191,7 @@ export function SyncDialog({
       />
     );
 
-  if (view === "setup") return <SetupDialog key="setup" status={status} busy={busy} error={error} onClose={onClose} onOpen={onOpen} onTurnOn={(name) => void run(() => api.enableSync(name))} />;
+  if (view === "setup") return <SetupDialog key="setup" status={status} busy={busy} error={error} onClose={onClose} onOpen={onOpen} onTurnOn={(name) => void run(() => api.enableSync(name), true)} />;
 
   if (view === "pairHub" && status.pairing?.code) {
     const pairing = status.pairing;

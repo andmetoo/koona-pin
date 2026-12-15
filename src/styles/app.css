@@ -2875,6 +2875,32 @@
   .app-dialog:focus-visible {
     outline: none;
   }
+  /* iCloud sync's overview (IcloudSyncDialog): more below the fold fades out instead of ending in a
+     cut line. A mask, not a strip of colour: the dialog is translucent, and a strip would show.
+     What the keyboard scrolls to stops above the fade. */
+  .icloud-more {
+    scroll-padding-bottom: 20px;
+    mask-image: linear-gradient(to top, transparent, #000 20px);
+  }
+  /* iCloud sync's exchange under way (IcloudSyncDialog): how much is left is not known, so the
+     bar only says that it runs. Without motion it rests, filled. */
+  .icloud-running > span {
+    animation: icloud-running 1.6s var(--ease-decel) infinite;
+  }
+  @keyframes icloud-running {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .icloud-running > span {
+      width: 100%;
+      animation: none;
+    }
+  }
   .add-sheet::backdrop,
   .app-dialog::backdrop,
   dialog[data-drawer]::backdrop {
@@ -4001,6 +4027,28 @@
 :root[data-platform] dialog.app-dialog[open] {
   inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px);
+}
+/* iCloud sync's dialog on a phone (IcloudSyncDialog): it keeps inside the safe areas sideways too,
+   and every control is a finger's target, 48 px at least; the quiet text buttons keep their look
+   and get the height. */
+:root[data-platform] dialog.app-dialog[open]:has([data-icloud-view]) {
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 32px);
+}
+:root[data-platform] dialog.app-dialog:has([data-icloud-view]) button {
+  min-height: 48px;
+  min-width: 48px;
+}
+:root[data-platform] dialog.app-dialog [data-icloud-view] a,
+:root[data-platform] dialog.app-dialog [data-icloud-view] button:not([role="radio"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+:root[data-platform] dialog.app-dialog [data-icloud-view] a {
+  min-height: 48px;
+}
+:root[data-platform] dialog.app-dialog [data-icloud-banner] button {
+  justify-content: flex-start;
 }
 :root[data-platform] dialog[data-drawer] {
   top: var(--safe-top);

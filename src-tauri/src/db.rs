@@ -776,6 +776,21 @@ pub fn get_bookmarks_by_ids(conn: &Connection, ids: &[i64]) -> Result<Vec<Bookma
     Ok(items)
 }
 
+/// Those of `uids` that are bookmarks outside the trash, with their tags, in no particular order:
+/// sync names its records by uid, and the interface names the bookmarks behind them and opens
+/// them to edit. One in the trash is not named: it is counted with the records that have no title.
+pub fn get_bookmarks_by_uids(conn: &Connection, uids: &[String]) -> Result<Vec<Bookmark>> {
+    let uids = serde_json::to_string(uids).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+    let mut items = conn
+        .prepare(&format!(
+            "SELECT {BOOKMARK_COLUMNS} FROM bookmarks WHERE deleted_at IS NULL AND uid IN (SELECT value FROM json_each(?1))"
+        ))?
+        .query_map([uids], bookmark_row)?
+        .collect::<Result<Vec<_>>>()?;
+    attach_tags(conn, &mut items)?;
+    Ok(items)
+}
+
 /// The order of the list (NP-114, Р-59). The trash is always read newest
 /// deletion first, whatever is chosen.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -2649,6 +2664,20 @@ mod tests {
         }
         let data = dirs::data_dir().unwrap();
         assert_eq!(db_path(), data.join("Koona").join("Pin").join("koonapin.db"));
+    }
+
+    #[test]
+    fn bookmarks_are_found_by_the_uids_sync_names_them_by() {
+        let conn = setup_test_db();
+        let bookmark = insert_or_update_bookmark(&conn, "https://example.com/uid", "By uid", None, None, None, "example.com", None, None, Source::App).unwrap();
+        let uid: String = conn.query_row("SELECT uid FROM bookmarks WHERE id = ?1", [bookmark.id], |r| r.get(0)).unwrap();
+        let found = get_bookmarks_by_uids(&conn, &[uid, "no-such-uid".into()]).unwrap();
+        assert_eq!(found.iter().map(|b| b.title.as_str()).collect::<Vec<_>>(), ["By uid"]);
+        assert!(get_bookmarks_by_uids(&conn, &[]).unwrap().is_empty());
+        // The trash is a flag on the row: a trashed bookmark is not offered to edit.
+        let uid: String = conn.query_row("SELECT uid FROM bookmarks WHERE id = ?1", [bookmark.id], |r| r.get(0)).unwrap();
+        trash_bookmark(&conn, bookmark.id).unwrap();
+        assert!(get_bookmarks_by_uids(&conn, &[uid]).unwrap().is_empty());
     }
 
     #[test]
