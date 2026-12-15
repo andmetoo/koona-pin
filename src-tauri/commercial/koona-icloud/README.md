@@ -308,7 +308,7 @@ says other devices' changes are in the library (the same value the relay's sessi
 | `AccountSwitched` | Another account is signed in. Nothing was sent to it. | `start` (this library into that account) or `turn_off`. |
 | `ZoneDeleted` | The zone was deleted from another device. | `start` or `turn_off`. Nothing is uploaded again by itself. |
 | `ZonePurged` | The person deleted the app's iCloud data in Settings. | `start` or `turn_off`. Nothing is uploaded again by itself. |
-| `UpdateNeeded` | The library moved to a container this build cannot reach, or the zone's own record asks for a newer build (below). Nothing is sent or fetched; the library stays as it is. | By itself, in a build whose container is that one and which reads the zone's record. |
+| `UpdateNeeded` | The library moved to a container this build cannot reach, or the zone's own record asks for a newer build (below). Nothing is sent and nothing more is fetched; nothing is deleted. | By itself, in a build whose container is that one and which reads the zone's record. |
 
 An encrypted data reset (Advanced Data Protection keys) is no pause: the zone is made again and
 every device uploads what it has, also when the app quit between hearing of the reset and the next
@@ -360,10 +360,15 @@ changes from the start.
 - **Stopping older builds** (`m` in the zone's `Library` record, `LibraryState::min`). The record
   may name the lowest model a build needs to sync with the zone. A build below it, and a build
   that meets a newer layout of that record (`v` above its own), stops: `Pause::UpdateNeeded`,
-  nothing sent, nothing more fetched, the library as it is, until the app is updated. It checks
-  when the record is fetched, when a save of the record conflicts, and before every call, so no
-  other pause that comes and goes opens the zone again. A library that joins such a zone uploads
-  nothing. Every build carries `m` on unchanged with its own edits of the record, and a join
+  nothing sent and nothing more fetched until the app is updated. The page that brought the
+  record is in the library (each record says itself whether this build may read it), so a library
+  that joins such a zone gets what that page held and uploads nothing. It checks when the record
+  is fetched, when a save of the record conflicts, and before every call, so no other pause that
+  comes and goes opens the zone again. The record is learned from a fetch: `send` alone does not
+  fetch, so the app fetches before it sends. The zone's own record, when this device has one to
+  save, goes first and alone, so a conflict on it stops the rest. A CloudKit deletion of a
+  record goes up again only once the fetch that reported it has ended with the zone open to
+  this build; in a zone that asks for a newer build it is left for that build. Every build carries `m` on unchanged with its own edits of the record, and a join
   keeps the higher one, so it never goes down. No build sets it yet.
 
   This is the only way to change something about a zone that cannot be rolled out record by

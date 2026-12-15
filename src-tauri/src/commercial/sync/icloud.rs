@@ -423,10 +423,11 @@ impl Core {
     }
 
     /// Local changes go out; what they met in iCloud (a conflict joined) is followed by a whole
-    /// exchange.
+    /// exchange. A fetch comes first: only a fetch says that the zone asks for a newer build,
+    /// and into such a zone nothing may go.
     pub fn send(&self) -> Outcome {
         let mut again = false;
-        let outcome = self.exchange(|driver| driver.send().map(|more| again = more));
+        let outcome = self.exchange(|driver| driver.fetch().and_then(|()| driver.send()).map(|more| again = more));
         if outcome == Outcome::Synced && again {
             return self.sync();
         }

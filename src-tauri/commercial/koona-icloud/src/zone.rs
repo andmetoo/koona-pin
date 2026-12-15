@@ -78,7 +78,8 @@ impl LibraryState {
         if serde_json::from_str::<u64>(version.get()).map_err(damaged)? > codec::FORMAT {
             return Err(Unreadable::Newer);
         }
-        let min = top.remove("m").map(|raw| serde_json::from_str::<i64>(raw.get()).map_err(damaged)).transpose()?;
+        // A minimum that is no number this build reads can only be a newer build's.
+        let min = top.remove("m").map(|raw| serde_json::from_str::<i64>(raw.get()).map_err(|_| Unreadable::Newer)).transpose()?;
         if min.is_some_and(|min| min > codec::MODEL) {
             return Err(Unreadable::Newer);
         }
@@ -204,6 +205,10 @@ mod tests {
         // One above this build's is not this build's to read.
         let newer = format!("{{\"v\":1,\"m\":{}}}", model + 1);
         assert_eq!(LibraryState::decode(&codec::deflate(newer.as_bytes())), Err(Unreadable::Newer));
-        assert!(matches!(LibraryState::decode(&codec::deflate(b"{\"v\":1,\"m\":\"x\"}")), Err(Unreadable::Damaged(_))));
+        // Nor is one written in a way this build does not read.
+        for odd in ["\"18\"", "18.5", "99999999999999999999", "null", "{}"] {
+            let json = format!("{{\"v\":1,\"m\":{odd}}}");
+            assert_eq!(LibraryState::decode(&codec::deflate(json.as_bytes())), Err(Unreadable::Newer), "{odd}");
+        }
     }
 }

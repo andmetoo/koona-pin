@@ -845,6 +845,7 @@ fn a_conflict_on_the_zones_record_that_asks_for_a_newer_build_stops_this_one() {
     assert!(matches!(a.driver.send(), Err(Error::Paused(Pause::UpdateNeeded))));
     assert_eq!(a.status().pause, Some(Pause::UpdateNeeded));
     assert_eq!(server(&zone, "library").unwrap().state, newer);
+    assert!(server(&zone, uid(11)).is_none(), "the zone's record went first, and nothing after it");
     assert!(matches!(a.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
 }
 
@@ -861,6 +862,8 @@ fn a_library_does_not_join_a_zone_that_asks_for_a_newer_build() {
     b.driver.start(Start::Join(zone.clone())).unwrap();
     assert!(matches!(b.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
     assert!(server(&zone, uid(20)).is_none(), "nothing of this library went into the zone");
+    assert_eq!(b.status().unsent, 0, "and nothing was flagged to go: the zone was not read whole");
+    assert_eq!(one::<i64>(&b.db(), "SELECT count(*) FROM icloud_meta WHERE key = 'upload_all'"), 1);
     // What the first fetch brought with the zone's record is in the library (each record says
     // itself whether this build may read it); the gate is on what this build writes.
     b.restart(true);

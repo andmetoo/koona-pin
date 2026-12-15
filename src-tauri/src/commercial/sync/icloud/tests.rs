@@ -646,6 +646,22 @@ fn a_zone_that_asks_for_a_newer_build_is_in_the_status() {
 }
 
 #[test]
+fn local_changes_do_not_go_into_a_zone_that_asks_for_a_newer_build_unseen() {
+    let _cloud = cloud();
+    let a = Device::first();
+    a.add("a", "A");
+    assert_eq!(a.core.sync(), Outcome::Synced);
+    let zone = a.zone();
+    let asks = format!("{{\"v\":1,\"m\":{}}}", MODEL + 1);
+    fake::put(&Record { zone: zone.clone(), name: "library".into(), kind: "Library".into(), version: MODEL + 1, state: deflate(&asks), system: None });
+    // An edit sends without a whole exchange: it still learns of the zone's record first.
+    a.add("b", "B");
+    assert_eq!(a.core.send(), Outcome::Paused);
+    assert_eq!(a.core.status().pause, Some(IcloudPause::UpdateNeeded));
+    assert!(fake::record(&zone, &a.uid("b")).is_none());
+}
+
+#[test]
 fn a_blocked_move_and_records_of_a_newer_build_are_in_the_status() {
     let _cloud = cloud();
     let mut a = Device::first();
