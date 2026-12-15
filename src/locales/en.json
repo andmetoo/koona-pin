@@ -2901,7 +2901,7 @@
       },
       "update_needed": {
         "title": "Update Koona Pin to keep syncing",
-        "body": "Another of your devices has a newer version and moved this library where only that version reaches. Nothing was deleted."
+        "body": "Another of your devices has a newer version, and this library now needs that version to sync. Nothing was deleted."
       },
       "not_supporter": {
         "title": "Sync is paused",

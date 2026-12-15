@@ -2901,7 +2901,7 @@
       },
       "update_needed": {
         "title": "Eşitlemeyi sürdürmek için Koona Pin'i güncelleyin",
-        "body": "Diğer cihazlarınızdan birinde daha yeni bir sürüm var ve bu kitaplığı yalnızca o sürümün ulaşabildiği yere taşıdı. Hiçbir şey silinmedi."
+        "body": "Diğer cihazlarınızdan birinde daha yeni bir sürüm var ve bu kitaplık artık yalnızca o sürümle eşitleniyor. Hiçbir şey silinmedi."
       },
       "not_supporter": {
         "title": "Eşitleme duraklatıldı",

@@ -734,7 +734,7 @@ fn a_send_into_a_zone_that_was_reset_learns_why_before_it_pauses() {
 }
 
 #[test]
-fn a_zone_whose_record_only_a_newer_build_reads_is_not_closed_by_this_one() {
+fn a_zone_whose_record_does_not_read_is_not_closed_by_this_one() {
     let _cloud = cloud();
     // An older zone appears after this device made its own: both were made at once.
     let mut a = Device::new(1);
@@ -743,7 +743,8 @@ fn a_zone_whose_record_only_a_newer_build_reads_is_not_closed_by_this_one() {
     let zone = a.zone();
     a.sync();
     let library = |zone: &str, json: &str| Record { zone: zone.into(), name: "library".into(), kind: "Library".into(), version: MODEL + 1, state: deflate(json), system: None };
-    fake::put(&library(&zone, "{\"v\":2,\"plan\":\"of a newer build\"}"));
+    // Not a record that asks for a newer build (that one pauses sync): one that does not read.
+    fake::put(&library(&zone, "{\"v\":1,\"closed\":5,\"plan\":\"of a newer build\"}"));
     let newer = server(&zone, "library").unwrap().state;
     assert_eq!(a.sync().kept, 1);
     let older = "library-00000000-0000-7000-8000-000000000001";
@@ -772,6 +773,99 @@ fn a_zone_whose_record_only_a_newer_build_reads_is_not_closed_by_this_one() {
     assert_eq!(closed.closed.unwrap().zone, older);
     assert!(closed.sections.contains_key("plan"), "with what the newer build wrote");
     assert!(server(older, uid(10)).is_some() && server(older, uid(11)).is_some());
+}
+
+fn zone_record(zone: &str, json: String) -> Record {
+    Record { zone: zone.into(), name: "library".into(), kind: "Library".into(), version: MODEL + 1, state: deflate(&json), system: None }
+}
+
+#[test]
+fn a_zone_that_asks_for_a_newer_build_stops_this_one_until_the_update() {
+    let _cloud = cloud();
+    let mut a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    // A newer build changed what the zone holds and says so in the zone's own record.
+    fake::put(&zone_record(&zone, format!("{{\"v\":1,\"m\":{},\"plan\":\"of a newer build\"}}", MODEL + 1)));
+    let newer = server(&zone, "library").unwrap().state;
+    a.add(11, "https://example.com/b", "made before the record was seen");
+    assert!(matches!(a.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert!(server(&zone, uid(11)).is_none(), "nothing more goes into the zone");
+    assert_eq!(server(&zone, "library").unwrap().state, newer, "and its record is as the newer build left it");
+    assert_eq!(a.count("bookmarks"), 2, "the library stays as it is");
+
+    // Kept across a restart, with or without the transport's state, and by every call.
+    a.restart(true);
+    assert_eq!(a.status().pause, Some(Pause::UpdateNeeded));
+    assert!(matches!(a.driver.send(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert!(matches!(a.driver.fetch(), Err(Error::Paused(Pause::UpdateNeeded))));
+    a.restart(false);
+    assert!(matches!(a.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
+    // Another pause that came and went does not open the zone again.
+    a.db().execute("DELETE FROM icloud_meta WHERE key = 'pause'", []).unwrap();
+    a.restart(true);
+    assert!(matches!(a.driver.send(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert!(server(&zone, uid(11)).is_none());
+
+    // A newer layout of the record stops this build as well.
+    let mut b = Device::first(2);
+    let other = b.zone();
+    fake::put(&zone_record(&other, "{\"v\":2}".into()));
+    b.add(20, "https://example.com/c", "C");
+    assert!(matches!(b.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert!(server(&other, uid(20)).is_none());
+    b.restart(true);
+    assert!(matches!(b.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
+
+    // The update: a build of the model the zone asks for goes on by itself, with what waited.
+    // (Here the record is rewritten, kept and in the zone, as that build would read it.)
+    let readable = format!("{{\"v\":1,\"m\":{MODEL},\"plan\":\"of a newer build\"}}");
+    fake::put(&zone_record(&zone, readable.clone()));
+    a.db().execute("UPDATE icloud_records SET held = ?1 WHERE name = 'library'", [deflate(&readable)]).unwrap();
+    a.restart(true);
+    let status = a.sync();
+    assert_eq!((status.pause, status.kept, status.unsent), (None, 0, 0));
+    assert!(server(&zone, uid(11)).is_some(), "what waited went up");
+    assert_eq!(server_json(&zone, "library"), readable, "and the zone's record keeps what it asks for");
+}
+
+#[test]
+fn a_conflict_on_the_zones_record_that_asks_for_a_newer_build_stops_this_one() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    fake::put(&zone_record(&zone, format!("{{\"v\":1,\"m\":{}}}", MODEL + 1)));
+    let newer = server(&zone, "library").unwrap().state;
+    // This device saves the zone's record on the tag it has, before it fetched the newer one.
+    a.db().execute("UPDATE icloud_records SET flags = 1 WHERE name = 'library'", []).unwrap();
+    a.add(11, "https://example.com/b", "B");
+    assert!(matches!(a.driver.send(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert_eq!(a.status().pause, Some(Pause::UpdateNeeded));
+    assert_eq!(server(&zone, "library").unwrap().state, newer);
+    assert!(matches!(a.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
+}
+
+#[test]
+fn a_library_does_not_join_a_zone_that_asks_for_a_newer_build() {
+    let _cloud = cloud();
+    let a = Device::first(1);
+    a.add(10, "https://example.com/a", "A");
+    a.sync();
+    let zone = a.zone();
+    fake::put(&zone_record(&zone, format!("{{\"v\":1,\"m\":{}}}", MODEL + 1)));
+    let mut b = Device::new(2);
+    b.add(20, "https://example.com/b", "B");
+    b.driver.start(Start::Join(zone.clone())).unwrap();
+    assert!(matches!(b.driver.sync(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert!(server(&zone, uid(20)).is_none(), "nothing of this library went into the zone");
+    // What the first fetch brought with the zone's record is in the library (each record says
+    // itself whether this build may read it); the gate is on what this build writes.
+    b.restart(true);
+    assert!(matches!(b.driver.send(), Err(Error::Paused(Pause::UpdateNeeded))));
+    assert!(server(&zone, uid(20)).is_none());
 }
 
 #[test]

@@ -3037,7 +3037,7 @@
       },
       "update_needed": {
         "title": "Atualize o Koona Pin para continuar sincronizando",
-        "body": "Outro dos seus dispositivos tem uma versão mais nova e levou esta biblioteca para onde só essa versão chega. Nada foi excluído."
+        "body": "Outro dos seus dispositivos tem uma versão mais nova, e agora esta biblioteca precisa dessa versão para sincronizar. Nada foi excluído."
       },
       "not_supporter": {
         "title": "A sincronização está pausada",

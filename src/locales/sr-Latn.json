@@ -3037,7 +3037,7 @@
       },
       "update_needed": {
         "title": "Ažurirajte Koona Pin da bi sinhronizacija trajala",
-        "body": "Drugi vaš uređaj ima noviju verziju i premestio je ovu biblioteku na mesto do kog dopire samo ta verzija. Ništa nije obrisano."
+        "body": "Drugi vaš uređaj ima noviju verziju i ova biblioteka se sada sinhronizuje samo s tom verzijom. Ništa nije obrisano."
       },
       "not_supporter": {
         "title": "Sinhronizacija je pauzirana",

@@ -62,7 +62,8 @@ pub enum IcloudNotice {
     TooLarge,
     /// Records kept as they came because only a newer build reads them (`kept`): update to see them.
     NewerRecords,
-    /// The library moved to a place only a newer build reaches (the `update_needed` pause).
+    /// Only a newer build may sync the library: it moved to a place only that build reaches,
+    /// or its zone asks for a newer build (the `update_needed` pause).
     UpdateNeeded,
     /// The library cannot move to its new place before an update (`move_needs_update`).
     MoveBlocked,

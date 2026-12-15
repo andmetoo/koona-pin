@@ -628,6 +628,24 @@ fn a_move_only_an_update_can_follow_is_in_the_status() {
 }
 
 #[test]
+fn a_zone_that_asks_for_a_newer_build_is_in_the_status() {
+    let _cloud = cloud();
+    let a = Device::first();
+    a.add("a", "A");
+    assert_eq!(a.core.sync(), Outcome::Synced);
+    let zone = a.zone();
+    let asks = format!("{{\"v\":1,\"m\":{}}}", MODEL + 1);
+    fake::put(&Record { zone: zone.clone(), name: "library".into(), kind: "Library".into(), version: MODEL + 1, state: deflate(&asks), system: None });
+    a.add("b", "B");
+    assert_eq!(a.core.sync(), Outcome::Paused);
+    let status = a.core.status();
+    assert_eq!((status.phase, status.pause), (IcloudPhase::Paused, Some(IcloudPause::UpdateNeeded)));
+    assert!(status.notices.contains(&IcloudNotice::UpdateNeeded));
+    assert!(fake::record(&zone, &a.uid("b")).is_none(), "nothing more goes into the zone");
+    assert_eq!(a.titles(), ["A", "B"], "the library stays as it is");
+}
+
+#[test]
 fn a_blocked_move_and_records_of_a_newer_build_are_in_the_status() {
     let _cloud = cloud();
     let mut a = Device::first();
@@ -643,10 +661,11 @@ fn a_blocked_move_and_records_of_a_newer_build_are_in_the_status() {
     assert_eq!((status.kept, status.notices.clone()), (1, vec![IcloudNotice::NewerRecords]));
     assert_eq!(fake::record(&zone, &unknown).unwrap().state, b"of a newer build");
 
-    // The zone's own record is one only a newer build reads, and an older zone of the same
-    // moment shows up: this build may not close its zone, so the move waits for an update.
+    // The zone's own record does not read (one that asks for a newer build pauses sync), and an
+    // older zone of the same moment shows up: this build may not close its zone, so the move
+    // waits.
     let library = |zone: &str, json: &str| Record { zone: zone.into(), name: "library".into(), kind: "Library".into(), version: MODEL + 1, state: deflate(json), system: None };
-    fake::put(&library(&zone, r#"{"v":2,"plan":"of a newer build"}"#));
+    fake::put(&library(&zone, r#"{"v":1,"closed":5,"plan":"of a newer build"}"#));
     assert_eq!(a.core.sync(), Outcome::Synced);
     assert_eq!(a.core.status().kept, 2);
     let older = "library-00000000-0000-7000-8000-000000000001";

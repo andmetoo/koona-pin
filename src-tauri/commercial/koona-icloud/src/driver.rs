@@ -141,7 +141,9 @@ pub enum Pause {
     ZoneDeleted,
     /// The person deleted the app's iCloud data in Settings. Nothing is uploaded again by itself.
     ZonePurged,
-    /// The library moved to a place only a newer build can reach.
+    /// Only a newer build may sync this library: it moved to a place only that build can reach,
+    /// or its zone's own record asks for a newer build (a newer layout, or a minimum model above
+    /// this build's). Nothing is sent or fetched; the update goes on by itself.
     UpdateNeeded,
 }
 
@@ -187,8 +189,8 @@ pub struct Status {
     /// The library is moving to this zone (its own was closed, or an older one was made at the
     /// same moment).
     pub moving_to: Option<String>,
-    /// The move waits for an update of the app: this device must close its zone, and the zone's
-    /// own record is one only a newer build may read. Sync goes on where it is.
+    /// The move waits: this device must close its zone, and the zone's own record does not
+    /// read. Sync goes on where it is.
     pub move_needs_update: bool,
     /// The last failure by CloudKit's code, of a command, a fetch or a save; none after a clean
     /// round.
@@ -363,6 +365,14 @@ fn follow(conn: &Connection, zone: &str, library: Option<&LibraryState>) -> Resu
         }
     }
     Ok(())
+}
+
+/// The zone's own record asks for a newer build: its layout is newer, or its minimum model is
+/// above this build's. Such a zone is not this build's to write to or to read on: whatever the
+/// newer build changed about the zone, this build would undo it.
+fn gated(conn: &Connection) -> Result<bool> {
+    let kept = row(conn, LIBRARY_NAME)?.filter(|row| row.flags & KEPT != 0).and_then(|row| row.held);
+    Ok(kept.is_some_and(|held| matches!(LibraryState::decode(&held), Err(Unreadable::Newer))))
 }
 
 /// Flags what this replica changed since the last call.
@@ -834,16 +844,19 @@ impl Core {
                     }
                     follow(conn, &zone, absorbed.library.as_ref())?;
                     set_meta(conn, ENGINE_STATE, Some(&state))?;
-                    Ok((absorbed, meta(conn, MOVING_TO)?.is_some()))
+                    Ok((absorbed, meta(conn, MOVING_TO)?.is_some(), gated(conn)?))
                 })?;
-                let (absorbed, moving) = absorbed;
+                let (absorbed, moving, gated) = absorbed;
                 {
                     let mut shared = self.shared();
                     shared.zone_made |= fetched;
                     shared.moving = moving;
                 }
                 self.applied(absorbed.applied);
-                if fetched {
+                if gated {
+                    // The page was taken, with the state that covers it; nothing more is.
+                    self.pause(Pause::UpdateNeeded);
+                } else if fetched {
                     self.notify(Notice::Status);
                 }
                 Ok(Reply::Nothing)
@@ -968,6 +981,10 @@ impl Core {
                         let absorbed = absorb(conn, vec![incoming])?;
                         // The zone's own record may say the zone is closed, as a fetched one may.
                         follow(conn, zone, absorbed.library.as_ref())?;
+                        // Or that it asks for a newer build.
+                        if gated(conn)? {
+                            pause = Some(Pause::UpdateNeeded);
+                        }
                         merge_applied(&mut applied, absorbed.applied);
                         if row(conn, &failure.name)?.is_some_and(|row| row.flags & UNSENT != 0) {
                             requeue.push(failure.name.clone());
@@ -1388,22 +1405,44 @@ impl Driver {
         Ok(())
     }
 
-    /// After a sign-out: sync goes on when the same account is back (the library's zone is in
-    /// it), and waits for the person when another one is.
+    /// Before every call that reaches iCloud: a pause that ended by itself is lifted, and a zone
+    /// whose own record asks for a newer build pauses, whatever else paused sync since it came.
     fn resume(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
         self.replaced(guard)?;
+        self.lift(guard)?;
+        let open = {
+            let shared = self.core.shared();
+            shared.zone.is_some() && shared.pause.is_none()
+        };
+        if open && self.core.tx(gated)? {
+            self.core.pause(Pause::UpdateNeeded);
+        }
+        Ok(())
+    }
+
+    /// After a sign-out: sync goes on when the same account is back (the library's zone is in
+    /// it), and waits for the person when another one is. After an update of the app: sync goes
+    /// on when this build is the one the library waited for.
+    fn lift(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
         let pause = self.core.shared().pause;
         if pause == Some(Pause::UpdateNeeded) {
             // This build may be the update: it goes on once it reaches the container the
-            // library moved to.
-            let container = self.core.tx(|conn| meta(conn, MOVING_CONTAINER))?;
+            // library moved to, and reads the zone's own record.
+            let (container, gated) = self.core.tx(|conn| Ok((meta(conn, MOVING_CONTAINER)?, gated(conn)?)))?;
             let reachable = match container {
                 // Not knowing this build's container keeps the pause.
                 Some(container) => bridge::container().is_ok_and(|own| own == container),
                 None => true,
             };
-            if reachable {
-                self.core.tx(|conn| set_meta(conn, PAUSE, None))?;
+            if reachable && !gated {
+                self.core.tx(|conn| {
+                    if row(conn, LIBRARY_NAME)?.is_some_and(|row| row.flags & KEPT != 0) {
+                        // The zone's record is this build's to read now: the next fetch reads
+                        // it again with everything else that was kept, whatever model was noted.
+                        set_meta(conn, MODEL_SEEN, None)?;
+                    }
+                    set_meta(conn, PAUSE, None)
+                })?;
                 self.core.shared().pause = None;
                 self.core.notify(Notice::Status);
             }
@@ -1454,9 +1493,10 @@ impl Driver {
                 Ok(blocked)
             })?;
         if blocked {
-            // The zone's record is one only a newer build may read: this build cannot close the
-            // zone. Only the move waits (`Status::moving_to` and `kept` say so): the library
-            // goes on syncing where it is, as the other devices in the zone do.
+            // The zone's record does not read (one that asks for a newer build pauses sync
+            // before this): this build cannot close the zone. Only the move waits
+            // (`Status::moving_to` and `kept` say so): the library goes on syncing where it is,
+            // as the other devices in the zone do.
             return Ok(false);
         }
         if close {

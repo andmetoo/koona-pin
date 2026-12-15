@@ -3037,7 +3037,7 @@
       },
       "update_needed": {
         "title": "Aggiorna Koona Pin per continuare a sincronizzare",
-        "body": "Un altro dei tuoi dispositivi ha una versione più recente e ha spostato questa libreria dove arriva solo quella versione. Non è stato eliminato nulla."
+        "body": "Un altro dei tuoi dispositivi ha una versione più recente, e ora questa libreria si sincronizza solo con quella versione. Non è stato eliminato nulla."
       },
       "not_supporter": {
         "title": "La sincronizzazione è in pausa",
