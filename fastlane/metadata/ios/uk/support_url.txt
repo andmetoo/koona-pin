@@ -1,1 +1,1 @@
-https://koona.app/pin/feedback
+https://koona.app/pin/feedback?from=appstore

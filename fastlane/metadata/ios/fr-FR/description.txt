@@ -37,7 +37,7 @@ Confidentialité d’abord, sur votre iPhone
 Gratuit, avec Supporter en option
 Tout ce qui précède est gratuit et sans compte. Supporter ajoute :
 • Synchronisation chiffrée de bout en bout entre iPhone et Mac
-• Synchronisation via iCloud, sans compte
+• Ou via votre propre iCloud : sans compte Koona, illisible pour Koona
 • Thèmes de lecture Papier et Sépia
 • Listes d’auteurs sur addme.dev/pin (jusqu’à 5 listes actives)
 • L’icône cœur Supporter

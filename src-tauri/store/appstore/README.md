@@ -26,9 +26,9 @@ Character limits are Apple's; the counts were checked.
 | Availability | Every storefront except **France** (no French encryption declaration yet, see "Export compliance") and **China mainland** (an app there needs an ICP filing, which only a Chinese legal entity can hold). Release: **Manually release this version**, as Play's managed publishing |
 | Copyright | `© 2026` and the developer's registered business name, as in [LICENSE-COMMERCIAL.md](../../../LICENSE-COMMERCIAL.md) |
 | Version "What's New" | Below |
-| Support URL | https://koona.app/pin/feedback (the site's feedback form; the help pages are at https://koona.app/pin/help/) |
+| Support URL | https://koona.app/pin/feedback?from=appstore (the site's feedback form; the help pages are at https://koona.app/pin/help/) |
 | Marketing URL | https://koona.app/pin/ |
-| Privacy Policy URL | https://koona.app/pin/privacy |
+| Privacy Policy URL | https://koona.app/pin/privacy?from=appstore (the mark the app itself opens the site with: a visit with it shows no plans, prices or downloads; `koona-site`, `shared/store.js`) |
 | Terms of Use (License Agreement) | Apple's standard EULA, with the terms linked in the description (the description below does that; the terms page also carries Apple's minimum terms: Apple is not a party, third-party beneficiary). The other way is the custom license: https://koona.app/pin/terms/ in the "License Agreement" field. Pick one and keep it |
 | Account deletion URL (shown to App Review, not a store field) | https://koona.app/pin/delete-account/ (in the app: You & sync, the Supporter card, "Delete account…") |
 | Sign in with Apple | Not needed (guideline 4.8): the only sign-in is the app's own email code, not a third-party or social login |
@@ -183,7 +183,7 @@ The "nutrition label", from what the app sends, read from the code. Answer in Ap
 
 **Not collected, with the reason:**
 
-- **The library** (links, titles, notes, tags, collections, feeds, reading progress): on the device. With sync it travels end-to-end encrypted with a key only the person's devices hold; the relay cannot read it and keeps nothing.
+- **The library** (links, titles, notes, tags, collections, feeds, reading progress): on the device. With sync through the relay it travels end-to-end encrypted with a key only the person's devices hold; the relay cannot read it and keeps nothing.
 - **The library in iCloud** (iCloud sync, the App Store builds): kept in the private CloudKit database of the person's own Apple Account (`iCloud.app.koona.pin`), in encrypted fields. The developer has no access to a private database and nothing of it reaches Koona's servers, so by Apple's definition it is not data the developer collects; no answer of the label changes with it. The privacy policy has a paragraph on it («iCloud sync»).
 - **Pages, feeds and pictures of saved links**: requested from the sites the person chose, from the phone (`metadata.rs`, `feeds/fetch.rs`); they never pass through Koona. For a site that names no icon the app asks Google's favicon service by the site's name, as every Koona Pin app does (owner, 14 December 2026; from 25 October until then the phones asked only the site): Google answers the request at once, the app keeps the picture, and nothing links it to the person. Read as Apple defines "collect" (data kept beyond answering a request in real time), this is not collected data; the description and the privacy policy say that the service is asked.
 - **The share extension**: no network, no Rust, no WebView; it writes the address, the page's title and the time into a queue file in the App Group container (`plugins/koona-share`). On the device only.
