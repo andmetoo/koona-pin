@@ -6,6 +6,7 @@ import type { Plan, SyncAccount, SyncDevice, SyncStatus } from "../../types";
 import { capabilities } from "../../platform/capabilities";
 import { api, desktopApi } from "../../services/api";
 import { describeError, toCommandError } from "../../services/errors";
+import { failureText } from "../supporterFlow";
 import { Icon } from "../icons";
 import { ConfirmDialog } from "../library/Dialogs";
 import { Button } from "../ui/Button";
@@ -99,7 +100,7 @@ export function SyncDialog({
       return next ?? status;
     } catch (err) {
       // One sync mode a library: turning the relay's sync on answers `conflict`, with no detail, while iCloud sync is on.
-      setError(turningOn && capabilities.icloud_sync && toCommandError(err).code === "conflict" ? t("icloud.relayConflict") : describeError(err));
+      setError(turningOn && capabilities.icloud_sync && toCommandError(err).code === "conflict" ? t("icloud.relayConflict") : failureText(err, t));
       return null;
     } finally {
       setBusy(false);
@@ -758,7 +759,7 @@ function StartOverDialog({ status, onStatus, onClose }: { status: SyncStatus; on
     try {
       setEmail(await api.sendStartOverCode());
     } catch (err) {
-      setError(describeError(err));
+      setError(failureText(err, t));
     } finally {
       setBusy(false);
     }
@@ -778,7 +779,7 @@ function StartOverDialog({ status, onStatus, onClose }: { status: SyncStatus; on
       // was too old (the effect below).
       setWaiting(true);
     } catch (err) {
-      setError(describeError(err));
+      setError(failureText(err, t));
       setBusy(false);
     }
   };

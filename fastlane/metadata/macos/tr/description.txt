@@ -1,0 +1,52 @@
+Dönüp bakmak istediğiniz makaleleri, tarifleri, videoları ve araçları açık sekmelerde boğulmadan ve bulut hesabına teslim etmeden saklayın.
+
+Koona Pin; Mac için hızlı, yerel öncelikli yer imi kitaplığı, çevrimdışı makale okuyucusu ve üç sütunlu RSS okuyucusudur. Hesapsız tek başına çalışır; Supporter planıyla iPhone için Koona Pin ile şifreli eşitleme yapar.
+
+Safari’den tek tıkla kaydedin
+• Yerleşik Safari uzantısını açın; pencere kapalıyken bile sayfaları tek tıkla kaydedin.
+• ⌘N tuşlayın, bağlantı yapıştırın veya pencereye bırakın; başlık ve kapak görseli otomatik alınır.
+• Sitede RSS, Atom veya JSON akışı varsa Koona Pin algılar; hemen takip edebilirsiniz.
+
+Yer imlerinizi ve akışlarınızı getirin
+• HTML’den tarayıcı yer imlerini (3 düzeye kadar klasörler koleksiyon, derin olanlar etiket olur), OPML akışlarını, .kpin listelerini veya Koona Pin yedeklerini içe aktarın.
+• İstediğiniz zaman HTML, JSON, CSV, OPML, .kpin veya Markdown olarak dışa aktarın.
+
+Gelen Kutusu’nu klavyeden ayırın
+• Yeni bağlantılar Gelen Kutusu’nda bekler; kaydetmek odağınızı bölmez.
+• Klavyeden tek tek ayırın: tutun, Okuma Listesi’ne gönderin, Çöp Kutusu’na taşıyın veya simge ve renkli iç içe koleksiyonlara yerleştirin.
+• Etiket ve not ekleyin, toplu düzenleyin ve dilediğiniz zaman geri alın.
+
+Yazdığınız anda bulun
+• Her dilde başlık, URL, not ve etiketlerde anında arama yapın.
+• Koleksiyon, etiket, Favoriler veya Okuma Listesi’ne göre gezinin. Yinelenenleri birleştirin, bozuk veya taşınmış bağlantıları denetleyin.
+
+Sonra okuyun ve çevrimdışı saklayın
+• Okuma Listesi kaldığınız yeri hatırlar. Okuma modu; seçtiğiniz yazı tipi, genişlik, boyut ve temayla sade metin sunar.
+• Makalelerin metin ve görsellerini çevrimdışı kopya olarak Mac’inize kaydedin, bağlantısız okuyun.
+
+Siteleri üç sütunda takip edin
+• RSS, Atom ve JSON akışlarını aracı sunucu olmadan doğrudan kendi sitelerinden izleyin.
+• Bugün, Tümü veya Kaydedilenler’de okuyun; saklamak istediğiniz yazıları kitaplığınıza kaydedin.
+
+Seçki listeleri oluşturun ve paylaşın
+• Paket bölümünde yer imi ve akışları adlandırılmış taslaklarda toplayın, küratör notları ekleyin, .kpin veya Markdown dışa aktarın.
+• addme.dev/pin üzerinde paylaşılabilir bağlantılar yayımlayın (Liste dışı, Topluluk veya Supporter Yazar) ve Listelerim’den yönetin.
+
+Tasarımı gereği gizlilik odaklı, Mac’inizde kalır
+• Kitaplığınız Mac’inizde tek dosyada durur; geri yüklenebilir günlük otomatik yedekler alınır.
+• Reklam, izleme, analiz, telemetri veya çökme raporu yoktur.
+• Sayfa, görsel ve akışlar doğrudan sitelerinden yüklenir; Google favicon hizmeti yalnızca site simge belirtmediğinde kullanılır. Koona ile yalnızca Supporter planları, isteğe bağlı uçtan uca şifreli eşitleme (yer imlerinizi hiç saklamayan bir aktarıcı üzerinden), liste yayımlama ve geri bildirimler için iletişim kurulur.
+
+Ücretsiz kullanım, isteğe bağlı Supporter
+Yukarıdaki her şey hesapsız ve ücretsizdir. İsteğe bağlı Supporter şunları ekler:
+• Mac ve iPhone arasında uçtan uca şifreli eşitleme
+• Kâğıt ve Sepya okuma temaları
+• addme.dev/pin üzerinde Yazar listeleri (en fazla 5 etkin liste)
+• Supporter kalp rozeti
+
+Mac’te yapılan Supporter satın alması iPhone’da da geçerlidir. Supporter Aylık, Supporter Yıllık (otomatik yenilenen) veya Supporter Tek seferlik satın alma (yenilemesiz) seçebilirsiniz. Fiyatlar onay öncesi uygulamada gösterilir.
+
+Ödeme onay anında Apple Hesabınızdan alınır. Abonelikler dönem bitiminden en az 24 saat önce iptal edilmedikçe yenilenir; ücret son 24 saatte tahsil edilir. App Store > adınız > Hesap Ayarları > Abonelikler’den veya Supporter penceresindeki “App Store’da yönet”ten yönetip iptal edebilirsiniz. “Satın alınanları geri yükle” Supporter penceresindedir.
+
+Kullanım Koşulları: https://koona.app/pin/terms/
+Gizlilik Politikası: https://koona.app/pin/privacy

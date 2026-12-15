@@ -3,8 +3,7 @@ import { ArrowRightLeft, BellRing, CheckCheck, Copy, ExternalLink, Inbox, Pencil
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { Feed, FeedDestination } from "../../types";
-import { describeError } from "../../services/errors";
-import { acceptFeedMove, feedName, markFeedRead, unsubscribeFeed, updateFeed } from "../../services/feeds";
+import { acceptFeedMove, describeFeedError, feedName, markFeedRead, unsubscribeFeed, updateFeed } from "../../services/feeds";
 import { MenuEntry } from "../ui/Menu";
 import { Dialog } from "../ui/Dialog";
 import { Field } from "../ui/Controls";
@@ -76,7 +75,7 @@ export function useFeedActions({
   const { t } = useTranslation();
   const [renaming, setRenaming] = useState<Feed | null>(null);
   const [unfollowing, setUnfollowing] = useState<Feed | null>(null);
-  const failed = (err: unknown) => onNotice(describeError(err), true);
+  const failed = (err: unknown) => onNotice(describeFeedError(err), true);
   const actions: FeedActions = {
     rename: setRenaming,
     destination: (feed, destination) =>
@@ -134,7 +133,7 @@ function RenameDialog({ feed, onClose }: { feed: Feed; onClose: () => void }) {
           setBusy(true);
           updateFeed(feed.uid, name.trim(), null).then(onClose, (err) => {
             setBusy(false);
-            setError(describeError(err));
+            setError(describeFeedError(err));
           });
         }}
       >

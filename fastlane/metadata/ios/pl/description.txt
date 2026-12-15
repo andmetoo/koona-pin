@@ -1,0 +1,49 @@
+Zachowuj artykuły, przepisy, filmy i narzędzia, do których chcesz wrócić, bez dziesiątek otwartych kart i bez powierzania zakładek kontu w chmurze.
+
+Koona Pin to szybka, lokalna biblioteka zakładek, czytnik artykułów i czytnik RSS na iPhone'a. Działa samodzielnie bez konta, a z planem Supporter zapewnia szyfrowaną synchronizację z Koona Pin na Maca.
+
+Zapisywanie jednym stuknięciem z dowolnej aplikacji
+• Stuknij „Udostępnij” w Safari lub dowolnej aplikacji i wybierz Koona Pin. Linki trafiają prosto do „Skrzynki odbiorczej”, nawet gdy aplikacja jest zamknięta.
+• Wklej lub wpisz adres, a tytuł i okładka pobiorą się automatycznie.
+• Gdy strona ma kanał RSS, Atom lub JSON, Koona Pin go wykryje i pozwoli dodać jednym stuknięciem.
+
+Porządkowanie „Skrzynki odbiorczej” w minutę
+• Nowe linki czekają w „Skrzynce odbiorczej”, więc zapisywanie nie przerywa czytania.
+• Przeglądaj karty pojedynczo: gestem zostaw link, wyślij do „Do przeczytania” lub przenieś do „Kosza” i przypisz do kolekcji.
+• Podczas edycji dowolnej zakładki dodawaj tagi i własne notatki.
+
+Błyskawiczne wyszukiwanie
+• Pełnotekstowe wyszukiwanie w trakcie pisania obejmuje tytuły, adresy URL, notatki i tagi w każdym języku.
+• Przeglądaj zagnieżdżone kolekcje z ikonami i kolorami, „Ulubione” oraz listę „Do przeczytania”.
+• Interfejs działa wygodnie w pionie, w poziomie i na iPhone Duo.
+
+Czytanie bez rozpraszaczy
+• Wysyłaj długie teksty do „Do przeczytania”: Koona Pin pamięta, gdzie przerywasz lekturę.
+• Tryb czytania pokazuje czysty tekst artykułu z wybranym krojem pisma, rozmiarem i motywem. Stuknij zdjęcie, aby otworzyć je na pełnym ekranie.
+
+Śledzenie stron przez RSS
+• Subskrybuj kanały RSS, Atom i JSON bezpośrednio ze stron, bez serwerów pośredniczących.
+• Przeglądaj „Nieprzeczytane” lub „Wszystkie” i zapisuj wartościowe wpisy w bibliotece.
+
+Udostępnianie i import wybranych list
+• Udostępniaj kolekcję, „Ulubione” lub kanał jako plik .kpin, Markdown albo link na addme.dev/pin.
+• Otwieraj pliki .kpin i udostępnione linki, aby podejrzeć zawartość i zaimportować tylko wybrane linki i kanały.
+
+Prywatność na twoim iPhonie
+• Biblioteka mieści się w jednym pliku na urządzeniu, z codziennymi kopiami zapasowymi gotowymi do przywrócenia w każdej chwili.
+• Bez reklam, śledzenia, analityki, telemetrii i raportów o błędach.
+• Strony, obrazy i kanały ładują się wprost ze swoich witryn; usługa favikon Google działa wyłącznie wtedy, gdy strona nie podaje własnej ikony. Aplikacja łączy się z Koona tylko dla planu Supporter, opcjonalnej szyfrowanej synchronizacji end-to-end (przez przekaźnik, który nigdy nie przechowuje twoich zakładek), opcjonalnej publikacji list i wysłanych opinii.
+
+Wszystko za darmo, z opcjonalnym planem Supporter
+Wszystko powyżej jest darmowe i nie wymaga konta. Opcjonalny plan Supporter dodaje:
+• Szyfrowaną synchronizację end-to-end między iPhone'em a Makiem
+• Motywy czytania „Papier” i „Sepia”
+• Listy autorskie na addme.dev/pin (do 5 aktywnych)
+• Odznakę z sercem Supportera
+
+Zakup Supportera na iPhonie działa też na Macu. Wybierz subskrypcję Supporter miesięcznie lub rocznie (odnawiane automatycznie) albo zakup jednorazowy (bez odnowień). Ceny widać w aplikacji przed potwierdzeniem.
+
+Opłata jest pobierana z konta Apple przy potwierdzeniu zakupu. Subskrypcje odnawiają się automatycznie, chyba że zostaną anulowane co najmniej 24 godziny przed końcem bieżącego okresu; opłata za odnowienie jest pobierana w ciągu 24 godzin przed końcem okresu. Zarządzaj lub anuluj w dowolnym momencie w „Ustawienia > Twoje imię i nazwisko > Subskrypcje” albo stukając „Zarządzaj” na ekranie Supporter. Opcja „Przywróć zakupy” jest na ekranie Supporter.
+
+Warunki korzystania: https://koona.app/pin/terms/
+Polityka prywatności: https://koona.app/pin/privacy

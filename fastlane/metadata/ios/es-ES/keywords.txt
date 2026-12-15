@@ -1,0 +1,1 @@
+lector,artículos,guardar,clasificar,colecciones,etiquetas,notas,buscar,privado,listas,sync,leer

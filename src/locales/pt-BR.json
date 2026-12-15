@@ -85,8 +85,8 @@
     "new": "Nova coleção com {{count}}",
     "favorites": "Adicionar {{count}} a Favoritos",
     "reading": "Enviar {{count}} para Para ler",
-    "nowhere": "Solte sobre uma coleção, uma tag ou a Lixeira",
-    "keys": "Solte sobre uma coleção, uma tag ou a Lixeira  ·  Esc — cancelar o arraste",
+    "nowhere": "Solte sobre uma coleção, uma tag, Favoritos, “Para ler” ou a Lixeira",
+    "keys": "Solte sobre uma coleção, uma tag, Favoritos, “Para ler” ou a Lixeira  ·  Esc — cancelar o arraste",
     "bundle_one": "Adicionar {{count, number}} marcador ao pacote",
     "bundle_many": "Adicionar {{count, number}} de marcadores ao pacote",
     "bundle_other": "Adicionar {{count, number}} marcadores ao pacote",
@@ -302,11 +302,11 @@
     "keyClose": "fechar",
     "existing": "Já está na sua biblioteca",
     "show": "Mostrar",
-    "savedTo": "Salvo em {{place}}",
-    "restoredTo": "De volta da Lixeira, salvo em {{place}}",
+    "savedTo": "Salvo em “{{place}}”",
+    "restoredTo": "De volta da Lixeira, salvo em “{{place}}”",
     "removed": "Link removido",
     "dropTitle": "Solte para salvar o link",
-    "dropHint": "Vai para {{place}}; com Shift vai para a Caixa de entrada",
+    "dropHint": "Vai para “{{place}}”; com Shift vai para a Caixa de entrada",
     "dropHintInbox": "Vai para a Caixa de entrada",
     "dropAnything": "Solte qualquer coisa aqui",
     "dropAnythingLine": "Listas, feeds, marcadores ou um backup — o Koona Pin descobre o que é",
@@ -554,9 +554,9 @@
     "running": "Restaurando…",
     "another": "Escolher outro arquivo",
     "confirmTitle": "Substituir a biblioteca?",
-    "confirmText_one": "A biblioteca tem {{count, number}} marcador agora; depois da restauração, terá os {{copy}} da cópia. Antes, é salvo um backup da biblioteca atual. {{undo}} não desfaz isso.",
-    "confirmText_many": "A biblioteca tem {{count, number}} de marcadores agora; depois da restauração, terá os {{copy}} da cópia. Antes, é salvo um backup da biblioteca atual. {{undo}} não desfaz isso.",
-    "confirmText_other": "A biblioteca tem {{count, number}} marcadores agora; depois da restauração, terá os {{copy}} da cópia. Antes, é salvo um backup da biblioteca atual. {{undo}} não desfaz isso.",
+    "confirmText_one": "A biblioteca tem {{count, number}} marcador agora; depois da restauração, terá os {{copy}} marcadores da cópia. Antes, é salvo um backup da biblioteca atual. {{undo}} não desfaz isso.",
+    "confirmText_many": "A biblioteca tem {{count, number}} de marcadores agora; depois da restauração, terá os {{copy}} marcadores da cópia. Antes, é salvo um backup da biblioteca atual. {{undo}} não desfaz isso.",
+    "confirmText_other": "A biblioteca tem {{count, number}} marcadores agora; depois da restauração, terá os {{copy}} marcadores da cópia. Antes, é salvo um backup da biblioteca atual. {{undo}} não desfaz isso.",
     "confirm": "Substituir",
     "finished": "Restauração concluída",
     "added_one": "{{count, number}} marcador adicionado da cópia",
@@ -750,7 +750,8 @@
     "damaged": "A cópia está danificada: {{detail}}. Nada foi alterado.",
     "unreadable": "Não foi possível ler a cópia: {{detail}}. Nada foi alterado.",
     "backupFailed": "Não foi possível salvar um backup da biblioteca atual: {{detail}}. Nada foi alterado.",
-    "failed": "Não foi possível restaurar a cópia: {{detail}}. Nada foi alterado."
+    "failed": "Não foi possível restaurar a cópia: {{detail}}. Nada foi alterado.",
+    "unreadablePlain": "Não foi possível ler a cópia. Nada foi alterado."
   },
   "archive": {
     "open": "Restaurar de um arquivo…",
@@ -1257,7 +1258,7 @@
     "hide": "Ocultar até chegarem marcadores novos"
   },
   "reader": {
-    "back": "Voltar para {{section}}",
+    "back": "Voltar para “{{section}}”",
     "openInBrowser": "Abrir no navegador",
     "minutes": "{{count}} min de leitura",
     "saved": "salvo em {{date}}",
@@ -1573,7 +1574,7 @@
       "library_opening": "A biblioteca ainda está abrindo. Tente de novo em alguns segundos.",
       "empty_message": "Escreva uma mensagem.",
       "message_too_long": "A mensagem tem mais de 5000 caracteres.",
-      "invalid_email": "Isso não parece um endereço de e-mail. Corrija ou deixe o campo vazio.",
+      "invalid_email": "Isso não parece um endereço de e-mail válido.",
       "no_connection": "Não foi possível enviar: sem conexão com a internet. Seu texto foi mantido — tente de novo ou copie e envie de outro jeito.",
       "service_failed": "Não foi possível enviar: o servidor não respondeu. Seu texto foi mantido — tente de novo mais tarde ou copie e envie de outro jeito.",
       "too_many_messages": "Mensagens demais desta rede na última hora. Seu texto foi mantido — tente de novo mais tarde.",
@@ -1594,7 +1595,7 @@
       "already_supporter": "Esta conta já tem a compra única, então não há nada a pagar.",
       "backup_folder_taken": "Esta pasta já está na lista.",
       "backup_folder_in_library": "Esta pasta faz parte da biblioteca do Koona Pin. Escolha uma fora dela.",
-      "backups_for_supporters": "Backups em pastas são só para Supporters.",
+      "backups_for_supporters": "Backups em pastas e arquivos S3 são exclusivos para quem tem Supporter.",
       "bucket_wrong_keys": "O armazenamento não aceitou estas chaves. Verifique o ID da chave de acesso e a chave secreta.",
       "bucket_missing": "Não há nenhum bucket com este nome neste endpoint.",
       "bucket_offline": "Não foi possível acessar o armazenamento. Verifique a conexão e o endpoint.",
@@ -1623,13 +1624,13 @@
     "reading": "Artigos / Para ler",
     "links": {
       "koona": {
-        "description": "Apps de desktop para favoritos, notas e livros."
+        "description": "Apps de desktop para marcadores, notas e livros."
       },
       "books": {
         "description": "Uma biblioteca para seus e-books, que substitui o Calibre."
       },
       "pin": {
-        "description": "Seus favoritos e sua lista de leitura, em um arquivo no seu computador."
+        "description": "Seus marcadores e sua lista de leitura, em um arquivo no seu computador."
       },
       "lightcal": {
         "description": "Um pequeno calendário na bandeja do Windows e na barra de menus do Mac."
@@ -2859,7 +2860,7 @@
       "copied": "Copiado como Markdown",
       "fileShared": "Arquivo da lista compartilhado",
       "fileDownloaded": "Arquivo da lista baixado",
-      "allBookmarks": "Todos os favoritos",
+      "allBookmarks": "Todos os marcadores",
       "includeNotes": "Incluir minhas anotações",
       "author": "Autor",
       "authorHint": "Em destaque em addme.dev/pin e indexada na hora sem quarentena (até 5 listas ativas).",
@@ -2867,13 +2868,13 @@
       "customizeLinks": "Personalizar links e comentários",
       "excludeLink": "Incluir {{title}}",
       "noneSelected": "Selecione pelo menos um link para compartilhar.",
-      "linkEmailHint": "Sua Conta Apple tem Supporter. Entre com seu e-mail para publicar listas de autor.",
+      "linkEmailHint": "Sua Conta Apple tem Supporter. Entre com seu e-mail para publicar Listas de autores.",
       "tabShare": "Compartilhar"
     }
   },
   "thanks": {
     "heading": "Obrigado por usar o Koona Pin",
-    "body1": "Desenvolvo o Koona Pin sozinho para que seus favoritos e sua lista de leitura continuem rápidos, privados e sem excessos. Obrigado por manter sua biblioteca aqui.",
+    "body1": "Desenvolvo o Koona Pin sozinho para que seus marcadores e sua lista de leitura continuem rápidos, privados e sem excessos. Obrigado por manter sua biblioteca aqui.",
     "body2": "Uma estrela no GitHub, um breve feedback ou compartilhar com amigos ajuda mais do que você imagina. Desejo um ótimo dia!",
     "star": "Estrela no GitHub",
     "feedback": "Feedback",
@@ -2882,7 +2883,7 @@
     "copied": "Copiado",
     "once": "Exibido apenas uma vez",
     "supporter": "Apoiar",
-    "shareText": "Koona Pin — uma biblioteca de favoritos e lista de leitura rápida e privada",
+    "shareText": "Koona Pin — uma biblioteca de marcadores e lista de leitura rápida e privada",
     "body2AppStore": "Um breve feedback ou compartilhar com amigos ajuda mais do que você imagina. Desejo um ótimo dia!"
   },
   "notices": {
@@ -2925,9 +2926,9 @@
       "addTitle": "Adicionar a extensão",
       "addText": "Instale-a pela loja de extensões do seu navegador. Os passos estão em Configurações, em “Conexões”.",
       "addTitleSafari": "A extensão do Safari",
-      "addTextSafari": "Ela vem com o app. Ative-a nas configurações do Safari. Os passos estão em Configurações, em “Conexões”.",
+      "addTextSafari": "Ela vem com o app. Ative-a nos Ajustes do Safari. Os passos estão em Configurações, em “Conexões”.",
       "menuTitle": "Mais que salvar",
-      "menuText": "O menu do botão envia uma página para Para ler ou encontra um link salvo.",
+      "menuText": "O menu do botão envia uma página para “Para ler” ou encontra um link salvo.",
       "closedTitle": "Funciona com o app fechado",
       "closedText": "Um link salvo no navegador abre o Koona Pin em segundo plano para salvá-lo."
     },

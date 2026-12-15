@@ -1,0 +1,5 @@
+2.33 yenilikleri:
+• Bir koleksiyonu, Favoriler’i veya bir akışı .kpin listesi, Markdown ya da addme.dev/pin bağlantısı olarak paylaşın.
+• Her bağlantıya küratör notları ekleyin; Liste dışı, Topluluk veya Supporter Yazar listelerini telefonunuzdan yayımlayın.
+• .kpin dosyalarını veya addme.dev bağlantılarını açarak bağlantıları ve RSS akışlarını önizleyin, seçerek içe aktarın.
+• Okuma Listesi’nde bir bağlantıyı açtığınızda makale yüklenirken Yer İmi Kartı anında görünür.

@@ -1,0 +1,5 @@
+2.33 sürümündeki yenilikler:
+• Bir koleksiyonu, Favoriler’i veya bir akışı .kpin listesi, biçimlendirilmiş Markdown ya da addme.dev/pin bağlantısı olarak paylaşın.
+• Her bağlantıya küratör notları ekleyin; Liste dışı, Topluluk veya Supporter Yazar listelerini doğrudan iPhone’unuzdan yayımlayın.
+• .kpin dosyalarını veya addme.dev bağlantılarını açarak bağlantıları ve RSS akışlarını önizleyin, tek dokunuşla seçerek içe aktarın.
+• Okuma Listesi’nde bir bağlantıyı açtığınızda makale yüklenirken Yer İmi Kartı artık anında görünür.

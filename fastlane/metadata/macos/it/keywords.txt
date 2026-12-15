@@ -1,0 +1,1 @@
+lettore,articoli,offline,dopo,organizza,smista,raccolte,tag,note,ricerca,sync,privato,liste

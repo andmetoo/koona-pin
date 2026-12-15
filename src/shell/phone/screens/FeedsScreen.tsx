@@ -16,8 +16,7 @@ import { selection } from "../../../platform/haptics";
 import { FeedIcon } from "../../../components/feeds/FeedIcon";
 import { useFeedItems } from "../../../components/feeds/useFeeds";
 import { usePicture } from "../../../hooks/usePicture";
-import { describeError } from "../../../services/errors";
-import { feedName, refreshFeeds } from "../../../services/feeds";
+import { describeFeedError, feedName, refreshFeeds } from "../../../services/feeds";
 import { dayGroups, dayLabel, feedInitial, feedSite, feedTint, headerLine, postAge } from "../../../services/feedsView";
 import { preference, savePreference } from "../../../services/preferences";
 import { relativeTime } from "../../../services/relativeTime";
@@ -89,7 +88,7 @@ export function FeedsScreen({ hidden }: { hidden: boolean }) {
   stackRef.current = stack;
   const refresh = useCallback(() => {
     setKept(new Set());
-    void refreshFeeds(feedUid).catch((err) => appRef.current.say(describeError(err), true));
+    void refreshFeeds(feedUid).catch((err) => appRef.current.say(describeFeedError(err), true));
   }, [feedUid]);
   const openPost = useCallback(
     (item: FeedItem) => {

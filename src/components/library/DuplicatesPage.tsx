@@ -6,7 +6,7 @@ import { api } from "../../services/api";
 import { collectionTint } from "../../services/collections";
 import { mergedFields } from "../../services/duplicates";
 import { shortcut } from "../../services/keys";
-import { CommandError, describeError } from "../../services/errors";
+import { CommandError, describeError, reasonOf } from "../../services/errors";
 import { Icon } from "../icons";
 import { Button } from "../ui/Button";
 import { Dot } from "../ui/Controls";
@@ -84,7 +84,7 @@ export function DuplicatesPage({
       onMerged(await api.mergeDuplicates(plan));
     } catch (err) {
       // A bookmark changed meanwhile: show the groups as they are now.
-      onFailed(err instanceof CommandError && err.code === "not_found" ? t("duplicates.changed") : t("duplicates.failed", { reason: describeError(err) }));
+      onFailed(err instanceof CommandError && err.code === "not_found" ? t("duplicates.changed") : t("duplicates.failed", { reason: reasonOf(err, t) }));
     } finally {
       setBusy(false);
       load();

@@ -1,0 +1,5 @@
+Nowości w 2.33:
+• Udostępniaj kolekcję, „Ulubione” lub kanał jako listę .kpin, Markdown albo link na addme.dev/pin.
+• Dodawaj własne notatki do linków i publikuj listy tylko z linkiem, w katalogu lub w Listach autorskich (Supporter) z telefonu.
+• Otwieraj pliki .kpin i linki addme.dev, aby podejrzeć zawartość i wybiórczo zaimportować linki oraz kanały RSS.
+• Otwarcie linku w „Do przeczytania” od razu pokazuje jego kartę zakładki podczas ładowania artykułu.

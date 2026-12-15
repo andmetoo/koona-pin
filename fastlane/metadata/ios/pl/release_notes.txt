@@ -1,0 +1,5 @@
+Nowości w 2.33:
+• Udostępniaj kolekcję, „Ulubione” lub kanał jako listę .kpin, sformatowany Markdown albo link na addme.dev/pin.
+• Dodawaj własne notatki do wybranych linków i publikuj listy tylko z linkiem, w katalogu lub w Listach autorskich (Supporter) prosto z iPhone'a.
+• Otwieraj pliki .kpin i linki addme.dev, aby podejrzeć zawartość i wybiórczo zaimportować linki oraz kanały RSS jednym stuknięciem.
+• Otwarcie linku w „Do przeczytania” od razu pokazuje jego kartę zakładki podczas ładowania artykułu.

@@ -188,7 +188,7 @@ Zostaw for Keep is already something a person would say. Keep it.
 
 ### Ukrainian
 
-Same corrections as Russian. “Тут житимуть ваші закладки” still has the dwelling metaphor. Use “Збережені закладки з’являться тут”. The apostrophe in Ukrainian stays U+0027, as the glossary says.
+Same corrections as Russian. “Тут житимуть ваші закладки” still has the dwelling metaphor. Use “Збережені закладки з'являться тут”. The apostrophe in Ukrainian stays U+0027, as the glossary says.
 
 ### Serbian
 

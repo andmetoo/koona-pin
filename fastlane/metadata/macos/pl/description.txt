@@ -1,0 +1,52 @@
+Zachowuj artykuły, przepisy, filmy i narzędzia, do których chcesz wrócić, nie tonąc w dziesiątkach kart i nie oddając zakładek chmurowemu kontu.
+
+Koona Pin to szybka, lokalna biblioteka zakładek, czytnik artykułów offline i trzykolumnowy czytnik RSS na Maca. Działa samodzielnie bez konta, a z planem Supporter zapewnia szyfrowaną synchronizację z Koona Pin na iPhone'a.
+
+Zapisywanie z Safari jednym kliknięciem
+• Włącz wbudowane rozszerzenie Koona Pin w Safari i zapisuj strony jednym kliknięciem, nawet przy zamkniętym oknie.
+• Naciśnij ⌘N, wklej link lub przeciągnij go na okno: tytuł i okładka pobiorą się same.
+• Gdy strona ma kanał RSS, Atom lub JSON, Koona Pin go wykryje i pozwoli od razu go dodać.
+
+Przenieś zakładki i kanały
+• Importuj zakładki z HTML przeglądarki (foldery do 3 poziomów stają się kolekcjami, głębsze tagami), kanały z OPML, listy .kpin i kopie zapasowe Koona Pin.
+• Eksportuj w dowolnej chwili do HTML, JSON, CSV, OPML, .kpin lub Markdown.
+
+Porządkowanie „Skrzynki odbiorczej” z klawiatury
+• Nowe linki czekają w „Skrzynce odbiorczej”, więc zapisywanie nie wybija z rytmu.
+• Przeglądaj karty pojedynczo z klawiatury: zostaw, wyślij do „Do przeczytania”, do „Kosza” lub zagnieżdżonych kolekcji z ikonami i kolorami.
+• Dodawaj tagi i notatki, edytuj wiele linków naraz i cofaj zmiany w każdej chwili.
+
+Błyskawiczne wyszukiwanie
+• Natychmiastowe wyszukiwanie w tytułach, adresach URL, notatkach i tagach w każdym języku.
+• Przeglądaj według kolekcji, tagów, „Ulubionych” i „Do przeczytania”. Scalaj duplikaty i sprawdzaj niedziałające lub przeniesione linki.
+
+Czytanie później i kopie offline
+• „Do przeczytania” pamięta, gdzie przerywasz lekturę. Tryb czytania pokazuje czysty tekst z wyborem kroju pisma, szerokości, rozmiaru i motywu.
+• Zapisuj kopie offline artykułów (tekst i obrazy) na Macu, by czytać bez sieci.
+
+Kanały stron w trzech kolumnach
+• Śledź RSS, Atom i JSON bezpośrednio ze stron, bez serwerów pośredniczących.
+• Czytaj „Dziś”, „Wszystkie” lub „Zapisane z kanałów” i zachowuj warte uwagi wpisy.
+
+Tworzenie i udostępnianie list
+• Zbieraj zakładki i kanały w szkicach w „Zestawie”, dodawaj notatki i eksportuj jako .kpin lub Markdown.
+• Publikuj listy na addme.dev/pin (tylko z linkiem, w katalogu lub w Listach autorskich z Supporter) i zarządzaj nimi w „Moje listy”.
+
+Prywatność na twoim Macu
+• Biblioteka mieści się w jednym pliku na Macu, z codziennymi kopiami zapasowymi gotowymi do przywrócenia w każdej chwili.
+• Bez reklam, śledzenia, analityki, telemetrii i raportów o błędach.
+• Strony, obrazy i kanały ładują się wprost z witryn; usługa favikon Google działa tylko wtedy, gdy strona nie ma ikony. Aplikacja łączy się z Koona wyłącznie dla Supportera, opcjonalnej szyfrowanej synchronizacji end-to-end (przez przekaźnik, który nigdy nie przechowuje twoich zakładek), opcjonalnej publikacji list i wysłanych opinii.
+
+Wszystko za darmo, z opcjonalnym planem Supporter
+Wszystko powyżej jest darmowe i nie wymaga konta. Opcjonalny plan Supporter dodaje:
+• Szyfrowaną synchronizację end-to-end między Makiem a iPhone'em
+• Motywy czytania „Papier” i „Sepia”
+• Listy autorskie na addme.dev/pin (do 5 aktywnych)
+• Odznakę z sercem Supportera
+
+Zakup Supportera na Macu działa też na iPhonie. Wybierz subskrypcję Supporter miesięcznie lub rocznie (odnawiane automatycznie) albo zakup jednorazowy (bez odnowień). Ceny widać w aplikacji przed potwierdzeniem.
+
+Opłata jest pobierana z konta Apple przy potwierdzeniu zakupu. Subskrypcje odnawiają się automatycznie, chyba że zostaną anulowane co najmniej 24 godziny przed końcem bieżącego okresu; opłata za odnowienie jest pobierana w ciągu 24 godzin przed końcem okresu. Zarządzaj lub anuluj w „App Store > Twoje imię i nazwisko > Ustawienia konta > Subskrypcje” lub przez „Zarządzaj w App Store” w oknie Supporter. Opcja „Przywróć zakupy” jest w oknie Supporter.
+
+Warunki korzystania: https://koona.app/pin/terms/
+Polityka prywatności: https://koona.app/pin/privacy

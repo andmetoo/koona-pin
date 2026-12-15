@@ -1,0 +1,1 @@
+czytnik,kanały,skrzynka,kolekcje,tagi,notatki,wyszukiwanie,listy,prywatność,blogi,synchronizacja

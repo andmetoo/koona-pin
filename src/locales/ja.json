@@ -81,8 +81,8 @@
     "new": "{{count}} 件から新しいコレクション",
     "favorites": "{{count}} 件をお気に入りに追加",
     "reading": "{{count}} 件をあとで読むに追加",
-    "nowhere": "コレクション、タグ、ゴミ箱のいずれかにドロップ",
-    "keys": "コレクション、タグ、ゴミ箱の上で離す  ·  Esc — ドラッグをキャンセル",
+    "nowhere": "コレクション、タグ、お気に入り、あとで読む、ゴミ箱のいずれかにドロップ",
+    "keys": "コレクション、タグ、お気に入り、あとで読む、ゴミ箱の上で離す  ·  Esc — ドラッグをキャンセル",
     "bundle_other": "{{count, number}} 件をバンドルに追加",
     "toBundle": "バンドルの上で離す",
     "links_other": "{{count, number}} 件のリンク",
@@ -280,7 +280,7 @@
     "restoredTo": "ゴミ箱から戻し、{{place}}に保存しました",
     "removed": "リンクを削除しました",
     "dropTitle": "ドロップしてリンクを保存",
-    "dropHint": "{{place}}に入ります。Shiftを押すと受信トレイへ",
+    "dropHint": "{{place}}に入ります。Shift を押すと受信トレイへ",
     "dropHintInbox": "受信トレイに入ります",
     "dropAnything": "ここに何でもドロップ",
     "dropAnythingLine": "リスト、フィード、ブックマーク、バックアップ — Koona Pin が種類を判別します",
@@ -408,7 +408,7 @@
     "collectionNew": "新しいコレクション：{{name}}",
     "collectionExists": "コレクション：{{name}}（既存）",
     "noCollection": "コレクションなし",
-    "toInbox": "新しいものを受信箱に残す",
+    "toInbox": "新しいものを受信トレイに残す",
     "nothingSaved": "承認するまで何も保存されません。",
     "failed": "インポートできませんでした。{{reason}} 何も追加されておらず、ライブラリは元のままです。",
     "reportRepeated": "リスト内の重複",
@@ -480,7 +480,7 @@
     "running": "復元中…",
     "another": "別のファイルを選ぶ",
     "confirmTitle": "ライブラリを置き換えますか？",
-    "confirmText_other": "現在のライブラリには {{count, number}} 件のブックマークがあります。復元後はコピーの {{copy}} になります。先に現在のライブラリのバックアップを保存します。{{undo}} では元に戻せません。",
+    "confirmText_other": "現在のライブラリには {{count, number}} 件のブックマークがあります。復元後はコピーの {{copy}} 件になります。先に現在のライブラリのバックアップを保存します。{{undo}} では元に戻せません。",
     "confirm": "置き換え",
     "finished": "復元が完了しました",
     "added_other": "コピーから {{count, number}} 件のブックマークを追加しました",
@@ -645,7 +645,7 @@
     "run": "復元…",
     "running": "復元中…",
     "confirmTitle": "{{when}} のコピーを復元しますか？",
-    "confirmText_other": "現在のライブラリには {{count}} 件のブックマークがあり、コピーには {{copy}} があります。{{when}} 以降の変更はすべて失われます。先に現在のライブラリのバックアップを保存します。{{undo}} では元に戻せません。",
+    "confirmText_other": "現在のライブラリには {{count}} 件のブックマークがあり、コピーには {{copy}} 件あります。{{when}} 以降の変更はすべて失われます。先に現在のライブラリのバックアップを保存します。{{undo}} では元に戻せません。",
     "confirmClosed": "開けなかったライブラリはそのままバックアップ フォルダーに移され、{{copy}} を含むコピーに置き換わります。",
     "confirm": "復元",
     "done": "ライブラリを復元しました",
@@ -660,7 +660,8 @@
     "damaged": "コピーが破損しています：{{detail}}。何も変更されていません。",
     "unreadable": "コピーを読み取れません：{{detail}}。何も変更されていません。",
     "backupFailed": "現在のライブラリのバックアップを保存できませんでした：{{detail}}。何も変更されていません。",
-    "failed": "コピーを復元できませんでした：{{detail}}。何も変更されていません。"
+    "failed": "コピーを復元できませんでした：{{detail}}。何も変更されていません。",
+    "unreadablePlain": "コピーを読み取れません。何も変更されていません。"
   },
   "archive": {
     "open": "アーカイブから復元…",
@@ -1095,7 +1096,7 @@
     "hide": "新しいブックマークが届くまで隠す"
   },
   "reader": {
-    "back": "{{section}} に戻る",
+    "back": "{{section}}に戻る",
     "openInBrowser": "ブラウザで開く",
     "minutes": "{{count}} 分で読めます",
     "saved": "{{date}} に保存",
@@ -1384,7 +1385,7 @@
       "publish_rejected": "リンクサービスがリストを受け付けませんでした",
       "publish_auth_required": "先に addme.dev へのログインが必要です",
       "publish_supporter_required": "有効な Koona Pin Supporter プランが必要です",
-      "publish_author_limit": "公開中の著者リストの上限（5件）に達しました"
+      "publish_author_limit": "公開中の著者リストの上限（5 件）に達しました"
     },
     "code": {
       "not_found": "もう存在しません。その間に削除された可能性があります。",
@@ -1409,7 +1410,7 @@
       "library_opening": "ライブラリをまだ開いている途中です。数秒後にもう一度お試しください。",
       "empty_message": "メッセージを書いてください。",
       "message_too_long": "メッセージが 5000 文字を超えています。",
-      "invalid_email": "メールアドレスではないようです。修正するか、空欄のままにしてください。",
+      "invalid_email": "メールアドレスの形式が正しくないようです。",
       "no_connection": "送信できませんでした：インターネットに接続されていません。テキストは残っています。もう一度試すか、コピーして別の方法で送ってください。",
       "service_failed": "送信できませんでした：サーバーが応答しませんでした。テキストは残っています。後でもう一度試すか、コピーして別の方法で送ってください。",
       "too_many_messages": "過去 1 時間にこのネットワークからのメッセージが多すぎます。テキストは残っています。後でもう一度お試しください。",
@@ -1430,7 +1431,7 @@
       "already_supporter": "このアカウントにはすでに買い切りがあるため、お支払いは不要です。",
       "backup_folder_taken": "このフォルダーはすでにリストにあります。",
       "backup_folder_in_library": "このフォルダーは Koona Pin のライブラリの一部です。その外のフォルダーを選んでください。",
-      "backups_for_supporters": "フォルダーへのバックアップは Supporter 専用です。",
+      "backups_for_supporters": "フォルダーへのバックアップと S3 アーカイブは Supporter 専用です。",
       "bucket_wrong_keys": "ストレージがこのキーを受け付けませんでした。アクセスキー ID とシークレットを確認してください。",
       "bucket_missing": "このエンドポイントには、この名前のバケットがありません。",
       "bucket_offline": "ストレージにアクセスできませんでした。接続とエンドポイントを確認してください。",
@@ -1445,7 +1446,7 @@
       "publish_rejected": "リンクサービスがこのリストを受け付けませんでした。タイトルとリンクを確認するか、代わりに .kpin ファイルとして保存してください。",
       "publish_auth_required": "公開カタログに掲載するには addme.dev にログインしてください。",
       "publish_supporter_required": "著者リストを公開するには有効な Koona Pin Supporter プランが必要です。",
-      "publish_author_limit": "公開中の著者リストはすでに5件あります。新しく公開するには1件削除してください。"
+      "publish_author_limit": "公開中の著者リストはすでに 5 件あります。新しく公開するには 1 件削除してください。"
     }
   },
   "tray": {
@@ -1784,7 +1785,7 @@
     "syncNow": "今すぐ同期",
     "done": "完了",
     "banner": {
-      "synced": "{{when}} に同期しました",
+      "synced": "同期済み：{{when}}",
       "notSynced": "まだ同期していません",
       "syncedBody": "{{computers}} · {{bookmarks}}",
       "mainOffline": "メインのコンピューター {{name}} はオフラインです。戻ると追いつきます。",
@@ -1995,7 +1996,7 @@
     "followSite": "サイトをフォロー",
     "followButton": "サイトをフォロー",
     "newCount": "新着 {{count}}",
-    "updated": "{{when}}に更新",
+    "updated": "{{when}}更新",
     "offline": "オフライン",
     "checking": "新しい投稿を確認中…",
     "notUpdating": "{{date}}から更新なし",
@@ -2037,7 +2038,7 @@
     },
     "destinations": {
       "feeds": "フィードのみ",
-      "inbox": "受信箱のように整理",
+      "inbox": "受信トレイのように整理",
       "notify": "通知も受け取る"
     },
     "menu": {
@@ -2199,7 +2200,7 @@
     "deleteFromAddme": "addme.dev から削除",
     "tierUnlisted": "限定公開",
     "tierCommunity": "コミュニティ",
-    "tierAuthor": "作成者",
+    "tierAuthor": "著者",
     "tabEditor": "編集",
     "tabMyLists": "マイリスト",
     "draftsHeading": "下書き",
@@ -2590,12 +2591,12 @@
       "allBookmarks": "すべてのブックマーク",
       "includeNotes": "自分のメモを含める",
       "author": "著者",
-      "authorHint": "addme.dev/pin に掲載され、待機期間なしで即時インデックスされます（最大5件）。",
+      "authorHint": "addme.dev/pin に掲載され、待機なしで即時に検索対象となります（最大 5 件）。",
       "authorRequiresSupporter": "著者リストへの公開には有効な Koona Pin Supporter プランが必要です。",
       "customizeLinks": "リンクとコメントを調整",
       "excludeLink": "{{title}} を含める",
-      "noneSelected": "共有するリンクを少なくとも1つ選択してください。",
-      "linkEmailHint": "お使いの Apple Account には Supporter があります。作成者リストを公開するにはメールでサインインしてください。",
+      "noneSelected": "共有するリンクを少なくとも 1 つ選択してください。",
+      "linkEmailHint": "お使いの Apple Account には Supporter があります。著者リストを公開するにはメールでサインインしてください。",
       "tabShare": "共有"
     }
   },

@@ -75,7 +75,7 @@
     }
   },
   "searchNothingIn": {
-    "message": "За запитом «$QUERY$» у $PLACE$ нічого не знайдено",
+    "message": "За запитом «$QUERY$» у «$PLACE$» нічого не знайдено",
     "placeholders": {
       "query": {
         "content": "$1",
@@ -88,7 +88,7 @@
     }
   },
   "searchNothingHere": {
-    "message": "У $PLACE$ поки нічого немає",
+    "message": "У «$PLACE$» поки нічого немає",
     "placeholders": {
       "place": {
         "content": "$1",
@@ -494,7 +494,7 @@
     "message": "Поділитися вкладками цього вікна"
   },
   "exportTabsText": {
-    "message": "Зберіть усі відкриті вебвкладки цього вікна в список .kpin 1.1. Адреси залишаються на комп’ютері, доки ви не поділитеся файлом."
+    "message": "Зберіть усі відкриті вебвкладки цього вікна в список .kpin 1.1. Адреси залишаються на комп'ютері, доки ви не поділитеся файлом."
   },
   "exportTabsDownload": {
     "message": "Завантажити .kpin"
@@ -515,7 +515,7 @@
     "message": "Щоб прочитати адреси вкладок, потрібен дозвіл на доступ до вкладок."
   },
   "exportTabsDone": {
-    "message": "Підготовлено список .kpin ($COUNT$ посилань).",
+    "message": "Підготовлено список .kpin (посилань: $COUNT$).",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -524,7 +524,7 @@
     }
   },
   "exportTabsCopied": {
-    "message": "Скопійовано список .kpin ($COUNT$ посилань).",
+    "message": "Скопійовано список .kpin (посилань: $COUNT$).",
     "placeholders": {
       "count": {
         "content": "$1",

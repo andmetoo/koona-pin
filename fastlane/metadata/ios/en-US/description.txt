@@ -1,27 +1,49 @@
-Koona Pin keeps the links you want to come back to: articles, videos, recipes, tools, anything with an address. It is the iPhone app of Koona Pin for Windows, macOS and Linux.
+Keep the articles, recipes, videos, and tools worth coming back to, without leaving dozens of browser tabs open or handing your bookmarks to a cloud account.
 
-Save from anywhere
-Tap Share in Safari or any app and choose Koona Pin: the link lands in your Inbox, even when the app is closed. Or paste a link or type one, and Koona Pin fetches its title and picture. When the site has a feed, it offers to follow it.
+Koona Pin is a fast, local-first bookmark library, article reader, and RSS reader for iPhone. It works on its own with no account required, and pairs with Koona Pin for Mac for encrypted sync with Supporter.
 
-Sort your Inbox
-New links wait in the Inbox. Go through them one card at a time: swipe to keep, trash or send to Reading, and file each into a collection. Add tags and notes when you edit a link.
+Save in one tap from any app
+• Tap Share in Safari or any app and pick Koona Pin. Links go straight to your Inbox, even when the app is closed.
+• Paste or type a link to fetch its title and cover image automatically.
+• When a site has an RSS, Atom, or JSON feed, Koona Pin detects it so you can follow it in one tap.
 
-Find it again
-Search looks through titles, addresses, notes and tags as you type, in any language. Browse by collection, favourites or the Reading list.
+Clear your Inbox in a minute
+• New links wait in your Inbox so saving never interrupts what you are reading.
+• Review one card at a time: swipe to keep, send to Reading, or move to Trash, and file each link into a collection.
+• Add tags and personal notes whenever you edit a bookmark.
 
-Read later
-The Reading list remembers where you stopped. Reading mode shows an article as clean text, with the text size, font and theme you choose, without the page around it. Tap a picture to see it full size.
+Find anything as you type
+• Instant full-text search across titles, URLs, notes, and tags in any language.
+• Browse nested collections with custom icons and colors, Favorites, or your Reading list.
+• Built for portrait, landscape, and iPhone Duo.
 
-Follow sites
-Follow RSS, Atom and JSON feeds. Posts come straight from the sites to your phone, in Unread and All; save the ones worth keeping.
+Read without the clutter
+• Send long reads to your Reading list; Koona Pin remembers where you stopped.
+• Reading mode shows clean article text with your choice of font, size, and theme. Tap any image to view it full screen.
 
-Your library stays on your phone
-The library is a file on your device. Koona Pin shows no ads, has no tracking and sends no analytics, telemetry or crash reports. It requests pages, pictures and feeds from the sites of the links you save and the feeds you follow, and asks Google's icon service for the icon of a site that names none. It talks to Koona for your Supporter plan and, with sync on, to a relay that passes your end-to-end encrypted library between your devices and keeps nothing. Feedback goes out only when you send it.
+Follow sites with RSS
+• Subscribe to RSS, Atom, and JSON feeds directly from each site, with no intermediary server.
+• Browse Unread or All, and save posts worth keeping to your library.
 
-Supporter
-Koona Pin is free. Supporter is optional and adds sync between your iPhone and your computers, the Paper and Sepia reading themes and the Supporter heart. With sync, the bookmarks you import on a computer and the collections you arrange there come to your iPhone. Choose Supporter monthly, Supporter yearly (both auto-renewing subscriptions) or Supporter one-time purchase (paid once, no renewal). The price of each is shown in the app before you confirm.
+Share and import curated lists
+• Share a collection, Favorites, or a feed as a .kpin file, Markdown, or a link on addme.dev/pin.
+• Open .kpin files or shared links to preview and import only the links and feeds you want.
 
-Payment is charged to your Apple Account at confirmation of purchase. A subscription renews automatically at the same price and length unless it is cancelled at least 24 hours before the end of the current period; your account is charged for renewal within 24 hours before the period ends. Manage or cancel a subscription in your Apple Account's subscription settings (Settings > your name > Subscriptions, or Manage in the app's Supporter screen). Restore purchases is in the Supporter screen.
+Private by design, on your iPhone
+• Your library stays in a single file on your device, with automatic daily backups you can restore anytime.
+• No ads, tracking, analytics, telemetry, or crash reports.
+• Pages, images, and feeds load directly from their sites; Google's favicon service is used only when a site names no icon. Koona is contacted only for Supporter plans, optional end-to-end encrypted sync (through a relay that never stores your bookmarks), optional shared-list publishing, and feedback you send.
+
+Free to use, with optional Supporter
+Everything above is free, with no account needed. Optional Supporter adds:
+• End-to-end encrypted sync between your iPhone and Mac
+• Paper and Sepia reading themes
+• Author lists on addme.dev/pin (up to 5 active lists)
+• The Supporter heart badge
+
+A Supporter purchase on iPhone works on Mac too. Choose Supporter monthly, Supporter yearly (auto-renewing subscriptions), or Supporter one-time purchase (no renewal). Prices are shown in the app before confirmation.
+
+Payment is charged to your Apple Account at confirmation. Subscriptions renew automatically unless canceled at least 24 hours before the current period ends; renewal is charged within 24 hours before the period ends. Manage or cancel anytime in Settings > your name > Subscriptions, or tap Manage in the Supporter screen. Restore purchases is in the Supporter screen.
 
 Terms of Use: https://koona.app/pin/terms/
 Privacy Policy: https://koona.app/pin/privacy

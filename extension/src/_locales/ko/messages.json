@@ -494,7 +494,7 @@
     "message": "현재 창 탭 공유"
   },
   "exportTabsText": {
-    "message": "이 창에 열린 웹 탭을 공유 가능한 .kpin 1.1 목록으로 묶습니다. 파일을 공유하기 전까지 주소는 기기에만 머뭅니다."
+    "message": "이 창에 열린 웹 탭을 공유 가능한 .kpin 1.1 목록으로 묶어요. 파일을 공유하기 전까지 주소는 기기에만 머물러요."
   },
   "exportTabsDownload": {
     "message": ".kpin 다운로드"
@@ -509,13 +509,13 @@
     "message": "열린 탭"
   },
   "exportTabsEmpty": {
-    "message": "이 창에 열린 HTTP 또는 HTTPS 탭이 없습니다."
+    "message": "이 창에 열린 HTTP 또는 HTTPS 탭이 없어요."
   },
   "exportTabsDenied": {
-    "message": "열린 탭 주소를 읽으려면 탭 접근 권한이 필요합니다."
+    "message": "열린 탭 주소를 읽으려면 탭 접근 권한이 필요해요."
   },
   "exportTabsDone": {
-    "message": "$COUNT$개 링크가 담긴 .kpin 목록을 준비했습니다.",
+    "message": "$COUNT$개 링크가 담긴 .kpin 목록을 준비했어요.",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -524,7 +524,7 @@
     }
   },
   "exportTabsCopied": {
-    "message": "$COUNT$개 링크가 담긴 .kpin 목록을 복사했습니다.",
+    "message": "$COUNT$개 링크가 담긴 .kpin 목록을 복사했어요.",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -533,12 +533,12 @@
     }
   },
   "exportTabsTooBig": {
-    "message": "탭이 너무 많아 뷰어 링크에 담을 수 없습니다. .kpin 파일을 다운로드하세요."
+    "message": "탭이 너무 많아 뷰어 링크에 담을 수 없어요. .kpin 파일을 다운로드하세요."
   },
   "exportTabsFileTooBig": {
-    "message": "이 목록은 .kpin 2 MB 제한을 초과합니다. 탭 수를 줄여서 내보내세요."
+    "message": "이 목록은 .kpin 2 MB 제한을 초과해요. 탭 수를 줄여서 내보내세요."
   },
   "exportTabsFailed": {
-    "message": "내보내기를 완료하지 못했습니다. 다시 시도하세요."
+    "message": "내보내기를 완료하지 못했어요. 다시 시도하세요."
   }
 }

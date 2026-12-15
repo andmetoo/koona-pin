@@ -75,7 +75,7 @@
     }
   },
   "searchNothingIn": {
-    "message": "Nic nie znaleziono dla „$QUERY$” w $PLACE$",
+    "message": "Nic nie znaleziono dla „$QUERY$” w „$PLACE$”",
     "placeholders": {
       "query": {
         "content": "$1",
@@ -88,7 +88,7 @@
     }
   },
   "searchNothingHere": {
-    "message": "W $PLACE$ jeszcze nic nie ma",
+    "message": "W „$PLACE$” jeszcze nic nie ma",
     "placeholders": {
       "place": {
         "content": "$1",
@@ -515,7 +515,7 @@
     "message": "Aby odczytać adresy kart, potrzebny jest dostęp do kart."
   },
   "exportTabsDone": {
-    "message": "Przygotowano listę .kpin ($COUNT$ linków).",
+    "message": "Przygotowano listę .kpin (linków: $COUNT$).",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -524,7 +524,7 @@
     }
   },
   "exportTabsCopied": {
-    "message": "Skopiowano listę .kpin ($COUNT$ linków).",
+    "message": "Skopiowano listę .kpin (linków: $COUNT$).",
     "placeholders": {
       "count": {
         "content": "$1",

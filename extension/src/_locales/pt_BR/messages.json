@@ -3,10 +3,10 @@
     "message": "Koona Pin — salvar link"
   },
   "extensionDescription": {
-    "message": "Salve qualquer página no app Koona Pin do seu computador com um clique, envie artigos para Para ler e busque seus links salvos."
+    "message": "Salve qualquer página no app Koona Pin do seu computador com um clique, envie artigos para “Para ler” e busque seus links salvos."
   },
   "extensionDescriptionSafari": {
-    "message": "Salve qualquer página no Koona Pin com um clique, envie artigos para Para ler e busque seus links salvos."
+    "message": "Salve qualquer página no Koona Pin com um clique, envie artigos para “Para ler” e busque seus links salvos."
   },
   "menuOptions": {
     "message": "Configurações e fila"
@@ -75,7 +75,7 @@
     }
   },
   "searchNothingIn": {
-    "message": "Nada encontrado para “$QUERY$” em $PLACE$",
+    "message": "Nada encontrado para “$QUERY$” em “$PLACE$”",
     "placeholders": {
       "query": {
         "content": "$1",
@@ -88,7 +88,7 @@
     }
   },
   "searchNothingHere": {
-    "message": "Ainda não há nada em $PLACE$",
+    "message": "Ainda não há nada em “$PLACE$”",
     "placeholders": {
       "place": {
         "content": "$1",
@@ -305,7 +305,7 @@
     "message": "Adicionado a Para ler"
   },
   "messageReadingQueuedText": {
-    "message": "Vai para Para ler quando o app abrir"
+    "message": "Vai para “Para ler” quando o app abrir"
   },
   "feedbackHeading": {
     "message": "Depois de salvar"

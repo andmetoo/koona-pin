@@ -1,0 +1,5 @@
+Novedades en 2.33:
+• Comparte una colección, tus Favoritos o un feed como lista .kpin, Markdown o enlace en addme.dev/pin.
+• Añade notas por enlace y publica listas como No listado, Comunidad o Autor Supporter desde tu móvil.
+• Abre archivos .kpin o enlaces de addme.dev para previsualizar e importar enlaces y feeds RSS de forma selectiva.
+• Al abrir un enlace en Para leer, ahora se muestra su tarjeta de marcador al instante mientras carga el artículo.

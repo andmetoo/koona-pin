@@ -313,7 +313,7 @@ impl Call<'_> {
         };
         found.map(|c| Some(c.id)).ok_or_else(|| match id {
             Some(id) => format!("Koona Pin has no collection with id {id}; list_collections lists them."),
-            None => format!("Koona Pin has no collection named «{}»; give its collection_id from list_collections.", clip(name.unwrap_or_default(), NAME)),
+            None => format!("Koona Pin has no collection named \"{}\"; give its collection_id from list_collections.", clip(name.unwrap_or_default(), NAME)),
         })
     }
 

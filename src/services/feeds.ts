@@ -16,8 +16,16 @@ import type {
   OpmlImport,
   SavePlace,
 } from "../types";
+import i18n from "../i18n";
 import { api } from "./api";
-import { toCommandError } from "./errors";
+import { describeError, toCommandError } from "./errors";
+
+/** Feed errors never reuse Feedback's «your text is kept» copy for network failures. */
+export function describeFeedError(error: unknown): string {
+  const failure = toCommandError(error);
+  if (failure.code === "network") return i18n.t("reader.failure.network");
+  return describeError(error);
+}
 
 /** The name a feed goes by: the person's, else its own, else its address's site. */
 export function feedName(feed: Pick<Feed, "title" | "feed_title" | "url">): string {

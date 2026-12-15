@@ -977,7 +977,7 @@ test("restore: replace asks first with the numbers, then the library is the copy
   await dialog.getByRole("radio", { name: /Replace the library/ }).click();
   await dialog.getByRole("button", { name: "Restore", exact: true }).click();
   const confirm = page.getByRole("dialog", { name: "Replace the library?" });
-  await expect(confirm).toContainText("The library has 6 bookmarks now; after the restore it will hold the 3 of the copy.");
+  await expect(confirm).toContainText("The library has 6 bookmarks now; after the restore it will hold the 3 bookmarks from the copy.");
   // «Keep» changes nothing.
   await confirm.getByRole("button", { name: "Keep" }).click();
   await expect(page.getByRole("dialog", { name: "Replace the library?" })).toHaveCount(0);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppState } from "../../../app/appState";
 import { impactMedium } from "../../../platform/haptics";
 import { api } from "../../../services/api";
-import { describeError, reasonOf, toCommandError } from "../../../services/errors";
+import { describeError, reasonOf } from "../../../services/errors";
 import { short, undoNotice } from "../../../services/undo";
 import type { Bookmark, BookmarkPage, Changed, Collection, PageCursor, Suggestion } from "../../../types";
 import { current, type Decision, type TriageAction, triageReducer, type TriageState } from "./triage";
@@ -109,10 +109,7 @@ export function useTriage(app: AppState) {
           : t("phone.inbox.filed", { name: collection?.name ?? "", title: short(title) });
 
   /** Why a decision failed, short: "the library is busy" (desktop frame 20). */
-  const reason = (err: unknown) => {
-    const { code } = toCommandError(err);
-    return code === "database_busy" || code === "disk_full" || code === "read_only" ? reasonOf(err) : describeError(err);
-  };
+  const reason = (err: unknown) => reasonOf(err, t);
 
   /** The commands of a decision; Reading keeps first, then adds to Reading, as two steps of the journal. */
   const commandsOf = async (kind: Decision, b: Bookmark, collection?: Collection): Promise<{ bookmark: Bookmark; commands: number[] }> => {

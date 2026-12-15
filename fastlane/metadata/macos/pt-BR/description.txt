@@ -1,0 +1,52 @@
+Guarde os artigos, receitas, vídeos e ferramentas aos quais vale a pena voltar, sem se perder em dezenas de abas nem entregar seus marcadores à nuvem.
+
+O Koona Pin é uma biblioteca local e rápida de marcadores, leitor offline de artigos e leitor de RSS em três colunas para Mac. Funciona sem conta e, com Supporter, se sincroniza com criptografia com o Koona Pin para iPhone.
+
+Salve do Safari em um clique
+• Ative a extensão integrada do Koona Pin no Safari para salvar qualquer página em um clique, mesmo com a janela fechada.
+• Pressione ⌘N, cole um link ou arraste-o para a janela para buscar título e capa automaticamente.
+• O Koona Pin detecta feeds RSS, Atom e JSON para você seguir sites na hora.
+
+Traga seus marcadores e feeds
+• Importe marcadores em HTML (pastas até 3 níveis viram coleções; mais profundas, tags), feeds em OPML, listas .kpin ou backups do Koona Pin.
+• Exporte quando quiser para HTML, JSON, CSV, OPML, .kpin ou Markdown.
+
+Organize a Caixa de entrada no teclado
+• Novos links aguardam na Caixa de entrada sem quebrar o seu foco.
+• Revise cartão por cartão no teclado: manter, adicionar à lista “Para ler”, mover para a Lixeira ou arquivar em coleções aninhadas com ícones e cores.
+• Adicione tags e notas, edite vários links de uma vez e desfaça quando precisar.
+
+Encontre tudo enquanto digita
+• Busca instantânea por títulos, URLs, notas e tags, em qualquer idioma.
+• Navegue por coleção, tag, Favoritos ou “Para ler”. Mescle duplicatas e ache links quebrados ou movidos com a verificação de links.
+
+Leia depois e salve offline
+• “Para ler” lembra onde você parou. O modo de leitura traz texto limpo com fonte, largura, tamanho e tema à sua escolha.
+• Salve cópias offline de artigos (texto e imagens) no seu Mac para ler sem internet.
+
+Acompanhe sites em três colunas
+• Assine feeds RSS, Atom e JSON direto de cada site, sem servidor intermediário.
+• Leia em Hoje, Todos ou Salvos dos feeds e guarde os posts que merecem ficar.
+
+Monte e compartilhe listas selecionadas
+• Reúna marcadores e feeds em rascunhos em Pacote, adicione notas de curadoria e exporte em .kpin ou Markdown.
+• Publique links em addme.dev/pin (Não listado, Comunidade ou Autor Supporter) e gerencie em Minhas listas.
+
+Privado desde a origem, no seu Mac
+• Sua biblioteca fica em um único arquivo no seu Mac, com backups diários automáticos restauráveis quando quiser.
+• Sem anúncios, rastreamento, análises, telemetria ou relatórios de falha.
+• Páginas, imagens e feeds carregam direto dos próprios sites; o favicon do Google só é usado se um site não define ícone. O Koona só é contatado para Supporter, sincronização criptografada opcional (via um servidor de retransmissão que nunca guarda seus marcadores), publicação opcional de listas e seu feedback.
+
+Gratuito, com Supporter opcional
+Tudo acima é grátis e sem conta. O Supporter adiciona:
+• Sincronização criptografada de ponta a ponta entre Mac e iPhone
+• Temas de leitura Papel e Sépia
+• Listas de autor em addme.dev/pin (até 5 listas ativas)
+• O selo de coração Supporter
+
+Uma compra do Supporter no Mac também vale no iPhone. Escolha Supporter Mensal, Supporter Anual (renovação automática) ou Supporter Uma vez (compra única sem renovação). Os preços aparecem no app antes da confirmação.
+
+O pagamento é cobrado na sua Conta Apple na confirmação. As assinaturas renovam automaticamente salvo cancelamento pelo menos 24 horas antes do fim do período atual; a renovação é cobrada nas 24 horas anteriores. Gerencie ou cancele em App Store > seu nome > Ajustes da Conta > Assinaturas, ou via Gerenciar na App Store na janela do Supporter. Restaurar compras fica na mesma janela.
+
+Termos de Uso: https://koona.app/pin/terms/
+Política de Privacidade: https://koona.app/pin/privacy

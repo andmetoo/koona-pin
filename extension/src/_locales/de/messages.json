@@ -75,7 +75,7 @@
     }
   },
   "searchNothingIn": {
-    "message": "Nichts gefunden für „$QUERY$“ in $PLACE$",
+    "message": "Nichts gefunden für „$QUERY$“ in „$PLACE$“",
     "placeholders": {
       "query": {
         "content": "$1",
@@ -88,7 +88,7 @@
     }
   },
   "searchNothingHere": {
-    "message": "In $PLACE$ ist noch nichts",
+    "message": "In „$PLACE$“ ist noch nichts",
     "placeholders": {
       "place": {
         "content": "$1",
@@ -536,9 +536,9 @@
     "message": "Zu viele Tabs für einen Viewer-Link — laden Sie stattdessen die .kpin-Datei herunter."
   },
   "exportTabsFileTooBig": {
-    "message": "Diese Liste überschreitet das 2-MB-Limit für .kpin — exportiere weniger Tabs."
+    "message": "Diese Liste überschreitet das 2-MB-Limit für .kpin — exportieren Sie weniger Tabs."
   },
   "exportTabsFailed": {
-    "message": "Export konnte nicht abgeschlossen werden. Versuche es erneut."
+    "message": "Export konnte nicht abgeschlossen werden. Versuchen Sie es erneut."
   }
 }

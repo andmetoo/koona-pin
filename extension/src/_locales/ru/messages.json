@@ -515,7 +515,7 @@
     "message": "Чтобы прочитать адреса вкладок, нужно разрешение на доступ к вкладкам."
   },
   "exportTabsDone": {
-    "message": "Готов список .kpin ($COUNT$ ссылок).",
+    "message": "Готов список .kpin (ссылок: $COUNT$).",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -524,7 +524,7 @@
     }
   },
   "exportTabsCopied": {
-    "message": "Список .kpin скопирован ($COUNT$ ссылок).",
+    "message": "Список .kpin скопирован (ссылок: $COUNT$).",
     "placeholders": {
       "count": {
         "content": "$1",

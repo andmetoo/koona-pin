@@ -1,6 +1,5 @@
-Smoother and steadier:
-• Opens in its own light or dark colors, without a flash
-• Turned sideways, the app keeps clear of the Dynamic Island and uses the whole screen
-• Library, search and feeds no longer flash old results
-• Reading keeps your place when sync brings an older position
-• Undo, Save and sharing from other apps are more reliable
+What's new in 2.33:
+• Share a collection, Favorites, or a feed as a .kpin list, formatted Markdown, or a shareable link on addme.dev/pin.
+• Add per-link curator notes and publish Unlisted, Community, or Supporter Author lists right from your iPhone.
+• Open .kpin files or addme.dev links to preview and selectively import links and RSS feeds in one tap.
+• Opening a link in Reading now shows its Bookmark Card right away while the article loads.
