@@ -37,7 +37,7 @@ Privat und lokal auf Ihrem iPhone
 Kostenlos nutzbar, mit optionalem Supporter
 Alles oben Genannte ist kostenlos und ohne Konto nutzbar. Supporter ist optional und bietet:
 • Ende-zu-Ende-verschlüsselte Synchronisierung zwischen iPhone und Mac
-• iCloud-Synchronisierung ohne Konto
+• Oder über Ihre eigene iCloud: ohne Koona-Konto, für Koona nicht lesbar
 • Lesedesigns Papier und Sepia
 • Autorenlisten auf addme.dev/pin (bis zu 5 aktive Listen)
 • Das Supporter-Herzsymbol

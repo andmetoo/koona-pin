@@ -1,10 +1,10 @@
 Gardez les articles, recettes, vidéos et outils qui comptent, sans crouler sous les onglets ni confier vos signets à un compte cloud.
 
-Koona Pin est une bibliothèque de signets locale et rapide, avec lecteur hors ligne et lecteur RSS trois colonnes pour Mac. Elle fonctionne sans compte et, avec Supporter, se synchronise de façon chiffrée avec Koona Pin pour iPhone.
+Koona Pin est une bibliothèque de signets locale et rapide, avec lecteur hors ligne et RSS en trois colonnes pour Mac. Elle fonctionne sans compte et, avec Supporter, se synchronise de façon chiffrée avec Koona Pin pour iPhone.
 
 Enregistrez depuis Safari en un clic
-• Activez l’extension Koona Pin intégrée à Safari pour enregistrer toute page en un clic, même fenêtre fermée.
-• Appuyez sur ⌘N, collez un lien ou déposez-le dans la fenêtre pour récupérer titre et image de couverture.
+• Activez l’extension intégrée à Safari pour enregistrer toute page en un clic, même fenêtre fermée.
+• Appuyez sur ⌘N, collez un lien ou déposez-le dans la fenêtre pour récupérer titre et couverture.
 • Koona Pin détecte les flux RSS, Atom et JSON des sites pour vous y abonner aussitôt.
 
 Importez vos signets et flux
@@ -13,7 +13,7 @@ Importez vos signets et flux
 
 Classez votre Boîte de réception au clavier
 • Les nouveaux liens attendent dans la Boîte de réception sans couper votre concentration.
-• Classez carte par carte au clavier : garder, mettre dans « À lire » ou dans la Corbeille, ou ranger en collections imbriquées avec icônes et couleurs.
+• Classez carte par carte au clavier : garder, mettre dans « À lire » ou la Corbeille, ou ranger en collections imbriquées avec icônes et couleurs.
 • Ajoutez étiquettes et notes, modifiez en lot et annulez à tout moment.
 
 Retrouvez tout au fil de la frappe
@@ -40,12 +40,12 @@ Confidentialité d’abord, sur votre Mac
 Gratuit, avec Supporter en option
 Tout ce qui précède est gratuit et sans compte. Supporter ajoute :
 • Synchronisation chiffrée de bout en bout entre Mac et iPhone
-• Synchronisation via iCloud, sans compte
+• Ou via votre propre iCloud : sans compte Koona, illisible pour Koona
 • Thèmes de lecture Papier et Sépia
 • Listes d’auteurs sur addme.dev/pin (jusqu’à 5 listes actives)
 • L’icône cœur Supporter
 
-Un achat Supporter sur Mac fonctionne aussi sur iPhone. Choisissez Supporter Mensuel, Supporter Annuel (renouvellement automatique) ou Supporter Unique (achat unique sans renouvellement). Tarifs affichés dans l’app avant confirmation.
+Un achat Supporter sur Mac fonctionne aussi sur iPhone. Choisissez Supporter Mensuel, Supporter Annuel (renouvellement automatique) ou Supporter Unique (achat sans renouvellement). Tarifs affichés dans l’app avant confirmation.
 
 Le paiement est débité sur votre compte Apple à la confirmation. Les abonnements se renouvellent automatiquement sauf résiliation au moins 24 heures avant la fin de la période ; le renouvellement est facturé dans les 24 heures précédentes. Gérez ou résiliez dans App Store > votre nom > Réglages du compte > Abonnements, ou via Gérer dans l’App Store dans la fenêtre Supporter. Restaurer les achats s’y trouve aussi.
 

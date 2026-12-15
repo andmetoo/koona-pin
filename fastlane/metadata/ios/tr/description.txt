@@ -37,7 +37,7 @@ Tasarımı gereği gizlilik odaklı, iPhone’unuzda kalır
 Ücretsiz kullanım, isteğe bağlı Supporter
 Yukarıdaki her şey hesap gerektirmeden ücretsizdir. İsteğe bağlı Supporter şunları ekler:
 • iPhone ve Mac arasında uçtan uca şifreli eşitleme
-• Hesap gerektirmeyen iCloud eşitlemesi
+• Veya kendi iCloud’unuz üzerinden: Koona hesabı gerekmez, Koona okuyamaz
 • Kâğıt ve Sepya okuma temaları
 • addme.dev/pin üzerinde Yazar listeleri (en fazla 5 etkin liste)
 • Supporter kalp rozeti

@@ -40,7 +40,7 @@ Private by design, on your Mac
 Free to use, with optional Supporter
 Everything above is free, with no account needed. Optional Supporter adds:
 • End-to-end encrypted sync between your Mac and iPhone
-• Sync through your own iCloud, with no account
+• Or through your own iCloud: no Koona account, nothing Koona can read
 • Paper and Sepia reading themes
 • Author lists on addme.dev/pin (up to 5 active lists)
 • The Supporter heart badge

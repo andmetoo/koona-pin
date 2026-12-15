@@ -4,8 +4,8 @@ Koona Pin es una biblioteca local y rápida de marcadores, lector de artículos 
 
 Guarda en un toque desde cualquier app
 • Toca Compartir en Safari o en cualquier app y elige Koona Pin. Los enlaces van directamente a tu Bandeja de entrada, incluso con la app cerrada.
-• Pega o escribe un enlace para obtener automáticamente su título e imagen de portada.
-• Cuando un sitio ofrece un feed RSS, Atom o JSON, Koona Pin lo detecta para que puedas seguirlo en un toque.
+• Pega o escribe un enlace para obtener automáticamente su título y portada.
+• Cuando un sitio ofrece un feed RSS, Atom o JSON, Koona Pin lo detecta para seguirlo en un toque.
 
 Despeja tu Bandeja de entrada en un minuto
 • Los enlaces nuevos esperan en tu Bandeja de entrada para que guardar algo nunca interrumpa tu lectura.
@@ -32,12 +32,12 @@ Comparte e importa listas seleccionadas
 Privacidad de serie, en tu iPhone
 • Tu biblioteca permanece en un único archivo en tu dispositivo, con copias de seguridad diarias automáticas que puedes restaurar en cualquier momento.
 • Sin anuncios, rastreo, analíticas, telemetría ni informes de fallos.
-• Las páginas, imágenes y feeds se cargan directamente desde sus sitios; el servicio de iconos de Google solo se usa cuando un sitio no declara ninguno. Koona solo se conecta para los planes Supporter, la sincronización opcional cifrada de extremo a extremo (mediante un servidor relé que nunca guarda tus marcadores), la publicación opcional de listas compartidas y los comentarios que decidas enviar.
+• Las páginas, imágenes y feeds se cargan directamente desde sus sitios; el servicio de iconos de Google solo se usa si un sitio no declara ninguno. Koona solo se conecta para los planes Supporter, la sincronización opcional cifrada de extremo a extremo (mediante un servidor relé que nunca guarda tus marcadores), la publicación opcional de listas compartidas y los comentarios que envíes.
 
 Gratis, con Supporter opcional
-Todo lo anterior es gratis y no requiere cuenta. El plan opcional Supporter añade:
-• Sincronización cifrada de extremo a extremo entre tu iPhone y tu Mac
-• Sincronización por iCloud, sin cuenta
+Todo lo anterior es gratis y sin cuenta. Supporter añade:
+• Sincronización cifrada de extremo a extremo entre iPhone y Mac
+• O mediante tu propio iCloud: sin cuenta de Koona, y Koona no puede leer tus datos
 • Temas de lectura Papel y Sepia
 • Listas de autor en addme.dev/pin (hasta 5 listas activas)
 • La insignia de corazón Supporter
