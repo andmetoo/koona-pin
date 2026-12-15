@@ -26,9 +26,9 @@ Character limits are Apple's; the counts were checked.
 | Availability | Every storefront except **France** (no French encryption declaration yet, see "Export compliance") and **China mainland** (an app there needs an ICP filing, which only a Chinese legal entity can hold). Release: **Manually release this version**, as Play's managed publishing |
 | Copyright | `© 2026` and the developer's registered business name, as in [LICENSE-COMMERCIAL.md](../../../LICENSE-COMMERCIAL.md) |
 | Version "What's New" | Below |
-| Support URL | https://koona.app/pin/feedback (the site's feedback form; the help pages are at https://koona.app/pin/help/) |
+| Support URL | https://koona.app/pin/feedback?from=appstore (the site's feedback form; the help pages are at https://koona.app/pin/help/) |
 | Marketing URL | https://koona.app/pin/ |
-| Privacy Policy URL | https://koona.app/pin/privacy |
+| Privacy Policy URL | https://koona.app/pin/privacy?from=appstore (the mark the app itself opens the site with: a visit with it shows no plans, prices or downloads; `koona-site`, `shared/store.js`) |
 | Terms of Use (License Agreement) | Apple's standard EULA, with the terms linked in the description (the description below does that; the terms page also carries Apple's minimum terms: Apple is not a party, third-party beneficiary). The other way is the custom license: https://koona.app/pin/terms/ in the "License Agreement" field. Pick one and keep it |
 | Account deletion URL (shown to App Review, not a store field) | https://koona.app/pin/delete-account/ (in the app: You & sync, the Supporter card, "Delete account…") |
 | Sign in with Apple | Not needed (guideline 4.8): the only sign-in is the app's own email code, not a third-party or social login |
