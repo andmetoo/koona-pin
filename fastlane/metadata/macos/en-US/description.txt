@@ -1,10 +1,10 @@
 Keep the articles, recipes, videos, and tools worth coming back to, without drowning in open browser tabs or handing your bookmarks to a cloud account.
 
-Koona Pin is a fast, local-first bookmark library, offline article reader, and three-column RSS reader for Mac. It works on its own with no account required, and pairs with Koona Pin for iPhone for encrypted sync.
+Koona Pin is a fast, local-first bookmark library, offline article reader, and three-column RSS reader for Mac. It works on its own with no account required, and pairs with Koona Pin for iPhone for encrypted sync with Supporter.
 
 Save from Safari in one click
 • Enable the built-in Koona Pin extension in Safari to save any page in one click, even when the app window is closed.
-• Press Cmd+N, paste a link anywhere, or drop it onto the window to fetch its title and cover image automatically.
+• Press ⌘N, paste a link anywhere, or drop it onto the window to fetch its title and cover image automatically.
 • When a site has an RSS, Atom, or JSON feed, Koona Pin detects it so you can follow it right away.
 
 Bring your bookmarks and feeds
@@ -29,13 +29,13 @@ Follow sites in three columns
 • Read in Today, All, or Saved from feeds, and save posts worth keeping.
 
 Build and share curated lists
-• Collect bookmarks and feeds into named drafts in Bundles, add curator notes, and export as .kpin or Markdown.
+• Collect bookmarks and feeds into named drafts in Bundle, add curator notes, and export as .kpin or Markdown.
 • Publish shareable links on addme.dev/pin (Unlisted, Community, or Supporter Author) and manage them in My lists.
 
 Private by design, on your Mac
 • Your library stays in a single file on your Mac, with automatic daily backups you can restore anytime.
 • No ads, tracking, analytics, telemetry, or crash reports.
-• Pages, images, and feeds load directly from their sites; Google's favicon service is used only when a site names no icon. Koona is contacted only for Supporter plans, optional end-to-end encrypted sync (via a zero-storage relay), optional shared-list publishing, and feedback you send.
+• Pages, images, and feeds load directly from their sites; Google's favicon service is used only when a site names no icon. Koona is contacted only for Supporter plans, optional end-to-end encrypted sync (through a relay that never stores your bookmarks), optional shared-list publishing, and feedback you send.
 
 Free to use, with optional Supporter
 Everything above is free, with no account needed. Optional Supporter adds:

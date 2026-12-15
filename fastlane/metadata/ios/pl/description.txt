@@ -1,6 +1,6 @@
-Zachowuj artykuły, przepisy, filmy i narzędzia, do których chcesz wrócić, bez dziesiątek otwartych kart i bez oddawania zakładek chmurowemu kontu.
+Zachowuj artykuły, przepisy, filmy i narzędzia, do których chcesz wrócić, bez dziesiątek otwartych kart i bez powierzania zakładek kontu w chmurze.
 
-Koona Pin to szybka, lokalna biblioteka zakładek, czytnik artykułów i czytnik RSS na iPhone'a. Działa samodzielnie bez konta, a z Koona Pin na Maca zapewnia szyfrowaną synchronizację.
+Koona Pin to szybka, lokalna biblioteka zakładek, czytnik artykułów i czytnik RSS na iPhone'a. Działa samodzielnie bez konta, a z planem Supporter zapewnia szyfrowaną synchronizację z Koona Pin na Maca.
 
 Zapisywanie jednym stuknięciem z dowolnej aplikacji
 • Stuknij „Udostępnij” w Safari lub dowolnej aplikacji i wybierz Koona Pin. Linki trafiają prosto do „Skrzynki odbiorczej”, nawet gdy aplikacja jest zamknięta.
@@ -26,13 +26,13 @@ Czytanie bez rozpraszaczy
 • Przeglądaj „Nieprzeczytane” lub „Wszystkie” i zapisuj wartościowe wpisy w bibliotece.
 
 Udostępnianie i import wybranych list
-• Udostępniaj dowolną kolekcję lub zaznaczone linki jako plik .kpin, Markdown albo link na addme.dev/pin.
+• Udostępniaj kolekcję, „Ulubione” lub kanał jako plik .kpin, Markdown albo link na addme.dev/pin.
 • Otwieraj pliki .kpin i udostępnione linki, aby podejrzeć zawartość i zaimportować tylko wybrane linki i kanały.
 
 Prywatność na twoim iPhonie
 • Biblioteka mieści się w jednym pliku na urządzeniu, z codziennymi kopiami zapasowymi gotowymi do przywrócenia w każdej chwili.
 • Bez reklam, śledzenia, analityki, telemetrii i raportów o błędach.
-• Strony, obrazy i kanały ładują się wprost ze swoich witryn; usługa favikon Google działa wyłącznie wtedy, gdy strona nie podaje własnej ikony. Aplikacja łączy się z Koona tylko dla planu Supporter, opcjonalnej szyfrowanej synchronizacji end-to-end (przez przekaźnik bez przechowywania danych), opcjonalnej publikacji list i wysłanych opinii.
+• Strony, obrazy i kanały ładują się wprost ze swoich witryn; usługa favikon Google działa wyłącznie wtedy, gdy strona nie podaje własnej ikony. Aplikacja łączy się z Koona tylko dla planu Supporter, opcjonalnej szyfrowanej synchronizacji end-to-end (przez przekaźnik, który nigdy nie przechowuje twoich zakładek), opcjonalnej publikacji list i wysłanych opinii.
 
 Wszystko za darmo, z opcjonalnym planem Supporter
 Wszystko powyżej jest darmowe i nie wymaga konta. Opcjonalny plan Supporter dodaje:

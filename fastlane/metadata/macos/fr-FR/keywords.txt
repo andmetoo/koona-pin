@@ -1,1 +1,1 @@
-lecteur,article,favoris,offline,classer,collections,étiquettes,notes,recherche,sync,privé,safari
+lecteur,article,favoris,marque-pages,offline,classer,collections,étiquettes,notes,recherche,privé

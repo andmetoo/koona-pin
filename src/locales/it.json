@@ -554,9 +554,9 @@
     "running": "Ripristino…",
     "another": "Scegli un altro file",
     "confirmTitle": "Sostituire la libreria?",
-    "confirmText_one": "Ora la libreria contiene {{count, number}} segnalibro; dopo il ripristino ne conterrà {{copy}} dalla copia. Prima viene salvato un backup della libreria attuale. {{undo}} non può annullarlo.",
-    "confirmText_many": "Ora la libreria contiene {{count, number}} di segnalibri; dopo il ripristino ne conterrà {{copy}} dalla copia. Prima viene salvato un backup della libreria attuale. {{undo}} non può annullarlo.",
-    "confirmText_other": "Ora la libreria contiene {{count, number}} segnalibri; dopo il ripristino ne conterrà {{copy}} dalla copia. Prima viene salvato un backup della libreria attuale. {{undo}} non può annullarlo.",
+    "confirmText_one": "Ora la libreria contiene {{count, number}} segnalibro; dopo il ripristino conterrà i {{copy}} segnalibri della copia. Prima viene salvato un backup della libreria attuale. {{undo}} non può annullarlo.",
+    "confirmText_many": "Ora la libreria contiene {{count, number}} di segnalibri; dopo il ripristino conterrà i {{copy}} segnalibri della copia. Prima viene salvato un backup della libreria attuale. {{undo}} non può annullarlo.",
+    "confirmText_other": "Ora la libreria contiene {{count, number}} segnalibri; dopo il ripristino conterrà i {{copy}} segnalibri della copia. Prima viene salvato un backup della libreria attuale. {{undo}} non può annullarlo.",
     "confirm": "Sostituisci",
     "finished": "Ripristino completato",
     "added_one": "{{count, number}} segnalibro aggiunto dalla copia",
@@ -750,7 +750,8 @@
     "damaged": "La copia è danneggiata: {{detail}}. Non è cambiato nulla.",
     "unreadable": "La copia non si può leggere: {{detail}}. Non è cambiato nulla.",
     "backupFailed": "Impossibile salvare un backup della libreria attuale: {{detail}}. Non è cambiato nulla.",
-    "failed": "Impossibile ripristinare la copia: {{detail}}. Non è cambiato nulla."
+    "failed": "Impossibile ripristinare la copia: {{detail}}. Non è cambiato nulla.",
+    "unreadablePlain": "La copia non si può leggere. Non è cambiato nulla."
   },
   "archive": {
     "open": "Ripristina da un archivio…",
@@ -1573,7 +1574,7 @@
       "library_opening": "La libreria si sta ancora aprendo. Riprova tra qualche secondo.",
       "empty_message": "Scrivi un messaggio.",
       "message_too_long": "Il messaggio supera i 5000 caratteri.",
-      "invalid_email": "Non sembra un indirizzo e-mail valido.",
+      "invalid_email": "Non sembra un indirizzo email valido.",
       "no_connection": "Invio non riuscito: nessuna connessione a internet. Il tuo testo è conservato: riprova, oppure copialo e invialo in un altro modo.",
       "service_failed": "Invio non riuscito: il server non ha risposto. Il tuo testo è conservato: riprova più tardi, oppure copialo e invialo in un altro modo.",
       "too_many_messages": "Troppi messaggi da questa rete nell’ultima ora. Il tuo testo è conservato: riprova più tardi.",

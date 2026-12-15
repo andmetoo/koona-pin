@@ -1,1 +1,1 @@
-lettore,articoli,arrivo,smista,raccolte,tag,note,ricerca,sync,privato,safari,condividi,liste
+lettore,articoli,dopo,organizza,smista,raccolte,tag,note,ricerca,sync,privato,condividi,liste

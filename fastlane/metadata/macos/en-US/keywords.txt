@@ -1,1 +1,1 @@
-reader,article,feed,offline,inbox,organize,collections,tags,notes,search,sync,private,safari,lists
+reader,article,feed,offline,inbox,organize,collections,tags,notes,search,sync,private,news,lists

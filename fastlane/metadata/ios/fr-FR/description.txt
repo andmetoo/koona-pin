@@ -1,20 +1,20 @@
 Gardez les articles, recettes, vidéos et outils qui comptent, sans multiplier les onglets ouverts ni confier vos signets à un compte cloud.
 
-Koona Pin est une bibliothèque de signets locale et rapide, avec lecteur d’articles et lecteur RSS pour iPhone. Elle fonctionne sans compte et se synchronise de façon chiffrée avec Koona Pin pour Mac.
+Koona Pin est une bibliothèque de signets locale et rapide, avec lecteur d’articles et lecteur RSS pour iPhone. Elle fonctionne sans compte et, avec Supporter, se synchronise de façon chiffrée avec Koona Pin pour Mac.
 
 Enregistrez en un geste depuis toute app
-• Touchez Partager dans Safari ou toute app et choisissez Koona Pin. Les liens vont droit dans votre Boîte de réception, même app fermée.
+• Touchez Partager dans Safari ou toute app et choisissez Koona Pin. Les liens vont droit dans votre Boîte de réception, même quand l’app est fermée.
 • Collez ou saisissez un lien pour récupérer automatiquement titre et image de couverture.
 • Si un site propose un flux RSS, Atom ou JSON, Koona Pin le détecte pour un abonnement en un geste.
 
 Classez votre Boîte de réception en une minute
 • Les nouveaux liens attendent dans la Boîte de réception sans couper votre lecture.
-• Balayez chaque carte pour Garder, ajouter dans « À lire » ou Mettre à la corbeille, et classez chaque lien dans une collection.
+• Balayez chaque carte pour la garder, la mettre dans « À lire » ou dans la Corbeille, et classez chaque lien dans une collection.
 • Ajoutez étiquettes et notes personnelles à chaque modification d’un signet.
 
 Retrouvez tout au fil de la frappe
-• Recherche plein texte instantanée dans les titres, URL, notes et étiquettes, en toute langue.
-• Parcourez collections imbriquées avec icônes et couleurs, Favoris ou votre liste « À lire ».
+• Recherche plein texte instantanée dans les titres, URL, notes et étiquettes, dans toutes les langues.
+• Parcourez vos collections imbriquées avec icônes et couleurs, Favoris ou votre liste « À lire ».
 • Conçu pour les modes portrait, paysage et iPhone Duo.
 
 Lisez sans distraction
@@ -26,13 +26,13 @@ Suivez des sites en RSS
 • Consultez Non lu ou Tous et enregistrez les billets à garder dans votre bibliothèque.
 
 Partagez et importez des listes choisies
-• Partagez toute collection ou sélection en fichier .kpin, en Markdown ou via un lien sur addme.dev/pin.
+• Partagez une collection, vos Favoris ou un flux en fichier .kpin, en Markdown ou via un lien sur addme.dev/pin.
 • Ouvrez un fichier .kpin ou un lien partagé pour prévisualiser et importer uniquement les liens et flux voulus.
 
-Privé par conception, sur votre iPhone
+Confidentialité d’abord, sur votre iPhone
 • Votre bibliothèque tient dans un seul fichier sur l’appareil, avec sauvegardes quotidiennes automatiques restaurables à tout moment.
 • Sans publicité, suivi, analyse, télémétrie ni rapports de plantage.
-• Pages, images et flux chargent directement depuis leurs sites ; le service d’icônes de Google n’est utilisé que si un site n’en déclare aucune. Koona n’est contacté que pour Supporter, la synchronisation chiffrée de bout en bout facultative (relais sans stockage), la publication facultative de listes et vos retours.
+• Pages, images et flux se chargent directement depuis leurs sites ; le service d’icônes de Google n’est utilisé que si un site n’en déclare aucune. Koona n’est contacté que pour Supporter, la synchronisation chiffrée de bout en bout facultative (via un relais qui ne stocke jamais vos signets), la publication facultative de listes et vos retours.
 
 Gratuit, avec Supporter en option
 Tout ce qui précède est gratuit et sans compte. Supporter ajoute :

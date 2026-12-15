@@ -1,5 +1,5 @@
 New in 2.33:
-• Share any collection or selection as a .kpin list, Markdown, or a shareable link on addme.dev/pin.
+• Share a collection, Favorites, or a feed as a .kpin list, Markdown, or a shareable link on addme.dev/pin.
 • Add per-link curator notes and publish Unlisted, Community, or Supporter Author lists from your phone.
 • Open .kpin files or addme.dev links to preview and selectively import links and RSS feeds.
 • Opening a link in Reading now shows its Bookmark Card right away while the article loads.

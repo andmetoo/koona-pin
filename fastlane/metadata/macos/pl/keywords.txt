@@ -1,1 +1,1 @@
-czytnik,offline,kanały,skrzynka,kolekcje,tagi,notatki,szukaj,listy,prywatność,safari,synchronizacja
+czytnik,offline,kanały,skrzynka,kolekcje,tagi,notatki,szukaj,listy,prywatność,blogi,synchronizacja

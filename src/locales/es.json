@@ -554,9 +554,9 @@
     "running": "Restaurando…",
     "another": "Elegir otro archivo",
     "confirmTitle": "¿Reemplazar la biblioteca?",
-    "confirmText_one": "Ahora la biblioteca tiene {{count, number}} marcador; tras la restauración tendrá {{copy}} de la copia. Antes se guarda una copia de seguridad de la biblioteca actual. {{undo}} no puede deshacerlo.",
-    "confirmText_many": "Ahora la biblioteca tiene {{count, number}} de marcadores; tras la restauración tendrá {{copy}} de la copia. Antes se guarda una copia de seguridad de la biblioteca actual. {{undo}} no puede deshacerlo.",
-    "confirmText_other": "Ahora la biblioteca tiene {{count, number}} marcadores; tras la restauración tendrá {{copy}} de la copia. Antes se guarda una copia de seguridad de la biblioteca actual. {{undo}} no puede deshacerlo.",
+    "confirmText_one": "Ahora la biblioteca tiene {{count, number}} marcador; tras la restauración tendrá los {{copy}} marcadores de la copia. Antes se guarda una copia de seguridad de la biblioteca actual. {{undo}} no puede deshacerlo.",
+    "confirmText_many": "Ahora la biblioteca tiene {{count, number}} de marcadores; tras la restauración tendrá los {{copy}} marcadores de la copia. Antes se guarda una copia de seguridad de la biblioteca actual. {{undo}} no puede deshacerlo.",
+    "confirmText_other": "Ahora la biblioteca tiene {{count, number}} marcadores; tras la restauración tendrá los {{copy}} marcadores de la copia. Antes se guarda una copia de seguridad de la biblioteca actual. {{undo}} no puede deshacerlo.",
     "confirm": "Reemplazar",
     "finished": "Restauración terminada",
     "added_one": "{{count, number}} marcador añadido desde la copia",
@@ -750,7 +750,8 @@
     "damaged": "La copia está dañada: {{detail}}. No se cambió nada.",
     "unreadable": "La copia no se puede leer: {{detail}}. No se cambió nada.",
     "backupFailed": "No se pudo guardar una copia de seguridad de la biblioteca actual: {{detail}}. No se cambió nada.",
-    "failed": "No se pudo restaurar la copia: {{detail}}. No se cambió nada."
+    "failed": "No se pudo restaurar la copia: {{detail}}. No se cambió nada.",
+    "unreadablePlain": "La copia no se puede leer. No se cambió nada."
   },
   "archive": {
     "open": "Restaurar desde un archivo…",

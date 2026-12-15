@@ -84,7 +84,7 @@
     "favorites": "{{count}} öğeyi Favorilere ekle",
     "reading": "{{count}} öğeyi Okuma Listesi'ne gönder",
     "nowhere": "Bir koleksiyonun, etiketin, Favoriler'in, Okuma Listesi'nin ya da Çöp Kutusu'nun üzerine bırakın",
-    "keys": "Bir koleksiyon, etiket, Favoriler, Okuma Listesi ya da Çöp Kutusu üzerinde bırakın  ·  Esc — sürüklemeyi iptal et",
+    "keys": "Bir koleksiyonun, etiketin, Favoriler'in, Okuma Listesi'nin ya da Çöp Kutusu'nun üzerinde bırakın  ·  Esc — sürüklemeyi iptal et",
     "bundle_one": "{{count, number}} yer imini pakete ekle",
     "bundle_other": "{{count, number}} yer imini pakete ekle",
     "toBundle": "Paketin üzerine bırakın",
@@ -705,7 +705,8 @@
     "damaged": "Kopya bozuk: {{detail}}. Hiçbir şey değişmedi.",
     "unreadable": "Kopya okunamıyor: {{detail}}. Hiçbir şey değişmedi.",
     "backupFailed": "Mevcut kitaplığın yedeği kaydedilemedi: {{detail}}. Hiçbir şey değişmedi.",
-    "failed": "Kopya geri yüklenemedi: {{detail}}. Hiçbir şey değişmedi."
+    "failed": "Kopya geri yüklenemedi: {{detail}}. Hiçbir şey değişmedi.",
+    "unreadablePlain": "Kopya okunamıyor. Hiçbir şey değişmedi."
   },
   "archive": {
     "open": "Bir arşivden geri yükle…",

@@ -705,7 +705,8 @@
     "damaged": "The copy is damaged: {{detail}}. Nothing was changed.",
     "unreadable": "The copy can't be read: {{detail}}. Nothing was changed.",
     "backupFailed": "Couldn't save a backup of the current library: {{detail}}. Nothing was changed.",
-    "failed": "Couldn't restore the copy: {{detail}}. Nothing was changed."
+    "failed": "Couldn't restore the copy: {{detail}}. Nothing was changed.",
+    "unreadablePlain": "The copy can't be read. Nothing was changed."
   },
   "archive": {
     "open": "Restore from an archive…",

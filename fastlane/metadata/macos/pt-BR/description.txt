@@ -1,10 +1,10 @@
 Guarde os artigos, receitas, vídeos e ferramentas aos quais vale a pena voltar, sem se perder em dezenas de abas nem entregar seus marcadores à nuvem.
 
-O Koona Pin é uma biblioteca local e rápida de marcadores, leitor offline de artigos e leitor de RSS em três colunas para Mac. Funciona sem conta e se sincroniza com criptografia com o Koona Pin para iPhone.
+O Koona Pin é uma biblioteca local e rápida de marcadores, leitor offline de artigos e leitor de RSS em três colunas para Mac. Funciona sem conta e, com Supporter, se sincroniza com criptografia com o Koona Pin para iPhone.
 
 Salve do Safari em um clique
 • Ative a extensão integrada do Koona Pin no Safari para salvar qualquer página em um clique, mesmo com a janela fechada.
-• Pressione Cmd+N, cole um link ou arraste-o para a janela para buscar título e capa automaticamente.
+• Pressione ⌘N, cole um link ou arraste-o para a janela para buscar título e capa automaticamente.
 • O Koona Pin detecta feeds RSS, Atom e JSON para você seguir sites na hora.
 
 Traga seus marcadores e feeds
@@ -29,13 +29,13 @@ Acompanhe sites em três colunas
 • Leia em Hoje, Todos ou Salvos dos feeds e guarde os posts que merecem ficar.
 
 Monte e compartilhe listas selecionadas
-• Reúna marcadores e feeds em rascunhos em Pacotes, adicione notas de curadoria e exporte em .kpin ou Markdown.
+• Reúna marcadores e feeds em rascunhos em Pacote, adicione notas de curadoria e exporte em .kpin ou Markdown.
 • Publique links em addme.dev/pin (Não listado, Comunidade ou Autor Supporter) e gerencie em Minhas listas.
 
 Privado desde a origem, no seu Mac
 • Sua biblioteca fica em um único arquivo no seu Mac, com backups diários automáticos restauráveis quando quiser.
 • Sem anúncios, rastreamento, análises, telemetria ou relatórios de falha.
-• Páginas, imagens e feeds carregam direto dos próprios sites; o favicon do Google só é usado se um site não define ícone. O Koona só é contatado para Supporter, sincronização criptografada opcional (retransmissão sem armazenamento), publicação opcional de listas e seu feedback.
+• Páginas, imagens e feeds carregam direto dos próprios sites; o favicon do Google só é usado se um site não define ícone. O Koona só é contatado para Supporter, sincronização criptografada opcional (via um servidor de retransmissão que nunca guarda seus marcadores), publicação opcional de listas e seu feedback.
 
 Gratuito, com Supporter opcional
 Tudo acima é grátis e sem conta. O Supporter adiciona:

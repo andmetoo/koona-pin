@@ -1,5 +1,5 @@
 Novità 2.33:
-• Condividi una raccolta o selezione come lista .kpin, Markdown o link su addme.dev/pin.
+• Condividi una raccolta, i Preferiti o un feed come lista .kpin, Markdown o link su addme.dev/pin.
 • Aggiungi note per singolo link e pubblica come Non in elenco, Community o Autore Supporter dal telefono.
 • Apri file .kpin o link addme.dev per vedere l’anteprima e importare selettivamente link e feed RSS.
 • Aprendo un link nella lista «Da leggere», la scheda del segnalibro appare subito mentre l’articolo carica.

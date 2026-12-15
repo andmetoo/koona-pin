@@ -1,10 +1,10 @@
 Tieni a portata di mano articoli, ricette, video e strumenti a cui vuoi tornare, senza annegare in schede aperte né affidare i tuoi segnalibri a un account cloud.
 
-Koona Pin è una libreria locale e veloce per segnalibri, lettura offline di articoli e feed RSS a tre colonne per Mac. Funziona senza account e si abbina a Koona Pin per iPhone per la sincronizzazione crittografata.
+Koona Pin è una libreria locale e veloce per segnalibri, lettura offline di articoli e feed RSS a tre colonne per Mac. Funziona senza account e si abbina a Koona Pin per iPhone per la sincronizzazione crittografata con Supporter.
 
 Salva da Safari con un clic
 • Attiva l’estensione integrata di Koona Pin in Safari per salvare qualsiasi pagina con un clic, anche a finestra chiusa.
-• Premi Cmd+N, incolla un link o trascinalo nella finestra per recuperare titolo e copertina in automatico.
+• Premi ⌘N, incolla un link o trascinalo nella finestra per recuperare titolo e copertina in automatico.
 • Koona Pin rileva feed RSS, Atom e JSON così puoi seguirli subito.
 
 Porta con te segnalibri e feed
@@ -35,7 +35,7 @@ Crea e condividi liste curate
 Privato per scelta, sul tuo Mac
 • La libreria resta in un unico file sul tuo Mac, con backup giornalieri automatici pronti da ripristinare.
 • Nessuna pubblicità, tracciamento, analisi, telemetria né segnalazioni di crash.
-• Pagine, immagini e feed caricano direttamente dai loro siti; il servizio favicon di Google interviene solo se un sito non indica alcuna icona. Koona viene contattato solo per Supporter, sincronizzazione crittografata end-to-end facoltativa (relay senza archiviazione), pubblicazione facoltativa di liste e feedback che invii tu.
+• Pagine, immagini e feed caricano direttamente dai loro siti; il servizio favicon di Google interviene solo se un sito non indica alcuna icona. Koona viene contattato solo per Supporter, sincronizzazione crittografata end-to-end facoltativa (tramite un relay che non conserva mai i tuoi segnalibri), pubblicazione facoltativa di liste e feedback che invii tu.
 
 Gratis, con Supporter facoltativo
 Tutto sopra è gratuito e senza account. Supporter aggiunge:
@@ -46,7 +46,7 @@ Tutto sopra è gratuito e senza account. Supporter aggiunge:
 
 Un acquisto Supporter su Mac vale anche su iPhone. Scegli Supporter Mensile, Supporter Annuale (rinnovo automatico) o Supporter Unico (acquisto singolo senza rinnovo). I prezzi compaiono nell’app prima della conferma.
 
-Il pagamento è addebitato sul tuo Apple Account alla conferma. Gli abbonamenti si rinnovano automaticamente se non annullati almeno 24 ore prima della fine del periodo; il rinnovo è addebitato entro le 24 ore precedenti. Gestisci o annulla in App Store > il tuo nome > Impostazioni account > Abbonamenti, o con Gestisci nell’App Store nella finestra Supporter. Ripristina acquisti si trova nella stessa finestra.
+Il pagamento è addebitato sul tuo Account Apple alla conferma. Gli abbonamenti si rinnovano automaticamente se non annullati almeno 24 ore prima della fine del periodo; il rinnovo è addebitato entro le 24 ore precedenti. Gestisci o annulla in App Store > il tuo nome > Impostazioni account > Abbonamenti, o con Gestisci nell’App Store nella finestra Supporter. Ripristina acquisti si trova nella stessa finestra.
 
 Condizioni d’uso: https://koona.app/pin/terms/
 Informativa sulla privacy: https://koona.app/pin/privacy

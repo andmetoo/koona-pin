@@ -1,5 +1,5 @@
 Nouveautés de la version 2.33 :
-• Partagez n’importe quelle collection ou sélection en liste .kpin, en Markdown mis en forme ou via un lien sur addme.dev/pin.
+• Partagez une collection, vos Favoris ou un flux en liste .kpin, en Markdown mis en forme ou via un lien sur addme.dev/pin.
 • Ajoutez des notes par lien et publiez des listes Non répertorié, Communauté ou Auteur Supporter directement depuis votre iPhone.
 • Ouvrez un fichier .kpin ou un lien addme.dev pour prévisualiser et importer sélectivement des liens et des flux RSS en un geste.
 • L’ouverture d’un lien dans « À lire » affiche désormais sa carte de signet immédiatement pendant le chargement de l’article.

@@ -1,9 +1,9 @@
 Keep the articles, recipes, videos, and tools worth coming back to, without leaving dozens of browser tabs open or handing your bookmarks to a cloud account.
 
-Koona Pin is a fast, local-first bookmark library, clean article reader, and RSS reader for Android. It works on its own with no account required, and pairs with Koona Pin for Windows, macOS, and Linux for encrypted sync.
+Koona Pin is a fast, local-first bookmark library, clean article reader, and RSS reader for Android. It works on its own with no account required, and pairs with Koona Pin for Windows, macOS, and Linux for encrypted sync with Supporter.
 
 Save from any app
-• Tap Share in Chrome or any app and pick Koona Pin. Links go straight to your Inbox, even when the app is closed.
+• Tap Share in your browser or any app and pick Koona Pin. Links go straight to your Inbox, even when the app is closed.
 • Paste or type a link to fetch its title and cover image automatically.
 • When a site has an RSS, Atom, or JSON feed, Koona Pin detects it so you can follow it in one tap.
 
@@ -26,13 +26,13 @@ Follow sites with RSS
 • Browse Unread or All, and save posts worth keeping to your library.
 
 Share and import curated lists
-• Share any collection or selection as a .kpin file, Markdown, or a link on addme.dev/pin.
+• Share a collection, Favorites, or a feed as a .kpin file, Markdown, or a link on addme.dev/pin.
 • Open .kpin files or shared links to preview and import only the links and feeds you want.
 
 Private by design, on your phone
 • Your library stays in a single file on your device, with automatic daily backups you can restore anytime.
 • No ads, tracking, analytics, telemetry, or crash reports.
-• Pages, images, and feeds load directly from their sites; Google's favicon service is used only when a site names no icon. Koona is contacted only for Supporter plans (Google Play receipt and claim email), optional end-to-end encrypted sync (via a zero-storage relay), optional shared-list publishing, and feedback you send.
+• Pages, images, and feeds load directly from their sites; Google's favicon service is used only when a site names no icon. Koona is contacted only for Supporter plans (Google Play receipt and claim email), optional end-to-end encrypted sync (through a relay that never stores your bookmarks), optional shared-list publishing, and feedback you send.
 
 Free to use, with optional Supporter
 Everything above is free, with no account needed. Optional Supporter (monthly, yearly, or one-time purchase via Google Play) adds:

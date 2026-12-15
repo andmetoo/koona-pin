@@ -1,10 +1,10 @@
 Behalten Sie Artikel, Rezepte, Videos und Tools, zu denen Sie zurückkehren möchten, ohne in offenen Tabs unterzugehen und ohne Cloud-Konto.
 
-Koona Pin ist eine schnelle, lokale Lesezeichen-Bibliothek mit Offline-Artikelleser und dreispaltigem RSS-Reader für den Mac. Sie läuft eigenständig ohne Konto und synchronisiert optional verschlüsselt mit Koona Pin für iPhone.
+Koona Pin ist eine schnelle, lokale Lesezeichen-Bibliothek mit Offline-Artikelleser und dreispaltigem RSS-Reader für den Mac. Sie läuft eigenständig ohne Konto; mit Supporter synchronisiert sie verschlüsselt mit Koona Pin für iPhone.
 
 Mit einem Klick aus Safari sichern
 • Aktivieren Sie die integrierte Koona-Pin-Erweiterung in Safari, um Seiten mit einem Klick zu sichern, auch bei geschlossenem Fenster.
-• Drücken Sie Cmd+N, fügen Sie einen Link ein oder ziehen Sie ihn ins Fenster für Titel und Vorschaubild.
+• Drücken Sie ⌘N, fügen Sie einen Link ein oder ziehen Sie ihn ins Fenster für Titel und Vorschaubild.
 • RSS-, Atom- und JSON-Feeds erkennt Koona Pin sofort zum Folgen.
 
 Lesezeichen und Feeds mitbringen
@@ -35,7 +35,7 @@ Kuratierte Listen erstellen und teilen
 Privat und lokal auf Ihrem Mac
 • Ihre Bibliothek liegt in einer Datei auf Ihrem Mac, mit automatischen täglichen Sicherungen.
 • Keine Werbung, kein Tracking, keine Analyse, keine Telemetrie, keine Absturzberichte.
-• Seiten, Bilder und Feeds laden direkt von ihren Websites; Googles Favicon-Dienst greift nur ohne Website-Symbol. Koona wird nur für Supporter, optionale Ende-zu-Ende-verschlüsselte Synchronisierung (Relay ohne Speicherung), optionales Listen-Veröffentlichen und Feedback kontaktiert.
+• Seiten, Bilder und Feeds laden direkt von ihren Websites; Googles Favicon-Dienst greift nur ohne Website-Symbol. Koona wird nur für Supporter, optionale Ende-zu-Ende-verschlüsselte Synchronisierung (über ein Relay, das Ihre Lesezeichen nie speichert), optionales Listen-Veröffentlichen und Feedback kontaktiert.
 
 Kostenlos, mit optionalem Supporter
 Alles oben ist kostenlos und ohne Konto nutzbar. Supporter ist optional und bietet:

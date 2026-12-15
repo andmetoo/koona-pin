@@ -1,9 +1,9 @@
 Behalten Sie die Artikel, Rezepte, Videos und Werkzeuge, zu denen Sie zurückkehren möchten, ohne Dutzende Browser-Tabs offen zu lassen oder Ihre Lesezeichen einem Cloud-Konto anzuvertrauen.
 
-Koona Pin ist eine schnelle, lokale Lesezeichen-Bibliothek mit klarem Artikel-Lesemodus und RSS-Reader für Android. Die App funktioniert eigenständig ohne Konto und lässt sich für eine Ende-zu-Ende-verschlüsselte Synchronisierung mit Koona Pin für Windows, macOS und Linux verbinden.
+Koona Pin ist eine schnelle, lokale Lesezeichen-Bibliothek mit klarem Artikel-Lesemodus und RSS-Reader für Android. Die App funktioniert eigenständig ohne Konto und lässt sich mit Supporter für eine Ende-zu-Ende-verschlüsselte Synchronisierung mit Koona Pin für Windows, macOS und Linux verbinden.
 
 Aus jeder App sichern
-• Tippen Sie in Chrome oder einer beliebigen App auf Teilen und wählen Sie Koona Pin. Links landen direkt im Eingang, auch wenn die App geschlossen ist.
+• Tippen Sie in Ihrem Browser oder einer beliebigen App auf Teilen und wählen Sie Koona Pin. Links landen direkt im Eingang, auch wenn die App geschlossen ist.
 • Fügen Sie einen Link ein oder geben Sie ihn ein, um Titel und Vorschaubild automatisch abzurufen.
 • Bietet eine Website einen RSS-, Atom- oder JSON-Feed, erkennt Koona Pin ihn, sodass Sie ihm mit einem Tipp folgen können.
 
@@ -26,13 +26,13 @@ Websites per RSS folgen
 • Wechseln Sie zwischen Ungelesen und Alle und speichern Sie lesenswerte Beiträge in Ihrer Bibliothek.
 
 Kuratierte Listen teilen und importieren
-• Teilen Sie jede Sammlung oder Auswahl als .kpin-Datei, Markdown oder Link auf addme.dev/pin.
+• Teilen Sie eine Sammlung, Ihre Favoriten oder einen Feed als .kpin-Datei, Markdown oder Link auf addme.dev/pin.
 • Öffnen Sie .kpin-Dateien oder geteilte Links, um eine Vorschau zu sehen und gezielt nur gewünschte Links und Feeds zu importieren.
 
 Privat und lokal auf Ihrem Smartphone
 • Ihre Bibliothek bleibt in einer einzigen Datei auf Ihrem Gerät, mit automatischen täglichen Sicherungen zum jederzeitigen Wiederherstellen.
 • Keine Werbung, kein Tracking, keine Analyse, keine Telemetrie und keine Absturzberichte.
-• Seiten, Bilder und Feeds werden direkt von ihren Websites geladen; Googles Favicon-Dienst wird nur genutzt, wenn eine Website kein eigenes Symbol angibt. Koona wird nur für Supporter-Tarife (Google-Play-Beleg und Bestätigungs-E-Mail), optionale Ende-zu-Ende-verschlüsselte Synchronisierung (über ein Relay ohne Datenspeicherung), optionales Veröffentlichen geteilter Listen sowie selbst gesendetes Feedback kontaktiert.
+• Seiten, Bilder und Feeds werden direkt von ihren Websites geladen; Googles Favicon-Dienst wird nur genutzt, wenn eine Website kein eigenes Symbol angibt. Koona wird nur für Supporter-Tarife (Google-Play-Beleg und Bestätigungs-E-Mail), optionale Ende-zu-Ende-verschlüsselte Synchronisierung (über ein Relay, das Ihre Lesezeichen nie speichert), optionales Veröffentlichen geteilter Listen sowie selbst gesendetes Feedback kontaktiert.
 
 Kostenlos nutzbar, mit optionalem Supporter
 Alles oben Genannte ist kostenlos und ohne Konto nutzbar. Supporter ist optional (monatlich, jährlich oder einmalig über Google Play) und bietet:

@@ -1,10 +1,10 @@
 Dönüp bakmak istediğiniz makaleleri, tarifleri, videoları ve araçları açık sekmelerde boğulmadan ve bulut hesabına teslim etmeden saklayın.
 
-Koona Pin; Mac için hızlı, yerel öncelikli yer imi kitaplığı, çevrimdışı makale okuyucusu ve üç sütunlu RSS okuyucusudur. Hesapsız tek başına çalışır; iPhone için Koona Pin ile şifreli eşitleme yapar.
+Koona Pin; Mac için hızlı, yerel öncelikli yer imi kitaplığı, çevrimdışı makale okuyucusu ve üç sütunlu RSS okuyucusudur. Hesapsız tek başına çalışır; Supporter planıyla iPhone için Koona Pin ile şifreli eşitleme yapar.
 
 Safari’den tek tıkla kaydedin
 • Yerleşik Safari uzantısını açın; pencere kapalıyken bile sayfaları tek tıkla kaydedin.
-• Cmd+N tuşlayın, bağlantı yapıştırın veya pencereye bırakın; başlık ve kapak görseli otomatik alınır.
+• ⌘N tuşlayın, bağlantı yapıştırın veya pencereye bırakın; başlık ve kapak görseli otomatik alınır.
 • Sitede RSS, Atom veya JSON akışı varsa Koona Pin algılar; hemen takip edebilirsiniz.
 
 Yer imlerinizi ve akışlarınızı getirin
@@ -32,10 +32,10 @@ Seçki listeleri oluşturun ve paylaşın
 • Paket bölümünde yer imi ve akışları adlandırılmış taslaklarda toplayın, küratör notları ekleyin, .kpin veya Markdown dışa aktarın.
 • addme.dev/pin üzerinde paylaşılabilir bağlantılar yayımlayın (Liste dışı, Topluluk veya Supporter Yazar) ve Listelerim’den yönetin.
 
-Tasarımı gereği gizli, Mac’inizde kalır
+Tasarımı gereği gizlilik odaklı, Mac’inizde kalır
 • Kitaplığınız Mac’inizde tek dosyada durur; geri yüklenebilir günlük otomatik yedekler alınır.
 • Reklam, izleme, analiz, telemetri veya çökme raporu yoktur.
-• Sayfa, görsel ve akışlar doğrudan sitelerinden yüklenir; Google favicon hizmeti yalnızca site simge belirtmediğinde kullanılır. Koona ile yalnızca Supporter planları, isteğe bağlı uçtan uca şifreli eşitleme (sıfır depolamalı aktarıcı), liste yayımlama ve geri bildirimler için iletişim kurulur.
+• Sayfa, görsel ve akışlar doğrudan sitelerinden yüklenir; Google favicon hizmeti yalnızca site simge belirtmediğinde kullanılır. Koona ile yalnızca Supporter planları, isteğe bağlı uçtan uca şifreli eşitleme (yer imlerinizi hiç saklamayan bir aktarıcı üzerinden), liste yayımlama ve geri bildirimler için iletişim kurulur.
 
 Ücretsiz kullanım, isteğe bağlı Supporter
 Yukarıdaki her şey hesapsız ve ücretsizdir. İsteğe bağlı Supporter şunları ekler:

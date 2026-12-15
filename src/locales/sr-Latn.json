@@ -750,7 +750,8 @@
     "damaged": "Kopija je oštećena: {{detail}}. Ništa nije promenjeno.",
     "unreadable": "Kopija ne može da se pročita: {{detail}}. Ništa nije promenjeno.",
     "backupFailed": "Rezervna kopija trenutne biblioteke nije sačuvana: {{detail}}. Ništa nije promenjeno.",
-    "failed": "Kopija nije vraćena: {{detail}}. Ništa nije promenjeno."
+    "failed": "Kopija nije vraćena: {{detail}}. Ništa nije promenjeno.",
+    "unreadablePlain": "Kopija ne može da se pročita. Ništa nije promenjeno."
   },
   "archive": {
     "open": "Vrati iz arhive…",

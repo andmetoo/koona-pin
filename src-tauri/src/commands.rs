@@ -1346,7 +1346,7 @@ pub async fn pick_backup(
         match crate::library::check_copy(&checked) {
             Ok(bookmarks) => match backup::describe(&checked) {
                 Some(copy) => PickedCopy::Ready { copy: backup::BackupCopy { bookmarks: Some(bookmarks), ..copy } },
-                None => PickedCopy::Rejected { file_name, problem: crate::library::CopyProblem::Unreadable { detail: "could not read copy metadata".to_string() } },
+                None => PickedCopy::Rejected { file_name, problem: crate::library::CopyProblem::Unreadable { detail: String::new() } },
             },
             Err(problem) => PickedCopy::Rejected { file_name, problem },
         }

@@ -554,9 +554,9 @@
     "running": "Restaurando…",
     "another": "Escolher outro arquivo",
     "confirmTitle": "Substituir a biblioteca?",
-    "confirmText_one": "A biblioteca tem {{count, number}} marcador agora; depois da restauração, terá {{copy}} da cópia. Antes, é salvo um backup da biblioteca atual. {{undo}} não desfaz isso.",
-    "confirmText_many": "A biblioteca tem {{count, number}} de marcadores agora; depois da restauração, terá {{copy}} da cópia. Antes, é salvo um backup da biblioteca atual. {{undo}} não desfaz isso.",
-    "confirmText_other": "A biblioteca tem {{count, number}} marcadores agora; depois da restauração, terá {{copy}} da cópia. Antes, é salvo um backup da biblioteca atual. {{undo}} não desfaz isso.",
+    "confirmText_one": "A biblioteca tem {{count, number}} marcador agora; depois da restauração, terá os {{copy}} marcadores da cópia. Antes, é salvo um backup da biblioteca atual. {{undo}} não desfaz isso.",
+    "confirmText_many": "A biblioteca tem {{count, number}} de marcadores agora; depois da restauração, terá os {{copy}} marcadores da cópia. Antes, é salvo um backup da biblioteca atual. {{undo}} não desfaz isso.",
+    "confirmText_other": "A biblioteca tem {{count, number}} marcadores agora; depois da restauração, terá os {{copy}} marcadores da cópia. Antes, é salvo um backup da biblioteca atual. {{undo}} não desfaz isso.",
     "confirm": "Substituir",
     "finished": "Restauração concluída",
     "added_one": "{{count, number}} marcador adicionado da cópia",
@@ -750,7 +750,8 @@
     "damaged": "A cópia está danificada: {{detail}}. Nada foi alterado.",
     "unreadable": "Não foi possível ler a cópia: {{detail}}. Nada foi alterado.",
     "backupFailed": "Não foi possível salvar um backup da biblioteca atual: {{detail}}. Nada foi alterado.",
-    "failed": "Não foi possível restaurar a cópia: {{detail}}. Nada foi alterado."
+    "failed": "Não foi possível restaurar a cópia: {{detail}}. Nada foi alterado.",
+    "unreadablePlain": "Não foi possível ler a cópia. Nada foi alterado."
   },
   "archive": {
     "open": "Restaurar de um arquivo…",

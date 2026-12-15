@@ -1,10 +1,10 @@
 Zachowuj artykuły, przepisy, filmy i narzędzia, do których chcesz wrócić, nie tonąc w dziesiątkach kart i nie oddając zakładek chmurowemu kontu.
 
-Koona Pin to szybka, lokalna biblioteka zakładek, czytnik artykułów offline i trzykolumnowy czytnik RSS na Maca. Działa samodzielnie bez konta, a z Koona Pin na iPhone'a zapewnia szyfrowaną synchronizację.
+Koona Pin to szybka, lokalna biblioteka zakładek, czytnik artykułów offline i trzykolumnowy czytnik RSS na Maca. Działa samodzielnie bez konta, a z planem Supporter zapewnia szyfrowaną synchronizację z Koona Pin na iPhone'a.
 
 Zapisywanie z Safari jednym kliknięciem
 • Włącz wbudowane rozszerzenie Koona Pin w Safari i zapisuj strony jednym kliknięciem, nawet przy zamkniętym oknie.
-• Naciśnij Cmd+N, wklej link lub przeciągnij go na okno: tytuł i okładka pobiorą się same.
+• Naciśnij ⌘N, wklej link lub przeciągnij go na okno: tytuł i okładka pobiorą się same.
 • Gdy strona ma kanał RSS, Atom lub JSON, Koona Pin go wykryje i pozwoli od razu go dodać.
 
 Przenieś zakładki i kanały
@@ -29,13 +29,13 @@ Kanały stron w trzech kolumnach
 • Czytaj „Dziś”, „Wszystkie” lub „Zapisane z kanałów” i zachowuj warte uwagi wpisy.
 
 Tworzenie i udostępnianie list
-• Zbieraj zakładki i kanały w szkicach w „Zestawach”, dodawaj notatki i eksportuj jako .kpin lub Markdown.
-• Publikuj listy na addme.dev/pin (niepubliczne, społeczności lub autorskie Supporter) i zarządzaj nimi w „Moje listy”.
+• Zbieraj zakładki i kanały w szkicach w „Zestawie”, dodawaj notatki i eksportuj jako .kpin lub Markdown.
+• Publikuj listy na addme.dev/pin (tylko z linkiem, w katalogu lub w Listach autorskich z Supporter) i zarządzaj nimi w „Moje listy”.
 
 Prywatność na twoim Macu
 • Biblioteka mieści się w jednym pliku na Macu, z codziennymi kopiami zapasowymi gotowymi do przywrócenia w każdej chwili.
 • Bez reklam, śledzenia, analityki, telemetrii i raportów o błędach.
-• Strony, obrazy i kanały ładują się wprost z witryn; usługa favikon Google działa tylko gdy strona nie ma ikony. Aplikacja łączy się z Koona wyłącznie dla Supportera, opcjonalnej szyfrowanej synchronizacji end-to-end (przez przekaźnik bez przechowywania danych), opcjonalnej publikacji list i wysłanych opinii.
+• Strony, obrazy i kanały ładują się wprost z witryn; usługa favikon Google działa tylko wtedy, gdy strona nie ma ikony. Aplikacja łączy się z Koona wyłącznie dla Supportera, opcjonalnej szyfrowanej synchronizacji end-to-end (przez przekaźnik, który nigdy nie przechowuje twoich zakładek), opcjonalnej publikacji list i wysłanych opinii.
 
 Wszystko za darmo, z opcjonalnym planem Supporter
 Wszystko powyżej jest darmowe i nie wymaga konta. Opcjonalny plan Supporter dodaje:

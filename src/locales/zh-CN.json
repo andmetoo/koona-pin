@@ -660,7 +660,8 @@
     "damaged": "副本已损坏：{{detail}}。未做任何更改。",
     "unreadable": "无法读取副本：{{detail}}。未做任何更改。",
     "backupFailed": "无法保存当前资料库的备份：{{detail}}。未做任何更改。",
-    "failed": "无法恢复副本：{{detail}}。未做任何更改。"
+    "failed": "无法恢复副本：{{detail}}。未做任何更改。",
+    "unreadablePlain": "无法读取副本。未做任何更改。"
   },
   "archive": {
     "open": "从归档恢复…",

@@ -42,7 +42,7 @@ export function problemText(problem: CopyProblem, t: TFunction): string {
     case "damaged":
       return t("backup.damaged", { detail: problem.detail });
     case "unreadable":
-      return problem.detail.trim() ? t("backup.unreadable", { detail: problem.detail }) : t("backup.notDatabase");
+      return problem.detail.trim() ? t("backup.unreadable", { detail: problem.detail }) : t("backup.unreadablePlain");
   }
 }
 

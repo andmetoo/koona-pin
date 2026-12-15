@@ -1,5 +1,5 @@
 Novidades na 2.33:
-• Compartilhe qualquer coleção ou seleção como lista .kpin, Markdown ou link em addme.dev/pin.
+• Compartilhe uma coleção, seus Favoritos ou um feed como lista .kpin, Markdown ou link em addme.dev/pin.
 • Adicione notas por link e publique listas como Não listado, Comunidade ou Autor Supporter pelo celular.
 • Abra arquivos .kpin ou links do addme.dev para pré-visualizar e importar links e feeds RSS de forma seletiva.
 • Ao abrir um link na lista “Para ler”, o cartão do marcador agora aparece na hora enquanto o artigo carrega.

@@ -1,1 +1,1 @@
-leitor,artigos,offline,salvar,entrada,organizar,coleções,tags,notas,busca,sync,privado,safari,listas
+leitor,artigos,offline,salvar,depois,organizar,coleções,tags,notas,busca,sync,privado,listas

@@ -795,7 +795,8 @@
     "damaged": "Kopia jest uszkodzona: {{detail}}. Nic nie zmieniono.",
     "unreadable": "Nie udało się odczytać kopii: {{detail}}. Nic nie zmieniono.",
     "backupFailed": "Nie udało się zapisać kopii zapasowej obecnej biblioteki: {{detail}}. Nic nie zmieniono.",
-    "failed": "Nie udało się przywrócić kopii: {{detail}}. Nic nie zmieniono."
+    "failed": "Nie udało się przywrócić kopii: {{detail}}. Nic nie zmieniono.",
+    "unreadablePlain": "Nie udało się odczytać kopii. Nic nie zmieniono."
   },
   "archive": {
     "open": "Przywróć z archiwum…",

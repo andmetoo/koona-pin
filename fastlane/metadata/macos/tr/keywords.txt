@@ -1,1 +1,1 @@
-okuyucu,makale,akış,çevrimdışı,link,koleksiyon,etiket,not,arama,eşitleme,özel,safari,liste,arşiv
+okuyucu,makale,akış,çevrimdışı,link,koleksiyon,etiket,not,arama,eşitleme,özel,haber,liste,arşiv

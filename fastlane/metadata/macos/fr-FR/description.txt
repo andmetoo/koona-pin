@@ -1,10 +1,10 @@
 Gardez les articles, recettes, vidéos et outils qui comptent, sans crouler sous les onglets ni confier vos signets à un compte cloud.
 
-Koona Pin est une bibliothèque de signets locale et rapide, avec lecteur hors ligne et lecteur RSS trois colonnes pour Mac. Elle fonctionne sans compte et se synchronise de façon chiffrée avec Koona Pin pour iPhone.
+Koona Pin est une bibliothèque de signets locale et rapide, avec lecteur hors ligne et lecteur RSS trois colonnes pour Mac. Elle fonctionne sans compte et, avec Supporter, se synchronise de façon chiffrée avec Koona Pin pour iPhone.
 
 Enregistrez depuis Safari en un clic
 • Activez l’extension Koona Pin intégrée à Safari pour enregistrer toute page en un clic, même fenêtre fermée.
-• Appuyez sur Cmd+N, collez un lien ou déposez-le dans la fenêtre pour récupérer titre et image de couverture.
+• Appuyez sur ⌘N, collez un lien ou déposez-le dans la fenêtre pour récupérer titre et image de couverture.
 • Koona Pin détecte les flux RSS, Atom et JSON des sites pour vous y abonner aussitôt.
 
 Importez vos signets et flux
@@ -13,11 +13,11 @@ Importez vos signets et flux
 
 Classez votre Boîte de réception au clavier
 • Les nouveaux liens attendent dans la Boîte de réception sans couper votre concentration.
-• Triez carte par carte au clavier : garder, envoyer dans « À lire », mettre à la corbeille ou classer en collections imbriquées avec icônes et couleurs.
+• Classez carte par carte au clavier : garder, mettre dans « À lire » ou dans la Corbeille, ou ranger en collections imbriquées avec icônes et couleurs.
 • Ajoutez étiquettes et notes, modifiez en lot et annulez à tout moment.
 
 Retrouvez tout au fil de la frappe
-• Recherche instantanée dans titres, URL, notes et étiquettes, en toute langue.
+• Recherche instantanée dans titres, URL, notes et étiquettes, dans toutes les langues.
 • Parcourez par collection, étiquette, Favoris ou « À lire ». Fusionnez les doublons et vérifiez les liens cassés ou déplacés.
 
 Lisez plus tard et hors ligne
@@ -29,13 +29,13 @@ Suivez des sites sur trois colonnes
 • Parcourez Aujourd’hui, Tous ou Enregistrés des flux, et gardez les meilleurs billets.
 
 Composez et partagez des listes
-• Rassemblez signets et flux en brouillons nommés dans Lots, ajoutez des notes de sélection et exportez en .kpin ou Markdown.
+• Rassemblez signets et flux en brouillons nommés dans Lot, ajoutez des notes de sélection et exportez en .kpin ou Markdown.
 • Publiez sur addme.dev/pin (Non répertorié, Communauté ou Auteur Supporter) et gérez vos liens dans Mes listes.
 
-Privé par conception, sur votre Mac
+Confidentialité d’abord, sur votre Mac
 • Votre bibliothèque tient dans un seul fichier sur votre Mac, avec sauvegardes quotidiennes automatiques restaurables à tout moment.
 • Sans publicité, suivi, analyse, télémétrie ni rapports de plantage.
-• Pages, images et flux chargent directement depuis leurs sites ; le service d’icônes de Google n’est utilisé que si un site n’en déclare aucune. Koona n’est contacté que pour Supporter, la synchronisation chiffrée de bout en bout facultative (relais sans stockage), la publication facultative de listes et vos retours.
+• Pages, images et flux se chargent directement depuis leurs sites ; le service d’icônes de Google n’est utilisé que si un site n’en déclare aucune. Koona n’est contacté que pour Supporter, la synchronisation chiffrée de bout en bout facultative (via un relais qui ne stocke jamais vos signets), la publication facultative de listes et vos retours.
 
 Gratuit, avec Supporter en option
 Tout ce qui précède est gratuit et sans compte. Supporter ajoute :

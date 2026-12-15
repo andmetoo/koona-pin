@@ -1,6 +1,6 @@
 Behalten Sie Artikel, Rezepte, Videos und Tools, zu denen Sie zurückkehren möchten, ohne Dutzende offener Browser-Tabs und ohne Cloud-Konto.
 
-Koona Pin ist eine schnelle, lokale Lesezeichen-Bibliothek mit Artikel-Lesemodus und RSS-Reader für das iPhone. Sie läuft eigenständig ohne Konto und synchronisiert optional verschlüsselt mit Koona Pin für Mac.
+Koona Pin ist eine schnelle, lokale Lesezeichen-Bibliothek mit Artikel-Lesemodus und RSS-Reader für das iPhone. Sie läuft eigenständig ohne Konto; mit Supporter synchronisiert sie verschlüsselt mit Koona Pin für Mac.
 
 Mit einem Tipp aus jeder App sichern
 • Tippen Sie in Safari oder einer beliebigen App auf Teilen und wählen Sie Koona Pin. Links landen direkt im Eingang, auch wenn die App geschlossen ist.
@@ -26,13 +26,13 @@ Websites per RSS folgen
 • Wechseln Sie zwischen Ungelesen und Alle und übernehmen Sie gute Beiträge in Ihre Bibliothek.
 
 Kuratierte Listen teilen und importieren
-• Teilen Sie jede Sammlung oder Auswahl als .kpin-Datei, Markdown oder Link auf addme.dev/pin.
+• Teilen Sie eine Sammlung, Ihre Favoriten oder einen Feed als .kpin-Datei, Markdown oder Link auf addme.dev/pin.
 • Öffnen Sie .kpin-Dateien oder geteilte Links für eine Vorschau und importieren Sie gezielt nur gewünschte Links und Feeds.
 
 Privat und lokal auf Ihrem iPhone
 • Ihre Bibliothek liegt in einer einzigen Datei auf Ihrem Gerät, mit automatischen täglichen Sicherungen zum jederzeitigen Wiederherstellen.
 • Keine Werbung, kein Tracking, keine Analyse, keine Telemetrie und keine Absturzberichte.
-• Seiten, Bilder und Feeds laden direkt von ihren Websites; Googles Favicon-Dienst wird nur genutzt, wenn eine Website kein eigenes Symbol angibt. Koona wird nur für Supporter-Tarife, optionale Ende-zu-Ende-verschlüsselte Synchronisierung (Relay ohne Datenspeicherung), optionales Veröffentlichen geteilter Listen und Ihr Feedback kontaktiert.
+• Seiten, Bilder und Feeds laden direkt von ihren Websites; Googles Favicon-Dienst wird nur genutzt, wenn eine Website kein eigenes Symbol angibt. Koona wird nur für Supporter-Tarife, optionale Ende-zu-Ende-verschlüsselte Synchronisierung (über ein Relay, das Ihre Lesezeichen nie speichert), optionales Veröffentlichen geteilter Listen und Ihr Feedback kontaktiert.
 
 Kostenlos nutzbar, mit optionalem Supporter
 Alles oben Genannte ist kostenlos und ohne Konto nutzbar. Supporter ist optional und bietet:

@@ -1,9 +1,9 @@
 Conserva los artículos, recetas, vídeos y herramientas a los que quieres volver, sin dejar decenas de pestañas abiertas ni entregar tus marcadores a una cuenta en la nube.
 
-Koona Pin es una biblioteca local y rápida de marcadores, lector de artículos y lector RSS para iPhone. Funciona por sí sola sin necesidad de cuenta y se conecta con Koona Pin para Mac para sincronizar con cifrado de extremo a extremo.
+Koona Pin es una biblioteca local y rápida de marcadores, lector de artículos y lector RSS para iPhone. Funciona por sí sola sin necesidad de cuenta y, con Supporter, se conecta con Koona Pin para Mac para sincronizar con cifrado de extremo a extremo.
 
 Guarda en un toque desde cualquier app
-• Toca Compartir en Safari o en cualquier app y elige Koona Pin. Los enlaces pasan directos a tu Bandeja de entrada, incluso con la app cerrada.
+• Toca Compartir en Safari o en cualquier app y elige Koona Pin. Los enlaces van directamente a tu Bandeja de entrada, incluso con la app cerrada.
 • Pega o escribe un enlace para obtener automáticamente su título e imagen de portada.
 • Cuando un sitio ofrece un feed RSS, Atom o JSON, Koona Pin lo detecta para que puedas seguirlo en un toque.
 
@@ -25,14 +25,14 @@ Sigue sitios por RSS
 • Suscríbete a feeds RSS, Atom y JSON directamente desde cada sitio, sin ningún servidor intermediario.
 • Consulta Sin leer o Todas y guarda en tu biblioteca las entradas que merezca la pena conservar.
 
-Comparte e importa listas curadas
-• Comparte cualquier colección o selección como archivo .kpin, en Markdown o mediante un enlace en addme.dev/pin.
+Comparte e importa listas seleccionadas
+• Comparte una colección, tus Favoritos o un feed como archivo .kpin, en Markdown o mediante un enlace en addme.dev/pin.
 • Abre archivos .kpin o enlaces compartidos para previsualizar e importar solo los enlaces y feeds que quieras.
 
 Privacidad de serie, en tu iPhone
 • Tu biblioteca permanece en un único archivo en tu dispositivo, con copias de seguridad diarias automáticas que puedes restaurar en cualquier momento.
 • Sin anuncios, rastreo, analíticas, telemetría ni informes de fallos.
-• Las páginas, imágenes y feeds se cargan directamente desde sus sitios; el servicio de iconos de Google solo se usa cuando un sitio no declara ninguno. Koona solo se conecta para los planes Supporter, la sincronización opcional cifrada de extremo a extremo (mediante un servidor relé sin almacenamiento), la publicación opcional de listas compartidas y los comentarios que decidas enviar.
+• Las páginas, imágenes y feeds se cargan directamente desde sus sitios; el servicio de iconos de Google solo se usa cuando un sitio no declara ninguno. Koona solo se conecta para los planes Supporter, la sincronización opcional cifrada de extremo a extremo (mediante un servidor relé que nunca guarda tus marcadores), la publicación opcional de listas compartidas y los comentarios que decidas enviar.
 
 Gratis, con Supporter opcional
 Todo lo anterior es gratis y no requiere cuenta. El plan opcional Supporter añade:

@@ -1,1 +1,1 @@
-lector,artículos,offline,bandeja,clasificar,colecciones,etiquetas,notas,buscar,privado,safari,sync
+lector,artículos,offline,guardar,clasificar,colecciones,etiquetas,notas,buscar,privado,sync,leer
