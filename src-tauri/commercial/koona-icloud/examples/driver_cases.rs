@@ -2,16 +2,19 @@
 //!
 //! The driver's harder cases against the real container, in its Development environment, run by
 //! hand inside a signed app bundle (`scripts/cloudkit-check.sh cases`), in a zone made for the run
-//! and deleted at its end:
+//! and deleted at its end, also when the run panics:
 //!
-//! - the same bookmark changed on two devices before either synced;
-//! - a bookmark deleted for good on one device and changed on the other;
+//! - the same bookmark changed on two devices before either synced, the second one sending
+//!   without a fetch first, so that CloudKit refuses its save with the server's record;
+//! - a bookmark deleted for good on one device and changed on the other: it stays deleted;
 //! - three bookmarks with a 400 KB note each in one send, which is more than a megabyte in a
 //!   request while each record fits (`KOONA_CASES_NOTES=<n>` for another number of them);
 //! - `--at-once`: two devices open at the same moment, as two processes (CKSyncEngine is one per
 //!   database in a process), each adding bookmarks and renaming a shared one while the other does.
 //!
 //! Lines start with `pass`, `FAIL` or `seen`; the last line is `result: ok` or `result: failed`.
+//! A sync that fails on the way is a `seen` line: the network may fail once, and what counts is
+//! what the libraries hold at the end.
 
 #[cfg(target_os = "macos")]
 #[path = "../../koona-sync/tests/integration/common.rs"]
@@ -33,6 +36,7 @@ mod real {
     use super::common::*;
     use rusqlite::types::Value;
     use rusqlite::Connection;
+    use std::panic::{catch_unwind, AssertUnwindSafe};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
     use std::time::{Duration, Instant};
@@ -57,21 +61,12 @@ mod real {
 
     impl Device {
         fn new(name: &'static str, n: u8) -> Device {
-            Device {
-                name,
-                library: Arc::new(Mutex::new(library(replica_id(n)))),
-                driver: None,
-            }
+            Device { name, library: Arc::new(Mutex::new(library(replica_id(n)))), driver: None }
         }
 
         fn open(&mut self) -> &Driver {
-            let config = Config {
-                engine: EngineKind::CloudKit,
-                manual: true,
-                notify: Some(Arc::new(|_: Notice| {})),
-            };
-            self.driver =
-                Some(Driver::open(self.library.clone(), config).expect("the library reads"));
+            let config = Config { engine: EngineKind::CloudKit, manual: true, notify: Some(Arc::new(|_: Notice| {})) };
+            self.driver = Some(Driver::open(self.library.clone(), config).expect("the library reads"));
             self.driver.as_ref().unwrap()
         }
 
@@ -86,43 +81,27 @@ mod real {
         }
 
         fn add(&self, uid: Uuid, path: &str) -> i64 {
-            add_bookmark(
-                &self.library.lock().unwrap(),
-                uid,
-                &format!("https://example.com/{path}"),
-                path,
-            )
-            .expect("a new address")
+            add_bookmark(&self.library.lock().unwrap(), uid, &format!("https://example.com/{path}"), path).expect("a new address")
         }
 
         fn id(&self, uid: Uuid) -> Option<i64> {
-            maybe(
-                &self.library.lock().unwrap(),
-                &format!("SELECT id FROM bookmarks WHERE uid = '{uid}'"),
-            )
+            maybe(&self.library.lock().unwrap(), &format!("SELECT id FROM bookmarks WHERE uid = '{uid}'"))
         }
 
         fn set(&self, uid: Uuid, column: &str, value: &str) {
             let id = self.id(uid).expect("the bookmark is here");
-            set_bookmark(
-                &self.library.lock().unwrap(),
-                id,
-                column,
-                Value::Text(value.into()),
-            );
+            set_bookmark(&self.library.lock().unwrap(), id, column, Value::Text(value.into()));
         }
 
         fn text(&self, uid: Uuid, column: &str) -> Option<String> {
-            maybe(
-                &self.library.lock().unwrap(),
-                &format!("SELECT {column} FROM bookmarks WHERE uid = '{uid}'"),
-            )
+            maybe(&self.library.lock().unwrap(), &format!("SELECT {column} FROM bookmarks WHERE uid = '{uid}'"))
         }
 
         fn dump(&self) -> Vec<String> {
             dump(&self.library.lock().unwrap())
         }
 
+        /// A whole sync; one that fails is only seen.
         fn sync(&self, what: &str) -> Option<Status> {
             match self.driver().sync() {
                 Ok(status) => {
@@ -140,7 +119,7 @@ mod real {
                     Some(status)
                 }
                 Err(error) => {
-                    check(false, &format!("{} {what}: {error}", self.name));
+                    println!("seen {} {what}: the sync failed: {error}", self.name);
                     None
                 }
             }
@@ -153,6 +132,22 @@ mod real {
             self.quit();
             status
         }
+    }
+
+    /// Runs `body` on a device that has made the run's zone, and deletes the zone afterwards,
+    /// also when `body` panicked.
+    fn in_a_zone(a: &mut Device, body: impl FnOnce(&mut Device, &str)) {
+        a.open().start(Start::New).expect("a new zone");
+        let zone = a.driver().status().expect("the status reads").zone.expect("the zone was made");
+        let ran = catch_unwind(AssertUnwindSafe(|| body(a, &zone)));
+        check(ran.is_ok(), "the run went to its end");
+        a.quit();
+        a.open();
+        match a.driver().turn_off(true) {
+            Ok(()) => println!("seen the zone of the run is deleted"),
+            Err(error) => check(false, &format!("the zone {zone} was not deleted: {error}")),
+        }
+        a.quit();
     }
 
     /// Text that does not compress: the size sent is the size written.
@@ -169,22 +164,12 @@ mod real {
         out
     }
 
-    fn same(a: &Device, b: &Device, what: &str) {
-        let (left, right) = (a.dump(), b.dump());
-        let ok = left == right;
+    fn same(ours: &[String], theirs: &[String], what: &str) {
+        let ok = ours == theirs;
         check(ok, what);
         if !ok {
-            let differ = left
-                .iter()
-                .zip(right.iter())
-                .filter(|(l, r)| l != r)
-                .count()
-                + left.len().abs_diff(right.len());
-            println!(
-                "seen {} lines on A, {} on B, {differ} differ",
-                left.len(),
-                right.len()
-            );
+            let differ = ours.iter().zip(theirs.iter()).filter(|(l, r)| l != r).count() + ours.len().abs_diff(theirs.len());
+            println!("seen {} lines on A, {} on B, {differ} differ", ours.len(), theirs.len());
         }
     }
 
@@ -193,112 +178,72 @@ mod real {
         let mut a = Device::new("A", 1);
         a.add(shared, "shared");
         a.add(doomed, "doomed");
-        a.open().start(Start::New).expect("a new zone");
-        let zone = a.driver().status().unwrap().zone.unwrap();
-        a.sync("turned on");
-        a.quit();
-        let mut b = Device::new("B", 2);
-        b.open()
-            .start(Start::Join(zone.clone()))
-            .expect("the zone is there");
-        b.sync("joined");
-        b.quit();
-        check(
-            b.id(shared).is_some() && b.id(doomed).is_some(),
-            "B joined and has both bookmarks",
-        );
+        in_a_zone(&mut a, |a, zone| {
+            a.sync("turned on");
+            a.quit();
+            let mut b = Device::new("B", 2);
+            b.open().start(Start::Join(zone.to_owned())).expect("the zone is there");
+            b.sync("joined");
+            b.quit();
+            check(b.id(shared).is_some() && b.id(doomed).is_some(), "B joined and has both bookmarks");
 
-        // The same bookmark changed on both before either synced: B's title is the later one, the
-        // description is only A's, the note only B's.
-        a.set(shared, "title", "title from A");
-        a.set(shared, "description", "description from A");
-        std::thread::sleep(Duration::from_millis(50));
-        b.set(shared, "title", "title from B");
-        b.set(shared, "notes", "note from B");
-        a.turn("after its change");
-        b.turn("after its change, on A's");
-        a.turn("after B's");
-        check(
-            a.text(shared, "title").as_deref() == Some("title from B")
-                && b.text(shared, "title").as_deref() == Some("title from B"),
-            "both changed the title: the later one is on both",
-        );
-        check(
-            b.text(shared, "description").as_deref() == Some("description from A"),
-            "A's description reached B through the conflict",
-        );
-        check(
-            a.text(shared, "notes").as_deref() == Some("note from B"),
-            "B's note reached A",
-        );
-        same(&a, &b, "after changes on both, the libraries are the same");
+            // The same bookmark changed on both before either synced: B's title is the later one,
+            // the description is only A's, the note only B's. B sends before it fetches, so its
+            // save meets A's on the server and is refused with the server's record.
+            a.set(shared, "title", "title from A");
+            a.set(shared, "description", "description from A");
+            std::thread::sleep(Duration::from_millis(50));
+            b.set(shared, "title", "title from B");
+            b.set(shared, "notes", "note from B");
+            a.turn("after its change");
+            b.open();
+            println!("seen B sent its change without a fetch: {:?}", b.driver().send());
+            check(b.text(shared, "description").as_deref() == Some("description from A"), "B's save was refused, and A's description came with the server's record");
+            b.sync("after the refused save");
+            b.quit();
+            a.turn("after B's");
+            check(a.text(shared, "title").as_deref() == Some("title from B") && b.text(shared, "title").as_deref() == Some("title from B"), "both changed the title: the later one is on both");
+            check(a.text(shared, "description").as_deref() == Some("description from A"), "A's description is still on A");
+            check(a.text(shared, "notes").as_deref() == Some("note from B"), "B's note reached A");
+            same(&a.dump(), &b.dump(), "after changes on both, the libraries are the same");
 
-        // Deleted for good on A, changed on B.
-        {
-            let id = a.id(doomed).unwrap();
-            let conn = a.library.lock().unwrap();
-            set_bookmark(&conn, id, "deleted_at", Value::Text(now(&conn)));
-            purge(&conn, id);
-        }
-        std::thread::sleep(Duration::from_millis(50));
-        b.set(doomed, "title", "changed after it was deleted elsewhere");
-        a.turn("after deleting");
-        b.turn("after changing what A deleted");
-        a.turn("after B's");
-        b.turn("once more");
-        println!(
-            "seen deleted on A, changed on B: on A {}, on B {}",
-            a.id(doomed).is_some(),
-            b.id(doomed).is_some()
-        );
-        check(
-            a.id(doomed).is_some() == b.id(doomed).is_some(),
-            "deleted on one, changed on the other: both agree",
-        );
-        same(&a, &b, "after the deletion, the libraries are the same");
-
-        // Three notes of 400 KB in one send: each record fits, the request is over a megabyte.
-        let count = std::env::var("KOONA_CASES_NOTES")
-            .ok()
-            .and_then(|n| n.parse().ok())
-            .unwrap_or(3);
-        let big: Vec<Uuid> = (0..count).map(|_| Uuid::now_v7()).collect();
-        for (n, uid) in big.iter().enumerate() {
-            a.add(*uid, &format!("big-{n}"));
-            a.set(*uid, "notes", &noise(400_000, n as u64 + 1));
-        }
-        let sent = a.turn(&format!("with {count} notes of 400 KB"));
-        check(
-            sent.as_ref().is_some_and(|s| s.too_large.is_empty()),
-            &format!("{count} notes of 400 KB: none is called too large"),
-        );
-        let mut left = sent.map_or(usize::MAX, |s| s.unsent);
-        for round in 0..3 {
-            if left == 0 {
-                break;
+            // Deleted for good on A, changed on B: a deletion for good wins.
+            {
+                let id = a.id(doomed).unwrap();
+                let conn = a.library.lock().unwrap();
+                set_bookmark(&conn, id, "deleted_at", Value::Text(now(&conn)));
+                purge(&conn, id);
             }
-            std::thread::sleep(Duration::from_secs(3));
-            left = a
-                .turn(&format!("the large notes, round {}", round + 2))
-                .map_or(usize::MAX, |s| s.unsent);
-        }
-        check(left == 0, &format!("{count} notes of 400 KB: all are sent"));
-        b.turn("for the large notes");
-        check(
-            big.iter().all(|uid| {
-                b.text(*uid, "notes")
-                    .is_some_and(|note| note.len() == 400_000)
-            }),
-            &format!("{count} notes of 400 KB: B has each, whole"),
-        );
-        same(&a, &b, "after the large notes, the libraries are the same");
+            std::thread::sleep(Duration::from_millis(50));
+            b.set(doomed, "title", "changed after it was deleted elsewhere");
+            a.turn("after deleting");
+            b.turn("after changing what A deleted");
+            a.turn("after B's");
+            b.turn("once more");
+            check(a.id(doomed).is_none() && b.id(doomed).is_none(), "deleted for good on one, changed on the other: it is gone on both");
+            same(&a.dump(), &b.dump(), "after the deletion, the libraries are the same");
 
-        a.open();
-        match a.driver().turn_off(true) {
-            Ok(()) => println!("seen the zone of the run is deleted"),
-            Err(error) => check(false, &format!("the zone {zone} was not deleted: {error}")),
-        }
-        a.quit();
+            // Notes of 400 KB in one send: each record fits, the request is over a megabyte.
+            let count: usize = std::env::var("KOONA_CASES_NOTES").ok().and_then(|n| n.parse().ok()).unwrap_or(3);
+            let big: Vec<Uuid> = (0..count).map(|_| Uuid::now_v7()).collect();
+            for (n, uid) in big.iter().enumerate() {
+                a.add(*uid, &format!("big-{n}"));
+                a.set(*uid, "notes", &noise(400_000, n as u64 + 1));
+            }
+            let mut sent = a.turn(&format!("with {count} notes of 400 KB"));
+            for round in 0..3 {
+                if sent.as_ref().is_some_and(|s| s.unsent == 0) {
+                    break;
+                }
+                std::thread::sleep(Duration::from_secs(3));
+                sent = a.turn(&format!("the large notes, round {}", round + 2));
+            }
+            check(sent.as_ref().is_some_and(|s| s.too_large.is_empty()), &format!("{count} notes of 400 KB: none is called too large"));
+            check(sent.as_ref().is_some_and(|s| s.unsent == 0), &format!("{count} notes of 400 KB: all are sent"));
+            b.turn("for the large notes");
+            check(big.iter().all(|uid| b.text(*uid, "notes").is_some_and(|note| note.len() == 400_000)), &format!("{count} notes of 400 KB: B has each, whole"));
+            same(&a.dump(), &b.dump(), "after the large notes, the libraries are the same");
+        });
     }
 
     const ADDS: usize = 20;
@@ -307,13 +252,10 @@ mod real {
     /// shared one, then a sync, twenty times.
     fn work(device: &Device, shared: Uuid) {
         for n in 0..ADDS {
-            device.add(
-                Uuid::now_v7(),
-                &format!("{}-{n}", device.name.to_lowercase()),
-            );
+            device.add(Uuid::now_v7(), &format!("{}-{n}", device.name.to_lowercase()));
             device.set(shared, "title", &format!("{} {n}", device.name));
             if let Err(error) = device.driver().sync() {
-                check(false, &format!("{} sync {n}: {error}", device.name));
+                println!("seen {} sync {n} failed: {error}", device.name);
             }
             std::thread::sleep(Duration::from_millis(400));
         }
@@ -333,10 +275,7 @@ mod real {
     }
 
     fn bookmarks(device: &Device) -> usize {
-        one::<i64>(
-            &device.library.lock().unwrap(),
-            "SELECT count(*) FROM bookmarks",
-        ) as usize
+        one::<i64>(&device.library.lock().unwrap(), "SELECT count(*) FROM bookmarks") as usize
     }
 
     fn at_once() {
@@ -345,68 +284,32 @@ mod real {
         std::fs::create_dir_all(&folder).expect("a folder for the run");
         let mut a = Device::new("A", 1);
         a.add(shared, "shared");
-        a.open().start(Start::New).expect("a new zone");
-        let zone = a.driver().status().unwrap().zone.unwrap();
-        a.sync("turned on");
-
-        let mut other = std::process::Command::new(std::env::current_exe().expect("this program"))
-            .args([
-                "--second",
-                &zone,
-                &shared.to_string(),
-                &folder.to_string_lossy(),
-            ])
-            .spawn()
-            .expect("the second device starts");
-        // B says when it has joined; both work from then on.
-        let joined = folder.join("joined");
-        let start = Instant::now();
-        while !joined.exists() && start.elapsed() < Duration::from_secs(60) {
-            std::thread::sleep(Duration::from_millis(200));
-        }
-        check(joined.exists(), "B joined while A was open");
-        work(&a, shared);
-        let all = ADDS * 2 + 1;
-        let settled = settle(&a, |device| bookmarks(device) == all);
-        check(
-            settled,
-            &format!("A has all {all} bookmarks and nothing left to send"),
-        );
-        std::fs::write(folder.join("a-done"), "").ok();
-        let ended = other.wait().map(|status| status.success()).unwrap_or(false);
-        check(ended, "B ended with everything");
-        // B's last title may have been sent after A's last fetch.
-        a.sync("after B ended");
-        let theirs: Vec<String> = std::fs::read_to_string(folder.join("b.dump"))
-            .unwrap_or_default()
-            .lines()
-            .map(str::to_owned)
-            .collect();
-        let ours = a.dump();
-        let ok = ours == theirs;
-        check(ok, "two devices open at once: the libraries are the same");
-        if !ok {
-            let differ = ours
-                .iter()
-                .zip(theirs.iter())
-                .filter(|(l, r)| l != r)
-                .count()
-                + ours.len().abs_diff(theirs.len());
-            println!(
-                "seen {} lines on A, {} on B, {differ} differ",
-                ours.len(),
-                theirs.len()
-            );
-        }
-        println!(
-            "seen the shared title at the end: {:?}",
-            a.text(shared, "title")
-        );
-        match a.driver().turn_off(true) {
-            Ok(()) => println!("seen the zone of the run is deleted"),
-            Err(error) => check(false, &format!("the zone {zone} was not deleted: {error}")),
-        }
-        a.quit();
+        in_a_zone(&mut a, |a, zone| {
+            a.sync("turned on");
+            let mut other = std::process::Command::new(std::env::current_exe().expect("this program"))
+                .args(["--second", zone, &shared.to_string(), &folder.to_string_lossy()])
+                .spawn()
+                .expect("the second device starts");
+            // B says when it has joined; both work from then on.
+            let joined = folder.join("joined");
+            let start = Instant::now();
+            while !joined.exists() && start.elapsed() < Duration::from_secs(60) {
+                std::thread::sleep(Duration::from_millis(200));
+            }
+            check(joined.exists(), "B joined while A was open");
+            work(a, shared);
+            let all = ADDS * 2 + 1;
+            let settled = settle(a, |device| bookmarks(device) == all);
+            check(settled, &format!("A has all {all} bookmarks and nothing left to send"));
+            std::fs::write(folder.join("a-done"), "").ok();
+            let ended = other.wait().map(|status| status.success()).unwrap_or(false);
+            check(ended, "B ended with everything");
+            // B's last title may have been sent after A's last fetch.
+            a.sync("after B ended");
+            let theirs: Vec<String> = std::fs::read_to_string(folder.join("b.dump")).unwrap_or_default().lines().map(str::to_owned).collect();
+            same(&a.dump(), &theirs, "two devices open at once: the libraries are the same");
+            println!("seen the shared title at the end: {:?}", a.text(shared, "title"));
+        });
         std::fs::remove_dir_all(&folder).ok();
     }
 
@@ -415,19 +318,14 @@ mod real {
         let shared: Uuid = shared.parse().expect("a uid");
         let folder = std::path::PathBuf::from(folder);
         let mut b = Device::new("B", 2);
-        b.open()
-            .start(Start::Join(zone.to_owned()))
-            .expect("the zone is there");
+        b.open().start(Start::Join(zone.to_owned())).expect("the zone is there");
         b.sync("joined");
         check(b.id(shared).is_some(), "B has the shared bookmark");
         std::fs::write(folder.join("joined"), "").expect("the folder is shared");
         work(&b, shared);
         let all = ADDS * 2 + 1;
         let settled = settle(&b, |device| bookmarks(device) == all);
-        check(
-            settled,
-            &format!("B has all {all} bookmarks and nothing left to send"),
-        );
+        check(settled, &format!("B has all {all} bookmarks and nothing left to send"));
         // A's last title may come after B has everything: B goes on until A is done.
         let start = Instant::now();
         while !folder.join("a-done").exists() && start.elapsed() < Duration::from_secs(120) {
@@ -446,13 +344,6 @@ mod real {
             Some("--at-once") => at_once(),
             _ => cases(),
         }
-        println!(
-            "result: {}",
-            if FAILED.load(Ordering::SeqCst) {
-                "failed"
-            } else {
-                "ok"
-            }
-        );
+        println!("result: {}", if FAILED.load(Ordering::SeqCst) { "failed" } else { "ok" });
     }
 }

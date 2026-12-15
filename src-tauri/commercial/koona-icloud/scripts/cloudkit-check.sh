@@ -39,6 +39,10 @@ for arg in "$@"; do
     *) echo "unknown argument $arg" >&2; exit 2 ;;
   esac
 done
+if [ "$example" = all ] && [ $# -ne 1 ]; then
+  echo "all takes no other argument: it runs every check as it is" >&2
+  exit 2
+fi
 
 profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 profile=""
@@ -117,8 +121,14 @@ fi
 failed=()
 for run in "cloudkit_check" "driver_check" "driver_cases" "driver_cases --at-once"; do
   echo "--- $run ---"
+  # In a subshell of its own, and not on the left of `||`: there bash ignores `set -e` in the whole
+  # function, and a build that failed would go on to run the example built before.
+  set +e
   # shellcheck disable=SC2086
-  check $run || failed+=("$run")
+  (set -e; check $run)
+  status=$?
+  set -e
+  [ "$status" -eq 0 ] || failed+=("$run")
 done
 if [ ${#failed[@]} -gt 0 ]; then
   printf 'failed: %s\n' "${failed[@]}"
