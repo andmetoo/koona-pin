@@ -9,6 +9,11 @@
 #
 #   src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh [--no-sandbox] [--no-network]
 #   src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh driver [--automatic|--mixed]
+#   src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh cases [--at-once]
+#   src-tauri/commercial/koona-icloud/scripts/cloudkit-check.sh all      every check above, one after the other
+#                                                                        (`bun run test:icloud`)
+#
+# It ends with status 1 when a check's last line is not `result: ok`.
 #
 # `KOONA_ICLOUD_TRACE=1` in the environment prints every event and command of the transport.
 #
@@ -27,7 +32,10 @@ for arg in "$@"; do
     --no-network) network=false ;;
     # The driver over the real container (examples/driver_check.rs): two libraries as two devices.
     driver) example=driver_check ;;
-    --automatic|--mixed) pass+=("$arg") ;;
+    # The driver's harder cases (examples/driver_cases.rs); --at-once: two devices open at the same moment.
+    cases) example=driver_cases ;;
+    all) example=all ;;
+    --automatic|--mixed|--at-once) pass+=("$arg") ;;
     *) echo "unknown argument $arg" >&2; exit 2 ;;
   esac
 done
@@ -46,6 +54,9 @@ team="$(plutil -extract Entitlements.com\\.apple\\.developer\\.team-identifier r
 identity="$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development/ {print $2; exit}')"
 [ -n "$identity" ] || { echo "No Apple Development signing identity in the keychain." >&2; exit 1; }
 
+# Builds an example, puts it into a signed bundle and runs it with the arguments that follow its name.
+check() {
+local example="$1"; shift
 (cd "$tauri" && MACOSX_DEPLOYMENT_TARGET=15.0 cargo build --quiet --release -p tauri-plugin-koona-icloud --example "$example")
 
 app="$out/KoonaPinCloudKitCheck.app"
@@ -95,4 +106,22 @@ codesign --verify --strict "$app"
 # What the bundle is signed with, the team masked.
 codesign -d --entitlements - --xml "$app" 2>/dev/null | plutil -convert xml1 -o - - | sed "s/$team/<team>/g" >"$out/signed.entitlements"
 echo "signed: sandbox=$sandbox network.client=$network ($(grep -c '<key>' "$out/signed.entitlements") entitlements, see target/cloudkit-check/signed.entitlements)"
-"$app/Contents/MacOS/cloudkit-check" ${pass[@]+"${pass[@]}"} 2>&1 | sed "s/$team/<team>/g"
+"$app/Contents/MacOS/cloudkit-check" "$@" 2>&1 | sed "s/$team/<team>/g" | tee "$out/last.log"
+[ "$(tail -n 1 "$out/last.log")" = "result: ok" ]
+}
+
+if [ "$example" != all ]; then
+  check "$example" ${pass[@]+"${pass[@]}"}
+  exit
+fi
+failed=()
+for run in "cloudkit_check" "driver_check" "driver_cases" "driver_cases --at-once"; do
+  echo "--- $run ---"
+  # shellcheck disable=SC2086
+  check $run || failed+=("$run")
+done
+if [ ${#failed[@]} -gt 0 ]; then
+  printf 'failed: %s\n' "${failed[@]}"
+  exit 1
+fi
+echo "every check against the real container passed"
