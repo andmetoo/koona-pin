@@ -17,8 +17,10 @@
 //                                        the App Store Connect API key (APPLE_STORE_KEY, _ISSUER, _KEY_PATH)
 //   bun scripts/build-macos.mjs --appstore --export --validate   then App Store Connect's validation of the .pkg
 //   bun scripts/build-macos.mjs --appstore --export --upload     then the upload to App Store Connect (TestFlight;
-//                                        nothing is submitted for review). Only a clean commit of origin/main is
-//                                        uploaded, as for the iPhone build → release/publish/macos-appstore/<version>/<arch>/
+//                                        nothing is submitted for review), and `fastlane mac beta_notes` for the
+//                                        build: without its export compliance answer no tester gets it. Only a
+//                                        clean commit of origin/main is uploaded, as for the iPhone build →
+//                                        release/publish/macos-appstore/<version>/<arch>/
 //   bun scripts/build-macos.mjs --appstore --sandbox-test   the same under the id app.koona.pin.sandboxtest, without
 //                                        the extensions and the App Group: runs beside an installed Koona Pin, in
 //                                        its own container, to see the app work inside the sandbox; it asks for
@@ -292,8 +294,25 @@ function exportForStore(bundle, output, build) {
   };
   if (validateBuild) altool("--validate-app");
   // To App Store Connect, where the build appears in TestFlight once processed. Nothing is submitted for review.
-  if (uploadBuild) altool("--upload-package");
+  if (uploadBuild) {
+    altool("--upload-package");
+    betaNotes(build);
+  }
   return pkg;
+}
+
+/**
+ * An uploaded build is held back from every tester until App Store Connect has its export compliance
+ * answer. `fastlane mac beta_notes` waits for the build to be processed, gives that answer and sets
+ * «What to Test»; the internal group has the build then, and nobody is written to. The upload has
+ * succeeded by now, so a failure here (no fastlane, no connection) is reported and does not fail the build.
+ */
+function betaNotes(build) {
+  const command = ["fastlane", "mac", "beta_notes", `build:${build}`, `version:${version}`];
+  const result = spawnSync(command[0], command.slice(1), { cwd: root, stdio: "inherit", env });
+  if (result.status === 0) return;
+  console.error(`\nThe build is uploaded, but its export compliance answer was not set (${result.error?.code ?? `status ${result.status}`}):`
+    + ` testers do not get it until this runs:\n  ${command.join(" ")}`);
 }
 
 /**
