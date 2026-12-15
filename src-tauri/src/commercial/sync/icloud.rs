@@ -423,10 +423,20 @@ impl Core {
     }
 
     /// Local changes go out; what they met in iCloud (a conflict joined) is followed by a whole
-    /// exchange.
+    /// exchange. A fetch comes first: only a fetch says that the zone asks for a newer build,
+    /// and into such a zone nothing may go. It is one small request when nothing changed, and
+    /// the watcher that calls this waits for a pause in the writes, so it is not one a write.
     pub fn send(&self) -> Outcome {
         let mut again = false;
-        let outcome = self.exchange(|driver| driver.send().map(|more| again = more));
+        let outcome = self.exchange(|driver| {
+            driver.fetch()?;
+            if driver.status()?.moving_to.is_some() {
+                // The fetch says the library moves: a whole exchange takes it there, and
+                // nothing more goes into the zone it leaves.
+                return driver.sync().map(|_| ());
+            }
+            driver.send().map(|more| again = more)
+        });
         if outcome == Outcome::Synced && again {
             return self.sync();
         }

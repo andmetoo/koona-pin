@@ -2843,8 +2843,8 @@
         "body": "Koona Pin kendiliğinden yeniden dener."
       },
       "move_blocked": {
-        "title": "Başka bir kitaplığa katılmak güncellemeyi bekliyor",
-        "body": "Bu kitaplık iCloud'unuzdaki başka bir kitaplığa katılıyor. Bitirmek için Koona Pin'i güncelleyin. Eşitleme bu sırada sürer."
+        "title": "Başka bir kitaplığa katılma bekliyor",
+        "body": "Bu kitaplık iCloud'unuzdaki başka bir kitaplığa katılıyor ama henüz bitiremiyor. Koona Pin'i güncellemeniz gerekebilir. Eşitleme bu sırada sürer."
       },
       "newer_records": {
         "title": "Koona Pin'in daha yeni sürümünden: {{count}}",
@@ -2901,7 +2901,7 @@
       },
       "update_needed": {
         "title": "Eşitlemeyi sürdürmek için Koona Pin'i güncelleyin",
-        "body": "Diğer cihazlarınızdan birinde daha yeni bir sürüm var ve bu kitaplığı yalnızca o sürümün ulaşabildiği yere taşıdı. Hiçbir şey silinmedi."
+        "body": "Diğer cihazlarınızdan birinde daha yeni bir sürüm var ve bu kitaplık artık yalnızca o sürümle eşitleniyor. Hiçbir şey silinmedi."
       },
       "not_supporter": {
         "title": "Eşitleme duraklatıldı",

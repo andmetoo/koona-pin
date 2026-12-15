@@ -299,7 +299,7 @@ says other devices' changes are in the library (the same value the relay's sessi
 | `quota_full` | The account's iCloud storage was full at the last send. The next `sync` tries again; once a day, or on an account change, is often enough. |
 | `too_large` | Records that cannot be sent as they are, by uid: a note over 500 KB of text, or a state over 900 KB. They go once they fit. |
 | `moving_to` | The library is moving to this zone. |
-| `move_needs_update` | The move waits for an update of the app: this device must close its zone, and the zone's own record is one only a newer build reads. Sync goes on where it is. |
+| `move_needs_update` | The move waits: this device must close its zone, and the zone's own record does not read. Sync goes on where it is. (A record that asks for a newer build pauses sync instead: `UpdateNeeded`.) |
 | `last_error` | CloudKit's code of the last failed command, fetch or save. |
 
 | `Pause` | When | What ends it |
@@ -308,7 +308,7 @@ says other devices' changes are in the library (the same value the relay's sessi
 | `AccountSwitched` | Another account is signed in. Nothing was sent to it. | `start` (this library into that account) or `turn_off`. |
 | `ZoneDeleted` | The zone was deleted from another device. | `start` or `turn_off`. Nothing is uploaded again by itself. |
 | `ZonePurged` | The person deleted the app's iCloud data in Settings. | `start` or `turn_off`. Nothing is uploaded again by itself. |
-| `UpdateNeeded` | The library moved to a container this build cannot reach. | By itself, in a build whose container is that one. |
+| `UpdateNeeded` | The library moved to a container this build cannot reach, or the zone's own record asks for a newer build (below). Nothing is sent and nothing more is fetched; nothing is deleted. | By itself, in a build whose container is that one and which reads the zone's record. |
 
 An encrypted data reset (Advanced Data Protection keys) is no pause: the zone is made again and
 every device uploads what it has, also when the app quit between hearing of the reset and the next
@@ -357,6 +357,32 @@ changes from the start.
 - **Zones**: `zone.rs` has the rules. A device that made the newer of two zones closes it and
   moves; a device in a closed zone follows its `Library` record. A zone that was in the account
   when a device made its own is another library and is left alone.
+- **Stopping older builds** (`m` in the zone's `Library` record, `LibraryState::min`). The record
+  may name the lowest model a build needs to sync with the zone. A build below it, and a build
+  that meets a newer layout of that record (`v` above its own), stops: `Pause::UpdateNeeded`,
+  nothing sent and nothing more fetched until the app is updated. The page that brought the
+  record is in the library (each record says itself whether this build may read it), so a library
+  that joins such a zone gets what that page held and uploads nothing. It checks when the record
+  is fetched, when a save of the record conflicts, and before every call, so no other pause that
+  comes and goes opens the zone again. The record is learned from a fetch: `send` alone does not
+  fetch, so the app fetches before it sends. The zone's own record, when this device has one to
+  save, goes first and alone, so a conflict on it stops the rest. A CloudKit deletion of a
+  record goes up again only once the fetch that reported it has ended with the zone open to
+  this build; in a zone that asks for a newer build it is left for that build. Every build carries `m` on unchanged with its own edits of the record, and a join
+  keeps the higher one, so it never goes down. No build sets it yet.
+
+  This is the only way to change something about a zone that cannot be rolled out record by
+  record (compacting tombstones, deleting records in CloudKit, a field that changes its meaning):
+  builds already installed would otherwise go on writing the old way and undo it. The order for
+  such a release:
+
+  1. Ship the build that understands the change, with a higher `MODEL`. It still writes the old
+     way and does not raise `m`.
+  2. When enough devices run it, a later build raises `m` to that model in the zone's record and
+     only then starts writing the new way. Older builds stop and ask for the update.
+
+  A record that asks for a newer build is told apart from one that does not read at all (damaged):
+  the second only holds up a move (`move_needs_update`), and sync goes on.
 
 ### Pushes (iPhone)
 

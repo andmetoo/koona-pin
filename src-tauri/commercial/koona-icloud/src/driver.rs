@@ -49,6 +49,10 @@ const INBOX: i64 = 2;
 const KEPT: i64 = 4;
 /// Too large to send as it is.
 const OVERSIZE: i64 = 8;
+/// The zone reported the record deleted, which Koona Pin never does. It goes up again once the
+/// fetch that reported it ends without the zone asking for a newer build: only that build knows
+/// what such a deletion means.
+const LOST: i64 = 16;
 
 /// The code of a fetch the transport answered without running it (`Status::last_error`).
 pub const FETCH_NOT_RUN: &str = "fetchNotRun";
@@ -141,7 +145,10 @@ pub enum Pause {
     ZoneDeleted,
     /// The person deleted the app's iCloud data in Settings. Nothing is uploaded again by itself.
     ZonePurged,
-    /// The library moved to a place only a newer build can reach.
+    /// Only a newer build may sync this library: it moved to a place only that build can reach,
+    /// or its zone's own record asks for a newer build (a newer layout, or a minimum model above
+    /// this build's). Nothing is sent and nothing more is fetched (the page that brought the
+    /// zone's record is in the library); the update goes on by itself.
     UpdateNeeded,
 }
 
@@ -187,8 +194,8 @@ pub struct Status {
     /// The library is moving to this zone (its own was closed, or an older one was made at the
     /// same moment).
     pub moving_to: Option<String>,
-    /// The move waits for an update of the app: this device must close its zone, and the zone's
-    /// own record is one only a newer build may read. Sync goes on where it is.
+    /// The move waits: this device must close its zone, and the zone's own record does not
+    /// read. Sync goes on where it is.
     pub move_needs_update: bool,
     /// The last failure by CloudKit's code, of a command, a fetch or a save; none after a clean
     /// round.
@@ -362,6 +369,24 @@ fn follow(conn: &Connection, zone: &str, library: Option<&LibraryState>) -> Resu
             set_meta(conn, MOVING_CONTAINER, container.as_deref())?;
         }
     }
+    Ok(())
+}
+
+/// The zone's own record asks for a newer build: its layout is newer, or its minimum model is
+/// above this build's. Such a zone is not this build's to write to or to read on: whatever the
+/// newer build changed about the zone, this build would undo it.
+fn gated(conn: &Connection) -> Result<bool> {
+    let kept = row(conn, LIBRARY_NAME)?.filter(|row| row.flags & KEPT != 0).and_then(|row| row.held);
+    Ok(kept.is_some_and(|held| matches!(LibraryState::decode(&held), Err(Unreadable::Newer))))
+}
+
+/// After a fetch that ended with the zone open to this build: what the zone reported deleted and
+/// the library still holds goes up again.
+fn restore_lost(conn: &Connection) -> Result<()> {
+    conn.execute(
+        "UPDATE icloud_records SET system = NULL, flags = (flags | ?1) & ~?2 WHERE flags != 0 AND flags & ?2 != 0",
+        params![UNSENT, LOST],
+    )?;
     Ok(())
 }
 
@@ -823,10 +848,11 @@ impl Core {
                         .collect();
                     let absorbed = absorb(conn, incoming)?;
                     for name in &lost {
-                        // The zone no longer has it; the library does, so it goes up again.
+                        // The zone no longer has it; the library does. Whether it goes up again
+                        // is decided when the fetch ends (`restore_lost`).
                         conn.execute(
-                            "UPDATE icloud_records SET system = NULL, flags = flags | ?1 WHERE name = ?2 AND flags & ?3 = 0",
-                            params![UNSENT, name, KEPT],
+                            "UPDATE icloud_records SET flags = flags | ?1 WHERE name = ?2 AND flags & ?3 = 0",
+                            params![LOST, name, KEPT],
                         )?;
                     }
                     if fetched {
@@ -834,16 +860,19 @@ impl Core {
                     }
                     follow(conn, &zone, absorbed.library.as_ref())?;
                     set_meta(conn, ENGINE_STATE, Some(&state))?;
-                    Ok((absorbed, meta(conn, MOVING_TO)?.is_some()))
+                    Ok((absorbed, meta(conn, MOVING_TO)?.is_some(), gated(conn)?))
                 })?;
-                let (absorbed, moving) = absorbed;
+                let (absorbed, moving, gated) = absorbed;
                 {
                     let mut shared = self.shared();
                     shared.zone_made |= fetched;
                     shared.moving = moving;
                 }
                 self.applied(absorbed.applied);
-                if fetched {
+                if gated {
+                    // The page was taken, with the state that covers it; nothing more is.
+                    self.pause(Pause::UpdateNeeded);
+                } else if fetched {
                     self.notify(Notice::Status);
                 }
                 Ok(Reply::Nothing)
@@ -968,6 +997,10 @@ impl Core {
                         let absorbed = absorb(conn, vec![incoming])?;
                         // The zone's own record may say the zone is closed, as a fetched one may.
                         follow(conn, zone, absorbed.library.as_ref())?;
+                        // Or that it asks for a newer build.
+                        if gated(conn)? {
+                            pause = Some(Pause::UpdateNeeded);
+                        }
                         merge_applied(&mut applied, absorbed.applied);
                         if row(conn, &failure.name)?.is_some_and(|row| row.flags & UNSENT != 0) {
                             requeue.push(failure.name.clone());
@@ -1192,7 +1225,8 @@ impl Driver {
         let mut guard = self.engine();
         self.resume(&mut guard)?;
         self.paused()?;
-        self.fetch_with(&mut guard)
+        self.fetch_with(&mut guard)?;
+        self.paused()
     }
 
     fn fetch_with(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
@@ -1217,6 +1251,12 @@ impl Driver {
             self.core.shared().last_error = Some(FETCH_NOT_RUN.into());
             return Err(Error::Cloud(bridge::Error { code: FETCH_NOT_RUN.into(), message: "the fetch reported nothing: it did not run".into() }));
         }
+        if self.core.shared().pause == Some(Pause::UpdateNeeded) {
+            // The zone asks for a newer build: what this fetch brought before it said so is in
+            // the library, and nothing follows from it. No deletion is undone, nothing is
+            // flagged to go up.
+            return Ok(());
+        }
         let clean = !self.core.shared().fetch_failed;
         self.zone_reset(guard)?;
         let made = self.core.shared().zone_made;
@@ -1225,6 +1265,10 @@ impl Driver {
             // again; the model is noted only with the pass that did.
             let model = MODEL.to_string();
             let kept_too = meta(conn, MODEL_SEEN)?.as_deref() != Some(model.as_str());
+            // Before the copies that wait are applied again: that writes their rows anew.
+            if clean {
+                restore_lost(conn)?;
+            }
             let applied = settle(conn, kept_too)?;
             if kept_too {
                 set_meta(conn, MODEL_SEEN, Some(&model))?;
@@ -1279,6 +1323,9 @@ impl Driver {
     /// Flags what this device changed, and sends everything flagged that fits. Answers whether
     /// another round is due: a conflict was joined and goes again, or the join itself changed the
     /// library.
+    ///
+    /// It does not fetch, and a zone says that it asks for a newer build only to a fetch: call
+    /// [`Driver::fetch`] first (or [`Driver::sync`]), or this build may write into such a zone.
     pub fn send(&self) -> Result<bool> {
         let mut guard = self.engine();
         self.resume(&mut guard)?;
@@ -1317,6 +1364,14 @@ impl Driver {
             shared.quota_full = false;
             shared.last_error = None;
         }
+        if names.iter().any(|name| name == LIBRARY_NAME) {
+            // The zone's own record goes first and alone: a conflict on it may say that the zone
+            // asks for a newer build, and then nothing else goes.
+            self.command(guard, |engine| engine.queue(&[LIBRARY_NAME.to_string()]))?;
+            self.command(guard, |engine| engine.send())?;
+            self.paused()?;
+        }
+        let names: Vec<String> = names.into_iter().filter(|name| name != LIBRARY_NAME).collect();
         if !names.is_empty() {
             self.command(guard, |engine| engine.queue(&names))?;
         }
@@ -1388,22 +1443,44 @@ impl Driver {
         Ok(())
     }
 
-    /// After a sign-out: sync goes on when the same account is back (the library's zone is in
-    /// it), and waits for the person when another one is.
+    /// Before every call that reaches iCloud: a pause that ended by itself is lifted, and a zone
+    /// whose own record asks for a newer build pauses, whatever else paused sync since it came.
     fn resume(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
         self.replaced(guard)?;
+        self.lift(guard)?;
+        let open = {
+            let shared = self.core.shared();
+            shared.zone.is_some() && shared.pause.is_none()
+        };
+        if open && self.core.tx(gated)? {
+            self.core.pause(Pause::UpdateNeeded);
+        }
+        Ok(())
+    }
+
+    /// After a sign-out: sync goes on when the same account is back (the library's zone is in
+    /// it), and waits for the person when another one is. After an update of the app: sync goes
+    /// on when this build is the one the library waited for.
+    fn lift(&self, guard: &mut EngineGuard<'_>) -> Result<()> {
         let pause = self.core.shared().pause;
         if pause == Some(Pause::UpdateNeeded) {
             // This build may be the update: it goes on once it reaches the container the
-            // library moved to.
-            let container = self.core.tx(|conn| meta(conn, MOVING_CONTAINER))?;
+            // library moved to, and reads the zone's own record.
+            let (container, gated) = self.core.tx(|conn| Ok((meta(conn, MOVING_CONTAINER)?, gated(conn)?)))?;
             let reachable = match container {
                 // Not knowing this build's container keeps the pause.
                 Some(container) => bridge::container().is_ok_and(|own| own == container),
                 None => true,
             };
-            if reachable {
-                self.core.tx(|conn| set_meta(conn, PAUSE, None))?;
+            if reachable && !gated {
+                self.core.tx(|conn| {
+                    if row(conn, LIBRARY_NAME)?.is_some_and(|row| row.flags & KEPT != 0) {
+                        // The zone's record is this build's to read now: the next fetch reads
+                        // it again with everything else that was kept, whatever model was noted.
+                        set_meta(conn, MODEL_SEEN, None)?;
+                    }
+                    set_meta(conn, PAUSE, None)
+                })?;
                 self.core.shared().pause = None;
                 self.core.notify(Notice::Status);
             }
@@ -1454,9 +1531,10 @@ impl Driver {
                 Ok(blocked)
             })?;
         if blocked {
-            // The zone's record is one only a newer build may read: this build cannot close the
-            // zone. Only the move waits (`Status::moving_to` and `kept` say so): the library
-            // goes on syncing where it is, as the other devices in the zone do.
+            // The zone's record does not read (one that asks for a newer build pauses sync
+            // before this): this build cannot close the zone. Only the move waits
+            // (`Status::moving_to` and `kept` say so): the library goes on syncing where it is,
+            // as the other devices in the zone do.
             return Ok(false);
         }
         if close {
@@ -1625,7 +1703,7 @@ impl Driver {
 /// what is kept of a newer build), to go into the next zone with the library.
 fn leave_zone(conn: &Connection) -> Result<()> {
     conn.execute("DELETE FROM icloud_records WHERE name = ?1 OR held IS NULL", [LIBRARY_NAME])?;
-    conn.execute("UPDATE icloud_records SET system = NULL, flags = flags & ~?1", [UNSENT | OVERSIZE])?;
+    conn.execute("UPDATE icloud_records SET system = NULL, flags = flags & ~?1", [UNSENT | OVERSIZE | LOST])?;
     Ok(())
 }
 
@@ -1693,6 +1771,55 @@ mod tests {
         let row = row(&conn, LIBRARY_NAME).unwrap().unwrap();
         assert_eq!((row.flags & KEPT, row.system), (0, Some(vec![7])), "read, on the tag the zone gave");
         assert_eq!(LibraryState::decode(&row.held.unwrap()).unwrap(), closed);
+    }
+
+    #[test]
+    fn a_record_the_zone_reports_deleted_goes_up_again_only_when_the_fetch_ends_open() {
+        use crate::bridge::RecordId;
+        let deleted = |name: &str| Event::Fetched { modified: Vec::new(), deleted: vec![RecordId { zone: ZONE.into(), name: name.into() }] };
+        let held = |name: &str| Row { name: name.into(), kind: "Bookmark".into(), version: MODEL, system: Some(vec![7]), ..Row::default() };
+
+        let (core, library) = core(None);
+        put(&library.lock().unwrap(), &held("a")).unwrap();
+        core.handle(deleted("a"));
+        core.handle(Event::State { state: "after the deletion".into() });
+        let conn = library.lock().unwrap();
+        let row_a = row(&conn, "a").unwrap().unwrap();
+        assert_eq!((row_a.flags, row_a.system.clone()), (LOST, Some(vec![7])), "noted, and nothing more yet");
+        restore_lost(&conn).unwrap();
+        let row_a = row(&conn, "a").unwrap().unwrap();
+        assert_eq!((row_a.flags, row_a.system), (UNSENT, None), "the fetch ended open: it goes up again");
+        drop(conn);
+
+        // The zone asks for a newer build, in the same page or a later one: the deletion is that
+        // build's to read, and stays noted.
+        let (core, library) = self::core(None);
+        put(&library.lock().unwrap(), &held("a")).unwrap();
+        core.handle(deleted("a"));
+        core.handle(Event::State { state: "a page".into() });
+        let asks = crate::codec::deflate(format!("{{\"v\":1,\"m\":{}}}", MODEL + 1).as_bytes());
+        let zone_record = Record { zone: ZONE.into(), name: LIBRARY_NAME.into(), kind: LIBRARY_KIND.into(), version: MODEL + 1, state: asks, system: None };
+        core.handle(Event::Fetched { modified: vec![zone_record], deleted: Vec::new() });
+        core.handle(Event::State { state: "the next page".into() });
+        assert_eq!(core.shared().pause, Some(Pause::UpdateNeeded));
+        let conn = library.lock().unwrap();
+        let row_a = row(&conn, "a").unwrap().unwrap();
+        assert_eq!((row_a.flags, row_a.system), (LOST, Some(vec![7])));
+        // A copy that waits in the inbox and was reported deleted: it is flagged to go up
+        // before the inbox is applied again, which keeps that flag and no other of the two.
+        put(&conn, &held("c")).unwrap();
+        conn.execute("UPDATE icloud_records SET flags = ?1, held = x'00' WHERE name = 'c'", [INBOX | LOST]).unwrap();
+        conn.execute("UPDATE icloud_records SET flags = flags & ~?1 WHERE name = 'a'", [LOST]).unwrap();
+        restore_lost(&conn).unwrap();
+        settle(&conn, false).unwrap();
+        let row_c = row(&conn, "c").unwrap().unwrap();
+        assert_eq!((row_c.flags & UNSENT, row_c.flags & LOST, row_c.system), (UNSENT, 0, None));
+        // A record the zone gives again is no longer lost; one the library leaves the zone with
+        // is not either.
+        put(&conn, &held("b")).unwrap();
+        conn.execute("UPDATE icloud_records SET flags = ?1, held = x'00' WHERE name = 'b'", [LOST]).unwrap();
+        leave_zone(&conn).unwrap();
+        assert_eq!(row(&conn, "b").unwrap().unwrap().flags, 0);
     }
 
     #[test]

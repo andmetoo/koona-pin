@@ -2843,8 +2843,8 @@
         "body": "Koona Pin versucht es von selbst erneut."
       },
       "move_blocked": {
-        "title": "Der Beitritt zu einer anderen Bibliothek wartet auf ein Update",
-        "body": "Diese Bibliothek tritt einer anderen in Ihrer iCloud bei. Aktualisieren Sie Koona Pin, um das abzuschließen. Bis dahin läuft die Synchronisierung weiter."
+        "title": "Der Beitritt zu einer anderen Bibliothek wartet",
+        "body": "Diese Bibliothek tritt einer anderen in Ihrer iCloud bei, kann das aber noch nicht abschließen. Möglicherweise ist ein Update von Koona Pin nötig. Bis dahin läuft die Synchronisierung weiter."
       },
       "newer_records": {
         "title": "Von einer neueren Version von Koona Pin: {{count}}",
@@ -2901,7 +2901,7 @@
       },
       "update_needed": {
         "title": "Aktualisieren Sie Koona Pin, um weiter zu synchronisieren",
-        "body": "Ein anderes Ihrer Geräte hat eine neuere Version und diese Bibliothek an einen Ort verschoben, den nur diese Version erreicht. Nichts wurde gelöscht."
+        "body": "Ein anderes Ihrer Geräte hat eine neuere Version, und diese Bibliothek lässt sich jetzt nur noch mit dieser neueren Version synchronisieren. Nichts wurde gelöscht."
       },
       "not_supporter": {
         "title": "Synchronisierung pausiert",
