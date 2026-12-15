@@ -18,6 +18,9 @@
 require "json"
 require "tmpdir"
 
+# The texts are UTF-8 whatever the shell's locale is: under LANG=C Ruby would read them as US-ASCII and stop.
+Encoding.default_external = Encoding::UTF_8
+
 APP_ID = "app.koona.pin"
 ROOT = File.expand_path("..", __dir__)
 # Absolute: deliver resolves a relative screenshots path from the project folder, finds no file there
