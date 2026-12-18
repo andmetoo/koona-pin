@@ -18,9 +18,9 @@ The App Bundle is `release/publish/android/<version>/koona-pin-<version>-<build>
 | Privacy policy | https://koona.app/pin/privacy |
 | App icon 512×512 | `fastlane/metadata/android/en-US/images/icon.png` (a full square: Play rounds the corners) |
 | Feature graphic 1024×500 | `fastlane/metadata/android/en-US/images/featureGraphic.png` |
-| Phone screenshots, in order | `fastlane/metadata/android/en-US/images/phoneScreenshots/`: `1-library.png`, `2-inbox.png`, `3-reading.png`, `4-search.png`, `5-library-dark.png` (1080×2160) |
+| Phone screenshots, in order | `fastlane/metadata/android/en-US/images/phoneScreenshots/`: `1-library.png`, `2-inbox.png`, `3-reading.png` (a feed's post in the reader), `4-search.png`, `5-feeds.png` (1080×2160) |
 
-`bun scripts/play-assets.mjs` redraws the icon and the feature graphic from `app-icon.svg`. The screenshots come from a debug x86_64 build on the emulator `Medium_Phone_API_37.0` at 1080×2160 (`adb shell wm size 1080x2160`: Play refuses a side more than twice the other, and the emulator's 1080×2400 is), with the sample library of the site's shots (`scripts/shots/library.json`) restored through the WebView's DevTools and its previews put in the picture cache, and the status bar in demo mode. Retaken from 2.19.1 on 26 October 2026; retake them when a shown screen changes.
+`bun scripts/play-assets.mjs` redraws the icon and the feature graphic from `app-icon.svg`. The screenshots come from a debug build on the emulator `Medium_Phone_API_37.0` (`bun run tauri android build --debug --apk --target aarch64`, x86_64 on an Intel machine), filled by `bun scripts/play-shots.mjs`: the sample library of the site's shots (`scripts/shots/library.json`) and its feeds, made on the computer by the app's own restore and copied into the app's folder, the previews put in the picture cache, the screen at 1080×2160 (Play refuses a side more than twice the other, and the emulator's 1080×2400 is) and the status bar in demo mode. Each screen is then reached by hand and shot with `bun scripts/play-shots.mjs --shoot <file.png>`. Retaken from 2.33.0 on 18 December 2026; retake them when a shown screen changes.
 
 ## Short description (80)
 
