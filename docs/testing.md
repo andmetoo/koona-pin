@@ -151,15 +151,18 @@ Each builds the extension, loads the unpacked build into a fresh profile and tal
 | Job | Image | What it checks |
 | --- | --- | --- |
 | `images` | — | Finds the CI images below in GHCR, or builds and pushes the missing ones. |
-| `build` | `void` | The release build (`build-linux-packages.mjs --stage compile`): stripped binaries, Tauri's raw `.deb` and the AppImage. `scripts/linux/check-glibc.sh` fails it if a binary needs a glibc newer than 2.41, the oldest of the matrix (Debian 13). |
+| `build` | `void` | The release build (`build-linux-packages.mjs --stage compile`): stripped binaries, Tauri's raw `.deb` and the AppImage. `scripts/linux/check-glibc.sh` fails it if a binary needs a glibc newer than 2.39, Ubuntu 24.04's: older than the matrix, which begins at Debian 13 (2.41). It also fails if the AppImage lacks ICU's data, or brings libgcrypt without libgpg-error. |
 | `test` | `void` | The main tests: Rust tests, bindings unchanged, TypeScript and Vite build, Vitest, extension lint; then a development build for `deb`. |
 | `ui` | `ui` | Playwright UI without `@visual`, in Chromium, in three shards (`--shard=N/3`; `fullyParallel` splits them by test). |
 | `deb-package` | `debian` | Packs the `.deb` (`--stage deb`) from the release build and uploads `linux-deb`. Does not wait for the development build or distribution tests. |
 | `deb` | `debian` | Checks `linux-deb` with `lintian`, `desktop-file-validate`, `appstreamcli validate`; the AppImage, the installed package, the native WebKitGTK tests, host registration with Debian's Chromium and Firefox ESR, Chrome and Edge, the extension smoke test, reinstall and removal. Needs the development build from `test`; skipped in releases. |
 | `rpm` | `fedora` | Packs the `.rpm` (`--stage rpm`, from Tauri's raw `.deb`, beside `deb-package`), `rpmlint`; the AppImage, the package with `dnf`, the native WebKitGTK tests, Fedora's Firefox and Chromium, reinstall and removal. |
 | `ubuntu` | `ubuntu` | The `.deb` of `deb-package` on Ubuntu 26.04: the AppImage, the package with `apt`, the native WebKitGTK tests, reinstall and removal. |
+| `appimage-floor` | `ubuntu24` | The AppImage alone on Ubuntu 24.04, the oldest system it is meant to start on: the same `ci-appimage.sh` as in the package jobs. |
 | `webkitgtk` | `debian`, `ubuntu` | The interface in the distribution's WebKitGTK: key screens in every language and both themes, system theme and reduced motion. |
 | `packages` | — | The `.deb`, `.rpm`, AppImage and `SHA256SUMS.txt` in one artifact, `koonapin-linux-x86_64`; for a release also their update signatures (`.sig`). |
+
+The AppImage check (`ci-appimage.sh`) starts it before any package is installed and looks at the window too: it must be drawn, not blank.
 
 Starting the program means: libraries resolve, start under X11 (Xvfb) and Wayland (Weston), a second instance hands over, the autostart entry, `test:host`, the window actually draws.
 
@@ -167,7 +170,7 @@ Debian and Ubuntu test the same `.deb` in parallel after `deb-package` finishes.
 
 ### CI images
 
-The jobs install nothing: toolchains, Bun and system packages are in prebuilt images, one Dockerfile per role in `scripts/linux/images/` (`void`, `debian`, `ubuntu`, `fedora`, `ui`). An image is `ghcr.io/andmetoo/koona-ci-<role>:<tag>`, and the tag is a hash of its Dockerfile and every file it copies (`rust-toolchain.toml`, `.bun-version`, the scripts it runs). An image is rebuilt exactly when what goes into it changes; to move a rolling base (Void) to a newer release, change the date in its Dockerfile. A pull request from a fork cannot push, so it fails if it needs an image that is not there yet; a run on a branch of this repository builds it.
+The jobs install nothing: toolchains, Bun and system packages are in prebuilt images, one Dockerfile per role in `scripts/linux/images/` (`void`, `debian`, `ubuntu`, `ubuntu24`, `fedora`, `ui`). An image is `ghcr.io/andmetoo/koona-ci-<role>:<tag>`, and the tag is a hash of its Dockerfile and every file it copies (`rust-toolchain.toml`, `.bun-version`, the scripts it runs). An image is rebuilt exactly when what goes into it changes; to move a rolling base (Void) to a newer release, change the date in its Dockerfile. A pull request from a fork cannot push, so it fails if it needs an image that is not there yet; a run on a branch of this repository builds it.
 
 ```bash
 bun scripts/linux/images.mjs ref debian          # the full reference of one image

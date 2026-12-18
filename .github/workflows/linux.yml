@@ -46,6 +46,7 @@ jobs:
       void: ${{ steps.ensure.outputs.void }}
       debian: ${{ steps.ensure.outputs.debian }}
       ubuntu: ${{ steps.ensure.outputs.ubuntu }}
+      ubuntu24: ${{ steps.ensure.outputs.ubuntu24 }}
       fedora: ${{ steps.ensure.outputs.fedora }}
       ui: ${{ steps.ensure.outputs.ui }}
     steps:
@@ -73,7 +74,7 @@ jobs:
           fi
 
   # The binaries that ship, compiled once (bun run build:linux's compile stage, NP-055): release build,
-  # stripped, glibc no newer than the matrix's floor (check-glibc.sh), Tauri's raw .deb and the AppImage.
+  # stripped, glibc no newer than the floor (check-glibc.sh), Tauri's raw .deb and the AppImage.
   build:
     name: Compile (Void)
     needs: images
@@ -441,6 +442,32 @@ jobs:
         run: su dev -s /bin/bash -c "bash scripts/linux/ci-webkit.sh"
       - name: Install again and remove the package
         run: bash scripts/linux/ci-package.sh remove
+
+  # The AppImage on the oldest system it is meant to start on: what it takes from the system (libgpg-error
+  # once) is older there than anywhere else in the matrix. Nothing but the AppImage: no package for 24.04.
+  appimage-floor:
+    name: AppImage, Ubuntu 24.04
+    needs: [images, build]
+    if: ${{ !inputs.release }}
+    continue-on-error: ${{ !inputs.release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ${{ needs.images.outputs.ubuntu24 }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-compile
+          path: dist-linux/
+      - run: |
+          chmod +x dist-linux/bin/* dist-linux/*.AppImage
+          chown -R dev "$GITHUB_WORKSPACE"
+      - name: The AppImage as «dev»
+        run: su dev -s /bin/bash -c "bash scripts/linux/ci-appimage.sh"
 
   # The interface in the distribution's WebKitGTK (NP-098): key screens of 14 languages in both themes
   # without cut labels, the system theme and «reduce motion» from GTK and GNOME settings in Koona Pin itself;

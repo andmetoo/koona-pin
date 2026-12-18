@@ -7,7 +7,8 @@
 //! - beside the host, `koonapin` is a link to the AppImage file, so the host starts the app where the
 //!   person keeps it now (the host starts the `koonapin` next to itself, as in the package);
 //! - the manifests go to the user's folders of the browsers (Р-53, п. 3);
-//! - the session's autostart entry and the updater name the AppImage file, not the program inside.
+//! - the session's autostart entry and the updater name the AppImage file, not the program inside;
+//! - ICU, which WebKitGTK sorts and formats text with, is told where the image keeps its data.
 
 use std::path::PathBuf;
 
@@ -19,6 +20,40 @@ pub const APP_LINK: &str = "koonapin";
 pub const HOST_BINARY: &str = "koonapin-host";
 /// The MCP server's file (NP-091), copied out beside the host.
 pub const SERVER_BINARY: &str = "koonapin-mcp";
+/// ICU's data inside the image, from the folder that holds `bin`. scripts/build-linux-packages.mjs
+/// reads this line to put the file there: keep it one line of this shape.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+const ICU_FOLDER: &str = "share/koonapin/icu";
+
+/// Names the image's own ICU data for this process and WebKitGTK's, which inherit it. Void builds ICU
+/// with the data in a file of its own, outside `libicudata`, at a path no other distribution has:
+/// without it WebKitGTK's page process aborts and the window stays blank. Called first thing in
+/// `run()`, before any thread reads the environment.
+#[cfg(target_os = "linux")]
+pub fn use_own_icu_data() {
+    if let Some(folder) = std::env::current_exe().ok().and_then(|program| icu_folder(&program)) {
+        std::env::set_var("ICU_DATA", icu_data(folder, std::env::var_os("ICU_DATA")));
+    }
+}
+
+/// `ICU_DATA` with the image's folder first and the folders the person had set after it: ICU reads
+/// the list in order, and the programs started from here still find theirs.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn icu_data(folder: PathBuf, set: Option<std::ffi::OsString>) -> std::ffi::OsString {
+    let others: Vec<PathBuf> = set
+        .iter()
+        .flat_map(std::env::split_paths)
+        .filter(|other| *other != folder && !other.as_os_str().is_empty())
+        .collect();
+    std::env::join_paths(std::iter::once(folder.clone()).chain(others)).unwrap_or_else(|_| folder.into_os_string())
+}
+
+/// The ICU data that came with `program`; none in a package, whose WebKitGTK is the system's.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn icu_folder(program: &std::path::Path) -> Option<PathBuf> {
+    let folder = program.parent()?.parent()?.join(ICU_FOLDER);
+    folder.is_dir().then_some(folder)
+}
 
 /// The AppImage file this copy runs from: `$APPIMAGE`, set by the AppImage's runtime, when Tauri built
 /// this very binary into an AppImage. A variable alone is not enough: anyone can set it.
@@ -97,6 +132,24 @@ pub fn server() -> Option<PathBuf> {
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn the_icu_data_is_the_images_own_or_none() {
+        let dir = std::env::temp_dir().join(format!("koonapin-icu-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let program = dir.join("usr/bin/koonapin");
+        assert_eq!(icu_folder(&program), None, "a package brings no ICU data");
+        let data = dir.join("usr/share/koonapin/icu");
+        std::fs::create_dir_all(&data).unwrap();
+        assert_eq!(icu_folder(&program), Some(data.clone()));
+        std::fs::remove_dir_all(&dir).unwrap();
+
+        // The person's own folders stay, after the image's; a second start does not repeat it.
+        assert_eq!(icu_data(data.clone(), None), data.as_os_str());
+        let both = std::env::join_paths([data.as_path(), std::path::Path::new("/opt/icu")]).unwrap();
+        assert_eq!(icu_data(data.clone(), Some("/opt/icu".into())), both);
+        assert_eq!(icu_data(data, Some(both.clone())), both);
+    }
 
     #[test]
     fn the_host_is_copied_out_once_and_the_link_follows_the_file() {

@@ -160,7 +160,9 @@ The library lives in `<data dir>/Koona/Pin`, a brand folder with a product subfo
 
 ## Linux packages built on the oldest glibc
 
-Linux binaries are compiled once, on Void Linux with glibc 2.41, the same floor as Debian 13, the oldest glibc of the supported set. A check fails the build when a binary needs a newer glibc, so an update of the rolling Void image cannot quietly break Debian. That very binary is then packed and tested on each distribution: Debian, Ubuntu and Fedora. The `.deb`, `.rpm` and AppImage share it. Every job runs in a prebuilt image, and a local `bun run build:linux` uses the same images in Docker.
+Linux binaries are compiled once, on Void Linux, and may need glibc 2.39 at most: the version of Ubuntu 24.04, the oldest system the AppImage is meant to start on. The `.deb` and `.rpm` are for newer systems, from Debian 13 (glibc 2.41). A check fails the build when a binary, or a library inside the AppImage, needs a newer glibc, so an update of the rolling Void image cannot quietly break them. Ubuntu 22.04 (2.35) and Debian 12 (2.36) are not supported: they would need a second release build on an older system. That very binary is then packed and tested on each distribution: Debian, Ubuntu and Fedora. The `.deb`, `.rpm` and AppImage share it. Every job runs in a prebuilt image, and a local `bun run build:linux` uses the same images in Docker.
+
+The AppImage brings its own WebKitGTK from Void, and with it two things linuxdeploy does not collect. ICU's data file, which Void keeps apart from the library: without it the window stays blank on other distributions. And libgpg-error, which goes together with the libgcrypt inside: Ubuntu 24.04's own is older than that libgcrypt needs. The build fails if either is missing, and the CI starts the AppImage on Ubuntu 24.04, Debian, Ubuntu 26.04 and Fedora and checks that the window is drawn.
 
 ## A static site with no scripts
 
