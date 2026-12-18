@@ -5,8 +5,8 @@
 # brings must be enough; there WebKitWebDriver has brought WebKitGTK 4.1 along, and the image uses its own
 # all the same (AppRun). Under X11 (Xvfb) with a session bus: the first start makes the library, copies the
 # host out of the image, writes the browsers' manifests in the user's folders and the autostart entry for the
-# file; a second start hands over; a browser's capture through the host starts the closed app; the file
-# moved, the next start follows it.
+# file, and the window is drawn; a second start hands over; a browser's capture through the host starts the
+# closed app; the file moved, the next start follows it.
 # A container has no FUSE: the image runs unpacked (APPIMAGE_EXTRACT_AND_RUN), $APPIMAGE still names the file.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -94,6 +94,16 @@ HOME=$(mktemp -d) dbus-run-session -- bash -euo pipefail -c '
   echo "ok: the autostart entry starts the AppImage file hidden, TryExec on it"
   sleep 3
   kill -0 $pid 2> /dev/null || { cat "$HOME/app.log"; echo "FAIL: the app exited"; exit 1; }
+  # The window is drawn, not blank: the WebKitGTK of the image may start and its page process still abort
+  # for want of a file that only Void has, with the library, the host and the manifests all in place.
+  for _ in $(seq 30); do
+    xwd -root -silent > "$HOME/window.xwd" || { colours=; sleep 1; continue; }
+    colours=$(bun "$2/scripts/linux/screen-colours.mjs" "$HOME/window.xwd") && break
+    colours=
+    sleep 1
+  done
+  [ -n "$colours" ] || { cat "$HOME/app.log"; echo "FAIL: the window stayed blank for 30 s"; exit 1; }
+  echo "ok: the window is drawn ($colours)"
   status=0
   timeout 60 "$app" > "$HOME/second.log" 2>&1 || status=$?
   [ $status -eq 124 ] && { cat "$HOME/second.log"; echo "FAIL: the second start did not hand over"; exit 1; }

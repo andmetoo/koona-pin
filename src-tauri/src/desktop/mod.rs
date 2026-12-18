@@ -56,7 +56,11 @@ pub fn installer_step() -> Option<i32> {
 /// not let the window take the focus (NP-053).
 pub fn hand_over(context: &tauri::Context<tauri::Wry>) -> bool {
     #[cfg(target_os = "linux")]
-    return linux::hand_over(&context.config().identifier);
+    {
+        // Here because nothing of the app runs earlier: no other thread reads the environment yet.
+        appimage::use_own_icu_data();
+        linux::hand_over(&context.config().identifier)
+    }
     #[cfg(not(target_os = "linux"))]
     {
         let _ = context;

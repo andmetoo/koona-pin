@@ -32,7 +32,7 @@ Verification checklist for a Koona Pin release candidate. Automated gates run in
 
 - [ ] **Windows 11 (`x64`):** signed NSIS per-user installer (`koonapin_<version>_x64-setup.exe`) installs without admin rights, registers Native Messaging manifests in `HKCU`, updates cleanly over the previous release, and removes host keys on uninstall.
 - [ ] **macOS 15+ (`arm64`):** Developer ID signed, notarized and stapled `.dmg` and `.app.tar.gz`; native traffic lights align with the toolbar; Quick Look `.kpin` thumbnail extension and embedded Safari extension (`Koona Pin Safari.appex`) pass `codesign --verify --strict --deep`.
-- [ ] **Linux (`x86_64`):** `.deb` (Debian 13, Ubuntu 26.04), `.rpm` (Fedora 44) and AppImage pass `check-glibc.sh` (`<= 2.41`), start under Wayland and X11, hand over on second launch, render cleanly in WebKitGTK (with CJK/Cyrillic IME composition), and register native messaging manifests.
+- [ ] **Linux (`x86_64`):** `.deb` (Debian 13, Ubuntu 26.04), `.rpm` (Fedora 44) and AppImage pass `check-glibc.sh` (`<= 2.39`), the AppImage also starts on Ubuntu 24.04 with its window drawn; all start under Wayland and X11, hand over on second launch, render cleanly in WebKitGTK (with CJK/Cyrillic IME composition), and register native messaging manifests.
 
 ### Phones (Android, iOS)
 

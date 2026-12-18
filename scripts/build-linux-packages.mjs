@@ -6,7 +6,7 @@
 // The binaries are compiled once and every package is made from them, each on its own system, by stages
 // that hand files to each other through dist-linux/ (the artifact of .github/workflows/linux.yml):
 //   --stage compile   Void Linux (image «void»): the release build, stripped, glibc checked against the
-//                     floor of the matrix; dist-linux/bin/ (unmarked binaries), dist-linux/raw/ (Tauri's .deb)
+//                     floor (check-glibc.sh); dist-linux/bin/ (unmarked binaries), dist-linux/raw/ (Tauri's .deb)
 //                     and the AppImage
 //   --stage deb       Debian 13 («debian»): Tauri's .deb repacked → dist-linux/koonapin_<v>_amd64.deb
 //   --stage rpm       Fedora («fedora»): the tree of Tauri's .deb, packed by rpmbuild → dist-linux/*.rpm
@@ -62,6 +62,10 @@ const files = {
   appimage: path.join(dist, `koonapin-${version}-x86_64.AppImage`),
 };
 const SHARED = "/usr/share/koonapin/native-messaging-hosts/app.koona.pin.json";
+/** ICU's data inside the AppImage, under /usr: where the app looks for it, read from its source so the two
+ * cannot part (a file the app does not find leaves the window blank). */
+const ICU_FOLDER = (await readFile(path.join(root, "src-tauri", "src", "desktop", "appimage.rs"), "utf8")).match(/^const ICU_FOLDER: &str = "([^"]+)";$/m)?.[1];
+if (!ICU_FOLDER) throw new Error("src-tauri/src/desktop/appimage.rs: no ICU_FOLDER");
 
 // Packages want 0755 binaries and 0644 files; a group-writable umask would carry into the .rpm.
 process.umask(0o022);
@@ -148,7 +152,7 @@ async function compile() {
   const binaries = NAMES.map((name) => path.join(target, name));
   // What Cargo's strip leaves: the compiler's notes (lintian, as dh_strip does).
   run("strip", ["--remove-section=.comment", "--remove-section=.note", ...binaries]);
-  // A binary built on a newer glibc does not start on an older one: the oldest of the matrix is the floor.
+  // A binary built on a newer glibc does not start on an older one: Ubuntu 24.04's (2.39) is the floor.
   run("bash", [path.join(root, "scripts", "linux", "check-glibc.sh"), ...binaries]);
   // The unmarked binaries, before Tauri packs any copy: the tests run them as they are.
   await rm(dist, { recursive: true, force: true });
@@ -260,7 +264,24 @@ async function compile() {
     }
     env.PATH = `${shim}:${env.PATH}`;
   }
-  bundle("appimage", { deb: { desktopTemplate: path.join(linux, "koonapin.desktop") }, appimage: { bundleMediaFramework: false } });
+  // Void keeps ICU's data out of libicudata, in /usr/share/icu/<version>/icudt<major>l.dat, and linuxdeploy
+  // collects libraries only. Without the file WebKitGTK's page process aborts and the window stays blank on
+  // every other distribution, as in 2.33.0. The app names the folder at its start (appimage.rs).
+  const icu = (await filesUnder("/usr/share/icu").catch(() => [])).filter((file) => /^icudt\d+l\.dat$/.test(path.basename(file)));
+  if (icu.length > 1) fail(`Several ICU data files, 33 MB each, and the AppImage needs one: ${icu.join(", ")}`);
+  // linuxdeploy leaves libgpg-error to the system, but Void's libgcrypt, which it does bring, needs a newer one
+  // than Ubuntu 24.04 has: the app ended at once with «undefined symbol: gpgrt_add_post_log_func». The two
+  // go together: a libgpg-error without its libgcrypt would be older than a newer system's libgcrypt needs
+  // (why linuxdeploy's list leaves it out). The linker says whether the app loads libgcrypt and where this
+  // system keeps the other: /usr/lib on Void, /usr/lib64 on Fedora, /usr/lib/x86_64-linux-gnu on Debian.
+  const linked = output("ldd", [binaries[0]]);
+  const gpgError = /\blibgcrypt\.so\.\d+ => /.test(linked) ? linked.match(/\blibgpg-error\.so\.\d+ => (\/\S+)/)?.[1] : undefined;
+  const extra = Object.fromEntries(icu.map((file) => [`/usr/${ICU_FOLDER}/${path.basename(file)}`, file]));
+  if (gpgError) extra[`/usr/lib/${path.basename(gpgError)}`] = await realpath(gpgError);
+  bundle("appimage", {
+    deb: { desktopTemplate: path.join(linux, "koonapin.desktop") },
+    appimage: { bundleMediaFramework: false, files: extra },
+  });
   await copyFile(path.join(bundles, "appimage", `koonapin_${version}_amd64.AppImage`), files.appimage);
   await chmod(files.appimage, 0o755);
   // The AppImage carries Void's own WebKitGTK, GTK and the rest (linuxdeploy): they must not need a newer
@@ -270,6 +291,16 @@ async function compile() {
   const libraries = (await filesUnder(path.join(extracted, "squashfs-root"))).filter((file) => /\.so(\.\d+)*$/.test(file));
   if (!libraries.length) fail(`${path.relative(root, files.appimage)}: no libraries inside`);
   run("bash", [path.join(root, "scripts", "linux", "check-glibc.sh"), "--libraries", ...libraries]);
+  const inside = (name) => libraries.some((file) => name.test(path.basename(file)));
+  if (inside(/^libgcrypt\.so\.\d+$/) !== inside(/^libgpg-error\.so\.\d+$/)) fail(`${path.relative(root, files.appimage)}: libgcrypt and libgpg-error are not both inside`);
+  // The ICU data the image's own libicudata needs: inside the library (tens of megabytes) or beside it.
+  const icudata = libraries.find((file) => /^libicudata\.so\.\d+/.test(path.basename(file)));
+  if (!icudata) fail(`${path.relative(root, files.appimage)}: no libicudata inside`);
+  const icuFile = `icudt${path.basename(icudata).match(/\d+/)[0]}l.dat`;
+  if ((await stat(icudata)).size < 1024 ** 2 && !existsSync(path.join(extracted, "squashfs-root", "usr", ICU_FOLDER, icuFile))) {
+    fail(`${path.relative(root, files.appimage)}: libicudata is empty and ${icuFile} is not inside: the window would stay blank`);
+  }
+  console.log(`ok: ICU's data is inside (${icuFile})`);
   await rm(extracted, { recursive: true, force: true });
   console.log(`\n${path.relative(root, files.raw)}: ${await mb(files.raw)}\n${path.relative(root, files.appimage)}: ${await mb(files.appimage)}`);
 }

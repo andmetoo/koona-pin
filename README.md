@@ -71,7 +71,7 @@ Get the current version from **[koona.app/pin/downloads](https://koona.app/pin/d
 | macOS 15 or later, Apple Silicon | `.dmg` | Signed and notarized, updates itself; the Safari extension comes inside the app |
 | Ubuntu 26.04, Debian 13 | `.deb` | `sudo apt install ./<file>.deb` |
 | Fedora 44 | `.rpm` | `sudo dnf install ./<file>.rpm` |
-| Other Linux distributions | AppImage | Runs without installing |
+| Other Linux distributions with glibc 2.39 or newer (Ubuntu 24.04 and later) | AppImage | Runs without installing |
 | Android 10 or later | [Google Play](https://play.google.com/store/apps/details?id=app.koona.pin) | Same library; sync with your computers through Supporter |
 | iPhone, iOS 18 or later | [App Store](https://apps.apple.com/app/id6824566988) | Same library; save from any app's Share; sync with your computers through Supporter |
 
