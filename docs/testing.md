@@ -206,6 +206,30 @@ Change shared code? Check it on Windows too (`bun run check`, `test:host`, `test
 
 Containers have no real desktop: no GNOME, KDE or Hyprland session, tray, portals, polkit, Snap Firefox, GPU, fractional scaling or input methods. These are checked by hand on a real desktop before a release.
 
+### The AppImage: what to know
+
+Why it is built this way is in [decisions.md](decisions.md#linux-packages-built-on-the-oldest-glibc). What helps when it breaks:
+
+- **It leans on the system for some libraries.** linuxdeploy leaves out what it expects every desktop to have: glibc, `libGLESv2`, EGL and Mesa, fontconfig, FreeType, HarfBuzz, FriBidi, X11 and Wayland, ALSA, zlib. A container without them fails in its own way: no start with «cannot open shared object file», or a blank window with «Couldn't open libGLESv2.so.2» in the log. The `ubuntu24` image installs what a desktop has; add to it there, not in a job.
+- **A library it brings may need a newer one it does not bring.** That is how 2.33.0 failed on Ubuntu 24.04 (libgcrypt inside, libgpg-error from the system). `ldd -r` on the unpacked libraries, run on the oldest supported system, lists every such symbol:
+
+  ```bash
+  ./koonapin-<version>-x86_64.AppImage --appimage-extract
+  for f in squashfs-root/usr/lib/*.so*; do LD_LIBRARY_PATH=squashfs-root/usr/lib ldd -r "$f" 2>&1 | grep -E "undefined symbol|not found"; done | sort | uniq -c
+  ```
+
+- **A blank window means the page process died.** The app, its library, the host and the manifests are all fine then, so only a look at the window tells (`ci-appimage.sh` does it). `WebKitWebProcess` ends with SIGABRT and prints nothing. Wrap it in a script that logs its exit, or trace it: the last files it asked for name what is missing (in 2.33.0, `/usr/share/icu/78.3/icudt78l.dat`).
+- **Suspect the package before the emulation.** On Apple Silicon the amd64 images run under Rosetta, and the `.deb` draws its window there: a blank AppImage window in the same container is the AppImage's fault. `strace` and `gdb` do not work under Rosetta; a full x86 machine does (`qemu-system-x86_64` in an arm64 container, booting the image's own kernel).
+- **Check it by hand in a container** the way the job does, with the AppImage of a local build or of a release in `dist-linux/`:
+
+  ```bash
+  docker run --rm --platform linux/amd64 -v "$PWD:/w:ro" "$(bun scripts/linux/images.mjs ref ubuntu24)" bash -c \
+    'mkdir /t && cp -r /w/scripts /w/dist-linux /t/ && chown -R dev /t && su dev -s /bin/bash -c "cd /t && bash scripts/linux/ci-appimage.sh"'
+  ```
+
+- **Systems older than Ubuntu 24.04 need another kind of AppImage**, one that brings glibc and its loader. A trial with [sharun](https://github.com/VHSgunzo/sharun) and quick-sharun of [Anylinux-AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages) (both MIT) opened the window on Ubuntu 22.04, 24.04 and 26.04 from the same binaries, at 168 MB instead of 113. Three things stood in the way of shipping it: the native host and the MCP server, copied out of the image at each start, no longer find their loader; the packer puts links with fixed names into `/tmp`, which two people on one computer would fight over; Void's WebKitGTK keeps its helper programs in `/usr/libexec`, which the packer does not rewrite.
+- **The AppImage catalog** ([appimage.github.io](https://appimage.github.io), an open pull request there, «Add Koona_Pin») tests on the oldest Ubuntu LTS still in standard support and without network. While that is 22.04 the test fails on glibc whatever we release; `/retest` in that pull request is worth writing once the catalog tests on 24.04.
+
 ### Desktop window placement manual check
 
 `src-tauri/src/desktop/window_place.rs` is unit-tested against a mock window (`Win` trait). After changing window placement or lifecycle hooks, verify by hand with an isolated `KOONAPIN_DATA_DIR` on Windows (two monitors at 100 % and 150 %) and on macOS:
