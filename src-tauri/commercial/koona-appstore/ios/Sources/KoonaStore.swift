@@ -49,6 +49,10 @@ struct TransactionFacts: Encodable {
   let accountToken: String?
   let revoked: Bool
   let verified: Bool
+  /// When a subscription's period ends (`expirationDate`), in Unix milliseconds; none for the
+  /// one-time purchase. An unfinished transaction is not filtered by StoreKit as
+  /// `currentEntitlements` is, so the app reads this to tell a live one from an old one.
+  let expires: Int64?
 }
 
 struct BuyAnswer: Encodable {
@@ -92,7 +96,8 @@ func facts(_ result: VerificationResult<Transaction>) -> TransactionFacts {
     jws: result.jwsRepresentation,
     accountToken: transaction.appAccountToken?.uuidString.lowercased(),
     revoked: transaction.revocationDate != nil,
-    verified: verified
+    verified: verified,
+    expires: transaction.expirationDate.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) }
   )
 }
 

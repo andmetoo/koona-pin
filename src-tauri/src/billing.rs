@@ -309,7 +309,8 @@ struct Stored {
     appstore_outcome: Option<(String, play::PlayState)>,
     #[serde(skip)]
     appstore_followed: Option<String>,
-    /// StoreKit's current entitlements, as last listed, include one of Supporter's products
+    /// StoreKit's current entitlements, or its unfinished transactions (an offer code it leaves out of
+    /// the entitlements), as last listed, include one of Supporter's products that gives Supporter now
     /// (billing/appstore.rs): the Apple Account owns Supporter, bound to an account or not. Only the
     /// App Store build sets it. Kept in the file so it holds from the first frame after a restart,
     /// before StoreKit is asked again, and over Sign out: it is the Apple Account's, not the account's.
@@ -507,8 +508,9 @@ pub struct SupporterStatus {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub appstore: Option<play::PlayProgress>,
-    /// The Apple Account here owns Supporter by StoreKit's current entitlements (verified on the
-    /// phone; expired, refunded and revoked ones are not listed), with an account or without one.
+    /// The Apple Account here owns Supporter by StoreKit's current entitlements or a transaction it
+    /// left unfinished (verified on the phone; expired, refunded and revoked ones do not count), with
+    /// an account or without one.
     /// It unlocks what is not account-based (the reading themes, the heart, iCloud sync); sync
     /// through the relay still needs the plan. Only the App Store build ever says true.
     #[serde(skip_serializing_if = "Option::is_none")]

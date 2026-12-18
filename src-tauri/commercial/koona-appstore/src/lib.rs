@@ -67,6 +67,10 @@ pub struct Transaction {
     /// StoreKit verified its signature on the phone; the server verifies it anyway.
     #[serde(default)]
     pub verified: bool,
+    /// When a subscription's period ends (`expirationDate`), in Unix milliseconds; none for the
+    /// one-time purchase.
+    #[serde(default)]
+    pub expires: Option<i64>,
 }
 
 /// What a purchase came to.

@@ -40,8 +40,9 @@ play?: PlayProgress,
  */
 appstore?: PlayProgress, 
 /**
- * The Apple Account here owns Supporter by StoreKit's current entitlements (verified on the
- * phone; expired, refunded and revoked ones are not listed), with an account or without one.
+ * The Apple Account here owns Supporter by StoreKit's current entitlements or a transaction it
+ * left unfinished (verified on the phone; expired, refunded and revoked ones do not count), with
+ * an account or without one.
  * It unlocks what is not account-based (the reading themes, the heart, iCloud sync); sync
  * through the relay still needs the plan. Only the App Store build ever says true.
  */
