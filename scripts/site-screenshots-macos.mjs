@@ -557,8 +557,9 @@ async function show(driver, theme, view) {
     "feeds.last": JSON.stringify({ feed: null, item: feeds.open + 1 }),
     // The window's mode (2.24.0) is remembered: Feeds for its view, Bookmarks for every other.
     mode: view === "feeds" ? "feeds" : "bookmarks",
-    // The reading mode's look (readerLook.ts) outlives a reload: White unless the view asks.
-    readerTheme: "white",
+    // The reading mode's look (readerLook.ts) outlives a reload: White unless the view asks, and
+    // Dark for the site's reading view of the dark theme (the README's third shot).
+    readerTheme: !appstore && theme === "dark" && view === "reading" ? "dark" : "white",
     ...steps.storage,
   };
   await driver.js(`(Object.entries(${lit(storage)}).forEach(([k, v]) => localStorage.setItem("koonapin." + k, v)), location.reload(), true)`);
