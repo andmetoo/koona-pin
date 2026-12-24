@@ -24,11 +24,23 @@ export function FoldersRow({ onError }: { onError: (text: string | null) => void
   const [menu, setMenu] = useState<DOMRect | null>(null);
   const [bucketForm, setBucketForm] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
+  const told = useRef(false);
+  /**
+   * The list a command answers with, taken only until the first event. Every change comes as an
+   * event too, in order, and an answer can be older than the event that overtook it: the first copy
+   * into a folder just added is often there before the add is answered.
+   */
+  const answered = (list: BackupFolder[]) => {
+    if (!told.current) setFolders(list);
+  };
 
   useEffect(() => {
     let alive = true;
-    void api.getBackupFolders().then((current) => alive && setFolders(current), () => {});
-    const off = api.onBackupFolders(setFolders);
+    void api.getBackupFolders().then((current) => alive && answered(current), () => {});
+    const off = api.onBackupFolders((list) => {
+      told.current = true;
+      setFolders(list);
+    });
     return () => {
       alive = false;
       off();
@@ -40,7 +52,7 @@ export function FoldersRow({ onError }: { onError: (text: string | null) => void
     onError(null);
     try {
       const next = await action();
-      if (next) setFolders(next);
+      if (next) answered(next);
     } catch (err) {
       onError(failureText(err, t));
     } finally {
@@ -93,7 +105,7 @@ export function FoldersRow({ onError }: { onError: (text: string | null) => void
           onClose={() => setBucketForm(false)}
           onSaved={(next) => {
             onError(null);
-            setFolders(next);
+            answered(next);
           }}
         />
       )}

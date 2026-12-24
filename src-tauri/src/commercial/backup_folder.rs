@@ -336,6 +336,9 @@ pub struct BackupFolderState {
     /// lock of `stored`, which the list, the rows and every copy wait on.
     #[cfg(desktop)]
     adding: Mutex<()>,
+    /// Held while the list goes to the interface, read under it: of two changes that end together
+    /// the last one told is the newest. Never held under the lock of `stored`.
+    telling: Mutex<()>,
 }
 
 impl BackupFolderState {
@@ -357,8 +360,14 @@ impl BackupFolderState {
         fs::rename(&temporary, &self.path).map_err(CommandError::internal)
     }
 
-    /// Changes the state and writes it, under one lock, as billing.rs does.
+    /// Changes the state and writes it, under one lock, as billing.rs does, and tells the interface.
     fn update(&self, app: &AppHandle, change: impl FnOnce(&mut Stored)) -> Result<Vec<BackupFolder>, CommandError> {
+        self.update_and_tell(change, |list| {
+            let _ = app.emit(EVENT, list);
+        })
+    }
+
+    fn update_and_tell(&self, change: impl FnOnce(&mut Stored), tell: impl FnOnce(Vec<BackupFolder>)) -> Result<Vec<BackupFolder>, CommandError> {
         let list = {
             let mut stored = self.stored.lock().map_err(CommandError::internal)?;
             let mut next = stored.clone();
@@ -367,7 +376,8 @@ impl BackupFolderState {
             *stored = next;
             shown(&stored)
         };
-        let _ = app.emit(EVENT, list.clone());
+        let _telling = self.telling.lock();
+        tell(shown(&self.get()));
         Ok(list)
     }
 }
@@ -383,6 +393,7 @@ pub fn start(app: &AppHandle) {
         archiving: Mutex::new(Default::default()),
         #[cfg(desktop)]
         adding: Mutex::new(()),
+        telling: Mutex::new(()),
     };
     if old_shape {
         if let Err(error) = state.write(&state.get()) {
@@ -720,6 +731,7 @@ impl BackupFolderState {
             archiving: Mutex::new(Default::default()),
             #[cfg(desktop)]
             adding: Mutex::new(()),
+            telling: Mutex::new(()),
         }
     }
 }
@@ -991,6 +1003,32 @@ mod tests {
         assert_eq!(written, ["koonapin.auto-20261101-090000.db", "koonapin.auto-20261102-090000.db"]);
         assert!(stored.removed.is_empty());
         let _ = fs::remove_dir_all(disk);
+    }
+
+    /// Two copies that end together: the first one's list, slow on its way, never follows the second's.
+    #[test]
+    fn the_last_list_told_is_the_newest() {
+        let home = folder("telling");
+        let state = BackupFolderState::for_test(home.join(FILE), Stored::default());
+        let told = Mutex::new(Vec::new());
+        let (on_its_way, second_may_start) = std::sync::mpsc::channel();
+        std::thread::scope(|scope| {
+            let (state, told) = (&state, &told);
+            scope.spawn(move || {
+                let add = |s: &mut Stored| drop(push_folder(s, "/Volumes/Disk".into(), &[]));
+                let slow = |list: Vec<BackupFolder>| {
+                    on_its_way.send(()).unwrap();
+                    std::thread::sleep(Duration::from_millis(200));
+                    told.lock().unwrap().push(list.len());
+                };
+                state.update_and_tell(add, slow).unwrap();
+            });
+            second_may_start.recv().unwrap();
+            let add = |s: &mut Stored| drop(push_folder(s, "/Volumes/NAS".into(), &[]));
+            state.update_and_tell(add, |list| told.lock().unwrap().push(list.len())).unwrap();
+        });
+        assert_eq!(*told.lock().unwrap(), [1, 2]);
+        let _ = fs::remove_dir_all(home);
     }
 
     #[test]
