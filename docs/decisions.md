@@ -132,6 +132,10 @@ The undo journal lives in memory for the current run. An undo restores only the 
 
 Fetching a page's title and preview is a request the app makes because of data it did not choose. So those requests may reach only public addresses: names are resolved by a guarded resolver, every redirect is rechecked, no proxy is used, sizes and times are capped. A saved link cannot make the app touch a router, printer or dev server on the local network.
 
+## Built-in certificate roots, not the system's
+
+Every request of the app and the sync relay's connection trust Mozilla's roots compiled into the program (`webpki-roots`) with rustls and ring. reqwest 0.13 would trust the system's store by default; the app hands it a TLS setup of its own instead (`src-tauri/src/http.rs`, the one place a client starts from, which a test checks). The same sites open on every system, Android needs no verifier set up in Kotlin, no C library (aws-lc) joins the builds, and a root added to the computer cannot be used to read the app's requests. The price: on a network whose proxy or antivirus re-signs HTTPS with its own certificate, the app's requests fail, as they always have. What does not go through that client goes by the system's store: pages and pictures the WebView loads itself, Apple's and Google's own frameworks (iCloud, purchases), and the in-app updater, Tauri's plugin, whose packages are checked by their signature whatever the connection.
+
 ## Feeds fetched by the app, kept apart from the library
 
 The app fetches and parses RSS, Atom and JSON Feed itself, through the same network guard as metadata, with conditional requests and an honest User-Agent; no server sits in between. Parsing uses `feed-rs` (MIT), pinned to an exact version, with a thin layer of our own for the pictures and broken feeds it misses.

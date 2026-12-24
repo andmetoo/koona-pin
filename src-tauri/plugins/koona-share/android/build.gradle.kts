@@ -29,7 +29,7 @@ kotlin {
 dependencies {
     // The sheet is a plain Activity with framework views. Only the plugin's lifecycle hooks name
     // AppCompatActivity (Tauri's Plugin passes it); the app ships AppCompat already (koona-mobile).
-    implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("androidx.appcompat:appcompat:1.8.0")
     implementation(project(":tauri-android"))
     testImplementation("junit:junit:4.13.2")
 }

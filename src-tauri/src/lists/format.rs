@@ -1033,6 +1033,23 @@ mod tests {
         assert!(deeper_than(&json!({ "a": [[]] }), 2));
     }
 
+    /// RUSTSEC-2026-0650: arrays wrapped again and again in serde_json's private `RawValue` key, each
+    /// layer under its nesting limit. Before 1.0.157 reading it as a `Value` overflowed the stack and
+    /// took the app down.
+    fn wrapped(layers: usize) -> String {
+        (0..layers).fold("1".to_string(), |inner, _| {
+            let text = format!("{}{inner}{}", "[".repeat(120), "]".repeat(120)).replace('\\', "\\u005c").replace('"', "\\u0022");
+            format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#)
+        })
+    }
+
+    #[test]
+    fn nesting_hidden_in_wrapped_text_is_refused_without_a_crash() {
+        let list = format!(r#"{{"format":"koona","app":"pin","kind":"list","version":"1.0","title":"T","x":{},"items":[]}}"#, wrapped(300));
+        assert!(list.len() < MAX_BYTES, "small enough to be read");
+        assert!(matches!(parse(&list), Err(ListError::NotAList)));
+    }
+
     #[test]
     fn a_number_out_of_range_is_refused_even_under_a_repeated_key() {
         let list = |x: &str| format!(r#"{{"format":"koona","app":"pin","kind":"list","version":"1.0","title":"T",{x}"items":[{{"type":"link","url":"https://example.com/"}}]}}"#);

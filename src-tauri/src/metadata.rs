@@ -283,7 +283,7 @@ pub async fn check_address(url: &Url, allow: fn(IpAddr) -> bool) -> Result<(), F
 
 /// What every client shares: the guard resolves names, no proxy, no Referer.
 pub(crate) fn guarded(limits: &Limits) -> reqwest::ClientBuilder {
-    reqwest::Client::builder()
+    crate::http::builder()
         .connect_timeout(limits.connect_timeout)
         .timeout(limits.timeout)
         // A proxy would resolve names where the guard cannot see them.

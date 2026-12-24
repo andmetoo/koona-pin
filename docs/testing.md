@@ -74,6 +74,15 @@ To test a release binary instead: build it with `cargo build --release --feature
 
 `bun run test:perf` runs the scrolling benchmark (tag `@perf`, 10 000 bookmarks in grid and list). Run it after changes to the grid or list.
 
+## Known vulnerabilities
+
+```sh
+bun run audit
+cd src-tauri && cargo deny --all-features --config deny.audit.toml check advisories
+```
+
+`.github/workflows/audit.yml` runs both every Monday and by hand, not on pull requests: an advisory is news about code already on `main`. The first asks `bun audit` about the npm packages the interface carries; advisories for build tools alone (`web-ext` and what it pulls in) are left to `bun audit`. The second reads the crates of every platform against RustSec and needs [cargo-deny](https://github.com/EmbarkStudios/cargo-deny); `src-tauri/deny.audit.toml` names each accepted advisory with its reason. A crate nobody maintains fails it only when a manifest here names that crate.
+
 ## Dependency licences
 
 ```sh

@@ -42,7 +42,7 @@ fn setup() -> Option<Setup> {
 }
 
 fn http() -> reqwest::Client {
-    reqwest::Client::builder().no_proxy().connect_timeout(Duration::from_secs(5)).gzip(false).build().unwrap()
+    koonapin_lib::http::builder().no_proxy().connect_timeout(Duration::from_secs(5)).gzip(false).build().unwrap()
 }
 
 fn client(setup: &Setup, name: &str, prefix: &str, secret: &str) -> Client {
@@ -63,7 +63,7 @@ async fn ensure_bucket(setup: &Setup) {
     let bucket = rusty_s3::Bucket::new(setup.url.clone(), rusty_s3::UrlStyle::Path, setup.bucket.clone(), setup.region.clone()).unwrap();
     let credentials = rusty_s3::Credentials::new(setup.key.clone(), setup.secret.clone());
     let listing = rusty_s3::actions::ListObjectsV2::new(&bucket, Some(&credentials)).sign(Duration::from_secs(600));
-    if reqwest::Client::builder().no_proxy().build().unwrap().get(listing).send().await.is_ok_and(|r| r.status().is_success()) {
+    if koonapin_lib::http::builder().no_proxy().build().unwrap().get(listing).send().await.is_ok_and(|r| r.status().is_success()) {
         return;
     }
     let url = rusty_s3::actions::CreateBucket::new(&bucket, &credentials).sign(Duration::from_secs(600));

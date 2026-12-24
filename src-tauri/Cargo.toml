@@ -44,9 +44,9 @@ serde = { version = "1.0", features = ["derive"] }
 # shared across the build, so every crate's JSON floats take the slower, correctly rounded parse.
 serde_json = { version = "1.0", features = ["float_roundtrip"] }
 # `functions`: `np_fold` for search terms shorter than a trigram (NP-011).
-rusqlite = { version = "0.41", features = ["bundled", "functions", "backup"] }
-# 2.7 is on rusqlite 0.41: rusqlite moves on when rusqlite_migration does.
-rusqlite_migration = "2.7"
+rusqlite = { version = "0.43", features = ["bundled", "functions", "backup"] }
+# 2.9 is on rusqlite 0.43: rusqlite moves on when rusqlite_migration does.
+rusqlite_migration = "2.9"
 uuid = { version = "1", features = ["v4", "v7"] }
 # Backup folders (NP-156): the same folder twice compared as real paths, without `\\?\` on
 # Windows. Already in the tree through Tauri.
@@ -54,7 +54,11 @@ dunce = "1.0"
 # `system-proxy`: feedback (NP-088) goes through the Windows proxy settings; metadata and the
 # link check refuse any proxy (`no_proxy`) so their address check cannot be bypassed.
 # `gzip` (NP-128): only the feed client turns it on; every other client says `.gzip(false)`.
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "system-proxy", "gzip"] }
+# `rustls-no-provider`: the TLS of every client is http.rs's, ring and the built-in roots.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json", "system-proxy", "gzip"] }
+# That TLS setup (http.rs). Both already in the tree through reqwest and the sync engine.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
 scraper = "0.29"
 # A fetched page in its own encoding: windows-1251, Shift_JIS (NP-120). The WHATWG encodings.
 encoding_rs = "0.8"
@@ -82,9 +86,9 @@ flate2 = "1.1"
 # Archives for S3 buckets (NP-155): zip64 for archives past 4 GiB, deflate through the `flate2` above.
 zip = { version = "9.9", default-features = false, features = ["deflate-flate2"] }
 # The plan signed by the server (Supporter, billing.rs): Ed25519 from `ring`, already in the tree
-# through rustls; base64 0.22 through reqwest 0.12 (Tauri is on 0.23: move with reqwest).
+# through rustls; base64 through Tauri.
 ring = "0.17"
-base64 = "0.22"
+base64 = "0.23"
 # Sync (Р-68, NP-059): the engine and its relay client, under the commercial license
 # (`commercial/koona-sync`). Schema 10 and its triggers are called from the GPL code like the
 # other commercial modules; the app's glue is `src/commercial/sync`.
@@ -100,7 +104,7 @@ quick-xml = "0.42"
 # png, gif, image-webp); no AVIF, no rayon. Keys are SHA-256 of the address; `sha2` is in the tree
 # through Tauri, `percent-encoding` through `url`.
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "ico", "bmp"] }
-sha2 = "0.10"
+sha2 = "0.11"
 percent-encoding = "2.3"
 # Sealed archives (NP-155, `commercial/archive/seal.rs`), after age: X25519 to the owner's key
 # (BSD-3-Clause), HKDF-SHA256, XChaCha20-Poly1305 in STREAM chunks, Argon2id for the passphrase
@@ -110,12 +114,9 @@ chacha20poly1305 = { version = "0.11", default-features = false, features = ["al
 argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
 hkdf = "0.13"
 zeroize = "1.9"
-# HKDF 0.13 takes SHA-256 from sha2 0.11, already in the tree through Tauri and rmcp; the rest of
-# the app stays on 0.10 above until it moves as a whole.
-sha2-v011 = { package = "sha2", version = "0.11" }
 # S3 archives (NP-155, commercial/s3): builds and signs S3 requests (SigV4, presigned) without any
 # I/O; they go through the app's own reqwest. BSD-2-Clause. Only `xml` (multipart, ListObjectsV2)
-# on top of the RustCrypto signing; `full` would add serde_json, md-5 and base64 0.23 for actions
+# on top of the RustCrypto signing; `full` would add serde_json, md-5 and base64 for actions
 # we do not use.
 rusty-s3 = { version = "0.12", default-features = false, features = ["rustcrypto", "xml"] }
 # Content-MD5 of every part and small upload (NP-155), so the bucket refuses a body changed on the
@@ -164,7 +165,7 @@ tauri-plugin-koona-play = { path = "commercial/koona-play", optional = true }
 
 [dev-dependencies]
 # `trace`: the example `query_plans` prints the plan of every statement a command runs (NP-114).
-rusqlite = { version = "0.41", features = ["trace"] }
+rusqlite = { version = "0.43", features = ["trace"] }
 # The answers of the Play plugin, so billing.rs's handling of them is tested on a desktop (NP-154).
 tauri-plugin-koona-play = { path = "commercial/koona-play" }
 # The same for the App Store plugin's answers (billing/appstore.rs).
@@ -196,7 +197,7 @@ libc = "0.2"
 # The window on Linux (NP-053): the system's button layout and the activation
 # token of a second start (GTK), whether a tray is there (the session bus).
 # Both already in the tree through Tauri and the single-instance plugin.
-gtk = "0.18"
+gtk = "0.19"
 zbus = "5.9"
 
 # The capture socket on macOS (NP-050): the user's private folder, the UID for

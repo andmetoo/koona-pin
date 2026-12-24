@@ -183,7 +183,7 @@ impl Probe {
 }
 
 fn client(limits: &Limits) -> reqwest::Result<reqwest::Client> {
-    reqwest::Client::builder()
+    crate::http::builder()
         .connect_timeout(limits.connect_timeout)
         .timeout(limits.timeout)
         // Built with reqwest's `gzip` for feeds (NP-128); the check stays as it was.

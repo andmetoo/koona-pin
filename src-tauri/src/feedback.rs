@@ -126,7 +126,7 @@ pub fn email_shape(email: &str) -> bool {
 
 /// Sends the payload; the error says what the dialog should tell the person.
 pub async fn send(endpoint: &str, payload: &Payload, limits: Limits) -> Result<(), CommandError> {
-    let mut builder = reqwest::Client::builder()
+    let mut builder = crate::http::builder()
         .connect_timeout(limits.connect_timeout)
         .timeout(limits.timeout)
         // Built with reqwest's `gzip` for feeds (NP-128); this request stays as it was.

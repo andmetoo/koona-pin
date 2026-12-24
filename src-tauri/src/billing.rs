@@ -814,7 +814,7 @@ fn need_service() -> Result<Service, CommandError> {
 }
 
 pub(crate) fn client(app: &AppHandle) -> Result<reqwest::Client, CommandError> {
-    reqwest::Client::builder()
+    crate::http::builder()
         .connect_timeout(Duration::from_secs(5))
         .timeout(Duration::from_secs(15))
         // Built with reqwest's `gzip` for feeds (NP-128); this request stays as it was.

@@ -187,6 +187,7 @@ The app accepts input from outside in one place, the capture channel above; the 
 
 - Only HTTP and HTTPS. Loopback, private, link-local, CGNAT, multicast and reserved IPv4 ranges, their IPv6 counterparts (`::1`, `fc00::/7`, `fe80::/10`, …) and IPv4 carried in IPv6 are refused, as are the names `localhost`, `*.localhost` and `*.local`.
 - Names are checked where the connection is made: a custom resolver keeps only public addresses, so a name that resolves to a private address later is still refused. Each redirect is checked again; at most 5.
+- Certificates are checked against the roots built into the app, not the system's (`http.rs`, [decisions.md](decisions.md#built-in-certificate-roots-not-the-systems)); this holds for every other request of the app too.
 - No proxy (it would resolve names outside the check) and no `Referer` header. Limits: 4 s to connect, 8 s per request, 2 MiB of body, HTML only, 4 pages at a time.
 - Preview images and icons are loaded by the WebView, so their URLs pass the same check with DNS before they are stored.
 - Link check (`linkcheck.rs`) uses the same guard.

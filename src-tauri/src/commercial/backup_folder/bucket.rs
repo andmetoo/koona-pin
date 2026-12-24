@@ -327,7 +327,7 @@ pub fn seal_error(error: &SealError) -> CommandError {
 /// its own total timeout (a minute for small ones, half an hour a part, a day a download), and a
 /// read timeout here would run from the start of a request and cut a long part.
 pub fn http() -> Result<reqwest::Client, CommandError> {
-    reqwest::Client::builder()
+    crate::http::builder()
         .connect_timeout(Duration::from_secs(10))
         // Built with reqwest's `gzip` for feeds; an archive's bytes and length stay as they are.
         .gzip(false)

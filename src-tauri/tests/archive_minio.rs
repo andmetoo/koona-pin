@@ -45,11 +45,11 @@ async fn ensure_bucket(setup: &Setup) {
     let bucket = rusty_s3::Bucket::new(setup.url.parse().unwrap(), rusty_s3::UrlStyle::Path, setup.bucket.clone(), setup.region.clone()).unwrap();
     let credentials = rusty_s3::Credentials::new(setup.key.clone(), setup.secret.clone());
     let listing = rusty_s3::actions::ListObjectsV2::new(&bucket, Some(&credentials)).sign(Duration::from_secs(600));
-    if reqwest::Client::builder().no_proxy().build().unwrap().get(listing).send().await.is_ok_and(|r| r.status().is_success()) {
+    if koonapin_lib::http::builder().no_proxy().build().unwrap().get(listing).send().await.is_ok_and(|r| r.status().is_success()) {
         return;
     }
     let url = rusty_s3::actions::CreateBucket::new(&bucket, &credentials).sign(Duration::from_secs(600));
-    let http = reqwest::Client::builder().no_proxy().build().unwrap();
+    let http = koonapin_lib::http::builder().no_proxy().build().unwrap();
     let status = http.put(url).send().await.expect("MinIO answers").status();
     assert!(status.is_success() || status.as_u16() == 409, "create bucket: HTTP {status}");
 }

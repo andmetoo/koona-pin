@@ -89,12 +89,14 @@ function declared({ license, licenses: list }) {
   return ids.length > 1 ? ids.map((id) => `(${id})`).join(" OR ") : (ids[0] ?? "");
 }
 
-export function javascript() {
+/** `without` leaves packages out, with whatever only they pull in. */
+export function javascript(without = []) {
   const manifest = (folder) => JSON.parse(readFileSync(path.join(folder, "package.json"), "utf8"));
   const queue = [...Object.keys(manifest(root).dependencies), ...shippedTools].map((name) => [name, root, false]);
   const found = new Map();
   while (queue.length) {
     const [name, from, optional] = queue.shift();
+    if (without.includes(name)) continue;
     const folder = locate(name, from);
     if (!folder) {
       if (optional) continue;

@@ -547,7 +547,7 @@ mod tests {
     }
 
     fn http() -> reqwest::Client {
-        reqwest::Client::builder().no_proxy().connect_timeout(Duration::from_secs(5)).gzip(false).build().unwrap()
+        crate::http::builder().no_proxy().connect_timeout(Duration::from_secs(5)).gzip(false).build().unwrap()
     }
 
     // ── Signing ──────────────────────────────────────────────────────────────

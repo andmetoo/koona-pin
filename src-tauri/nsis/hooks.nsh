@@ -1,6 +1,6 @@
 ; Koona Pin installer hooks (NP-037, Р-9, Р-17).
 ;
-; Tauri's NSIS template (tauri-cli 2.12) includes this file after MUI2 and
+; Tauri's NSIS template (tauri-cli 2.13) includes this file after MUI2 and
 ; LogicLib but before its own defines and pages. So the functions below spell
 ; out names instead of ${PRODUCTNAME} and ${MAINBINARYNAME}, the two
 ; MUI_PAGE_CUSTOMFUNCTION defines attach to the first page the template inserts
