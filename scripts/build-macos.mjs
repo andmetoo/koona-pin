@@ -319,7 +319,7 @@ function betaNotes(build) {
  * The Mac App Store build. Tauri makes the app with the feature `store-appstore` (cfg(macstore), build.rs)
  * and signs nothing that lasts: the helpers the sandbox has no use for leave the bundle, the extensions go
  * in, and the app is signed last with its own entitlements (the sandbox, the network as a client, files the
- * person picks, the App Group, CloudKit with the app's container and push for iCloud sync). Then the bundle
+ * person picks and the bookmarks that keep a picked folder, the App Group, CloudKit with the app's container and push for iCloud sync). Then the bundle
  * is checked for what App Review refuses.
  */
 if (storeBuild) {
@@ -376,7 +376,10 @@ if (storeBuild) {
   const programs = execFileSync("ls", [path.join(bundle, "Contents", "MacOS")], { encoding: "utf8" }).trim().split("\n");
   if (programs.length !== 1) problems.push(`Contents/MacOS has ${programs.join(", ")}: only the app itself belongs there`);
   const granted = entitlementsOf(bundle);
-  for (const key of ["com.apple.security.app-sandbox", "com.apple.security.network.client"]) {
+  // The last two keep a Supporter's backup folder open after a restart (commercial/backup_folder/access.rs):
+  // the folder the person picks, and the security-scoped bookmark made of it.
+  for (const key of ["com.apple.security.app-sandbox", "com.apple.security.network.client",
+    "com.apple.security.files.user-selected.read-write", "com.apple.security.files.bookmarks.app-scope"]) {
     if (!granted.includes(`<key>${key}</key><true/>`)) problems.push(`the app is signed without ${key}`);
   }
   if (!existsSync(path.join(bundle, "Contents", "Resources", "PrivacyInfo.xcprivacy"))) problems.push("the app has no privacy manifest");

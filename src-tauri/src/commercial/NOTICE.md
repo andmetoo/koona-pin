@@ -6,6 +6,7 @@ You may read them and prepare contributions under the development permission in 
 
 - `archive/seal.rs` — Supporter's sealed archives: an archive encrypted to the owner's key pair, and the private key wrapped by a passphrase.
 - `backup_folder.rs` — Supporter's automatic backups to folders of one's choice, and S3 buckets as destinations beside them.
+- `backup_folder/access.rs` — Supporter's automatic backups in the sandboxed Mac App Store build: the security-scoped bookmark that keeps access to a chosen folder after a restart.
 - `backup_folder/bucket.rs` — Supporter's archives to S3 buckets (NP-155): a bucket's settings and secret, its key, the commands that test and add one, list its archives and restore one.
 - `backup_folder/archives.rs` — Supporter's archives to S3 buckets (NP-155): an archive made, sealed, uploaded with resume and pruned among this computer's own; one downloaded, opened, unpacked and put back. Its test against MinIO is `src-tauri/tests/archive_minio.rs`, under the same license.
 - `archive/pack.rs` — Supporter's archives for S3 buckets (NP-155): the zip of the library's snapshots, offline copies and settings with its manifest, and its checked unpacking.

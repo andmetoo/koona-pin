@@ -10,7 +10,7 @@ const build = (over: Record<string, unknown> = {}) => ({
   },
 });
 const macWindow = JSON.stringify({ native_frame: true, linux: false, left: [], right: [], tray: false, appimage: false });
-const store = { updates: "store", mcp: false, folder_picker: false, purchase: "appstore", app_store: true };
+const store = { updates: "store", mcp: false, folder_picker: true, purchase: "appstore", app_store: true };
 
 /** A new library (`welcome_seen` is `0`) unless `seen`. */
 async function open(page: Page, over: Record<string, unknown> = {}, seen = false) {

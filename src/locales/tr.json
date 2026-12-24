@@ -1717,7 +1717,8 @@
       "addFolder": "Klasör…",
       "addFolderHint": "Eşitlenen bir klasör veya bir disk",
       "addBucket": "S3 uyumlu depolama…",
-      "addBucketHint": "Kendi bucket'ınıza arşivler"
+      "addBucketHint": "Kendi bucket'ınıza arşivler",
+      "noAccess": "{{path}} için izin yok: yeniden ekleyin"
     },
     "bucket": {
       "last": "son arşiv {{when}}",

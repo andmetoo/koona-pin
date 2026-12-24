@@ -33,7 +33,7 @@ store-play = ["dep:tauri-plugin-koona-play"]
 # feature makes the Mac App Store build (also `cfg(macstore)`, build.rs): sandboxed, without the updater
 # or the browser host. iCloud sync's transport (commercial/koona-icloud) comes with it and with no other
 # build: CloudKit kills a binary without the iCloud entitlement.
-store-appstore = ["dep:tauri-plugin-koona-appstore", "dep:tauri-plugin-koona-icloud"]
+store-appstore = ["dep:tauri-plugin-koona-appstore", "dep:tauri-plugin-koona-icloud", "dep:objc2-foundation"]
 
 [dependencies]
 tauri = { version = "2.1", features = ["tray-icon"] }
@@ -213,6 +213,9 @@ smappservice-rs = "0.1"
 # The Apple event of the start, to know a start at login from a start by the person. Already in
 # the tree through Tauri.
 objc2 = "0.6"
+# The Mac App Store build only: the security-scoped bookmarks of the backup folders
+# (commercial/backup_folder/access.rs). MIT. Already in the tree through Tauri.
+objc2-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "NSArray", "NSData", "NSError", "NSString", "NSURL"] }
 # The Mac App Store build only (feature `store-appstore`): the App Store plugin with its macOS side,
 # whose Swift its build script compiles. Without the feature a Mac gets only the types, as a
 # dev-dependency.

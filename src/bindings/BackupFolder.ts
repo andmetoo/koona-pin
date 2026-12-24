@@ -17,6 +17,11 @@ last_copy_at: string | null,
  */
 size: number | null, unreachable: boolean, 
 /**
+ * A folder the Mac App Store build has no access to, though it may be there: picking it again
+ * gives it. Absent otherwise.
+ */
+no_access?: boolean, 
+/**
  * A bucket that failed, why; null for a folder, and for a bucket that failed here (its archive
  * could not be made on this computer).
  */

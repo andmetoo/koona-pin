@@ -6,7 +6,7 @@ import { test, expect } from "@playwright/test";
 
 const MAC_STORE = {
   file_manager: true, tray: true, menu_bar: true, autostart: true, updates: "store", browser_capture: true, mcp: false, quit: true,
-  folder_picker: false, share_intake: false, haptics: false, icon_service: true, purchase: "appstore", app_store: true, in_app_notices: true,
+  folder_picker: true, share_intake: false, haptics: false, icon_service: true, purchase: "appstore", app_store: true, in_app_notices: true,
 };
 
 for (const theme of ["light", "dark"]) {

@@ -1824,7 +1824,8 @@
       "addFolder": "Dossier…",
       "addFolderHint": "Un dossier synchronisé ou un disque",
       "addBucket": "Stockage compatible S3…",
-      "addBucketHint": "Des archives dans un bucket à vous"
+      "addBucketHint": "Des archives dans un bucket à vous",
+      "noAccess": "Accès refusé à {{path}} : ajoutez-le à nouveau"
     },
     "bucket": {
       "last": "dernière archive {{when}}",

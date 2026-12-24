@@ -462,7 +462,7 @@ export function usePlan({ supporter, onClose, onUpgrade }: { supporter: Supporte
 
 /**
  * One line of the backups perk's destinations (NP-156, NP-155): «Can't reach …» for one out of reach
- * (a bucket says why), otherwise its path with the last copy, or that none was made there yet; a
+ * (a bucket says why; a folder the Mac App Store build lost its access to says to add it again), otherwise its path with the last copy, or that none was made there yet; a
  * bucket's last archive comes with its size.
  */
 export type FolderLine =
@@ -475,7 +475,11 @@ export function folderLine(folder: BackupFolder, t: TFunction, language: string)
     const reason = bucket ? problemReason(folder.problem, t) : null;
     // A bucket that failed with no reason from the storage failed here: the archive was never made.
     const say = (path: string) =>
-      reason ? t("supporter.bucket.unreachable", { path, reason }) : bucket ? t("supporter.bucket.notMade", { path }) : t("supporter.folder.unreachable", { path });
+      reason
+        ? t("supporter.bucket.unreachable", { path, reason })
+        : bucket
+          ? t("supporter.bucket.notMade", { path })
+          : t(folder.no_access ? "supporter.folder.noAccess" : "supporter.folder.unreachable", { path });
     const [before, after = ""] = say("\u0000").split("\u0000");
     return { unreachable: true, text: say(folder.path), before, after };
   }

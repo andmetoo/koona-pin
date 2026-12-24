@@ -122,9 +122,9 @@ impl AppInfo {
                 // koonapin-mcp is not in the Mac App Store bundle.
                 mcp: desktop && !cfg!(macstore),
                 quit: desktop,
-                // The Mac App Store build keeps no access to a picked folder past its own run (no
-                // security-scoped bookmarks yet), so it offers no backup folders.
-                folder_picker: desktop && !cfg!(macstore),
+                // The Mac App Store build keeps its access to a picked folder as a security-scoped
+                // bookmark (commercial/backup_folder/access.rs).
+                folder_picker: desktop,
                 share_intake: share_intake(platform),
                 // Played by the `haptic` command of koona-mobile, a plugin registered on phones only.
                 haptics: !desktop,
@@ -200,7 +200,7 @@ mod tests {
 
     /// The Mac App Store build (`cargo test --features store-appstore` on a Mac, as CI's macOS job
     /// runs it): the store updates it, it sells Supporter through StoreKit alone and never through
-    /// Paddle, links nowhere that sells, and offers neither the MCP server nor backup folders.
+    /// Paddle, links nowhere that sells, offers backup folders as every desktop does, and no MCP server.
     #[cfg(macstore)]
     #[test]
     fn the_mac_app_store_build_updates_through_the_store_and_sells_only_with_storekit() {
@@ -210,7 +210,7 @@ mod tests {
         assert!(capabilities.icloud_sync, "iCloud sync is the App Store builds'");
         assert!(capabilities.browser_capture);
         assert!(!capabilities.mcp);
-        assert!(!capabilities.folder_picker);
+        assert!(capabilities.folder_picker);
         // StoreKit where the build has the account service, nothing where it has none; Paddle never.
         let expected = if crate::billing::service().is_some() { Purchase::AppStore } else { Purchase::None };
         assert_eq!(capabilities.purchase, expected);

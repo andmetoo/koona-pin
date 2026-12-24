@@ -1,19 +1,12 @@
 import type { ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
-import { capabilities } from "../platform/capabilities";
 import { Icon } from "./icons";
 
 // The pieces the Supporter dialogs share: the Paddle purchase (SupporterDialog.tsx) and the Mac App
 // Store build's (StoreSupporterDialog.tsx).
 
 /** What Supporter gives; «reading» is the themes and fonts of the Aa panel (NP-124). */
-const ALL_PERKS = ["sync", "backups", "reading", "badge"] as const;
-/**
- * A computer's build without the folder picker (the Mac App Store's, which keeps no access to a
- * picked folder yet) has no backup folders to offer, so it does not list them. A phone, which has
- * neither capability, names the perk as text: it is the computers'.
- */
-export const PERKS = ALL_PERKS.filter((perk) => perk !== "backups" || capabilities.folder_picker || !capabilities.file_manager);
+export const PERKS = ["sync", "backups", "reading", "badge"] as const;
 /** Paddle's answer on its way: a quiet bar in the line's room, no amount to swap. */
 export function PricePending() {
   return <span aria-hidden data-price-pending className="inline-block h-[1em] w-24 animate-pulse rounded bg-secondary align-middle" />;

@@ -483,7 +483,7 @@ impl Drop for Claimed<'_> {
 /// One run: an archive for each of `buckets` not busy with an earlier run, each on a thread of
 /// its own, every row recorded as it ends. Called on a thread of its own, never on the UI's.
 pub(super) fn run(app: &AppHandle, buckets: Vec<BucketEntry>) {
-    if bucket::plan_refusal(Work::Archive, crate::billing::has_plan(app)).is_some() {
+    if bucket::plan_refusal(Work::Archive, crate::billing::backups_allowed(app)).is_some() {
         return;
     }
     let (Some(state), Some(library)) = (app.try_state::<BackupFolderState>(), app.try_state::<Arc<Library>>()) else {

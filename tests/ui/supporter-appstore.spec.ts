@@ -7,7 +7,7 @@ import { failOnce } from "../fixtures/app";
 
 const MAC_STORE = {
   file_manager: true, tray: true, menu_bar: true, autostart: true, updates: "store", browser_capture: true, mcp: false, quit: true,
-  folder_picker: false, share_intake: false, haptics: false, icon_service: true, purchase: "appstore", app_store: true, in_app_notices: true,
+  folder_picker: true, share_intake: false, haptics: false, icon_service: true, purchase: "appstore", app_store: true, in_app_notices: true,
 };
 
 /** The demo as the Mac App Store build, with these `koonapin.demo.*` switches. */
@@ -52,8 +52,8 @@ async function shoot(page: Page, info: TestInfo, name: string) {
 test("Mac App Store: the plans at the App Store's prices, what renews, Restore and the legal links; never Paddle", async ({ page }, info) => {
   await openStore(page);
   const plans = await openPlans(page);
-  // Sync, the reading themes, the badge: this build has no backup folders to offer.
-  await expect(plans.getByRole("listitem")).toHaveCount(3);
+  // Sync, the backup folders, the reading themes, the badge.
+  await expect(plans.getByRole("listitem")).toHaveCount(4);
   await expect(plans.getByRole("radio", { name: /Yearly/ })).toHaveAttribute("aria-checked", "true");
   await expect(plans.getByRole("radio", { name: /Yearly/ })).toContainText("Save 44%");
   await expect(plans.getByRole("radio", { name: /Monthly/ })).toContainText("$1.49 a month");
@@ -244,4 +244,23 @@ test("Mac App Store: owned by the Apple Account without an account here — acti
   await shoot(page, info, "email-optional");
   await email.getByRole("button", { name: "Not now" }).click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
+});
+
+test("Mac App Store: what the Apple Account owns has the backup folders, and one without access is added again", async ({ page }, info) => {
+  await openStore(page, { storeEntitled: "on", backupFolder: "no_access" });
+  await page.locator("[data-plan-row]").click();
+  const active = page.getByRole("dialog", { name: "Supporter", exact: true });
+  const folders = active.getByRole("list", { name: "Backup folders" }).locator("[data-backup-folder]");
+  await expect(folders).toHaveCount(2);
+  const lost = folders.nth(1);
+  await expect(lost).toHaveAttribute("data-backup-folder", "unreachable");
+  await expect(lost.getByRole("status")).toHaveText("No access to E:\\Koona Pin backups: add it again");
+  const tall = await height(page);
+  await shoot(page, info, "folder-no-access");
+  await active.getByRole("button", { name: "Add…" }).click();
+  await page.getByRole("menuitem", { name: /^Folder…/ }).click();
+  await expect(lost).toHaveAttribute("data-backup-folder", "reachable");
+  await expect(folders).toHaveCount(2);
+  expect(await height(page)).toBe(tall);
+  await shoot(page, info, "folders");
 });
