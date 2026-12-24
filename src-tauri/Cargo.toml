@@ -54,7 +54,11 @@ dunce = "1.0"
 # `system-proxy`: feedback (NP-088) goes through the Windows proxy settings; metadata and the
 # link check refuse any proxy (`no_proxy`) so their address check cannot be bypassed.
 # `gzip` (NP-128): only the feed client turns it on; every other client says `.gzip(false)`.
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "system-proxy", "gzip"] }
+# `rustls-no-provider`: the TLS of every client is http.rs's, ring and the built-in roots.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json", "system-proxy", "gzip"] }
+# That TLS setup (http.rs). Both already in the tree through reqwest and the sync engine.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
 scraper = "0.29"
 # A fetched page in its own encoding: windows-1251, Shift_JIS (NP-120). The WHATWG encodings.
 encoding_rs = "0.8"
@@ -82,9 +86,9 @@ flate2 = "1.1"
 # Archives for S3 buckets (NP-155): zip64 for archives past 4 GiB, deflate through the `flate2` above.
 zip = { version = "9.9", default-features = false, features = ["deflate-flate2"] }
 # The plan signed by the server (Supporter, billing.rs): Ed25519 from `ring`, already in the tree
-# through rustls; base64 0.22 through reqwest 0.12 (Tauri is on 0.23: move with reqwest).
+# through rustls; base64 through Tauri.
 ring = "0.17"
-base64 = "0.22"
+base64 = "0.23"
 # Sync (Р-68, NP-059): the engine and its relay client, under the commercial license
 # (`commercial/koona-sync`). Schema 10 and its triggers are called from the GPL code like the
 # other commercial modules; the app's glue is `src/commercial/sync`.
@@ -112,7 +116,7 @@ hkdf = "0.13"
 zeroize = "1.9"
 # S3 archives (NP-155, commercial/s3): builds and signs S3 requests (SigV4, presigned) without any
 # I/O; they go through the app's own reqwest. BSD-2-Clause. Only `xml` (multipart, ListObjectsV2)
-# on top of the RustCrypto signing; `full` would add serde_json, md-5 and base64 0.23 for actions
+# on top of the RustCrypto signing; `full` would add serde_json, md-5 and base64 for actions
 # we do not use.
 rusty-s3 = { version = "0.12", default-features = false, features = ["rustcrypto", "xml"] }
 # Content-MD5 of every part and small upload (NP-155), so the bucket refuses a body changed on the

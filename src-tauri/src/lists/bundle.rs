@@ -1906,7 +1906,7 @@ mod tests {
 
     #[tokio::test]
     async fn publish_to_endpoint_sends_valid_kpin_and_maps_status_codes() {
-        let client = reqwest::Client::new();
+        let client = crate::http::builder().build().unwrap();
         let allow_all = |_: IpAddr| true;
 
         // Invalid kpin is rejected before touching the network.
@@ -2156,7 +2156,7 @@ mod tests {
 
     #[tokio::test]
     async fn update_and_delete_auth_error_paths() {
-        let client = reqwest::Client::new();
+        let client = crate::http::builder().build().unwrap();
         let allow_all = |_: IpAddr| true;
         let auth = PublishAuthHeaders { bearer: "jwt-tok".into(), lease: Some("lease-b64".into()), from_supporter: true };
 

@@ -21,7 +21,7 @@ serde = { version = "1.0", features = ["derive"] }
 # `raw_value`: what a newer build wrote is kept and sent on byte for byte.
 serde_json = { version = "1.0", features = ["raw_value"] }
 # Records' bytes and system fields cross the C interface as base64. Already in the tree.
-base64 = "0.22"
+base64 = "0.23"
 # The driver: the sync engine whose record states it carries, the library it reads and writes
 # them in (the same rusqlite as the app and the engine: one bundled SQLite), zone ids, and the
 # deflate of a record's state. All already in the tree.
