@@ -1824,7 +1824,8 @@
       "addFolder": "Pasta…",
       "addFolderHint": "Uma pasta sincronizada ou um disco",
       "addBucket": "Armazenamento compatível com S3…",
-      "addBucketHint": "Arquivos em um bucket seu"
+      "addBucketHint": "Arquivos em um bucket seu",
+      "noAccess": "Sem permissão para {{path}}: adicione de novo"
     },
     "bucket": {
       "last": "último arquivo {{when}}",

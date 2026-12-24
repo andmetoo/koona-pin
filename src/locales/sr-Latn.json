@@ -1824,7 +1824,8 @@
       "addFolder": "Fascikla…",
       "addFolderHint": "Sinhronizovana fascikla ili disk",
       "addBucket": "S3-kompatibilno skladište…",
-      "addBucketHint": "Arhive u vašem baketu"
+      "addBucketHint": "Arhive u vašem baketu",
+      "noAccess": "Nema dozvole za {{path}}: dodajte ponovo"
     },
     "bucket": {
       "last": "poslednja arhiva {{when}}",

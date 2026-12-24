@@ -1610,7 +1610,8 @@
       "addFolder": "폴더…",
       "addFolderHint": "동기화 폴더나 디스크",
       "addBucket": "S3 호환 스토리지…",
-      "addBucketHint": "내 버킷에 아카이브 보관"
+      "addBucketHint": "내 버킷에 아카이브 보관",
+      "noAccess": "{{path}} 접근 권한이 없어요. 다시 추가해 주세요"
     },
     "bucket": {
       "last": "마지막 아카이브 {{when}}",

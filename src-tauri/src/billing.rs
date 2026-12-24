@@ -583,6 +583,17 @@ pub fn icloud_allowed(app: &AppHandle) -> bool {
     app.try_state::<Billing>().is_some_and(|billing| billing.allows_icloud(Utc::now()))
 }
 
+/// What the backups to folders and buckets check (commercial/backup_folder.rs): the plan. In the
+/// Mac App Store build the purchase alone too, as for iCloud sync: a perk bought there needs no
+/// account (App Review 5.1.1(v)).
+pub fn backups_allowed(app: &AppHandle) -> bool {
+    if cfg!(macstore) {
+        icloud_allowed(app)
+    } else {
+        has_plan(app)
+    }
+}
+
 /// For a signed-in account: one check a week (a plan bought on another computer shows too), one a
 /// day in the last days of the period, and within the hour after a check that failed. Never
 /// checked: now. A check stamped in the future (the clock was ahead) counts as old.

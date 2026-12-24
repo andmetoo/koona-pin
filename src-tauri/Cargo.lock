@@ -2661,6 +2661,7 @@ dependencies = [
  "libc",
  "md-5",
  "objc2",
+ "objc2-foundation",
  "percent-encoding",
  "quick-xml",
  "reqwest 0.12.28",

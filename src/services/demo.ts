@@ -296,7 +296,8 @@ let demoBought: PlanInterval | null = null;
  * Backups to folders and buckets (commercial/backup_folder.rs): two folders, a Dropbox one and an
  * external disk, and a bucket of S3-compatible storage with encrypted archives.
  * `koonapin.demo.backupFolder` = `none` starts with none, `unreachable` with the disk out of reach
- * (two folders), `many` with more folders than the list shows at once, and `bucket_<problem>`
+ * (two folders), `no_access` with the disk's access lost, as only the Mac App Store build can (adding
+ * it again gives it back), `many` with more folders than the list shows at once, and `bucket_<problem>`
  * (`bucket_wrong_keys`, `bucket_no_bucket`, `bucket_offline`, `bucket_refused`) with the bucket
  * failing so, `bucket_local` with its archive failing on this computer. «Add folder…» picks the next of `DEMO_PICKS` not in the list yet, and the first one
  * again when all are, which the app refuses as a folder added twice.
@@ -361,7 +362,9 @@ function currentDemoFolders(): BackupFolder[] {
         ? DEMO_PICKS.map((path, i) => demoBackupFolder(path, inDays(-i)))
         : kind === "unreachable"
           ? [demoBackupFolder(DEMO_PICKS[0], inDays(-1)), demoBackupFolder(DEMO_PICKS[1], inDays(-3), true)]
-          : [demoBackupFolder(DEMO_PICKS[0], inDays(-1)), demoBackupFolder(DEMO_PICKS[1], inDays(-3)), failedHere ? { ...demoBucket(), unreachable: true } : demoBucket(problem)];
+          : kind === "no_access"
+            ? [demoBackupFolder(DEMO_PICKS[0], inDays(-1)), { ...demoBackupFolder(DEMO_PICKS[1], inDays(-3), true), no_access: true }]
+            : [demoBackupFolder(DEMO_PICKS[0], inDays(-1)), demoBackupFolder(DEMO_PICKS[1], inDays(-3)), failedHere ? { ...demoBucket(), unreachable: true } : demoBucket(problem)];
   return demoFolders;
 }
 /**
@@ -461,6 +464,8 @@ export const DEMO_ICLOUD_KEY = "koonapin.demo.icloud";
 const DEMO_ICLOUD_ZONE = "library-0193a0c4-7b2e-7c3d-9e4f-00000000demo";
 const DEMO_ICLOUD_OLDER = "library-01928f6e-1a2b-7c3d-9e4f-0000000older";
 const icloudListeners = new Set<(status: IcloudStatus) => void>();
+/** As `billing::backups_allowed`: the plan, or the App Store purchase alone. */
+const backupsAllowed = () => !!currentDemoSupporter().plan || !!currentDemoSupporter().store_entitled;
 const icloudAllowed = () => !!currentDemoSupporter().plan || !!currentDemoSupporter().store_entitled;
 const icloudFails = (what: string) => demoSwitch("koonapin.demo.icloudFail") === what;
 /** The uid sync names a bookmark of the preview by. */
@@ -3441,6 +3446,11 @@ export const demo = {
   async addBackupFolder(_title: string): Promise<BackupFolder[]> {
     await new Promise((resolve) => setTimeout(resolve, 300));
     const folders = currentDemoFolders();
+    const lost = folders.find((f) => f.no_access);
+    if (lost) {
+      setDemoFolders(folders.map((f) => (f === lost ? { ...demoBackupFolder(f.path), id: f.id } : f)));
+      return currentDemoFolders();
+    }
     const path = DEMO_PICKS.find((p) => !folders.some((f) => f.path === p));
     if (!path) throw new CommandError("invalid_request", "The folder is in the list already", "backup_folder_taken");
     const added = demoBackupFolder(path, null);
@@ -3454,12 +3464,12 @@ export const demo = {
   },
   async openBackupFolder(_id: string) {},
   async testBackupBucket(settings: BucketSettings, secret: string): Promise<BucketTest> {
-    if (!currentDemoSupporter().plan) throw new CommandError("invalid_request", "Backups are for Supporters", "backups_for_supporters");
+    if (!backupsAllowed()) throw new CommandError("invalid_request", "Backups are for Supporters", "backups_for_supporters");
     return demoBucketCheck(settings, secret);
   },
   /** Tests again, checks the passphrase against a key already there (`wrong` is wrong); the first archive follows as an event. */
   async addBackupBucket(settings: BucketSettings, secret: string, passphrase: string | null): Promise<BackupFolder[]> {
-    if (!currentDemoSupporter().plan) throw new CommandError("invalid_request", "Backups are for Supporters", "backups_for_supporters");
+    if (!backupsAllowed()) throw new CommandError("invalid_request", "Backups are for Supporters", "backups_for_supporters");
     const { key_exists } = await demoBucketCheck(settings, secret);
     if (currentDemoFolders().some((f) => f.kind === "bucket" && f.path === bucketPath(settings)))
       throw new CommandError("conflict", "The bucket is in the list already", "backup_folder_taken");

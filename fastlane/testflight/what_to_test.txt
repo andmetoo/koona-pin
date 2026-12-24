@@ -6,8 +6,9 @@ Please try:
 3. Safari: turn on the Koona Pin extension in Safari > Settings > Extensions, then save a page with the app open and with the app closed.
 4. Curated lists: open Bundle, add bookmarks or feeds, and export a .kpin file or publish a link on addme.dev/pin.
 5. Supporter: open Support Koona Pin, test any plan (TestFlight purchases are not charged), then check Restore purchases.
-6. Settings > General: Open at login and Show Koona Pin in the menu bar are off by default; turn them on and off.
+6. Backup folders (Supporter): click the Supporter badge > Automatic backups > Add… > Folder…, quit and reopen the app, then Settings > Sync and backups > Back up now. The new copy should land in the same folder without asking.
+7. Settings > General: Open at login and Show Koona Pin in the menu bar are off by default; turn them on and off.
 
-Known limits in the Mac App Store build: browser capture works in Safari only; automatic backup folders, S3-compatible bucket setup, and local AI assistants (MCP) are not available in the sandboxed build.
+Known limits in the Mac App Store build: browser capture works in Safari only; local AI assistants (MCP) are not available in the sandboxed build.
 
 Please report anything that looks wrong through TestFlight's Send Feedback.

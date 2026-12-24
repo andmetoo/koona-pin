@@ -1824,7 +1824,8 @@
       "addFolder": "Cartella…",
       "addFolderHint": "Una cartella sincronizzata o un disco",
       "addBucket": "Archiviazione compatibile S3…",
-      "addBucketHint": "Archivi in un bucket tutto tuo"
+      "addBucketHint": "Archivi in un bucket tutto tuo",
+      "noAccess": "Accesso negato a {{path}}: aggiungila di nuovo"
     },
     "bucket": {
       "last": "ultimo archivio {{when}}",

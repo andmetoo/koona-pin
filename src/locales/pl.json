@@ -1931,7 +1931,8 @@
       "addFolder": "Folder…",
       "addFolderHint": "Zsynchronizowany folder lub dysk",
       "addBucket": "Magazyn zgodny z S3…",
-      "addBucketHint": "Archiwa we własnym kubełku"
+      "addBucketHint": "Archiwa we własnym kubełku",
+      "noAccess": "Brak uprawnień do {{path}}: dodaj ponownie"
     },
     "bucket": {
       "last": "ostatnie archiwum {{when}}",

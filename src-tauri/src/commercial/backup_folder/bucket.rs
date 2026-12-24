@@ -272,7 +272,7 @@ pub fn plan_refusal(work: Work, has_plan: bool) -> Option<CommandError> {
 
 #[cfg(desktop)]
 fn require_plan(app: &AppHandle, work: Work) -> Result<(), CommandError> {
-    match plan_refusal(work, crate::billing::has_plan(app)) {
+    match plan_refusal(work, crate::billing::backups_allowed(app)) {
         Some(refusal) => Err(refusal),
         None => Ok(()),
     }

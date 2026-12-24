@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Heart, TriangleAlert, UserRound } from "lucide-react";
+import { Check, Folder, Heart, TriangleAlert, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { IcloudStatus, PlanInterval, SupporterStatus } from "../types";
 import { capabilities } from "../platform/capabilities";
 import { api } from "../services/api";
 import { storeEntitled } from "../services/readerLook";
+import { FoldersRow } from "./FoldersRow";
 import { Icon } from "./icons";
 import { planName } from "./supporterFlow";
 import { PERKS, PlanCard, PricePending, SizingField } from "./supporterParts";
@@ -27,7 +28,8 @@ const VIEWS = ["plans", "active", "email", "code", "pending", "ended", "suspende
  * Supporter buying again; a purchase that belongs to another account; a failure under the plans.
  * What the Apple Account owns already (`store_entitled`) is on without an account: the email only
  * turns on sync (App Review 5.1.1(v)). Nothing names where else Supporter is sold. Where the build
- * has iCloud sync (`capabilities.icloud_sync`) that purchase has it too, set up from here; the
+ * has iCloud sync (`capabilities.icloud_sync`) that purchase has it too, set up from here, and so
+ * has the backups' list of folders and buckets (`capabilities.folder_picker`); the
  * email is an optional step beside it, for sync through the relay and the verified-author lists.
  */
 export function StoreSupporterDialog({
@@ -55,6 +57,7 @@ export function StoreSupporterDialog({
   const purchase = usePlayPurchase(supporter, "appstore", { overview: entitled, computer: true });
   const { step, setStep, error, busy, offer, offerFailed, askOffer, kept, retry, ask, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore } = purchase;
   const [chosen, setChosen] = useState<PlanInterval>("year");
+  const [folderError, setFolderError] = useState<string | null>(null);
   const plans = playPlans(offer);
   const interval = plans.includes(chosen) ? chosen : (plans[0] ?? "year");
   const view: View =
@@ -246,32 +249,42 @@ export function StoreSupporterDialog({
   };
 
   // Owned by this Apple Account, no account here: Paper, Sepia and the heart are on already, and
-  // iCloud sync where the build has it. The email is offered beside them, never asked for.
+  // iCloud sync and the backup folders where the build has them. The email is offered beside them,
+  // never asked for. In a window lower than the dialog the words scroll and the footer stays.
   const activePanel = (sizing: boolean) => (
-    <div className="flex flex-1 flex-col" data-store-active={sizing ? undefined : withIcloud ? "icloud" : "email"}>
-      <div className="flex flex-col items-center text-center">
-        <HeartWell />
-        <p className="mt-4 text-[15px] leading-5 font-semibold text-ink">{t("supporter.appstore.activeTitle")}</p>
-        <p className="mt-1.5 max-w-[400px] text-sm text-muted">{t(withIcloud ? "icloud.supporter.activeText" : "supporter.appstore.activeText")}</p>
-      </div>
-      {withIcloud && (
-        <div className="mt-4 flex items-center gap-3 rounded-lg border border-border px-3 py-2.5" data-add-email={sizing ? undefined : true}>
-          <span className="min-w-0 flex-1 text-xs leading-4">
-            <span className="block font-medium">{t("icloud.supporter.emailTitle")}</span>
-            <span className="mt-0.5 block text-muted">{t("icloud.supporter.emailAdds")}</span>
-          </span>
-          <Button variant="outline" disabled={busy} onClick={turnOnSync}>
-            {t("icloud.supporter.addEmail")}
-          </Button>
+    <div className="flex min-h-0 flex-1 flex-col" data-store-active={sizing ? undefined : withIcloud ? "icloud" : "email"}>
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-px">
+        <div className="flex flex-col items-center text-center">
+          <HeartWell />
+          <p className="mt-4 text-[15px] leading-5 font-semibold text-ink">{t("supporter.appstore.activeTitle")}</p>
+          <p className="mt-1.5 max-w-[400px] text-sm text-muted">{t(withIcloud ? "icloud.supporter.activeText" : "supporter.appstore.activeText")}</p>
         </div>
-      )}
-      {!sizing && failureNote(error, false)}
-      {!sizing && (
+        {capabilities.folder_picker &&
+          (sizing ? (
+            <div className="mt-4 h-[127px]" />
+          ) : (
+            <div className="mt-4 flex shrink-0 items-start gap-3">
+              <Icon icon={Folder} className="mt-0.5 shrink-0 text-icon" />
+              <FoldersRow onError={setFolderError} />
+            </div>
+          ))}
+        {withIcloud && (
+          <div className="mt-4 flex items-center gap-3 rounded-lg border border-border px-3 py-2.5" data-add-email={sizing ? undefined : true}>
+            <span className="min-w-0 flex-1 text-xs leading-4">
+              <span className="block font-medium">{t("icloud.supporter.emailTitle")}</span>
+              <span className="mt-0.5 block text-muted">{t("icloud.supporter.emailAdds")}</span>
+            </span>
+            <Button variant="outline" disabled={busy} onClick={turnOnSync}>
+              {t("icloud.supporter.addEmail")}
+            </Button>
+          </div>
+        )}
+        {!sizing && failureNote(folderError ?? error, false)}
         <div className="mt-auto pt-3">
           {links(sizing)}
         </div>
-      )}
-      <footer className={`flex items-center justify-end gap-2 pt-5 ${sizing ? "mt-auto" : ""}`}>
+      </div>
+      <footer className="flex items-center justify-end gap-2 pt-5">
         {who && onDelete && account(sizing)}
         <Button variant="outline" size="lg" onClick={onClose}>
           {t("common.close")}

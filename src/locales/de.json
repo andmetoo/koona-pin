@@ -1717,7 +1717,8 @@
       "addFolder": "Ordner…",
       "addFolderHint": "Ein synchronisierter Ordner oder ein Laufwerk",
       "addBucket": "S3-kompatibler Speicher…",
-      "addBucketHint": "Archive in Ihrem eigenen Bucket"
+      "addBucketHint": "Archive in Ihrem eigenen Bucket",
+      "noAccess": "Kein Zugriff auf {{path}}: erneut hinzufügen"
     },
     "bucket": {
       "last": "letztes Archiv {{when}}",

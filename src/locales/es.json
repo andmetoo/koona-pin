@@ -1824,7 +1824,8 @@
       "addFolder": "Carpeta…",
       "addFolderHint": "Una carpeta sincronizada o un disco",
       "addBucket": "Almacenamiento compatible con S3…",
-      "addBucketHint": "Archivos en un bucket tuyo"
+      "addBucketHint": "Archivos en un bucket tuyo",
+      "noAccess": "Sin permiso para {{path}}: añádela de nuevo"
     },
     "bucket": {
       "last": "último archivo {{when}}",

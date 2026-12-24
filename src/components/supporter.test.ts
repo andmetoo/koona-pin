@@ -245,6 +245,10 @@ describe("the folders of the backups perk (NP-156)", () => {
     expect(folderLine(folder({ path: "E:\\Koona Pin backups", unreachable: true }), t, "en")).toEqual({ unreachable: true, text: "Can't reach E:\\Koona Pin backups", before: "Can't reach ", after: "" });
     expect(folderLine(folder({ unreachable: true, last_copy_at: null }), i18n.getFixedT("ru"), "ru")).toMatchObject({ unreachable: true, text: "Нет доступа к D:\\Dropbox\\Koona Pin" });
   });
+  it("asks to add again a folder the Mac App Store build has no access to", () => {
+    const lost = folder({ path: "/Volumes/Disk/Koona Pin", unreachable: true, no_access: true });
+    expect(folderLine(lost, t, "en")).toEqual({ unreachable: true, text: "No access to /Volumes/Disk/Koona Pin: add it again", before: "No access to ", after: ": add it again" });
+  });
   it("says a bucket's last archive with its size, or that there is none yet", () => {
     expect(folderLine(bucket(), t, "en")).toEqual({ unreachable: false, path: "koona-backups/koona-pin/ · s3.example.com", when: expect.stringMatching(/^last archive today, .* · 12\.4 MB$/) });
     expect(folderLine(bucket({ size: 840_000 }), t, "en")).toMatchObject({ when: expect.stringMatching(/ · 840 kB$/) });

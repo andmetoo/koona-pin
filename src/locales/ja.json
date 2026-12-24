@@ -1610,7 +1610,8 @@
       "addFolder": "フォルダー…",
       "addFolderHint": "同期フォルダーまたはディスク",
       "addBucket": "S3 互換ストレージ…",
-      "addBucketHint": "ご自分のバケットにアーカイブを保存"
+      "addBucketHint": "ご自分のバケットにアーカイブを保存",
+      "noAccess": "{{path}} の権限がありません。再追加してください"
     },
     "bucket": {
       "last": "最終アーカイブ {{when}}",

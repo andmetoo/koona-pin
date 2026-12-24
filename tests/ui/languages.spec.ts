@@ -463,11 +463,13 @@ for (const code of codes) {
     await page.addInitScript((language) => {
       (window as { __KOONA__?: unknown }).__KOONA__ = {
         platform: "desktop",
-        capabilities: { file_manager: true, tray: true, menu_bar: true, autostart: true, updates: "store", browser_capture: true, mcp: false, quit: true, folder_picker: false, share_intake: false, haptics: false, icon_service: true, purchase: "appstore", app_store: true, in_app_notices: true },
+        capabilities: { file_manager: true, tray: true, menu_bar: true, autostart: true, updates: "store", browser_capture: true, mcp: false, quit: true, folder_picker: true, share_intake: false, haptics: false, icon_service: true, purchase: "appstore", app_store: true, in_app_notices: true },
       };
       if (sessionStorage.getItem("store-languages")) return;
       sessionStorage.setItem("store-languages", "1");
       localStorage.removeItem("koonapin.demo.v4");
+      // The backup folders' longest line of the interface's own words; a path is data and may be cut.
+      localStorage.setItem("koonapin.demo.backupFolder", "no_access");
       localStorage.setItem("koonapin.language", language);
       localStorage.setItem("koonapin.demo.supporter", "free");
     }, code);
@@ -524,6 +526,7 @@ for (const code of codes) {
     await page.getByRole("button", { name: t("supporter.badge"), exact: true }).click();
     const active = page.locator("dialog[open]").last();
     await expect(active).toContainText(t("supporter.appstore.activeTitle"));
+    await expect(active.locator('[data-backup-folder="unreachable"]')).toHaveText(t("supporter.folder.noAccess").replace("{{path}}", "E:\\Koona Pin backups"));
     await check("store-active", ["common.close", "phone.supporter.appstore.turnOnSync"]);
 
     expect(found).toEqual(Object.fromEntries(Object.keys(found).map((k) => [k, []])));

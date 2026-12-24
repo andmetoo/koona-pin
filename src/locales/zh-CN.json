@@ -1610,7 +1610,8 @@
       "addFolder": "文件夹…",
       "addFolderHint": "同步文件夹或磁盘",
       "addBucket": "兼容 S3 的存储…",
-      "addBucketHint": "把归档存到你自己的存储桶"
+      "addBucketHint": "把归档存到你自己的存储桶",
+      "noAccess": "没有 {{path}} 的访问权限，请重新添加"
     },
     "bucket": {
       "last": "上次归档 {{when}}",
