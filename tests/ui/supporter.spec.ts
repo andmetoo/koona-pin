@@ -241,6 +241,56 @@ test("Supporter: backups to folders — add, remove, refuse a folder twice, one 
   expect(new Set(heights).size, `heights ${heights.join(", ")}`).toBe(1);
 });
 
+test("Supporter: the first copy told before the add is answered stays on its line, a folder's and a bucket's", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("koonapin.demo.supporter", "supporter"));
+  await page.evaluate(() => localStorage.setItem("koonapin.demo.backupFolder", "none"));
+  await page.reload();
+  // A small library is copied at once: the event overtakes the command's answer, a list without the copy.
+  await page.evaluate(async () => {
+    const { api } = await import("/src/services/api.ts");
+    const target = api as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
+    for (const method of ["addBackupFolder", "addBackupBucket"]) {
+      const add = target[method];
+      target[method] = async (...args) => {
+        const answer = await add(...args);
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        document.documentElement.dataset.answered = method;
+        return answer;
+      };
+    }
+  });
+  const answered = (method: string) => expect(page.locator("html")).toHaveAttribute("data-answered", method);
+  await page.locator("[data-plan-row]").click();
+  const plan = page.getByRole("dialog", { name: "Supporter" });
+  const add = plan.getByRole("button", { name: "Add…" });
+  const lines = plan.getByRole("list", { name: "Backup folders" }).locator("[data-backup-folder]");
+  await add.click();
+  await page.getByRole("menuitem", { name: /^Folder…/ }).click();
+  await expect(lines.nth(0)).toContainText("last copy today,");
+  await answered("addBackupFolder");
+  await expect(add).toBeEnabled();
+  await expect(lines.nth(0)).toContainText("last copy today,");
+
+  await add.click();
+  await page.getByRole("menuitem", { name: /^S3-compatible storage…/ }).click();
+  const form = page.getByRole("dialog", { name: "Add S3-compatible storage" });
+  await form.getByLabel("Endpoint").fill("https://s3.eu-central.example.com");
+  await form.getByLabel("Bucket").fill("koona-backups");
+  await form.getByLabel("Access key ID").fill("AKIAEXAMPLE");
+  await form.getByLabel("Secret access key").fill("not-a-real-secret");
+  await form.getByRole("switch", { name: "Encrypt archives" }).click();
+  await form.getByRole("button", { name: "Test connection" }).click();
+  await form.getByRole("button", { name: "Save" }).click();
+  await answered("addBackupBucket");
+  await expect(form).toHaveCount(0);
+  await expect(lines).toHaveCount(2);
+  await expect(lines.nth(1)).toContainText("last archive today,");
+
+  // Removing still takes the line away.
+  await lines.nth(0).getByRole("button", { name: "Stop copying here" }).click();
+  await expect(lines).toHaveCount(1);
+});
+
 test("Supporter: a bucket of S3-compatible storage — test before save, the passphrase twice, plain http, its line and why it fails, at one height (NP-155)", async ({ page }) => {
   await page.evaluate(() => localStorage.setItem("koonapin.demo.supporter", "supporter"));
   await page.evaluate(() => localStorage.setItem("koonapin.demo.backupFolder", "none"));

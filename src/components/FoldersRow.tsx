@@ -15,32 +15,52 @@ import { Menu } from "./ui/Menu";
  * bucket, then one line a destination with its last copy or «Can't reach», and «×». A folder has its
  * folder icon; a bucket says its archive's size, and a lock when its archives are encrypted. The list
  * keeps the room of three lines whatever it holds and scrolls past them, so the dialog keeps its
- * height. The full path is in the hint of each line.
+ * height. The full path is in the hint of each line. `onWork` says while a folder is being added or the
+ * storage form is open: a dialog that changes its content by itself waits for it.
  */
-export function FoldersRow({ onError }: { onError: (text: string | null) => void }) {
+export function FoldersRow({ onError, onWork }: { onError: (text: string | null) => void; onWork?: (working: boolean) => void }) {
   const { t, i18n } = useTranslation();
   const [folders, setFolders] = useState<BackupFolder[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState<DOMRect | null>(null);
   const [bucketForm, setBucketForm] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
+  const told = useRef(false);
+  /**
+   * The list a command answers with, taken only until the first event. Every change comes as an
+   * event too, in order, and an answer can be older than the event that overtook it: the first copy
+   * into a folder just added is often there before the add is answered.
+   */
+  const answered = (list: BackupFolder[]) => {
+    if (!told.current) setFolders(list);
+  };
 
   useEffect(() => {
     let alive = true;
-    void api.getBackupFolders().then((current) => alive && setFolders(current), () => {});
-    const off = api.onBackupFolders(setFolders);
+    // The listener first: the list is asked for once it is heard, so no event falls between them.
+    const off = api.onBackupFolders((list) => {
+      told.current = true;
+      setFolders(list);
+    });
+    void api.getBackupFolders().then((current) => alive && answered(current), () => {});
     return () => {
       alive = false;
       off();
     };
   }, []);
 
+  const working = busy || bucketForm;
+  useEffect(() => {
+    onWork?.(working);
+    return () => onWork?.(false);
+  }, [working]);
+
   const act = async (action: () => Promise<BackupFolder[] | void>) => {
     setBusy(true);
     onError(null);
     try {
       const next = await action();
-      if (next) setFolders(next);
+      if (next) answered(next);
     } catch (err) {
       onError(failureText(err, t));
     } finally {
@@ -83,7 +103,16 @@ export function FoldersRow({ onError }: { onError: (text: string | null) => void
               icon: Folder,
               onSelect: () => void act(() => desktopOnly().addBackupFolder(t("supporter.folder.pickerTitle"))),
             },
-            { id: "bucket", label: t("supporter.folder.addBucket"), description: t("supporter.folder.addBucketHint"), icon: Lock, onSelect: () => setBucketForm(true) },
+            {
+              id: "bucket",
+              label: t("supporter.folder.addBucket"),
+              description: t("supporter.folder.addBucketHint"),
+              icon: Lock,
+              onSelect: () => {
+                onError(null);
+                setBucketForm(true);
+              },
+            },
           ]}
           onClose={() => setMenu(null)}
         />
@@ -93,7 +122,7 @@ export function FoldersRow({ onError }: { onError: (text: string | null) => void
           onClose={() => setBucketForm(false)}
           onSaved={(next) => {
             onError(null);
-            setFolders(next);
+            answered(next);
           }}
         />
       )}

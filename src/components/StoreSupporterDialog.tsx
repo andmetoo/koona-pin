@@ -58,10 +58,20 @@ export function StoreSupporterDialog({
   const { step, setStep, error, busy, offer, offerFailed, askOffer, kept, retry, ask, buy, email, setEmail, claim, code, setCode, verify, resend, wait, anotherEmail, codeReady, suspended, fixPayment, restore } = purchase;
   const [chosen, setChosen] = useState<PlanInterval>("year");
   const [folderError, setFolderError] = useState<string | null>(null);
+  // One failure at a time, the last: a purchase asked about since takes the folders' one away.
+  useEffect(() => {
+    if (busy || error) setFolderError(null);
+  }, [busy, error]);
+  /**
+   * A folder is being added or the storage form is open: what the app learns of the purchase
+   * meanwhile waits, and so it does while a folder's failure is said, until the person acts.
+   */
+  const [folderWork, setFolderWork] = useState(false);
   const plans = playPlans(offer);
   const interval = plans.includes(chosen) ? chosen : (plans[0] ?? "year");
-  const view: View =
-    step === "email" || step === "code" || step === "pending"
+  const view: View = folderWork || folderError
+    ? "active"
+    : step === "email" || step === "code" || step === "pending"
       ? step
       : step !== "plans" && step !== "suspended"
         ? "ended"
@@ -77,6 +87,7 @@ export function StoreSupporterDialog({
    * sign-in.
    */
   const turnOnSync = () => {
+    setFolderError(null);
     if (supporter?.appstore?.state === "email") setStep("email");
     else if (supporter?.email) void ask(true);
     else onSignIn();
@@ -265,7 +276,7 @@ export function StoreSupporterDialog({
           ) : (
             <div className="mt-4 flex shrink-0 items-start gap-3">
               <Icon icon={Folder} className="mt-0.5 shrink-0 text-icon" />
-              <FoldersRow onError={setFolderError} />
+              <FoldersRow onError={setFolderError} onWork={setFolderWork} />
             </div>
           ))}
         {withIcloud && (
@@ -279,11 +290,14 @@ export function StoreSupporterDialog({
             </Button>
           </div>
         )}
-        {!sizing && failureNote(folderError ?? error, false)}
         <div className="mt-auto pt-3">
           {links(sizing)}
         </div>
       </div>
+      {/* Under what scrolls: whole in the lowest window too. */}
+      {!sizing && (folderError || error) && (
+        <div className="shrink-0">{folderError ? <Note tone="danger" role="alert">{folderError}</Note> : failureNote(error, false)}</div>
+      )}
       <footer className="flex items-center justify-end gap-2 pt-5">
         {who && onDelete && account(sizing)}
         <Button variant="outline" size="lg" onClick={onClose}>

@@ -264,3 +264,63 @@ test("Mac App Store: what the Apple Account owns has the backup folders, and one
   expect(await height(page)).toBe(tall);
   await shoot(page, info, "folders");
 });
+
+test("Mac App Store: a purchase the app learns of leaves the storage form open; the last failure is the one said", async ({ page }) => {
+  await openStore(page, { storeEntitled: "on", backupFolder: "many", restore: "nothing_to_restore" });
+  await page.locator("[data-plan-row]").click();
+  const active = page.getByRole("dialog", { name: "Supporter", exact: true });
+  const add = async (item: RegExp) => {
+    await active.getByRole("button", { name: "Add…" }).click();
+    await page.getByRole("menuitem", { name: item }).click();
+  };
+  // Every folder of the preview is in the list: refused, until the purchase is asked about.
+  await add(/^Folder…/);
+  await expect(active.getByRole("alert")).toContainText("in the list already");
+  await active.getByRole("button", { name: "Restore purchases" }).click();
+  await expect(active.getByRole("alert")).toHaveText("This Apple Account has no Supporter purchase to restore.");
+  await add(/^Folder…/);
+  await expect(active.getByRole("alert")).toContainText("in the list already");
+
+  // Back from the browser with the key: the app's own look at the purchases found one waiting for its email.
+  await add(/^S3-compatible storage…/);
+  const form = page.getByRole("dialog", { name: "Add S3-compatible storage" });
+  await form.getByLabel("Endpoint").fill("https://s3.eu-central.example.com");
+  await page.evaluate(async () => {
+    const { api } = await import("/src/services/api.ts");
+    localStorage.setItem("koonapin.demo.restore", "email");
+    await api.restoreAppStorePurchases();
+  });
+  await expect(form.getByLabel("Endpoint")).toHaveValue("https://s3.eu-central.example.com");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog", { name: "Paper, Sepia and the heart are on" })).toBeVisible();
+});
+
+test("Mac App Store: a folder's failure is read before the dialog moves on, and the list is asked for after its events are heard", async ({ page }) => {
+  await openStore(page, { storeEntitled: "on", backupFolder: "many", restore: "email" });
+  await page.evaluate(async () => {
+    const { api } = await import("/src/services/api.ts");
+    const target = api as unknown as Record<string, (...args: unknown[]) => unknown>;
+    const calls: string[] = ((window as unknown as { calls: string[] }).calls = []);
+    for (const method of ["onBackupFolders", "getBackupFolders"]) {
+      const real = target[method];
+      target[method] = (...args) => (calls.push(method), real(...args));
+    }
+    // Closing the picker focuses the window: a purchase waiting for its email is found before the add is refused.
+    const add = target.addBackupFolder;
+    target.addBackupFolder = async (...args) => {
+      await api.restoreAppStorePurchases();
+      return add(...args);
+    };
+  });
+  await page.locator("[data-plan-row]").click();
+  const active = page.getByRole("dialog", { name: "Supporter", exact: true });
+  await active.getByRole("button", { name: "Add…" }).click();
+  await page.getByRole("menuitem", { name: /^Folder…/ }).click();
+  await expect(active.getByRole("alert")).toContainText("in the list already");
+  await expect(active.getByRole("button", { name: "Add…" })).toBeEnabled();
+  await expect(active.getByRole("alert")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { calls: string[] }).calls.slice(0, 2))).toEqual(["onBackupFolders", "getBackupFolders"]);
+  // Acting on it moves on.
+  await active.getByRole("button", { name: "Turn on sync" }).click();
+  await expect(page.getByRole("dialog", { name: "Paper, Sepia and the heart are on" })).toBeVisible();
+});
