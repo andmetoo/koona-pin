@@ -188,7 +188,7 @@ export const TONES = {
  * so the page's CSP and Trusted Types have nothing to block. Returns whether
  * the system asks for less motion (the service worker cannot tell).
  */
-export function showMessage({ state, title, text, mascot, glyph, tones, label, edit, lang = "en" }) {
+export function showMessage({ state, title, text, mascot, glyph, tones, label, edit, offer, lang = "en" }) {
   const ID = "koonapin-feedback";
   // The words are in the extension's language, not the page's: their system
   // font for Chinese, Japanese and Korean (NP-090).
@@ -323,7 +323,7 @@ export function showMessage({ state, title, text, mascot, glyph, tones, label, e
     change.addEventListener("blur", () => css(change, { outline: "none" }));
     // `chrome` in every browser: a page's element with the id «browser» would answer to that name.
     change.addEventListener("click", (event) => {
-      if (event.isTrusted) void globalThis.chrome?.runtime?.sendMessage({ type: "edit" })?.catch?.(() => {});
+      if (event.isTrusted) void globalThis.chrome?.runtime?.sendMessage({ type: "edit", offer })?.catch?.(() => {});
     });
   }
   card.append(art, words, change ?? status);

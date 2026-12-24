@@ -137,7 +137,7 @@ async function initialize() {
 }
 
 /** The message on the page; browser pages refuse scripts, then the button alone answers. */
-async function tell(tab, state, reading, edit) {
+async function tell(tab, state, reading, offer) {
   const text = {
     saved: [t("messageSavedTitle"), t("messageSavedText")],
     existing: [t("messageExistingTitle"), t("messageExistingText")],
@@ -161,7 +161,8 @@ async function tell(tab, state, reading, edit) {
           title: (readingText ?? text)[0],
           text: (readingText ?? text)[1],
           label: stateTitle(state, undefined, reading),
-          edit: edit ? t("editLink") : "",
+          edit: offer ? t("editLink") : "",
+          offer,
           mascot,
           glyph: GLYPHS[BADGES[MARKS[state]].glyph],
           tones: TONES[state],
@@ -224,9 +225,8 @@ async function captureTab(tab, { reading = false } = {}) {
   const opensSettings = code === "host_missing" || code === "host_forbidden";
   if (onTab && prefs.message && !opensSettings && /^https?:/.test(tab.url || "")) {
     // «Edit» is for the page itself, once the app has it: not for a link saved from the page's menu.
-    const edit = !tab.link && (state === "saved" || state === "existing");
-    if (edit) await ext.storage.session.set({ [offerKey(tabId)]: tab.url });
-    void tell(tab, state, inReading, edit);
+    const offer = !tab.link && (state === "saved" || state === "existing") ? await offerEdit(tabId, tab.url) : "";
+    void tell(tab, state, inReading, offer);
   }
   if (onTab) await play(state, stateTitle(state, error, inReading), tabId, prefs.animate);
   if (opensSettings) await ext.runtime.openOptionsPage();
@@ -237,7 +237,18 @@ async function captureTab(tab, { reading = false } = {}) {
 // with the browser) under the window's key, so it is in no address bar and no history.
 const EDITOR = { width: 420, height: 560 };
 const EDITOR_KEY = "editor-";
-const offerKey = (tabId) => `offer-${tabId}`;
+// What «Edit» of one message opens, by the message's own id: a page the Back button brings back may still
+// show its message after another page of the same tab was saved.
+const OFFER_KEY = "offer-";
+/** The id for the message; none when it could not be kept: the link is saved, and the message says so without «Edit». */
+async function offerEdit(tab, url) {
+  const id = crypto.randomUUID();
+  return ext.storage.session.set({ [OFFER_KEY + id]: { tab, url } }).then(() => id, () => "");
+}
+async function forgetOffers(tabId) {
+  const kept = Object.entries(await ext.storage.session.get(null));
+  await ext.storage.session.remove(kept.filter(([key, offer]) => key.startsWith(OFFER_KEY) && offer.tab === tabId).map(([key]) => key));
+}
 async function editors() {
   return Object.entries(await ext.storage.session.get(null)).filter(([key]) => key.startsWith(EDITOR_KEY));
 }
@@ -399,7 +410,7 @@ ext.storage.onChanged.addListener((changes) => {
 ext.tabs.onRemoved.addListener((tabId) => {
   pages.delete(tabId);
   void forgetTab(tabId);
-  void ext.storage.session.remove(offerKey(tabId));
+  void forgetOffers(tabId);
 });
 ext.runtime.onInstalled.addListener(() => {
   void initialize();
@@ -412,10 +423,10 @@ ext.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === helloAlarm) void hello();
 });
 ext.runtime.onMessage.addListener((message, sender, respond) => {
-  // «Edit» in the note on a page: it opens the link offered to that tab, whatever the message says.
+  // «Edit» in the message on a page: it opens the link offered with that message, and only from its tab.
   if (sender.id === ext.runtime.id && message?.type === "edit" && Number.isInteger(sender.tab?.id)) {
-    const key = offerKey(sender.tab.id);
-    void ext.storage.session.get(key).then((offer) => offer[key] && openEditor(offer[key]));
+    const key = OFFER_KEY + message.offer;
+    void ext.storage.session.get(key).then(({ [key]: offer }) => offer?.tab === sender.tab.id && openEditor(offer.url));
     return;
   }
   if (

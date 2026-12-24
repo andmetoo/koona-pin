@@ -33,8 +33,18 @@ const submit = async () => {
 };
 const chips = () => [...document.querySelectorAll(".tag span")].map((node) => node.textContent);
 
+// Each test loads the page anew; what the one before put on the document goes with it.
+let left = [];
+const listen = document.addEventListener.bind(document);
+document.addEventListener = (...args) => {
+  left.push(args);
+  listen(...args);
+};
+
 async function open(first) {
   vi.resetModules();
+  for (const args of left) document.removeEventListener(...args);
+  left = [];
   talk.mockReset().mockResolvedValueOnce(first);
   globalThis.chrome = {
     tabs: { create: vi.fn(async () => {}) },
@@ -83,6 +93,22 @@ describe("the editor of a saved link", () => {
     press(document.body, "Escape");
     expect(window.close).toHaveBeenCalled();
     expect(talk).toHaveBeenCalledOnce();
+  });
+  it("leaves Esc on the open list of collections to the list", () => {
+    const supports = vi.fn(() => true);
+    vi.stubGlobal("CSS", { supports });
+    const matches = vi.spyOn(get("collection"), "matches").mockReturnValue(true);
+    press(get("collection"), "Escape");
+    expect(window.close).not.toHaveBeenCalled();
+    matches.mockReturnValue(false);
+    press(get("collection"), "Escape");
+    expect(window.close).toHaveBeenCalled();
+    // A browser without `:open`: the list keeps Esc, the other fields close the window.
+    window.close.mockClear();
+    supports.mockReturnValue(false);
+    press(get("collection"), "Escape");
+    expect(window.close).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
   it("leaves Enter to the form in an empty tag field, and to an IME", () => {
     expect(press(get("tag"), "Enter").defaultPrevented).toBe(false);

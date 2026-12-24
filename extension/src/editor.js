@@ -255,11 +255,17 @@ tag.addEventListener("keydown", (event) => {
     renderTags();
   }
 });
+/** Whether the key went to an open list. A browser that cannot tell keeps Esc on the list for the list. */
+function listOpen(node) {
+  if (node !== collection) return false;
+  return CSS.supports?.("selector(:open)") ? node.matches(":open") : true;
+}
 document.addEventListener("keydown", (event) => {
   if (event.isComposing || event.keyCode === 229) return;
-  if (event.key === "Escape") window.close();
+  // Esc on the open list of collections closes the list, not the editor with everything typed.
+  if (event.key === "Escape") return void (listOpen(event.target) || window.close());
   // From the note, where Enter is a new line, and from the list.
-  else if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !form.hidden) {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !form.hidden) {
     event.preventDefault();
     void save();
   }

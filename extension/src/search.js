@@ -291,8 +291,8 @@ document.addEventListener("keydown", async (event) => {
     if (chosen) await open(chosen, event.shiftKey);
   } else if (event.key === "Escape") {
     window.close();
-  } else if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.code === "KeyE" && (item || typing || asking)) {
-    // The browser's own Ctrl E goes to its address bar.
+  } else if ((mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) && !event.shiftKey && !event.altKey && event.code === "KeyE" && (item || typing || asking)) {
+    // The browser's own Ctrl E goes to its address bar. On a Mac it is ⌘E: Ctrl E there is the end of the line.
     event.preventDefault();
     if (!(await current())) return;
     const chosen = state.items[state.selected];
