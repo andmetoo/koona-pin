@@ -59,6 +59,12 @@ await appendFile(
   path.join(extension, "worker.js"),
   "\nglobalThis.__captureForTest = captureTab;\nglobalThis.__openSearchForTest = openSearch;\nglobalThis.__clickedForTest = clicked;\n",
 );
+// The message on the page is in a closed shadow root, out of the test's reach: open in the copy, so «Edit» is
+// found by itself and not by a place that depends on the system's fonts.
+const feedback = path.join(extension, "feedback.js");
+const closed = await readFile(feedback, "utf8");
+assert.ok(closed.includes('attachShadow({ mode: "closed" })'), "the message is closed to the page");
+await writeFile(feedback, closed.replace('attachShadow({ mode: "closed" })', 'attachShadow({ mode: "open" })'));
 // The click grants activeTab; without a click the test copy may script the
 // local test page (NP-080, the message on the page).
 const testManifest = path.join(extension, "manifest.json");
@@ -316,8 +322,7 @@ try {
     await tab.mouse.click(1100, 40); // a click closes it
     await message.waitFor({ state: "detached", timeout: 2000 });
 
-    // The editor of a saved link: «Edit» in the message opens it in its own window. The message is in a
-    // closed shadow root, so the button is pressed by its place.
+    // The editor of a saved link: «Edit» in the message opens it in its own window.
     const saved = () => rows(`SELECT id, title, revision FROM bookmarks WHERE url = '${pageUrl}'`)[0];
     const editor = async (open) => {
       const [opened] = await Promise.all([browser.waitForEvent("page"), open()]);
@@ -327,9 +332,7 @@ try {
     const shut = (page) => until(() => page.isClosed(), "the editor closes");
     assert.equal(await capture(pageUrl, "Отклик", tabId), "existing");
     await tab.locator('#koonapin-feedback[data-state="existing"]').waitFor();
-    await sleep(400);
-    const width = await tab.evaluate(() => document.documentElement.clientWidth);
-    const first = await editor(() => tab.mouse.click(width - 16 - 40, 44));
+    const first = await editor(() => message.getByRole("button", { name: "Изменить" }).click());
     assert.equal(await first.locator("#title").inputValue(), "Отклик");
     await first.locator("#title").fill("Отклик изменён");
     await first.locator("#tag").fill("проверка");
@@ -408,7 +411,8 @@ try {
   const results = search.locator("#results li");
   await search.getByText("Недавно сохранённые").waitFor();
   assert.equal(await results.count(), 5, "an empty query lists the latest saved");
-  await search.getByRole("button", { name: "Входящие 5" }).waitFor();
+  // The link edited above is sorted: an edit takes it out of the Inbox, as in the app.
+  await search.getByRole("button", { name: "Входящие 4" }).waitFor();
   await search.locator("#query").fill("очереди");
   await search.locator("#results li", { hasText: "Ждёт в очереди" }).waitFor();
   await until(async () => (await results.count()) === 1, "one match");
