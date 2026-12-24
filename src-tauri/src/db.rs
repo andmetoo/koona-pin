@@ -692,6 +692,19 @@ pub(crate) fn link_tags(
     Ok(())
 }
 
+/// What an editor's list of tags does to the tags a bookmark has `now`: the ones added to `before`,
+/// what the editor opened with, join, the ones taken off it go, and one that came meanwhile (sync
+/// adds a tag without a new revision, another editor may be open) stays.
+pub fn edited_tags(now: &[String], before: &[String], after: &[String]) -> Vec<String> {
+    let mut tags: Vec<String> = now.iter().filter(|t| after.contains(t) || !before.contains(t)).cloned().collect();
+    for tag in after {
+        if !before.contains(tag) && !tags.contains(tag) {
+            tags.push(tag.clone());
+        }
+    }
+    tags
+}
+
 /// The tags of a bookmark become `tags`: only the links that differ are
 /// written, so a tag kept is no change for sync (Р-68) and the search row is
 /// written once per link added or taken off, not for every tag again.
@@ -3274,6 +3287,16 @@ mod tests {
             assert_eq!(tag_name(kept).as_deref(), Some(kept));
         }
         assert_eq!(tag_name("\u{200B}\u{AD} "), None);
+    }
+
+    #[test]
+    fn an_edited_list_of_tags_keeps_what_came_meanwhile() {
+        let list = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        let edited = |now: &[&str], before: &[&str], after: &[&str]| edited_tags(&list(now), &list(before), &list(after));
+        assert_eq!(edited(&["a", "b", "new"], &["a", "b"], &["a", "c"]), ["a", "new", "c"]);
+        assert_eq!(edited(&["b"], &["a", "b"], &["a", "b"]), ["b"], "one taken off meanwhile stays off");
+        assert_eq!(edited(&["a", "c"], &["a"], &["a", "c"]), ["a", "c"], "added on both sides, once");
+        assert!(edited(&["a"], &["a"], &[]).is_empty());
     }
 
     #[test]

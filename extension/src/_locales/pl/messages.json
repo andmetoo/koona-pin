@@ -189,7 +189,7 @@
     "placeholders": {
       "shortcut": {
         "content": "$1",
-        "example": "Alt+Shift+D"
+        "example": "Alt+Shift+K"
       }
     }
   },
@@ -320,7 +320,7 @@
     "message": "Pokazuj, że strona jest już zapisana"
   },
   "settingKnownText": {
-    "message": "Przycisk porównuje każdą otwartą stronę z twoją biblioteką na tym komputerze, dopóki działa Koona Pin. Przeglądarka raz poprosi o dostęp do kart; adresy trafiają tylko do aplikacji."
+    "message": "Przycisk porównuje każdą otwartą stronę z twoją biblioteką na tym komputerze, dopóki działa Koona Pin. Przeglądarka raz poprosi o dostęp do kart; adresy trafiają tylko do aplikacji. Na zapisanej stronie kliknięcie przycisku otwiera okno edycji linku."
   },
   "settingAnimate": {
     "message": "Animuj przycisk"
@@ -540,5 +540,77 @@
   },
   "exportTabsFailed": {
     "message": "Nie udało się ukończyć eksportu. Spróbuj ponownie."
+  },
+  "editLink": {
+    "message": "Edytuj"
+  },
+  "menuEdit": {
+    "message": "Edytuj link"
+  },
+  "editorName": {
+    "message": "Tytuł"
+  },
+  "editorCollection": {
+    "message": "Kolekcja"
+  },
+  "editorNoCollection": {
+    "message": "Bez kolekcji"
+  },
+  "editorTags": {
+    "message": "Tagi"
+  },
+  "editorTagsPlaceholder": {
+    "message": "+ tag"
+  },
+  "editorRemoveTag": {
+    "message": "Usuń tag $TAG$",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "design"
+      }
+    }
+  },
+  "editorNotes": {
+    "message": "Notatka"
+  },
+  "editorCancel": {
+    "message": "Anuluj"
+  },
+  "editorSave": {
+    "message": "Zapisz"
+  },
+  "editorTitleRequired": {
+    "message": "Dodaj tytuł"
+  },
+  "editorClose": {
+    "message": "Zamknij"
+  },
+  "editorFailed": {
+    "message": "Nie udało się zapisać zmian. Sprawdź, czy Koona Pin działa, i spróbuj ponownie."
+  },
+  "editorChanged": {
+    "message": "W międzyczasie w Koona Pin zmieniono: $FIELDS$. Widzisz nowe wartości.",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "Tytuł, Tagi"
+      }
+    }
+  },
+  "editorNotSaved": {
+    "message": "Tej strony nie ma w Koona Pin"
+  },
+  "editorNotSavedText": {
+    "message": "Najpierw ją zapisz, a potem możesz ją tu edytować."
+  },
+  "editorGone": {
+    "message": "Ten link został usunięty lub zmienił adres w Koona Pin, więc zmiany nie zostały zapisane. Skopiuj to, co chcesz zachować."
+  },
+  "editorUpdateApp": {
+    "message": "Zaktualizuj Koona Pin, aby edytować linki"
+  },
+  "editorUpdateAppText": {
+    "message": "Ten Koona Pin zapisuje linki, ale nie umie jeszcze edytować ich z przeglądarki. Zapisywanie nadal działa."
   }
 }

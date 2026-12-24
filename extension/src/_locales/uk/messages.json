@@ -189,7 +189,7 @@
     "placeholders": {
       "shortcut": {
         "content": "$1",
-        "example": "Alt+Shift+D"
+        "example": "Alt+Shift+K"
       }
     }
   },
@@ -320,7 +320,7 @@
     "message": "Показувати, що сторінку вже збережено"
   },
   "settingKnownText": {
-    "message": "Кнопка звіряє кожну відкриту сторінку з вашою бібліотекою на цьому комп'ютері, поки працює Koona Pin. Браузер один раз попросить доступ до вкладок; адреси йдуть лише застосунку."
+    "message": "Кнопка звіряє кожну відкриту сторінку з вашою бібліотекою на цьому комп'ютері, поки працює Koona Pin. Браузер один раз попросить доступ до вкладок; адреси йдуть лише застосунку. На збереженій сторінці натискання кнопки відкриває вікно редагування посилання."
   },
   "settingAnimate": {
     "message": "Анімувати кнопку"
@@ -540,5 +540,77 @@
   },
   "exportTabsFailed": {
     "message": "Не вдалося завершити експорт. Спробуйте ще раз."
+  },
+  "editLink": {
+    "message": "Редагувати"
+  },
+  "menuEdit": {
+    "message": "Редагувати посилання"
+  },
+  "editorName": {
+    "message": "Назва"
+  },
+  "editorCollection": {
+    "message": "Колекція"
+  },
+  "editorNoCollection": {
+    "message": "Без колекції"
+  },
+  "editorTags": {
+    "message": "Теги"
+  },
+  "editorTagsPlaceholder": {
+    "message": "+ тег"
+  },
+  "editorRemoveTag": {
+    "message": "Прибрати тег $TAG$",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "design"
+      }
+    }
+  },
+  "editorNotes": {
+    "message": "Нотатка"
+  },
+  "editorCancel": {
+    "message": "Скасувати"
+  },
+  "editorSave": {
+    "message": "Зберегти"
+  },
+  "editorTitleRequired": {
+    "message": "Додайте назву"
+  },
+  "editorClose": {
+    "message": "Закрити"
+  },
+  "editorFailed": {
+    "message": "Не вдалося зберегти зміни. Перевірте, чи працює Koona Pin, і спробуйте ще раз."
+  },
+  "editorChanged": {
+    "message": "Тим часом у Koona Pin змінилося: $FIELDS$. Показано нові значення.",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "Назва, Теги"
+      }
+    }
+  },
+  "editorNotSaved": {
+    "message": "Цієї сторінки немає в Koona Pin"
+  },
+  "editorNotSavedText": {
+    "message": "Спершу збережіть її, тоді зможете редагувати її тут."
+  },
+  "editorGone": {
+    "message": "Це посилання видалили з Koona Pin або змінили його адресу, тому ваші зміни не збережено. Скопіюйте те, що хочете залишити."
+  },
+  "editorUpdateApp": {
+    "message": "Оновіть Koona Pin, щоб редагувати посилання"
+  },
+  "editorUpdateAppText": {
+    "message": "Цей Koona Pin зберігає посилання, але ще не вміє редагувати їх із браузера. Збереження працює далі."
   }
 }

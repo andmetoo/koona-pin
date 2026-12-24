@@ -188,7 +188,7 @@ build has updated it.
 4. Safari > Settings > Extensions: turn on Koona Pin, then allow it on websites.
 If Safari does not list Koona Pin, see what macOS registered:
   pluginkit -mAvvv -p com.apple.Safari.web-extension
-Quick search (Option+Shift+D or the button's menu) opens in a small window: Safari opens no popover for it.
+Quick search (Option+Shift+K or the button's menu) opens in a small window: Safari opens no popover for it.
 `;
 
 if (testBuild) {

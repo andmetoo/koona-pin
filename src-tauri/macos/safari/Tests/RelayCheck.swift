@@ -50,6 +50,7 @@ enum RelayCheck {
         check(Relay.envelope(nil) == nil && Relay.envelope(["big": String(repeating: "x", count: Relay.maxLine)]) == nil, "refused input")
         check(code(Relay.answer(nil, start: { true })) == "invalid_request", "invalid_request")
         check(Relay.starts(message) && Relay.starts(["type": "search"]) && Relay.starts(["type": "show"])
+              && Relay.starts(["type": "get_bookmark"]) && Relay.starts(["type": "update_bookmark"])
               && !Relay.starts(["type": "hello"]), "what starts the app")
         // «Save to Reading» (NP-125): the flag goes to the app as it came, and saving to Reading starts the app.
         var reading = message

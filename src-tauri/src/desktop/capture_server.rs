@@ -307,20 +307,22 @@ async fn respond(
             let (database, records) = (db.clone(), state.clone());
             let handled = tauri::async_runtime::spawn_blocking(move || {
                 let Ok(conn) = database.conn.lock() else {
-                    return Handled {
-                        reply: failure("database_error", "The database is unavailable"),
-                        saved: None,
-                        contact: false,
-                        show: false,
-                    };
+                    return Handled::answer(failure("database_error", "The database is unavailable"), false);
+                };
+                // The journal: the extension's editor is undone like the app's own.
+                let Ok(mut journal) = database.journal.lock() else {
+                    return Handled::answer(failure("database_error", "The database is unavailable"), false);
                 };
                 let mut connections = lock(&records.connections);
-                handle(&conn, &mut connections, &envelope, Utc::now())
+                handle(&conn, &mut connections, &mut journal, &envelope, Utc::now())
             })
             .await
             .map_err(std::io::Error::other)?;
             if let Some(saved) = &handled.saved {
                 capture::after_save(&app, db.clone(), saved);
+            }
+            if let Some(changed) = &handled.changed {
+                capture::emit(&app, capture::ChangeKind::Updated, changed);
             }
             if handled.contact {
                 emit_status(&app, &state);
@@ -769,7 +771,7 @@ mod tests {
                 let library = library.clone();
                 async move {
                     let conn = library.lock().unwrap();
-                    Ok(handle(&conn, &mut Connections::default(), &envelope, now()).reply)
+                    Ok(handle(&conn, &mut Connections::default(), &mut crate::journal::Journal::default(), &envelope, now()).reply)
                 }
             };
             runtime.spawn(serve_admitted(listener, Arc::new(admission), respond));

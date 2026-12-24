@@ -137,7 +137,7 @@ async function initialize() {
 }
 
 /** The message on the page; browser pages refuse scripts, then the button alone answers. */
-async function tell(tab, state, reading) {
+async function tell(tab, state, reading, offer) {
   const text = {
     saved: [t("messageSavedTitle"), t("messageSavedText")],
     existing: [t("messageExistingTitle"), t("messageExistingText")],
@@ -161,6 +161,8 @@ async function tell(tab, state, reading) {
           title: (readingText ?? text)[0],
           text: (readingText ?? text)[1],
           label: stateTitle(state, undefined, reading),
+          edit: offer ? t("editLink") : "",
+          offer,
           mascot,
           glyph: GLYPHS[BADGES[MARKS[state]].glyph],
           tones: TONES[state],
@@ -221,10 +223,86 @@ async function captureTab(tab, { reading = false } = {}) {
   // Without the app, or with an app that refuses this extension, nothing will
   // ever be delivered: the settings page says why.
   const opensSettings = code === "host_missing" || code === "host_forbidden";
-  if (onTab && prefs.message && !opensSettings && /^https?:/.test(tab.url || "")) void tell(tab, state, inReading);
+  if (onTab && prefs.message && !opensSettings && /^https?:/.test(tab.url || "")) {
+    // «Edit» is for the page itself, once the app has it: not for a link saved from the page's menu.
+    const offer = !tab.link && (state === "saved" || state === "existing") ? await offerEdit(tabId, tab.url) : "";
+    void tell(tab, state, inReading, offer);
+  }
   if (onTab) await play(state, stateTitle(state, error, inReading), tabId, prefs.animate);
   if (opensSettings) await ext.runtime.openOptionsPage();
   return state;
+}
+// The editor of a saved link opens in a window of its own: a popup of the button would close, with
+// everything typed, at the first click outside. Its address waits in storage.session (memory, gone
+// with the browser) under the window's key, so it is in no address bar and no history.
+const EDITOR = { width: 420, height: 560 };
+const EDITOR_KEY = "editor-";
+// What «Edit» of one message opens, by the message's own id: a page the Back button brings back may still
+// show its message after another page of the same tab was saved.
+const OFFER_KEY = "offer-";
+/** The id for the message; none when it could not be kept: the link is saved, and the message says so without «Edit». */
+async function offerEdit(tab, url) {
+  const id = crypto.randomUUID();
+  return ext.storage.session.set({ [OFFER_KEY + id]: { tab, url } }).then(() => id, () => "");
+}
+async function forgetOffers(tabId) {
+  const kept = Object.entries(await ext.storage.session.get(null));
+  await ext.storage.session.remove(kept.filter(([key, offer]) => key.startsWith(OFFER_KEY) && offer.tab === tabId).map(([key]) => key));
+}
+/** The editors' addresses again, for a browser that refuses to store them (Safari's «Exceeded storage quota»). */
+const openEditors = new Map();
+async function keepEditor(key, kept) {
+  openEditors.set(key, kept);
+  await ext.storage.session.set({ [key]: kept }).catch(() => {});
+}
+async function forgetEditors(keys) {
+  for (const key of keys) openEditors.delete(key);
+  await ext.storage.session.remove(keys).catch(() => {});
+}
+async function editors() {
+  const stored = Object.entries(await ext.storage.session.get(null).catch(() => ({}))).filter(([key]) => key.startsWith(EDITOR_KEY));
+  return [...new Map([...stored, ...openEditors])];
+}
+let opening = Promise.resolve();
+/** One at a time: a double click must find the window of the first. */
+const openEditor = (url) => (opening = opening.then(() => showEditor(url)).catch(console.error));
+async function showEditor(url) {
+  // A link already being edited: its window comes forward, with what was typed.
+  const open = (await editors()).find(([, kept]) => kept.url === url);
+  if (Number.isInteger(open?.[1].window) && (await ext.windows.update(open[1].window, { focused: true }).then(() => true, () => false))) {
+    // What it shows may be old: «not saved» of a page saved since. No answer comes.
+    await ext.runtime.sendMessage({ type: "editor-again", key: open[0] }).catch(() => {});
+    return;
+  }
+  const page = await ext.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
+  const place = Number.isInteger(page?.left) ? { left: Math.round(page.left + (page.width - EDITOR.width) / 2), top: page.top + 80 } : null;
+  const key = EDITOR_KEY + crypto.randomUUID();
+  await keepEditor(key, { url });
+  const editor = { url: ext.runtime.getURL(`editor.html?for=${key}`), type: "popup", ...EDITOR };
+  // A place mostly off the screen is refused: then the browser chooses it.
+  try {
+    const created = await ext.windows.create({ ...editor, ...place }).catch(() => ext.windows.create(editor));
+    await keepEditor(key, { url, window: created?.id });
+  } catch (error) {
+    await forgetEditors([key]);
+    throw error;
+  }
+}
+ext.windows.onRemoved.addListener((id) => {
+  void editors().then((kept) => forgetEditors(kept.filter(([, { window }]) => window === id).map(([key]) => key)));
+});
+/** «Edit this link» of the button's menu; a page that is not there says so in the editor. */
+const editPage = (tab) => openEditor(tab?.url ?? "");
+/**
+ * The button saves the page. With «Show that a page is already saved» on, a page that is there opens in
+ * the editor instead; asked anew, so a link just deleted in the app is saved again.
+ */
+async function clicked(tab) {
+  if (/^https?:/.test(tab.url || "") && (await knownEnabled())) {
+    const reply = await talk({ type: "lookup", url: tab.url });
+    if (reply.ok && reply.saved === true) return openEditor(tab.url);
+  }
+  return captureTab(tab);
 }
 // Quick search (NP-082, Р-40): the button keeps saving; the shortcut and the
 // menu give it the search popup for one opening. Firefox opens a popup only
@@ -256,8 +334,8 @@ function openSearch() {
     return result.status === "fulfilled";
   });
 }
-// «Save to Reading» (NP-125). Alt+Shift+R: R sends to Reading in the app;
-// Chrome, Edge, Firefox and Safari have nothing of their own on it.
+// «Save to Reading» (NP-125), Alt+Shift+L: not the app's R, which Chrome keeps
+// for itself with Alt+Shift (scripts/build-extension.mjs).
 const READING_COMMAND = "save-to-reading";
 /** The shortcuts the browser has now, by command; the person may have changed them. */
 async function shortcuts() {
@@ -283,7 +361,7 @@ const named = browserName() === "safari";
 async function refreshMenu() {
   await registerMenu(menus, { settings: ownSettings, named, exportTabs: !named, ...(await shortcuts()) }).catch(console.error);
 }
-ext.action.onClicked.addListener(captureTab);
+ext.action.onClicked.addListener(clicked);
 ext.commands?.onCommand.addListener((name, tab) => {
   if (name === SEARCH_COMMAND) void openSearch();
   if (name === READING_COMMAND) void saveActiveToReading(tab);
@@ -294,7 +372,7 @@ const exportTabs = (tab) => {
   return ext.tabs.create({ url: ext.runtime.getURL(`options.html${query}#export-tabs`) });
 };
 menus?.onClicked.addListener((info, tab) =>
-  onMenuClicked(info, tab, { openOptions: () => ext.runtime.openOptionsPage(), openSearch, saveToReading, exportTabs }),
+  onMenuClicked(info, tab, { openOptions: () => ext.runtime.openOptionsPage(), openSearch, editPage, saveToReading, exportTabs }),
 );
 // «Show that a page is already saved» (NP-083, Р-41): with the optional tabs
 // permission the worker sees each loaded page and asks the app. A closed app
@@ -352,6 +430,7 @@ ext.storage.onChanged.addListener((changes) => {
 ext.tabs.onRemoved.addListener((tabId) => {
   pages.delete(tabId);
   void forgetTab(tabId);
+  void forgetOffers(tabId);
 });
 ext.runtime.onInstalled.addListener(() => {
   void initialize();
@@ -364,6 +443,12 @@ ext.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === helloAlarm) void hello();
 });
 ext.runtime.onMessage.addListener((message, sender, respond) => {
+  // «Edit» in the message on a page: it opens the link offered with that message, and only from its tab.
+  if (sender.id === ext.runtime.id && message?.type === "edit" && Number.isInteger(sender.tab?.id)) {
+    const key = OFFER_KEY + message.offer;
+    void ext.storage.session.get(key).then(({ [key]: offer }) => offer?.tab === sender.tab.id && openEditor(offer.url));
+    return;
+  }
   if (
     sender.id !== ext.runtime.id ||
     !sender.url?.startsWith(ext.runtime.getURL(""))
@@ -385,6 +470,13 @@ ext.runtime.onMessage.addListener((message, sender, respond) => {
         const { lastSaved } = await ext.storage.local.get("lastSaved");
         return { reply, lastSaved: lastSaved ?? null };
       }
+      // «Edit» on a link the search popup found.
+      case "open-editor":
+        await openEditor(String(message.url));
+        return { ok: true };
+      // An editor whose address is not in the storage.
+      case "editor-address":
+        return { url: (await editors()).find(([key]) => key === message.key)?.[1].url ?? "" };
       default:
         throw new Error(t("errorUnknownAction"));
     }

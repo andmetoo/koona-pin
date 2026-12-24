@@ -25,7 +25,7 @@ Your bookmarks, reading list, feeds and curated link lists, in one file on your 
 
 ### Reading mode & feeds
 
-- **Reading mode & unlimited Reading list.** Send links to Reading with `R`, the card menu, or «Save to Reading» in the extension (`Alt+Shift+R`). Opening a link shows its Bookmark Card right away while the article loads quietly into one serif column beside the Reading queue (`J`/`K` between articles, `Tab` between queue and article, `⌫` removes from Reading). The `Aa` panel adjusts text size, column width, font and theme, and Reading remembers where you stopped.
+- **Reading mode & unlimited Reading list.** Send links to Reading with `R`, the card menu, or «Save to Reading» in the extension (`Alt+Shift+L`). Opening a link shows its Bookmark Card right away while the article loads quietly into one serif column beside the Reading queue (`J`/`K` between articles, `Tab` between queue and article, `⌫` removes from Reading). The `Aa` panel adjusts text size, column width, font and theme, and Reading remembers where you stopped.
 - **Offline copies.** «Save for offline» keeps an article's text and pictures on your device for reading without a connection (or enable it automatically for every article opened from Reading in Settings). Offline copies are never uploaded or synced.
 - **Three-column feed reader.** Switch between Bookmarks (`⌘1` / `Ctrl 1`) and Feeds (`⌘2` / `Ctrl 2`) to follow RSS, Atom and JSON feeds directly from their sites (no Koona server). Read in three columns with Today and «Saved from feeds», navigate with `S` (save), `R` (Reading), `F` (Favorites) and `O` (open in browser). Unsaved posts are kept for 30 days; feeds import and export as OPML.
 
@@ -86,7 +86,7 @@ The extension works in Chrome or Edge 120+, Firefox 140+ (including ESR 140) and
 - **Firefox:** "Add to Firefox" on the [downloads page](https://koona.app/pin/downloads/#extension).
 - **Safari:** comes with the Mac app; turn it on in Safari → Settings → Extensions and allow it on websites.
 
-The toolbar button saves the page you are on, «Save to Reading» (right-click, or `Alt+Shift+R`) sends it straight to Reading, the search popup searches your library, and the toolbar button's right-click menu (and extension Options) exports the current window's open tabs as a `.kpin` list (Chrome, Edge and Firefox). Every browser is built from one source in [`extension/src`](extension/src).
+The toolbar button saves the page you are on, «Save to Reading» (right-click, or `Alt+Shift+L`) sends it straight to Reading, the search popup searches your library, «Edit» changes the title, collection, tags and note of a saved page without leaving the browser, and the toolbar button's right-click menu (and extension Options) exports the current window's open tabs as a `.kpin` list (Chrome, Edge and Firefox). Every browser is built from one source in [`extension/src`](extension/src).
 
 ## Privacy and where your data lives
 

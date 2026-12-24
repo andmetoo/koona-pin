@@ -57,8 +57,14 @@ await cp(built.unpacked[target.package], extension, { recursive: true });
 // a reference to the exact handler registered with chrome.action.onClicked.
 await appendFile(
   path.join(extension, "worker.js"),
-  "\nglobalThis.__captureForTest = captureTab;\nglobalThis.__openSearchForTest = openSearch;\n",
+  "\nglobalThis.__captureForTest = captureTab;\nglobalThis.__openSearchForTest = openSearch;\nglobalThis.__clickedForTest = clicked;\n",
 );
+// The message on the page is in a closed shadow root, out of the test's reach: open in the copy, so «Edit» is
+// found by itself and not by a place that depends on the system's fonts.
+const feedback = path.join(extension, "feedback.js");
+const closed = await readFile(feedback, "utf8");
+assert.ok(closed.includes('attachShadow({ mode: "closed" })'), "the message is closed to the page");
+await writeFile(feedback, closed.replace('attachShadow({ mode: "closed" })', 'attachShadow({ mode: "open" })'));
 // The click grants activeTab; without a click the test copy may script the
 // local test page (NP-080, the message on the page).
 const testManifest = path.join(extension, "manifest.json");
@@ -306,7 +312,7 @@ try {
     assert.equal(await title(), "Сохранено в Koona Pin");
     await sleep(400); // the message fades in
     await tab.screenshot({ path: path.join(directory, "feedback-saved-light.png") });
-    await message.waitFor({ state: "detached", timeout: 6000 }); // leaves by itself after 3 s
+    await message.waitFor({ state: "detached", timeout: 8000 }); // leaves by itself after 5 s
     await tab.emulateMedia({ colorScheme: "dark" });
     assert.equal(await capture(pageUrl, "Отклик", tabId), "existing");
     await tab.locator('#koonapin-feedback[data-state="existing"]').waitFor();
@@ -315,6 +321,37 @@ try {
     await tab.screenshot({ path: path.join(directory, "feedback-existing-dark.png") });
     await tab.mouse.click(1100, 40); // a click closes it
     await message.waitFor({ state: "detached", timeout: 2000 });
+
+    // The editor of a saved link: «Edit» in the message opens it in its own window.
+    const saved = () => rows(`SELECT id, title, revision FROM bookmarks WHERE url = '${pageUrl}'`)[0];
+    const editor = async (open) => {
+      const [opened] = await Promise.all([browser.waitForEvent("page"), open()]);
+      await opened.locator("#title").waitFor();
+      return opened;
+    };
+    const shut = (page) => until(() => page.isClosed(), "the editor closes");
+    assert.equal(await capture(pageUrl, "Отклик", tabId), "existing");
+    await tab.locator('#koonapin-feedback[data-state="existing"]').waitFor();
+    const first = await editor(() => message.getByRole("button", { name: "Изменить" }).click());
+    assert.equal(await first.locator("#title").inputValue(), "Отклик");
+    await first.locator("#title").fill("Отклик изменён");
+    await first.locator("#tag").fill("проверка");
+    await first.locator("#tag").press("Enter");
+    await first.screenshot({ path: path.join(directory, "editor.png") });
+    await first.locator("#tag").press("Enter").catch(() => {});
+    await shut(first);
+    assert.equal(saved().title, "Отклик изменён");
+    assert.equal(rows(`SELECT count(*) AS n FROM bookmark_tags WHERE bookmark_id = ${saved().id}`)[0].n, 1, "the tag is saved");
+    // With «show that a page is already saved» on, the button itself opens it. Two windows for one link are one.
+    await worker.evaluate(() => chrome.storage.local.set({ feedback: { known: true } }));
+    const click = () => worker.evaluate((tab) => globalThis.__clickedForTest(tab), { url: pageUrl, title: "Отклик", id: tabId });
+    const second = await editor(async () => void (await Promise.all([click(), click()])));
+    assert.equal(browser.pages().filter((p) => p.url().includes("/editor.html")).length, 1, "one window for a link");
+    const before = saved().revision;
+    await second.locator("#title").press("Escape").catch(() => {});
+    await shut(second);
+    assert.equal(saved().revision, before, "Esc changes nothing");
+    await worker.evaluate(() => chrome.storage.local.remove("feedback"));
     // «After saving» off: only the button answers.
     await worker.evaluate(() => chrome.storage.local.set({ feedback: { message: false, animate: false } }));
     assert.equal(await capture(pageUrl, "Отклик", tabId), "existing");
@@ -364,7 +401,9 @@ try {
   // app the same way; the shortcut is the browser's, the popup is set only
   // for one opening.
   const commands = await worker.evaluate(() => chrome.commands.getAll());
-  assert.equal(commands.find((c) => c.name === "quick-search")?.shortcut, "Alt+Shift+D");
+  // An empty one: this browser took the keys for itself (scripts/build-extension.mjs).
+  assert.equal(commands.find((c) => c.name === "quick-search")?.shortcut, "Alt+Shift+K");
+  assert.equal(commands.find((c) => c.name === "save-to-reading")?.shortcut, "Alt+Shift+L");
   await worker.evaluate(() => globalThis.__openSearchForTest());
   assert.equal(await worker.evaluate(() => chrome.action.getPopup({})), "", "the button saves again after the search");
   const search = await browser.newPage();
@@ -372,7 +411,8 @@ try {
   const results = search.locator("#results li");
   await search.getByText("Недавно сохранённые").waitFor();
   assert.equal(await results.count(), 5, "an empty query lists the latest saved");
-  await search.getByRole("button", { name: "Входящие 5" }).waitFor();
+  // The link edited above is sorted: an edit takes it out of the Inbox, as in the app.
+  await search.getByRole("button", { name: "Входящие 4" }).waitFor();
   await search.locator("#query").fill("очереди");
   await search.locator("#results li", { hasText: "Ждёт в очереди" }).waitFor();
   await until(async () => (await results.count()) === 1, "one match");
@@ -416,7 +456,7 @@ try {
   console.log(`${target.name}: ${userAgent.match(/(Edg|Chrome)\/[\d.]+/g)?.join(" ")}; ${notes.join("; ") || "extension loaded over CDP"}`);
   console.log(`cold capture (app started by the host) ${coldMs} ms; alarm delivered the queued link in ${retryS} s`);
   console.log(
-    `PASS ${target.name}: built MV3 package, native host, hello without starting the app, capture starts the app, duplicate, Save to Reading, queue when the library fails, browser restart, delivery by the alarm, host not registered, foreign id, send now, browser record, save feedback on the button and the page, already saved before a click, quick search`,
+    `PASS ${target.name}: built MV3 package, native host, hello without starting the app, capture starts the app, duplicate, Save to Reading, queue when the library fails, browser restart, delivery by the alarm, host not registered, foreign id, send now, browser record, save feedback on the button and the page, already saved before a click, the editor of a saved link, quick search`,
   );
 } finally {
   await browser?.close().catch(() => {});

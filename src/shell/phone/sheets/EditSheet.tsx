@@ -1,6 +1,7 @@
 import { type FormEvent, type KeyboardEvent, type MutableRefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AlertCircle, ChevronDown, Folder, Hash, Plus, Trash2, X } from "lucide-react";
 import { cleanTag, SEPARATORS, useCommaEnds } from "../../../components/library/Fields";
+import { changesOf } from "../../../services/bookmarkChanges";
 import { describeError } from "../../../services/errors";
 import { composing } from "../../../services/ime";
 import type { Bookmark } from "../../../types";
@@ -57,6 +58,8 @@ function EditForm({ bookmark }: { bookmark: Bookmark }) {
   const titleId = useId();
   const titleNote = useId();
   const titleField = useRef<HTMLTextAreaElement>(null);
+  /** The draft starts from this one, whatever `bookmark` becomes later. */
+  const [opened] = useState(bookmark);
   const [title, setTitle] = useState(bookmark.title);
   const [description, setDescription] = useState(bookmark.description ?? "");
   const [notes, setNotes] = useState(bookmark.notes ?? "");
@@ -100,7 +103,7 @@ function EditForm({ bookmark }: { bookmark: Bookmark }) {
     let saved = false;
     try {
       // Saved, the editor closes, and the sheet with it.
-      await app.saveEdit({ title: title.trim(), description, notes, collection_id: collection, tags: tagsToSave });
+      await app.saveEdit(changesOf(opened, { title, description, notes, collection_id: collection, tags: tagsToSave }));
       saved = true;
     } catch (err) {
       if (alive.current) setError(describeError(err));

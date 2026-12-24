@@ -189,7 +189,7 @@
     "placeholders": {
       "shortcut": {
         "content": "$1",
-        "example": "Alt+Shift+D"
+        "example": "Alt+Shift+K"
       }
     }
   },
@@ -320,7 +320,7 @@
     "message": "Bir sayfanın zaten kayıtlı olduğunu göster"
   },
   "settingKnownText": {
-    "message": "Koona Pin çalışırken düğme açtığınız her sayfayı bu bilgisayardaki kitaplığınızla karşılaştırır. Tarayıcı sekmelerinize erişim için bir kez izin ister; adresler yalnızca uygulamaya gider."
+    "message": "Koona Pin çalışırken düğme açtığınız her sayfayı bu bilgisayardaki kitaplığınızla karşılaştırır. Tarayıcı sekmelerinize erişim için bir kez izin ister; adresler yalnızca uygulamaya gider. Kayıtlı bir sayfada düğmeye tıklayınca bağlantı düzenlenmek üzere açılır."
   },
   "settingAnimate": {
     "message": "Düğmeyi canlandır"
@@ -540,5 +540,77 @@
   },
   "exportTabsFailed": {
     "message": "Dışa aktarma tamamlanamadı. Tekrar deneyin."
+  },
+  "editLink": {
+    "message": "Düzenle"
+  },
+  "menuEdit": {
+    "message": "Bağlantıyı düzenle"
+  },
+  "editorName": {
+    "message": "Başlık"
+  },
+  "editorCollection": {
+    "message": "Koleksiyon"
+  },
+  "editorNoCollection": {
+    "message": "Koleksiyon yok"
+  },
+  "editorTags": {
+    "message": "Etiketler"
+  },
+  "editorTagsPlaceholder": {
+    "message": "+ etiket"
+  },
+  "editorRemoveTag": {
+    "message": "$TAG$ etiketini kaldır",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "design"
+      }
+    }
+  },
+  "editorNotes": {
+    "message": "Not"
+  },
+  "editorCancel": {
+    "message": "İptal"
+  },
+  "editorSave": {
+    "message": "Kaydet"
+  },
+  "editorTitleRequired": {
+    "message": "Bir başlık ekleyin"
+  },
+  "editorClose": {
+    "message": "Kapat"
+  },
+  "editorFailed": {
+    "message": "Değişiklikler kaydedilemedi. Koona Pin'in çalıştığından emin olup yeniden deneyin."
+  },
+  "editorChanged": {
+    "message": "Siz düzenlerken Koona Pin'de değişenler: $FIELDS$. Yeni değerler gösteriliyor.",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "Başlık, Etiketler"
+      }
+    }
+  },
+  "editorNotSaved": {
+    "message": "Bu sayfa Koona Pin'de yok"
+  },
+  "editorNotSavedText": {
+    "message": "Önce kaydedin, sonra burada düzenleyebilirsiniz."
+  },
+  "editorGone": {
+    "message": "Bu bağlantı Koona Pin'de silindi veya adresi değişti, bu yüzden değişiklikleriniz kaydedilmedi. Saklamak istediklerinizi kopyalayın."
+  },
+  "editorUpdateApp": {
+    "message": "Bağlantıları düzenlemek için Koona Pin'i güncelleyin"
+  },
+  "editorUpdateAppText": {
+    "message": "Bu Koona Pin bağlantı kaydediyor ama henüz tarayıcıdan düzenleyemiyor. Kaydetme çalışmaya devam ediyor."
   }
 }

@@ -189,7 +189,7 @@
     "placeholders": {
       "shortcut": {
         "content": "$1",
-        "example": "Alt+Shift+D"
+        "example": "Alt+Shift+K"
       }
     }
   },
@@ -320,7 +320,7 @@
     "message": "Прикажи да је страница већ сачувана"
   },
   "settingKnownText": {
-    "message": "Дугме проверава сваку отворену страницу у вашој библиотеци на овом рачунару док Koona Pin ради. Прегледач једном тражи приступ картицама; адресе иду само апликацији."
+    "message": "Дугме проверава сваку отворену страницу у вашој библиотеци на овом рачунару док Koona Pin ради. Прегледач једном тражи приступ картицама; адресе иду само апликацији. На сачуваној страници клик на дугме отвара прозор за измену линка."
   },
   "settingAnimate": {
     "message": "Анимирај дугме"
@@ -540,5 +540,77 @@
   },
   "exportTabsFailed": {
     "message": "Извоз није могао бити завршен. Покушајте поново."
+  },
+  "editLink": {
+    "message": "Измени"
+  },
+  "menuEdit": {
+    "message": "Измени линк"
+  },
+  "editorName": {
+    "message": "Наслов"
+  },
+  "editorCollection": {
+    "message": "Колекција"
+  },
+  "editorNoCollection": {
+    "message": "Без колекције"
+  },
+  "editorTags": {
+    "message": "Ознаке"
+  },
+  "editorTagsPlaceholder": {
+    "message": "+ ознака"
+  },
+  "editorRemoveTag": {
+    "message": "Уклони ознаку $TAG$",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "design"
+      }
+    }
+  },
+  "editorNotes": {
+    "message": "Белешка"
+  },
+  "editorCancel": {
+    "message": "Откажи"
+  },
+  "editorSave": {
+    "message": "Сачувај"
+  },
+  "editorTitleRequired": {
+    "message": "Додајте наслов"
+  },
+  "editorClose": {
+    "message": "Затвори"
+  },
+  "editorFailed": {
+    "message": "Измене нису сачуване. Проверите да ли Koona Pin ради и покушајте поново."
+  },
+  "editorChanged": {
+    "message": "У међувремену је у Koona Pin промењено: $FIELDS$. Приказане су нове вредности.",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "Наслов, Ознаке"
+      }
+    }
+  },
+  "editorNotSaved": {
+    "message": "Ове странице нема у Koona Pin"
+  },
+  "editorNotSavedText": {
+    "message": "Прво је сачувајте, па ћете моћи да је измените овде."
+  },
+  "editorGone": {
+    "message": "Овај линк је у Koona Pin обрисан или му је промењена адреса, па измене нису сачуване. Копирајте оно што желите да задржите."
+  },
+  "editorUpdateApp": {
+    "message": "Ажурирајте Koona Pin да бисте мењали линкове"
+  },
+  "editorUpdateAppText": {
+    "message": "Овај Koona Pin чува линкове, али још не може да их мења из прегледача. Чување и даље ради."
   }
 }

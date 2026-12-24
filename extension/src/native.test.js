@@ -19,11 +19,11 @@ describe("native messaging", () => {
   });
 
   it("shows Safari's shortcut with Mac keys, the others' as given (NP-119)", () => {
-    expect(shownShortcut("Alt+Shift+D", "safari")).toBe("⌥⇧D");
+    expect(shownShortcut("Alt+Shift+K", "safari")).toBe("⌥⇧K");
     expect(shownShortcut("", "safari")).toBe("");
-    expect(shownShortcut("Alt+Shift+D", "chrome")).toBe("Alt+Shift+D");
-    expect(shownShortcut("⌥⇧D", "chrome")).toBe("⌥⇧D");
-    expect(shownShortcut("Alt+Shift+D", "firefox")).toBe("Alt+Shift+D");
+    expect(shownShortcut("Alt+Shift+K", "chrome")).toBe("Alt+Shift+K");
+    expect(shownShortcut("⌥⇧K", "chrome")).toBe("⌥⇧K");
+    expect(shownShortcut("Alt+Shift+K", "firefox")).toBe("Alt+Shift+K");
   });
 
   it("sends the protocol, version and host name with every message", async () => {

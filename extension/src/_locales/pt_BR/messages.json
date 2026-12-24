@@ -189,7 +189,7 @@
     "placeholders": {
       "shortcut": {
         "content": "$1",
-        "example": "Alt+Shift+D"
+        "example": "Alt+Shift+K"
       }
     }
   },
@@ -320,7 +320,7 @@
     "message": "Mostrar que uma página já está salva"
   },
   "settingKnownText": {
-    "message": "O botão compara cada página que você abre com a sua biblioteca neste computador enquanto o Koona Pin está em execução. O navegador pede acesso às suas guias uma vez; os endereços vão só para o aplicativo."
+    "message": "O botão compara cada página que você abre com a sua biblioteca neste computador enquanto o Koona Pin está em execução. O navegador pede acesso às suas guias uma vez; os endereços vão só para o aplicativo. Em uma página já salva, um clique no botão abre a janela para editar o link."
   },
   "settingAnimate": {
     "message": "Animar o botão"
@@ -540,5 +540,77 @@
   },
   "exportTabsFailed": {
     "message": "Não foi possível concluir a exportação. Tente novamente."
+  },
+  "editLink": {
+    "message": "Editar"
+  },
+  "menuEdit": {
+    "message": "Editar link"
+  },
+  "editorName": {
+    "message": "Título"
+  },
+  "editorCollection": {
+    "message": "Coleção"
+  },
+  "editorNoCollection": {
+    "message": "Sem coleção"
+  },
+  "editorTags": {
+    "message": "Tags"
+  },
+  "editorTagsPlaceholder": {
+    "message": "+ tag"
+  },
+  "editorRemoveTag": {
+    "message": "Remover a tag $TAG$",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "design"
+      }
+    }
+  },
+  "editorNotes": {
+    "message": "Nota"
+  },
+  "editorCancel": {
+    "message": "Cancelar"
+  },
+  "editorSave": {
+    "message": "Salvar"
+  },
+  "editorTitleRequired": {
+    "message": "Adicione um título"
+  },
+  "editorClose": {
+    "message": "Fechar"
+  },
+  "editorFailed": {
+    "message": "Não foi possível salvar as alterações. Verifique se o Koona Pin está em execução e tente de novo."
+  },
+  "editorChanged": {
+    "message": "Alterado no Koona Pin nesse meio-tempo: $FIELDS$. Os novos valores estão na tela.",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "Título, Tags"
+      }
+    }
+  },
+  "editorNotSaved": {
+    "message": "Esta página não está no Koona Pin"
+  },
+  "editorNotSavedText": {
+    "message": "Salve-a primeiro e depois você poderá editá-la aqui."
+  },
+  "editorGone": {
+    "message": "Este link foi excluído ou mudou de endereço no Koona Pin, e suas alterações não foram salvas. Copie o que quiser guardar."
+  },
+  "editorUpdateApp": {
+    "message": "Atualize o Koona Pin para editar links"
+  },
+  "editorUpdateAppText": {
+    "message": "Este Koona Pin salva links, mas ainda não os edita pelo navegador. Salvar continua funcionando."
   }
 }

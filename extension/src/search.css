@@ -232,6 +232,19 @@ li[aria-selected="true"] .title {
   color: var(--meta);
   font-size: 12px;
 }
+.keys {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+.keys button {
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--on-accent-soft);
+  font-size: 11px;
+}
 .date {
   flex: none;
   color: var(--subtle);

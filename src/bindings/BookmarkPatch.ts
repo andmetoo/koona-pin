@@ -6,6 +6,10 @@ import type { CollectionPatch } from "./CollectionPatch";
  */
 export type BookmarkPatch = { title?: string, description?: string, notes?: string, is_favorite?: boolean, tags?: Array<string>, 
 /**
+ * The tags the editor opened with: only what `tags` adds to them and takes off is written.
+ */
+tags_before?: Array<string>, 
+/**
  * The interface always sends it; a missing one keeps the collection.
  */
 collection: CollectionPatch, };

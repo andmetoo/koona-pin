@@ -189,7 +189,7 @@
     "placeholders": {
       "shortcut": {
         "content": "$1",
-        "example": "Alt+Shift+D"
+        "example": "Alt+Shift+K"
       }
     }
   },
@@ -320,7 +320,7 @@
     "message": "显示页面是否已保存"
   },
   "settingKnownText": {
-    "message": "Koona Pin 运行时，按钮会将你打开的每个页面与本机资料库进行比对。浏览器会请求一次标签页访问权限；地址只会发送给应用。"
+    "message": "Koona Pin 运行时，按钮会将你打开的每个页面与本机资料库进行比对。浏览器会请求一次标签页访问权限；地址只会发送给应用。在已保存的页面上点击按钮，会打开该链接的编辑窗口。"
   },
   "settingAnimate": {
     "message": "按钮动画"
@@ -540,5 +540,77 @@
   },
   "exportTabsFailed": {
     "message": "无法完成导出，请重试。"
+  },
+  "editLink": {
+    "message": "编辑"
+  },
+  "menuEdit": {
+    "message": "编辑链接"
+  },
+  "editorName": {
+    "message": "标题"
+  },
+  "editorCollection": {
+    "message": "合集"
+  },
+  "editorNoCollection": {
+    "message": "无合集"
+  },
+  "editorTags": {
+    "message": "标签"
+  },
+  "editorTagsPlaceholder": {
+    "message": "+ 标签"
+  },
+  "editorRemoveTag": {
+    "message": "移除标签 $TAG$",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "design"
+      }
+    }
+  },
+  "editorNotes": {
+    "message": "笔记"
+  },
+  "editorCancel": {
+    "message": "取消"
+  },
+  "editorSave": {
+    "message": "保存"
+  },
+  "editorTitleRequired": {
+    "message": "请添加标题"
+  },
+  "editorClose": {
+    "message": "关闭"
+  },
+  "editorFailed": {
+    "message": "无法保存更改。请确认 Koona Pin 正在运行，然后重试。"
+  },
+  "editorChanged": {
+    "message": "以下内容已在 Koona Pin 中更改：$FIELDS$。现显示新的内容。",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "标题, 标签"
+      }
+    }
+  },
+  "editorNotSaved": {
+    "message": "此页面不在 Koona Pin 中"
+  },
+  "editorNotSavedText": {
+    "message": "请先保存，然后即可在此编辑。"
+  },
+  "editorGone": {
+    "message": "此链接已在 Koona Pin 中被删除或更换了地址，因此你的更改未保存。请复制你想保留的内容。"
+  },
+  "editorUpdateApp": {
+    "message": "请更新 Koona Pin 以编辑链接"
+  },
+  "editorUpdateAppText": {
+    "message": "此 Koona Pin 可以保存链接，但还不能从浏览器中编辑。保存功能照常工作。"
   }
 }

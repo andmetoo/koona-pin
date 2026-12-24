@@ -1,13 +1,12 @@
 import { ext, systemName, t, textLanguage } from "./ext.js";
 import { talk } from "./native.js";
 import { answerState, collectionColor, shortDate, siteTile } from "./search-model.js";
+import { button, problemCard } from "./notice.js";
 
 // The button was given this popup only to open it once (Р-40): a click on it
 // saves the page again.
 void ext.action?.setPopup?.({ popup: "" })?.catch?.(() => {});
 
-// The site in the browser's language (NP-107).
-const DOWNLOAD = t("siteUrl");
 const get = (id) => document.getElementById(id);
 const query = get("query");
 const content = get("content");
@@ -138,6 +137,20 @@ function renderFilters() {
   filters.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
+/** The end of a row: when it was saved; on the chosen one, what the keys do. */
+function side(item, chosen) {
+  if (!chosen) return element("span", "date", shortDate(item.created_at, { language: textLanguage(), today: t("searchToday") }));
+  const keys = element("span", "keys");
+  const change = button(t("editLink"), (event) => {
+    event.stopPropagation();
+    void edit(item);
+  });
+  // Out of the Tab order, as the row is: Ctrl E from the field.
+  change.tabIndex = -1;
+  change.title = mac ? "⌘E" : "Ctrl E";
+  keys.append(change, element("kbd", "", `↵ ${t("searchOpen")}`));
+  return keys;
+}
 function row(item, index) {
   const node = element("li");
   node.id = `item-${index}`;
@@ -153,11 +166,7 @@ function row(item, index) {
   if (item.collection_id) meta.append(dot(collectionColor(item.collection_id, dark.matches)), element("span", "", collectionName(item.collection_id)));
   else if (item.inbox) meta.append(element("span", "", `· ${t("searchInbox")}`));
   text.append(element("div", "title", item.title || item.url), meta);
-  const side =
-    index === state.selected
-      ? element("kbd", "", `↵ ${t("searchOpen")}`)
-      : element("span", "date", shortDate(item.created_at, { language: textLanguage(), today: t("searchToday") }));
-  node.append(tile, text, side);
+  node.append(tile, text, side(item, index === state.selected));
   node.addEventListener("mousemove", () => select(index));
   node.addEventListener("click", (event) => open(item, event.shiftKey));
   return node;
@@ -222,37 +231,13 @@ function starting() {
   }
 }
 
-function button(text, onClick, className = "") {
-  const node = element("button", className, text);
-  node.type = "button";
-  node.addEventListener("click", onClick);
-  return node;
-}
-const download = () => void ext.tabs.create({ url: DOWNLOAD }).then(() => window.close());
-
 /** Why there are no results; saving keeps working in every case. */
 function problem(kind) {
   state.counts = null;
   state.items = [];
   filters.replaceChildren();
-  content.replaceChildren();
-  const [title, text, action, danger] = {
-    // On Linux the browser may be a sandbox that keeps an installed app out (sheet 40).
-    missing: linux
-      ? [t("statusSandbox"), t("statusSandboxText"), button(t("download"), download)]
-      : [t("statusMissing"), t("searchMissingText"), button(t("download"), download), true],
-    // The app is there but does not list this extension (NP-113): downloading it again does not help.
-    forbidden: [t("statusForbidden"), t("statusForbiddenText"), button(t("checkAgain"), () => void search()), true],
-    "update-app": [t("searchUpdateApp"), t("searchUpdateAppText"), button(t("searchUpdateButton"), download, "primary")],
-    "update-extension": [t("statusUpdate"), t("searchUpdateExtensionText"), null],
-    library: [t("searchLibrary"), t("searchLibraryText"), button(t("searchOpenApp"), showApp)],
-    unavailable: [t("searchUnavailable"), t("searchUnavailableText"), button(t("checkAgain"), () => void search())],
-  }[kind];
-  const notice = element("div", danger ? "notice danger" : "notice");
-  notice.setAttribute("role", "alert");
-  notice.append(element("p", "title", title), element("p", "text", text));
-  if (action) notice.append(action);
-  content.append(notice);
+  const words = { missing: t("searchMissingText"), updateApp: [t("searchUpdateApp"), t("searchUpdateAppText")] };
+  content.replaceChildren(problemCard(kind, { linux, again: () => void search(), showApp: () => void showApp(), words }));
 }
 
 function select(index) {
@@ -261,12 +246,7 @@ function select(index) {
   for (const node of content.querySelectorAll("li")) {
     const chosen = node.id === `item-${index}`;
     node.setAttribute("aria-selected", String(chosen));
-    const side = node.lastElementChild;
-    const item = state.items[Number(node.id.slice(5))];
-    const next = chosen
-      ? element("kbd", "", `↵ ${t("searchOpen")}`)
-      : element("span", "date", shortDate(item.created_at, { language: textLanguage(), today: t("searchToday") }));
-    side.replaceWith(next);
+    node.lastElementChild.replaceWith(side(state.items[Number(node.id.slice(5))], chosen));
     if (chosen) node.scrollIntoView({ block: "nearest" });
   }
   query.setAttribute("aria-activedescendant", `item-${index}`);
@@ -284,6 +264,11 @@ async function open(item, here) {
   if (here && fromTab) await ext.tabs.update(fromTab, { url: item.url });
   else if (here) await ext.tabs.update({ url: item.url });
   else await ext.tabs.create(fromWindow ? { url: item.url, windowId: fromWindow } : { url: item.url });
+  window.close();
+}
+/** The editor in a window of its own: this popup closes as soon as another window has the focus. */
+async function edit(item) {
+  await ext.runtime.sendMessage({ type: "open-editor", url: item.url });
   window.close();
 }
 async function showApp() {
@@ -306,6 +291,12 @@ document.addEventListener("keydown", async (event) => {
     if (chosen) await open(chosen, event.shiftKey);
   } else if (event.key === "Escape") {
     window.close();
+  } else if ((mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) && !event.shiftKey && !event.altKey && event.code === "KeyE" && (item || typing || asking)) {
+    // The browser's own Ctrl E goes to its address bar. On a Mac it is ⌘E: Ctrl E there is the end of the line.
+    event.preventDefault();
+    if (!(await current())) return;
+    const chosen = state.items[state.selected];
+    if (chosen) await edit(chosen);
   } else if ((event.ctrlKey || event.metaKey) && event.code === "KeyC" && item && query.selectionStart === query.selectionEnd) {
     // Ctrl C (⌘C on a Mac) copies the chosen link unless text in the field is selected.
     event.preventDefault();

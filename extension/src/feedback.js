@@ -188,7 +188,7 @@ export const TONES = {
  * so the page's CSP and Trusted Types have nothing to block. Returns whether
  * the system asks for less motion (the service worker cannot tell).
  */
-export function showMessage({ state, title, text, mascot, glyph, tones, label, lang = "en" }) {
+export function showMessage({ state, title, text, mascot, glyph, tones, label, edit, offer, lang = "en" }) {
   const ID = "koonapin-feedback";
   // The words are in the extension's language, not the page's: their system
   // font for Chinese, Japanese and Korean (NP-090).
@@ -270,9 +270,11 @@ export function showMessage({ state, title, text, mascot, glyph, tones, label, l
       el("div", { overflow: "hidden", "text-overflow": "ellipsis", "white-space": "nowrap", ...styles }),
       { textContent: value },
     );
+  // Beside the button there is less room: a long line wraps instead of losing its end.
+  const wrap = edit ? { "white-space": "normal", "text-wrap": "balance" } : {};
   words.append(
-    line(title, { "font-weight": "600", color: c.ink }),
-    line(text, { "margin-top": "2px", "font-size": "12px", color: c.muted }),
+    line(title, { "font-weight": "600", color: c.ink, ...wrap, ...(edit ? { "word-break": "keep-all", "overflow-wrap": "anywhere" } : {}) }),
+    line(text, { "margin-top": "2px", "font-size": "12px", color: c.muted, ...wrap }),
   );
   const status = el("div", {
     flex: "none",
@@ -298,11 +300,38 @@ export function showMessage({ state, title, text, mascot, glyph, tones, label, l
     mark.append(node);
   }
   status.append(mark);
-  card.append(art, words, status);
+  // «Edit» opens the link in the extension's own window; the page cannot press it (a closed shadow
+  // root, and only the person's click counts), and learns nothing from it.
+  let change = null;
+  if (edit) {
+    change = Object.assign(
+      el("button", {
+        all: "unset",
+        flex: "none",
+        padding: "6px 11px",
+        "border-radius": "7px",
+        background: dark ? "#3d3d35" : "#f2f1ec",
+        color: c.ink,
+        "font-size": "12px",
+        "font-weight": "500",
+        cursor: "pointer",
+      }),
+      { type: "button", textContent: edit },
+    );
+    // `all: unset` took the browser's own ring.
+    change.addEventListener("focus", () => change.matches(":focus-visible") && css(change, { outline: `2px solid ${c.ink}`, "outline-offset": "1px" }));
+    change.addEventListener("blur", () => css(change, { outline: "none" }));
+    // `chrome` in every browser: a page's element with the id «browser» would answer to that name.
+    change.addEventListener("click", (event) => {
+      if (event.isTrusted) void globalThis.chrome?.runtime?.sendMessage({ type: "edit", offer })?.catch?.(() => {});
+    });
+  }
+  card.append(art, words, change ?? status);
   root.append(card);
   (document.body ?? document.documentElement).append(host);
 
-  // In 150 ms, out after 3 s; the pointer over it keeps it, a click closes it.
+  // In 150 ms, out after 3 s, or 5 s with a button to reach; the pointer or the focus on it keeps it,
+  // a click closes it.
   let timer;
   const leave = () => {
     css(card, { opacity: "0" });
@@ -310,10 +339,12 @@ export function showMessage({ state, title, text, mascot, glyph, tones, label, l
   };
   const wait = () => {
     clearTimeout(timer);
-    timer = setTimeout(leave, 3000);
+    timer = setTimeout(leave, edit ? 5000 : 3000);
   };
   card.addEventListener("mouseenter", () => clearTimeout(timer));
   card.addEventListener("mouseleave", wait);
+  card.addEventListener("focusin", () => clearTimeout(timer));
+  card.addEventListener("focusout", wait);
   card.addEventListener("click", () => {
     clearTimeout(timer);
     host.remove();

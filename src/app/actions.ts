@@ -2,7 +2,7 @@ import { MutableRefObject, useEffect, useMemo, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { landInBundle } from "../components/bundle/Capsule";
 import { addedText, addView, bookmarksByIds } from "../components/bundle/actions";
-import type { BookmarkChanges } from "../components/library/BookmarkEditor";
+import type { BookmarkChanges } from "../services/bookmarkChanges";
 import type { BookmarkActions } from "../components/library/Bookmarks";
 import type { Arrows } from "../components/library/BookmarkList";
 import type { SelectionActions } from "../components/library/SelectionBar";
