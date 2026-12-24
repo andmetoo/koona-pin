@@ -72,9 +72,9 @@ fn failure(code: &str, message: &str) -> Value {
 
 fn relay(caller: Option<&str>, message: Value) -> Value {
     // What the person asked for starts the app: saving, searching from the
-    // popup (NP-082) and «Open Koona Pin». A hello does not open an app the
-    // user closed.
-    let starts = matches!(message["type"].as_str(), Some("capture" | "search" | "show"));
+    // popup (NP-082), editing a saved link and «Open Koona Pin». A hello does
+    // not open an app the user closed.
+    let starts = matches!(message["type"].as_str(), Some("capture" | "search" | "show" | "get_bookmark" | "update_bookmark"));
     let envelope = json!({ "caller": caller, "message": message });
     channel_client::ask(&envelope, starts)
         .unwrap_or_else(|_| failure("app_unavailable", "Koona Pin is not running or does not answer"))

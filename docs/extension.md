@@ -32,7 +32,7 @@ The app's "Connect a browser" dialog opens these pages: `installSources` in `src
 4. The app saves the link in one transaction and answers `created` or `existing` with the bookmark ID. Only a well-formed confirmation removes the item from the queue.
 5. On failure the item stays queued and is retried about once a minute (`alarms`), at browser start and on the next capture. Only `invalid_request` and `request_id_conflict` stop retries for an item. If the host is missing or the app does not accept this extension, the extension opens its options page, which explains the state.
 
-The button animates and shows a small status mark; a short message appears on the page through `scripting` on the active tab only (`feedback.js`, in a closed shadow root). The extension also says `hello` every 30 minutes and at browser start, so the app can show the browser as connected.
+The button animates and shows a small status mark; a short message appears on the page through `scripting` on the active tab only (`feedback.js`, in a closed shadow root), with «Edit» when the page is in the library. The extension also says `hello` every 30 minutes and at browser start, so the app can show the browser as connected.
 
 The end-to-end architecture, the protocol messages and the local channel are in [architecture.md](architecture.md#capture).
 
@@ -53,6 +53,21 @@ The page's own menu has «Save page to Reading» (on the page or a selection, ht
 `Alt+Shift+K` (the `quick-search` command) or the button's menu opens `search.html` as a one-time popup. It sends `search` messages to the app and opens results with `tabs.create` or `tabs.update`. Site icons are letters on coloured squares, so the popup makes no network requests.
 
 **The shortcuts' letters.** Chrome gives an extension no shortcut it uses itself, and says nothing: on Windows and Linux Chrome 159 already keeps `Alt+Shift+R` for itself, and Chrome 161 took `Alt+Shift+D` for «Duplicate tab». Up to 0.12.0 the extension asked for those two. A person who changed a shortcut keeps it; for the rest the browser sets the new one with the update. The letters to stay away from are in `scripts/build-extension.mjs`.
+
+### Editing a saved link
+
+`editor.html` changes a saved link's title, collection, tags and note in a small window of its own (`windows.create`, 420 pixels; a popup of the button would close at the first click outside, with everything typed). It opens from:
+
+- «Edit» in the message on the page, after a new save and for a page already saved;
+- «Edit» on the chosen result of the quick search, or `Ctrl+E` (`⌘E`);
+- «Edit link» in the button's menu;
+- a click on the button of a saved page, with «Show that a page is already saved» on. The app is asked again at the click, so a link deleted meanwhile is saved anew.
+
+There is no item in the page's own menu: with one more there, browsers fold all of them into a submenu, and saving to Reading takes a step more.
+
+The editor sends `get_bookmark` with the page's address, and `update_bookmark` with that address, the `revision` it showed and only the fields that changed ([architecture.md](architecture.md#protocol)). If the link changed in the app meanwhile, the app writes nothing and answers `conflict` with the values of now. An edit of a field nobody else touched is sent again with the new revision; for a field changed on both sides the editor shows the app's value and says so. The site's own title, which the app reads just after a save, is no such change: the typed one wins. A note over 50,000 characters is not shown and stays as it is.
+
+Nothing is queued: if the app does not answer, the window stays open with what was typed. The address waits in `storage.session` (memory only) under the window's key, never in the window's own address. The page cannot open the editor or choose the link: the message's button is in a closed shadow root and takes only a person's click, and the worker opens the address it offered to that tab itself. An app without these messages answers «Unknown message», and the editor says to update Koona Pin; the protocol stays 2, so saving goes on.
 
 ### Strings
 
@@ -96,6 +111,7 @@ What each API does in Safari, from MDN's browser-compat-data, Apple's documentat
 | `save-to-reading` command | `Alt+Shift+L` is Option+Shift+L; the active tab is asked for when the command comes without it. Not yet checked on a Mac. |
 | `quick-search` command | `Alt+Shift+K` is Option+Shift+K. Safari has no `commands.update`, `commands.onChanged` or shortcuts page, so the options page shows the shortcut without "Change". |
 | One-time search popup | Not used in Safari: `action.openPopup` exists but answers «Another popup is already open» with none open (checked in Safari on macOS 27). `search.html` opens in a 420-pixel `windows.create({ type: "popup" })` window centred over the page's window instead, with `?tab=&window=` so its links go to the page's tab and window. |
+| Editor of a saved link | The same window as the search. Without «Show that a page is already saved» the button always saves; the message, the search and the button's menu open the editor. Not yet checked on a Mac. |
 | Optional `tabs`, `permissions.request` | Supported, granted without a prompt. |
 | `options_ui` | Always opens in a tab; Safari → Settings → Extensions → Koona Pin → Settings. |
 | `_locales`, `i18n` | Supported, the same catalogs. |
@@ -109,7 +125,7 @@ Known limitations:
 - **Quick search** opens in a small window with Safari's title bar, not in a popover under the button: Safari's `action.openPopup` refuses with «Another popup is already open» even when none is. The shortcut is shown as `⌥⇧K`; Safari reports it as `Alt+Shift+K`.
 - **Storage right after a reinstall** of the unsigned build: Safari rejected small `storage.local.set` calls with «Exceeded storage quota» for a few minutes. The queue keeps the link and retries; the `lastSaved` note no longer fails a delivered link.
 
-**The native path.** Safari has no `app.koona.pin.json` and no `koonapin-host`. `runtime.sendNativeMessage` ignores the host name and goes to `SafariWebExtensionHandler` (`src-tauri/macos/safari`) in the app extension `Koona Pin.app/Contents/PlugIns/Koona Pin Safari.appex` (`app.koona.pin.safari`). The handler does what the host does: it writes the message unchanged in the host's envelope, `{"caller":"app.koona.pin.safari","message":…}`, as one line to a Unix socket the app binds in the app extension's own sandbox container (`~/Library/Containers/app.koona.pin.safari/Data/capture.sock`), and returns the app's line. For `capture`, `search` and `show` it starts a closed app hidden through `NSWorkspace` and waits up to the host's `START_WAIT`; it answers `app_unavailable` and `invalid_request` with the host's words. It adds no fields and keeps no queue: the extension's queue stays the only one. Why this channel and not an App Group, XPC or a sandbox exception: [macos-test.md](macos-test.md#safari). WebKit's own errors are mapped in `native.js`: "Native messaging is not supported" (no app extension to load) is `host_missing`; a canceled, crashed or failing handler and "Couldn't communicate with a helper application" are `host_failed`. A Safari user never reads about a host: a missing app extension says that Koona Pin isn't installed or is damaged, a failing one that Koona Pin didn't answer.
+**The native path.** Safari has no `app.koona.pin.json` and no `koonapin-host`. `runtime.sendNativeMessage` ignores the host name and goes to `SafariWebExtensionHandler` (`src-tauri/macos/safari`) in the app extension `Koona Pin.app/Contents/PlugIns/Koona Pin Safari.appex` (`app.koona.pin.safari`). The handler does what the host does: it writes the message unchanged in the host's envelope, `{"caller":"app.koona.pin.safari","message":…}`, as one line to a Unix socket the app binds in the app extension's own sandbox container (`~/Library/Containers/app.koona.pin.safari/Data/capture.sock`), and returns the app's line. For `capture`, `search`, `show`, `get_bookmark` and `update_bookmark` it starts a closed app hidden through `NSWorkspace` and waits up to the host's `START_WAIT`; it answers `app_unavailable` and `invalid_request` with the host's words. It adds no fields and keeps no queue: the extension's queue stays the only one. Why this channel and not an App Group, XPC or a sandbox exception: [macos-test.md](macos-test.md#safari). WebKit's own errors are mapped in `native.js`: "Native messaging is not supported" (no app extension to load) is `host_missing`; a canceled, crashed or failing handler and "Couldn't communicate with a helper application" are `host_failed`. A Safari user never reads about a host: a missing app extension says that Koona Pin isn't installed or is damaged, a failing one that Koona Pin didn't answer.
 
 ## Native host registration
 

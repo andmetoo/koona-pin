@@ -71,7 +71,7 @@ Until the library is open, database commands are refused and the capture channel
 
 1. The extension stores the link in its own queue (`storage.local`) with a `request_id`, then calls `runtime.sendNativeMessage("app.koona.pin", …)`.
 2. The browser starts `koonapin-host` and writes the message to its stdin (32-bit native-endian length + UTF-8 JSON, at most 1 MiB).
-3. The host forwards one JSON line `{ "caller": …, "message": … }` to the app over a local channel and writes the answer back. If the app is not running and the message is an action of the person (`capture`, `search`, `show`), the host starts `koonapin --autostart` detached and waits up to 10 s for the channel; otherwise it answers `app_unavailable`. `hello` and `lookup` never start the app.
+3. The host forwards one JSON line `{ "caller": …, "message": … }` to the app over a local channel and writes the answer back. If the app is not running and the message is an action of the person (`capture`, `search`, `show`, `get_bookmark`, `update_bookmark`), the host starts `koonapin --autostart` detached and waits up to 10 s for the channel; otherwise it answers `app_unavailable`. `hello` and `lookup` never start the app.
 4. The app (`capture.rs`) validates the URL (HTTP or HTTPS with a host, at most 8192 characters), and inserts the bookmark, its receipt and its tags in one transaction. With `reading: true` (Save to Reading, NP-125) the same transaction also puts the bookmark in Reading, as «Send to Reading» does, and the answer says `reading: true`. The answer is sent after commit: `created` or `existing`. A repeated `request_id` returns the stored receipt, so a lost answer never creates a duplicate.
 5. Metadata (title, description, preview image, icon, and the site's own name from `og:site_name`, `application-name` or `apple-mobile-web-app-title`, kept only when it is not just the domain) is fetched afterwards, outside the transaction (`metadata.rs`). It is applied only if the bookmark's revision has not changed, so a title the person typed in the meantime wins.
 
@@ -85,7 +85,14 @@ Until the library is open, database commands are refused and the capture channel
 
 ### Protocol
 
-The protocol version lives in `browsers::PROTOCOL` (Rust) and `extension/src/version.js` (extension); it is currently 2. Messages: `hello`, `capture`, `search` (quick search popup), `show` (bring the window forward), `lookup` ("is this page already saved"). A message with another protocol number gets `incompatible_protocol`, and the app tells the person which side to update.
+The protocol version lives in `browsers::PROTOCOL` (Rust) and `extension/src/version.js` (extension); it is currently 2. Messages: `hello`, `capture`, `search` (quick search popup), `show` (bring the window forward), `lookup` ("is this page already saved"), `get_bookmark` and `update_bookmark` (the extension's editor). A message with another protocol number gets `incompatible_protocol`, and the app tells the person which side to update.
+
+The editor's two messages (`extension_edit.rs`) find a link by its address, as `lookup` does, never by an id, and never in Trash:
+
+- `get_bookmark { url }` answers `saved: false`, or `saved: true` with `bookmark` (`url`, `domain`, `revision`, `title`, `tags`, `collection_id`, `notes`; `notes: null` when longer than 50,000 characters; `untouched` while nobody has sorted or edited the link), `collections` and the 1,000 most used `tags`.
+- `update_bookmark { url, revision, title?, tags?, collection_id?, notes? }` changes the fields sent and answers with the new `revision`. `collection_id: null` takes the link out of its collection. Another revision, a link gone or a collection gone writes nothing and answers `conflict` with what `get_bookmark` would say now. The edit goes through the journal as «Edit» does in the app: `Ctrl Z` undoes it, it syncs, and the open window shows it at once.
+
+An app before these messages answers `invalid_request`; the protocol number did not change, so such an app still saves.
 
 ### Browser status and registration
 

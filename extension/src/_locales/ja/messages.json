@@ -320,7 +320,7 @@
     "message": "保存済みのページを示す"
   },
   "settingKnownText": {
-    "message": "Koona Pin の実行中、ボタンは開いたページをこのコンピューターのライブラリと照合します。ブラウザーはタブへのアクセスを一度だけ求めます。アドレスはアプリにだけ送られます。"
+    "message": "Koona Pin の実行中、ボタンは開いたページをこのコンピューターのライブラリと照合します。ブラウザーはタブへのアクセスを一度だけ求めます。アドレスはアプリにだけ送られます。保存済みのページでボタンをクリックすると、リンクの編集画面が開きます。"
   },
   "settingAnimate": {
     "message": "ボタンのアニメーション"
@@ -540,5 +540,80 @@
   },
   "exportTabsFailed": {
     "message": "エクスポートを完了できませんでした。もう一度お試しください。"
+  },
+  "editLink": {
+    "message": "編集"
+  },
+  "menuEdit": {
+    "message": "リンクを編集"
+  },
+  "editorName": {
+    "message": "タイトル"
+  },
+  "editorCollection": {
+    "message": "コレクション"
+  },
+  "editorNoCollection": {
+    "message": "コレクションなし"
+  },
+  "editorTags": {
+    "message": "タグ"
+  },
+  "editorTagsPlaceholder": {
+    "message": "+ タグ"
+  },
+  "editorRemoveTag": {
+    "message": "タグ $TAG$ を削除",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "design"
+      }
+    }
+  },
+  "editorNotes": {
+    "message": "メモ"
+  },
+  "editorCancel": {
+    "message": "キャンセル"
+  },
+  "editorSave": {
+    "message": "保存"
+  },
+  "editorTitleRequired": {
+    "message": "タイトルを入力してください"
+  },
+  "editorClose": {
+    "message": "閉じる"
+  },
+  "editorFailed": {
+    "message": "変更を保存できませんでした。Koona Pin が起動しているか確認して、もう一度お試しください。"
+  },
+  "editorChanged": {
+    "message": "その間に Koona Pin で変更された項目：$FIELDS$。新しい内容を表示しています。",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "タイトル, タグ"
+      }
+    }
+  },
+  "editorNotSaved": {
+    "message": "このページは Koona Pin にありません"
+  },
+  "editorNotSavedText": {
+    "message": "先に保存すると、ここで編集できます。"
+  },
+  "editorGone": {
+    "message": "このリンクはもう Koona Pin にありません"
+  },
+  "editorGoneText": {
+    "message": "その間に削除されたため、変更は保存されませんでした。"
+  },
+  "editorUpdateApp": {
+    "message": "リンクを編集するには Koona Pin を更新してください"
+  },
+  "editorUpdateAppText": {
+    "message": "この Koona Pin はリンクを保存できますが、まだブラウザーからは編集できません。保存は引き続き使えます。"
   }
 }

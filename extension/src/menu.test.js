@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { EXPORT_TABS_ID, MENU_ID, READING_LINK_ID, READING_PAGE_ID, SEARCH_ID, onMenuClicked, readingTarget, registerMenu } from "./menu.js";
+import { EDIT_ID, EXPORT_TABS_ID, MENU_ID, READING_LINK_ID, READING_PAGE_ID, SEARCH_ID, onMenuClicked, readingTarget, registerMenu } from "./menu.js";
 
 const menus = () => ({ removeAll: vi.fn(async () => {}), create: vi.fn() });
 const WEB = ["http://*/*", "https://*/*"];
@@ -15,17 +15,19 @@ describe("toolbar button menu", () => {
     expect(firefox.removeAll).toHaveBeenCalledBefore(firefox.create);
     expect(firefox.create.mock.calls).toEqual([
       [{ id: SEARCH_ID, title: "menuSearch (Alt+Shift+K)", contexts: ["action"] }],
+      [{ id: EDIT_ID, title: "menuEdit", contexts: ["action"] }],
       [{ id: EXPORT_TABS_ID, title: "menuExportTabs", contexts: ["action"] }],
       [{ id: MENU_ID, title: "menuOptions", contexts: ["action"] }],
       ...readingItems("Alt+Shift+L"),
     ]);
   });
 
-  it("gives Chrome and Edge only the search, without a shortcut when none is set", async () => {
+  it("gives Chrome and Edge no settings item, and the search without a shortcut when none is set", async () => {
     const chrome = menus();
     await registerMenu(chrome, { shortcut: "" });
     expect(chrome.create.mock.calls).toEqual([
       [{ id: SEARCH_ID, title: "menuSearch", contexts: ["action"] }],
+      [{ id: EDIT_ID, title: "menuEdit", contexts: ["action"] }],
       [{ id: EXPORT_TABS_ID, title: "menuExportTabs", contexts: ["action"] }],
       ...readingItems(""),
     ]);
@@ -36,7 +38,7 @@ describe("toolbar button menu", () => {
     const safari = menus();
     await registerMenu(safari, { settings: true, named: true, exportTabs: false, shortcut: "⌥⇧K", readingShortcut: "⌥⇧L" });
     expect(safari.create.mock.calls.map(([item]) => item.id)).not.toContain(EXPORT_TABS_ID);
-    expect(safari.create.mock.calls.slice(2)).toEqual([
+    expect(safari.create.mock.calls.slice(3)).toEqual([
       [{ id: READING_PAGE_ID, title: "commandReading (⌥⇧L)", contexts: ["page", "selection"], documentUrlPatterns: WEB }],
       [{ id: READING_LINK_ID, title: "menuReadingLinkNamed", contexts: ["link"], targetUrlPatterns: WEB }],
     ]);
@@ -47,7 +49,8 @@ describe("toolbar button menu", () => {
     const openSearch = vi.fn();
     const saveToReading = vi.fn();
     const exportTabs = vi.fn();
-    const actions = { openOptions, openSearch, saveToReading, exportTabs };
+    const editPage = vi.fn();
+    const actions = { openOptions, openSearch, editPage, saveToReading, exportTabs };
     const tab = { id: 3, windowId: 9 };
     onMenuClicked({ menuItemId: "other" }, tab, actions);
     expect(openOptions).not.toHaveBeenCalled();
@@ -57,6 +60,9 @@ describe("toolbar button menu", () => {
     onMenuClicked({ menuItemId: MENU_ID }, tab, actions);
     onMenuClicked({ menuItemId: SEARCH_ID }, tab, actions);
     onMenuClicked({ menuItemId: EXPORT_TABS_ID }, tab, actions);
+    expect(editPage).not.toHaveBeenCalled();
+    onMenuClicked({ menuItemId: EDIT_ID }, tab, actions);
+    expect(editPage).toHaveBeenCalledExactlyOnceWith(tab);
     expect(openOptions).toHaveBeenCalledOnce();
     expect(openSearch).toHaveBeenCalledOnce();
     expect(exportTabs).toHaveBeenCalledWith(tab);
@@ -82,7 +88,7 @@ describe("Save to Reading in the page's menu (NP-125)", () => {
     const saveToReading = vi.fn();
     const firefox = { menuItemId: READING_LINK_ID, linkUrl: "https://other.example/post", linkText: "  A post  ", pageUrl: tab.url };
     onMenuClicked(firefox, tab, { saveToReading });
-    expect(saveToReading).toHaveBeenCalledWith({ id: 7, windowId: 2, url: "https://other.example/post", title: "A post" });
+    expect(saveToReading).toHaveBeenCalledWith({ id: 7, windowId: 2, url: "https://other.example/post", title: "A post", link: true });
     // Chrome and Edge give no link text: the queue names it by its site.
     expect(readingTarget({ menuItemId: READING_LINK_ID, linkUrl: "https://other.example/post" }, tab).title).toBe("");
   });

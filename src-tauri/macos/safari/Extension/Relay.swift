@@ -38,11 +38,11 @@ enum Relay {
         failure("app_unavailable", "Koona Pin is not running or does not answer")
     }
 
-    /// Saving, searching from the popup and «Open Koona Pin» start a closed app; a hello does not
+    /// Saving, searching from the popup, editing and «Open Koona Pin» start a closed app; a hello does not
     /// open an app the person closed (koonapin-host.rs `relay`).
     static func starts(_ message: Any?) -> Bool {
         guard let type = (message as? [String: Any])?["type"] as? String else { return false }
-        return ["capture", "search", "show"].contains(type)
+        return ["capture", "search", "show", "get_bookmark", "update_bookmark"].contains(type)
     }
 
     /// `{"caller":…,"message":…}` and a newline, keys in the host's order (sorted); nil when the message

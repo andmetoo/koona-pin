@@ -86,7 +86,7 @@ The extension works in Chrome or Edge 120+, Firefox 140+ (including ESR 140) and
 - **Firefox:** "Add to Firefox" on the [downloads page](https://koona.app/pin/downloads/#extension).
 - **Safari:** comes with the Mac app; turn it on in Safari → Settings → Extensions and allow it on websites.
 
-The toolbar button saves the page you are on, «Save to Reading» (right-click, or `Alt+Shift+L`) sends it straight to Reading, the search popup searches your library, and the toolbar button's right-click menu (and extension Options) exports the current window's open tabs as a `.kpin` list (Chrome, Edge and Firefox). Every browser is built from one source in [`extension/src`](extension/src).
+The toolbar button saves the page you are on, «Save to Reading» (right-click, or `Alt+Shift+L`) sends it straight to Reading, the search popup searches your library, «Edit» changes the title, collection, tags and note of a saved page without leaving the browser, and the toolbar button's right-click menu (and extension Options) exports the current window's open tabs as a `.kpin` list (Chrome, Edge and Firefox). Every browser is built from one source in [`extension/src`](extension/src).
 
 ## Privacy and where your data lives
 

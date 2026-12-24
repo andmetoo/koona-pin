@@ -320,7 +320,7 @@
     "message": "Indiquer qu’une page est déjà enregistrée"
   },
   "settingKnownText": {
-    "message": "Le bouton compare chaque page ouverte à votre bibliothèque sur cet ordinateur tant que Koona Pin fonctionne. Le navigateur demande une fois l’accès à vos onglets ; les adresses ne vont qu’à l’application."
+    "message": "Le bouton compare chaque page ouverte à votre bibliothèque sur cet ordinateur tant que Koona Pin fonctionne. Le navigateur demande une fois l’accès à vos onglets ; les adresses ne vont qu’à l’application. Sur une page déjà enregistrée, un clic sur le bouton ouvre le lien pour le modifier."
   },
   "settingAnimate": {
     "message": "Animer le bouton"
@@ -540,5 +540,80 @@
   },
   "exportTabsFailed": {
     "message": "Impossible de terminer l’exportation. Réessayez."
+  },
+  "editLink": {
+    "message": "Modifier"
+  },
+  "menuEdit": {
+    "message": "Modifier le lien"
+  },
+  "editorName": {
+    "message": "Titre"
+  },
+  "editorCollection": {
+    "message": "Collection"
+  },
+  "editorNoCollection": {
+    "message": "Aucune collection"
+  },
+  "editorTags": {
+    "message": "Étiquettes"
+  },
+  "editorTagsPlaceholder": {
+    "message": "+ étiquette"
+  },
+  "editorRemoveTag": {
+    "message": "Retirer l’étiquette $TAG$",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "design"
+      }
+    }
+  },
+  "editorNotes": {
+    "message": "Note"
+  },
+  "editorCancel": {
+    "message": "Annuler"
+  },
+  "editorSave": {
+    "message": "Enregistrer"
+  },
+  "editorTitleRequired": {
+    "message": "Ajoutez un titre"
+  },
+  "editorClose": {
+    "message": "Fermer"
+  },
+  "editorFailed": {
+    "message": "Impossible d’enregistrer les modifications. Vérifiez que Koona Pin est ouvert et réessayez."
+  },
+  "editorChanged": {
+    "message": "Modifié entre-temps dans Koona Pin : $FIELDS$. Les nouvelles valeurs sont affichées.",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "Titre, Étiquettes"
+      }
+    }
+  },
+  "editorNotSaved": {
+    "message": "Cette page n’est pas dans Koona Pin"
+  },
+  "editorNotSavedText": {
+    "message": "Enregistrez-la d’abord, puis vous pourrez la modifier ici."
+  },
+  "editorGone": {
+    "message": "Ce lien n’est plus dans Koona Pin"
+  },
+  "editorGoneText": {
+    "message": "Il a été supprimé entre-temps : vos modifications n’ont pas été enregistrées."
+  },
+  "editorUpdateApp": {
+    "message": "Mettez à jour Koona Pin pour modifier les liens"
+  },
+  "editorUpdateAppText": {
+    "message": "Ce Koona Pin enregistre les liens mais ne peut pas encore les modifier depuis le navigateur. L’enregistrement continue de fonctionner."
   }
 }

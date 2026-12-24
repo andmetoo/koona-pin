@@ -15,6 +15,7 @@ vi.mock("./native.js", () => ({
 }));
 
 const tabs = { create: vi.fn(async () => {}), update: vi.fn(async () => {}) };
+const sendMessage = vi.fn(async () => ({ ok: true }));
 const counts = { all: 3, inbox: 1, favorites: 0, collections: [] };
 const item = (id) => ({ id, url: `https://example.com/${id}`, title: id, domain: "example.com", created_at: "2026-10-01T00:00:00Z" });
 const results = (...ids) => ({ ok: true, items: ids.map(item), counts, more: false });
@@ -22,7 +23,7 @@ const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 const enter = () => document.getElementById("query").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
 
 beforeAll(async () => {
-  globalThis.chrome = { tabs, runtime: {} };
+  globalThis.chrome = { tabs, runtime: { sendMessage } };
   window.matchMedia = () => ({ matches: false, addEventListener() {} });
   window.close = vi.fn();
   Element.prototype.scrollIntoView = () => {};
@@ -89,5 +90,23 @@ describe("search page", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("Ctrl E and «Edit» on the chosen result open its editor, not the page", async () => {
+    const query = document.getElementById("query");
+    query.value = "edit";
+    query.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait(160);
+    answers.shift().resolve(results("first", "second"));
+    await wait();
+    const press = new KeyboardEvent("keydown", { key: "у", code: "KeyE", ctrlKey: true, bubbles: true, cancelable: true });
+    query.dispatchEvent(press);
+    await wait();
+    expect(press.defaultPrevented).toBe(true);
+    expect(sendMessage).toHaveBeenLastCalledWith({ type: "open-editor", url: "https://example.com/first" });
+    document.querySelector("#results li[aria-selected=true] button").click();
+    await wait();
+    expect(sendMessage).toHaveBeenCalledTimes(2);
+    expect(tabs.create).not.toHaveBeenCalled();
   });
 });

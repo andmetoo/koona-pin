@@ -320,7 +320,7 @@
     "message": "이미 저장한 페이지 표시"
   },
   "settingKnownText": {
-    "message": "Koona Pin이 실행 중일 때 버튼이 여는 페이지마다 이 컴퓨터의 라이브러리와 비교해요. 브라우저는 탭 접근 권한을 한 번 요청하며, 주소는 앱에만 전달돼요."
+    "message": "Koona Pin이 실행 중일 때 버튼이 여는 페이지마다 이 컴퓨터의 라이브러리와 비교해요. 브라우저는 탭 접근 권한을 한 번 요청하며, 주소는 앱에만 전달돼요. 저장된 페이지에서 버튼을 클릭하면 링크 편집 창이 열려요."
   },
   "settingAnimate": {
     "message": "버튼 애니메이션"
@@ -540,5 +540,80 @@
   },
   "exportTabsFailed": {
     "message": "내보내기를 완료하지 못했어요. 다시 시도하세요."
+  },
+  "editLink": {
+    "message": "편집"
+  },
+  "menuEdit": {
+    "message": "링크 편집"
+  },
+  "editorName": {
+    "message": "제목"
+  },
+  "editorCollection": {
+    "message": "컬렉션"
+  },
+  "editorNoCollection": {
+    "message": "컬렉션 없음"
+  },
+  "editorTags": {
+    "message": "태그"
+  },
+  "editorTagsPlaceholder": {
+    "message": "+ 태그"
+  },
+  "editorRemoveTag": {
+    "message": "태그 $TAG$ 제거",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "design"
+      }
+    }
+  },
+  "editorNotes": {
+    "message": "메모"
+  },
+  "editorCancel": {
+    "message": "취소"
+  },
+  "editorSave": {
+    "message": "저장"
+  },
+  "editorTitleRequired": {
+    "message": "제목을 입력하세요"
+  },
+  "editorClose": {
+    "message": "닫기"
+  },
+  "editorFailed": {
+    "message": "변경 사항을 저장하지 못했어요. Koona Pin이 실행 중인지 확인하고 다시 시도하세요."
+  },
+  "editorChanged": {
+    "message": "그사이 Koona Pin에서 바뀐 항목: $FIELDS$. 새 값을 표시해요.",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "제목, 태그"
+      }
+    }
+  },
+  "editorNotSaved": {
+    "message": "이 페이지는 Koona Pin에 없어요"
+  },
+  "editorNotSavedText": {
+    "message": "먼저 저장하면 여기에서 편집할 수 있어요."
+  },
+  "editorGone": {
+    "message": "이 링크는 더 이상 Koona Pin에 없어요"
+  },
+  "editorGoneText": {
+    "message": "그사이 삭제되어 변경 사항이 저장되지 않았어요."
+  },
+  "editorUpdateApp": {
+    "message": "링크를 편집하려면 Koona Pin을 업데이트하세요"
+  },
+  "editorUpdateAppText": {
+    "message": "이 Koona Pin은 링크를 저장할 수 있지만 아직 브라우저에서 편집할 수는 없어요. 저장은 계속 작동해요."
   }
 }

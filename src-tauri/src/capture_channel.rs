@@ -9,7 +9,9 @@
 use crate::{
     browsers::{self, Browser, CaptureProblem, CaptureStatus, Connections, PROTOCOL},
     capture::{self, CaptureRequest, CaptureResult},
-    db::Source,
+    db::{Bookmark, Source},
+    extension_edit::{self, Edit},
+    journal::Journal,
 };
 use chrono::{DateTime, Utc};
 use rusqlite::Connection;
@@ -89,6 +91,23 @@ enum Message {
         protocol: Option<u32>,
         url: String,
     },
+    /// The extension's editor opens: the link of an address and the names to
+    /// choose from. An app before it answers «Unknown message», and the
+    /// extension says to update; saving goes on, so the protocol stays 2.
+    #[serde(rename = "get_bookmark")]
+    GetBookmark {
+        #[serde(default)]
+        protocol: Option<u32>,
+        url: String,
+    },
+    /// «Save» in that editor.
+    #[serde(rename = "update_bookmark")]
+    UpdateBookmark {
+        #[serde(default)]
+        protocol: Option<u32>,
+        #[serde(flatten)]
+        edit: Edit,
+    },
 }
 
 pub struct Handled {
@@ -98,28 +117,37 @@ pub struct Handled {
     pub contact: bool,
     /// The extension asked to show the main window.
     pub show: bool,
+    /// A bookmark the extension's editor changed: the interface shows it.
+    pub changed: Option<Bookmark>,
+}
+
+impl Handled {
+    /// An answer alone: nothing saved, changed or to show.
+    pub(crate) fn answer(reply: Value, contact: bool) -> Self {
+        Handled { reply, saved: None, contact, show: false, changed: None }
+    }
 }
 
 pub(crate) fn failure(code: &str, message: &str) -> Value {
     json!({ "ok": false, "code": code, "message": message })
 }
 
+fn database_error(error: rusqlite::Error) -> Value {
+    failure("database_error", &error.to_string())
+}
+
 /// Everything the app does with one message, inside the caller's database lock.
 pub fn handle(
     conn: &Connection,
     connections: &mut Connections,
+    journal: &mut Journal,
     envelope: &Envelope,
     now: DateTime<Utc>,
 ) -> Handled {
     let message = match serde_json::from_value::<Message>(envelope.message.clone()) {
         Ok(message) => message,
         Err(_) => {
-            return Handled {
-                reply: failure("invalid_request", "Unknown message"),
-                saved: None,
-                contact: false,
-                show: false,
-            }
+            return Handled::answer(failure("invalid_request", "Unknown message"), false)
         }
     };
     // Searching is not a contact to record: a popup sends a message for
@@ -136,9 +164,11 @@ pub fn handle(
             browser,
             ..
         } => (*protocol, version.clone(), browser.as_deref().and_then(Browser::parse)),
-        Message::Search { protocol, .. } | Message::Show { protocol } | Message::Lookup { protocol, .. } => {
-            (*protocol, None, None)
-        }
+        Message::Search { protocol, .. }
+        | Message::Show { protocol }
+        | Message::Lookup { protocol, .. }
+        | Message::GetBookmark { protocol, .. }
+        | Message::UpdateBookmark { protocol, .. } => (*protocol, None, None),
     };
     let stamp = now.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
     // An incompatible extension is recorded too: the status tells the user to update.
@@ -156,45 +186,32 @@ pub fn handle(
         if contact {
             let _ = connections.save(conn);
         }
-        return Handled {
-            reply,
-            saved: None,
-            contact,
-            show: false,
-        };
+        return Handled::answer(reply, contact);
     }
     let handled = match message {
-        Message::Hello { .. } => Handled {
-            reply: json!({
+        Message::Hello { .. } => Handled::answer(
+            json!({
                 "ok": true,
                 "name": "Koona Pin",
                 "protocol": PROTOCOL,
                 "version": env!("CARGO_PKG_VERSION"),
             }),
-            saved: None,
             contact,
-            show: false,
-        },
-        Message::Search { query, filter, .. } => Handled {
-            reply: crate::quick_search::search(conn, &query, &filter)
-                .unwrap_or_else(|error| failure("database_error", &error.to_string())),
-            saved: None,
-            contact,
-            show: false,
-        },
-        Message::Show { .. } => Handled {
-            reply: json!({ "ok": true }),
-            saved: None,
-            contact,
-            show: true,
-        },
-        Message::Lookup { url, .. } => Handled {
-            reply: crate::quick_search::lookup(conn, &url)
-                .unwrap_or_else(|error| failure("database_error", &error.to_string())),
-            saved: None,
-            contact,
-            show: false,
-        },
+        ),
+        Message::Search { query, filter, .. } => {
+            Handled::answer(crate::quick_search::search(conn, &query, &filter).unwrap_or_else(database_error), contact)
+        }
+        Message::Show { .. } => Handled { show: true, ..Handled::answer(json!({ "ok": true }), contact) },
+        Message::Lookup { url, .. } => {
+            Handled::answer(crate::quick_search::lookup(conn, &url).unwrap_or_else(database_error), contact)
+        }
+        Message::GetBookmark { url, .. } => {
+            Handled::answer(extension_edit::read(conn, &url).unwrap_or_else(database_error), contact)
+        }
+        Message::UpdateBookmark { edit, .. } => {
+            let (reply, changed) = extension_edit::write(conn, journal, edit).unwrap_or_else(|e| (database_error(e), None));
+            Handled { changed, ..Handled::answer(reply, contact) }
+        }
         Message::Capture {
             request_id,
             url,
@@ -229,19 +246,9 @@ pub fn handle(
                     if saved.reading {
                         reply["reading"] = json!(true);
                     }
-                    Handled {
-                        reply,
-                        saved: Some(saved),
-                        contact,
-                        show: false,
-                    }
+                    Handled { saved: Some(saved), ..Handled::answer(reply, contact) }
                 }
-                Err(error) => Handled {
-                    reply: failure(error.code, &error.message),
-                    saved: None,
-                    contact,
-                    show: false,
-                },
+                Err(error) => Handled::answer(failure(error.code, &error.message), contact),
             }
         }
     };
@@ -302,6 +309,10 @@ pub(crate) mod tests {
         c.pragma_update(None, "foreign_keys", true).unwrap();
         crate::migrations::migrate(&mut c, None).unwrap();
         c
+    }
+    /// With a journal of its own; the editor's undo is tested in `extension_edit`.
+    pub(crate) fn handle(conn: &Connection, connections: &mut Connections, envelope: &Envelope, now: DateTime<Utc>) -> Handled {
+        super::handle(conn, connections, &mut Journal::default(), envelope, now)
     }
     fn envelope(message: Value) -> Envelope {
         Envelope {
@@ -383,6 +394,27 @@ pub(crate) mod tests {
         assert_eq!((back.reply["outcome"].as_str(), back.reply["restored"].as_bool()), (Some("created"), Some(true)));
         let status = browsers::status(&connections, None, now());
         assert_eq!(status.last_capture.unwrap().browser, Browser::Edge);
+    }
+
+    /// The editor's messages, as the extension sends them.
+    #[test]
+    fn the_editor_reads_and_changes_a_saved_link() {
+        let c = database();
+        let mut connections = Connections::default();
+        let url = "https://example.com/";
+        handle(&c, &mut connections, &envelope(capture("r1", url, "firefox")), now());
+        let read = handle(&c, &mut connections, &envelope(json!({ "type": "get_bookmark", "protocol": PROTOCOL, "version": "1", "browser": "firefox", "url": url })), now());
+        assert_eq!((&read.reply["bookmark"]["title"], read.contact), (&json!("Title"), false));
+        let message = json!({ "type": "update_bookmark", "protocol": PROTOCOL, "version": "1", "browser": "firefox",
+            "url": url, "revision": read.reply["bookmark"]["revision"], "title": "New", "collection_id": null });
+        let written = handle(&c, &mut connections, &envelope(message.clone()), now());
+        assert_eq!(written.reply["ok"], true, "{}", written.reply);
+        assert_eq!(written.changed.unwrap().title, "New");
+        assert_eq!(handle(&c, &mut connections, &envelope(message), now()).reply["code"], "conflict");
+        let old = handle(&c, &mut connections, &envelope(json!({ "type": "get_bookmark", "protocol": 1, "url": url })), now());
+        assert_eq!(old.reply["code"], "incompatible_protocol");
+        let half = handle(&c, &mut connections, &envelope(json!({ "type": "update_bookmark", "protocol": PROTOCOL, "url": url })), now());
+        assert_eq!(half.reply["code"], "invalid_request", "no revision");
     }
 
     #[test]

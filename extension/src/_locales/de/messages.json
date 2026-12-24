@@ -320,7 +320,7 @@
     "message": "Zeigen, dass eine Seite schon gespeichert ist"
   },
   "settingKnownText": {
-    "message": "Die Schaltfläche gleicht jede geöffnete Seite mit Ihrer Bibliothek auf diesem Computer ab, solange Koona Pin läuft. Der Browser fragt einmal nach Zugriff auf Ihre Tabs; Adressen gehen nur an die App."
+    "message": "Die Schaltfläche gleicht jede geöffnete Seite mit Ihrer Bibliothek auf diesem Computer ab, solange Koona Pin läuft. Der Browser fragt einmal nach Zugriff auf Ihre Tabs; Adressen gehen nur an die App. Auf einer gespeicherten Seite öffnet ein Klick auf die Schaltfläche das Fenster zum Bearbeiten des Links."
   },
   "settingAnimate": {
     "message": "Schaltfläche animieren"
@@ -540,5 +540,80 @@
   },
   "exportTabsFailed": {
     "message": "Export konnte nicht abgeschlossen werden. Versuchen Sie es erneut."
+  },
+  "editLink": {
+    "message": "Bearbeiten"
+  },
+  "menuEdit": {
+    "message": "Link bearbeiten"
+  },
+  "editorName": {
+    "message": "Titel"
+  },
+  "editorCollection": {
+    "message": "Sammlung"
+  },
+  "editorNoCollection": {
+    "message": "Keine Sammlung"
+  },
+  "editorTags": {
+    "message": "Tags"
+  },
+  "editorTagsPlaceholder": {
+    "message": "+ Tag"
+  },
+  "editorRemoveTag": {
+    "message": "Tag $TAG$ entfernen",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "design"
+      }
+    }
+  },
+  "editorNotes": {
+    "message": "Notiz"
+  },
+  "editorCancel": {
+    "message": "Abbrechen"
+  },
+  "editorSave": {
+    "message": "Speichern"
+  },
+  "editorTitleRequired": {
+    "message": "Geben Sie einen Titel ein"
+  },
+  "editorClose": {
+    "message": "Schließen"
+  },
+  "editorFailed": {
+    "message": "Die Änderungen wurden nicht gespeichert. Prüfen Sie, ob Koona Pin läuft, und versuchen Sie es erneut."
+  },
+  "editorChanged": {
+    "message": "Inzwischen in Koona Pin geändert: $FIELDS$. Jetzt sehen Sie die neuen Werte.",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "Titel, Tags"
+      }
+    }
+  },
+  "editorNotSaved": {
+    "message": "Diese Seite ist nicht in Koona Pin"
+  },
+  "editorNotSavedText": {
+    "message": "Speichern Sie sie zuerst, dann können Sie sie hier bearbeiten."
+  },
+  "editorGone": {
+    "message": "Dieser Link ist nicht mehr in Koona Pin"
+  },
+  "editorGoneText": {
+    "message": "Er wurde inzwischen gelöscht, daher wurden Ihre Änderungen nicht gespeichert."
+  },
+  "editorUpdateApp": {
+    "message": "Koona Pin aktualisieren, um Links zu bearbeiten"
+  },
+  "editorUpdateAppText": {
+    "message": "Dieses Koona Pin speichert Links, kann sie aber noch nicht aus dem Browser bearbeiten. Das Speichern funktioniert weiter."
   }
 }

@@ -13,6 +13,7 @@ pub mod dedupe;
 pub mod desktop;
 pub mod error;
 pub mod export;
+pub mod extension_edit;
 pub mod feedback;
 pub mod feeds;
 pub mod hash;

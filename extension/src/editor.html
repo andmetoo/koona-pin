@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- The editor of a saved link, in a window of its own. Texts come from _locales: editor.js fills every data-i18n* element. -->
+    <title data-i18n="menuEdit">Koona Pin</title>
+    <link rel="stylesheet" href="search.css" />
+    <link rel="stylesheet" href="editor.css" />
+    <link rel="stylesheet" href="languages.css" />
+  </head>
+  <body>
+    <main id="content" aria-live="polite"></main>
+    <form id="form" novalidate hidden>
+      <div class="page">
+        <span id="tile" class="tile" aria-hidden="true"></span>
+        <span id="address" class="address"></span>
+      </div>
+      <div role="status"><p id="note" class="changed" hidden></p></div>
+      <div id="fields" class="fields">
+        <div class="row">
+          <label for="title" data-i18n="editorName"></label>
+          <input id="title" class="box" type="text" maxlength="2000" autocomplete="off" aria-describedby="title-error" />
+          <p id="title-error" class="error" role="alert" hidden></p>
+        </div>
+        <div class="row">
+          <label for="collection" data-i18n="editorCollection"></label>
+          <div class="choice">
+            <span id="dot" class="dot" aria-hidden="true" hidden></span>
+            <select id="collection" class="box"></select>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+        </div>
+        <div class="row">
+          <label for="tag" data-i18n="editorTags"></label>
+          <div id="tags" class="box tags">
+            <input
+              id="tag"
+              type="text"
+              maxlength="200"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="suggestions"
+              autocomplete="off"
+              spellcheck="false"
+              data-i18n-placeholder="editorTagsPlaceholder"
+            />
+          </div>
+          <div id="suggestions" class="suggestions" role="listbox" data-i18n-label="editorTags"></div>
+        </div>
+        <div id="notes-row" class="row">
+          <label for="notes" data-i18n="editorNotes"></label>
+          <textarea id="notes" class="box" rows="3" maxlength="50000"></textarea>
+        </div>
+        <p id="failed" class="error" role="alert" hidden></p>
+      </div>
+      <footer>
+        <button id="open" type="button" class="link" data-i18n="searchOpenApp"></button>
+        <div class="actions">
+          <button id="cancel" type="button" data-i18n="editorCancel"></button>
+          <button id="save" type="submit" class="primary"><span data-i18n="editorSave"></span><kbd id="save-key" aria-hidden="true">↵</kbd></button>
+        </div>
+      </footer>
+    </form>
+    <script type="module" src="editor.js"></script>
+  </body>
+</html>

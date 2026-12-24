@@ -320,7 +320,7 @@
     "message": "Показывать, что страница уже сохранена"
   },
   "settingKnownText": {
-    "message": "Кнопка сверяет каждую открытую страницу с библиотекой на этом компьютере, пока Koona Pin запущен. Браузер один раз спросит доступ к вкладкам; адреса уходят только в приложение."
+    "message": "Кнопка сверяет каждую открытую страницу с библиотекой на этом компьютере, пока Koona Pin запущен. Браузер один раз спросит доступ к вкладкам; адреса уходят только в приложение. На сохранённой странице нажатие на кнопку открывает окно, где можно изменить ссылку."
   },
   "settingAnimate": {
     "message": "Анимировать кнопку"
@@ -540,5 +540,80 @@
   },
   "exportTabsFailed": {
     "message": "Не удалось завершить экспорт. Попробуйте ещё раз."
+  },
+  "editLink": {
+    "message": "Изменить"
+  },
+  "menuEdit": {
+    "message": "Изменить ссылку"
+  },
+  "editorName": {
+    "message": "Название"
+  },
+  "editorCollection": {
+    "message": "Коллекция"
+  },
+  "editorNoCollection": {
+    "message": "Без коллекции"
+  },
+  "editorTags": {
+    "message": "Теги"
+  },
+  "editorTagsPlaceholder": {
+    "message": "+ тег"
+  },
+  "editorRemoveTag": {
+    "message": "Убрать тег $TAG$",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "design"
+      }
+    }
+  },
+  "editorNotes": {
+    "message": "Заметка"
+  },
+  "editorCancel": {
+    "message": "Отмена"
+  },
+  "editorSave": {
+    "message": "Сохранить"
+  },
+  "editorTitleRequired": {
+    "message": "Добавьте название"
+  },
+  "editorClose": {
+    "message": "Закрыть"
+  },
+  "editorFailed": {
+    "message": "Не удалось сохранить изменения. Проверьте, что Koona Pin запущен, и попробуйте ещё раз."
+  },
+  "editorChanged": {
+    "message": "Пока окно было открыто, в Koona Pin изменилось: $FIELDS$. Показаны новые значения.",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "Название, Теги"
+      }
+    }
+  },
+  "editorNotSaved": {
+    "message": "Этой страницы нет в Koona Pin"
+  },
+  "editorNotSavedText": {
+    "message": "Сначала сохраните её, потом здесь можно будет её изменить."
+  },
+  "editorGone": {
+    "message": "Этой ссылки больше нет в Koona Pin"
+  },
+  "editorGoneText": {
+    "message": "Её успели удалить, поэтому изменения не сохранены."
+  },
+  "editorUpdateApp": {
+    "message": "Обновите Koona Pin, чтобы изменять ссылки"
+  },
+  "editorUpdateAppText": {
+    "message": "Эта версия Koona Pin сохраняет ссылки, но изменять их из браузера ещё не умеет. Сохранение работает."
   }
 }

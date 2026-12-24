@@ -320,7 +320,7 @@
     "message": "Show that a page is already saved"
   },
   "settingKnownText": {
-    "message": "The button checks every page you open against your library on this computer, while Koona Pin runs. The browser asks for access to your tabs once; addresses go only to the app."
+    "message": "The button checks every page you open against your library on this computer, while Koona Pin runs. The browser asks for access to your tabs once; addresses go only to the app. On a saved page, a click on the button opens the link for editing."
   },
   "settingAnimate": {
     "message": "Animate the button"
@@ -540,5 +540,80 @@
   },
   "exportTabsFailed": {
     "message": "Couldn't complete the export. Try again."
+  },
+  "editLink": {
+    "message": "Edit"
+  },
+  "menuEdit": {
+    "message": "Edit link"
+  },
+  "editorName": {
+    "message": "Title"
+  },
+  "editorCollection": {
+    "message": "Collection"
+  },
+  "editorNoCollection": {
+    "message": "No collection"
+  },
+  "editorTags": {
+    "message": "Tags"
+  },
+  "editorTagsPlaceholder": {
+    "message": "+ tag"
+  },
+  "editorRemoveTag": {
+    "message": "Remove tag $TAG$",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "design"
+      }
+    }
+  },
+  "editorNotes": {
+    "message": "Note"
+  },
+  "editorCancel": {
+    "message": "Cancel"
+  },
+  "editorSave": {
+    "message": "Save"
+  },
+  "editorTitleRequired": {
+    "message": "Add a title"
+  },
+  "editorClose": {
+    "message": "Close"
+  },
+  "editorFailed": {
+    "message": "Couldn't save the changes. Check that Koona Pin is running and try again."
+  },
+  "editorChanged": {
+    "message": "Changed in Koona Pin meanwhile: $FIELDS$. The new values are shown.",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "Title, Tags"
+      }
+    }
+  },
+  "editorNotSaved": {
+    "message": "This page isn't in Koona Pin"
+  },
+  "editorNotSavedText": {
+    "message": "Save it first, then you can edit it here."
+  },
+  "editorGone": {
+    "message": "This link is no longer in Koona Pin"
+  },
+  "editorGoneText": {
+    "message": "It was deleted meanwhile, so your changes weren't saved."
+  },
+  "editorUpdateApp": {
+    "message": "Update Koona Pin to edit links"
+  },
+  "editorUpdateAppText": {
+    "message": "This Koona Pin saves links but can't edit them from the browser yet. Saving keeps working."
   }
 }
