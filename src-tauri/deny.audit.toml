@@ -1,0 +1,13 @@
+# Known vulnerabilities in the Rust crates (docs/testing.md, «Known vulnerabilities»), checked every week
+# by .github/workflows/audit.yml:
+#   cargo deny --all-features --config deny.audit.toml check advisories
+# Apart from deny.toml, whose [graph] is the Apple builds only: here every platform counts.
+
+[advisories]
+# A crate nobody maintains is a failure only when we depend on it ourselves; one deep in Tauri's
+# Linux tree is Tauri's to replace.
+unmaintained = "workspace"
+yanked = "warn"
+ignore = [
+  { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, with no known vulnerability; the move to jiff is its own change" },
+]

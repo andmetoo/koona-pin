@@ -859,6 +859,28 @@ mod tests {
         assert!(repair(b"<a>&</a>").is_some(), "no declaration: UTF-8");
     }
 
+    /// RUSTSEC-2026-0650: arrays wrapped again and again in serde_json's private `RawValue` key, each
+    /// layer under its nesting limit. Before 1.0.157 reading it as a `Value` overflowed the stack and
+    /// took the app down.
+    fn wrapped(layers: usize) -> String {
+        (0..layers).fold("1".to_string(), |inner, _| {
+            let text = format!("{}{inner}{}", "[".repeat(120), "]".repeat(120)).replace('\\', "\\u005c").replace('"', "\\u0022");
+            format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#)
+        })
+    }
+
+    #[test]
+    fn json_feed_with_nesting_hidden_in_wrapped_text_does_not_crash() {
+        let json = format!(
+            r#"{{"version":"https://jsonfeed.org/version/1.1","title":"P","_x":{},"items":[{{"id":"a","url":"https://p.example.com/a","title":"A"}}]}}"#,
+            wrapped(300)
+        );
+        assert!(json.len() < MAX_BODY, "small enough to be read");
+        // The post is kept; only its picture, read apart from feed-rs, is given up.
+        let feed = parse(json.as_bytes(), &Url::parse("https://p.example.com/feed.json").unwrap()).unwrap();
+        assert_eq!(feed.items.len(), 1);
+    }
+
     #[test]
     fn json_feed_image_wins_over_an_absolute_banner() {
         let json = br#"{"version": "https://jsonfeed.org/version/1.1", "title": "P", "items": [

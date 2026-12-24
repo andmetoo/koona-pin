@@ -282,6 +282,10 @@ fn request(
 }
 
 /// rustls with ring and the webpki roots, built here so no process-wide provider is needed.
+/// rustls 0.23.48 deprecated its ring provider for having no post-quantum key exchange. ring stays:
+/// aws-lc-rs would add a C library to every platform's build, and what the relay carries is
+/// already encrypted end to end.
+#[allow(deprecated)]
 fn connector() -> Connector {
     let mut roots = rustls::RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());

@@ -24,7 +24,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { chmod, copyFile, cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { chmod, copyFile, cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, rmdir, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
@@ -305,6 +305,17 @@ async function compile() {
   console.log(`\n${path.relative(root, files.raw)}: ${await mb(files.raw)}\n${path.relative(root, files.appimage)}: ${await mb(files.appimage)}`);
 }
 
+/**
+ * Tauri's CLI puts its GStreamer plugin for `asset://` media into every .deb since 2.13. The app does not
+ * turn the asset protocol on, so nothing would load it: it leaves the tree, where the .rpm's file list
+ * and dpkg-shlibdeps do not know it. Only its own folder: a resource of the app beside it would stay.
+ */
+async function withoutMediaPlugin(tree) {
+  const own = path.join(tree, "usr", "lib", "koonapin");
+  await rm(path.join(own, "gstreamer-1.0"), { recursive: true, force: true });
+  if (existsSync(own) && !(await readdir(own)).length) await rmdir(own);
+}
+
 /** On Debian: Tauri's .deb repacked, with Depends from dpkg-shlibdeps. */
 async function deb() {
   need(files.raw, "--stage compile");
@@ -323,6 +334,7 @@ async function deb() {
   // Edge and Chromium are links to one file of the package, as Debian's own native hosts do.
   const repack = staged("deb");
   run("dpkg-deb", ["--raw-extract", files.raw, repack]);
+  await withoutMediaPlugin(repack);
   await mkdir(path.join(repack, path.dirname(SHARED)), { recursive: true });
   for (const at of etc) {
     await rename(path.join(repack, at), path.join(repack, SHARED));
@@ -401,6 +413,7 @@ async function rpm() {
   // Debian-only files go, the lib64 manifest of Fedora's Firefox comes.
   const tree = staged("rpm-tree");
   await extractDeb(files.raw, tree);
+  await withoutMediaPlugin(tree);
   await mkdir(path.join(tree, path.dirname(SHARED)), { recursive: true });
   // Debian wants a link between top-level folders absolute, rpm relative.
   for (const at of etc) {

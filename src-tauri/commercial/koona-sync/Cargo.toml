@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 # The same rusqlite as the app: one bundled SQLite links into the binary.
-rusqlite = { version = "0.41", features = ["bundled", "functions"] }
+rusqlite = { version = "0.43", features = ["bundled", "functions"] }
 # X25519, Ed25519, HKDF and ChaCha20-Poly1305; already in the tree through rustls and the app.
 ring = "0.17"
 serde = { version = "1.0", features = ["derive"] }
@@ -30,7 +30,7 @@ net = ["dep:tokio", "dep:tokio-tungstenite", "dep:rustls", "dep:webpki-roots", "
 
 [dev-dependencies]
 # The tests copy a migrated template library with SQLite's online backup API.
-rusqlite = { version = "0.41", features = ["backup"] }
+rusqlite = { version = "0.43", features = ["backup"] }
 # Convergence: random edits on several replicas, delivered in random order, end in one state.
 proptest = "1"
 # The relay client's test runs a local WebSocket server.

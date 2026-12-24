@@ -1,0 +1,37 @@
+name: Audit
+
+# Known vulnerabilities in the crates and npm packages the app ships (docs/testing.md, «Known
+# vulnerabilities»). Every week and by hand, not on pull requests: an advisory is news about code
+# already on main, and would fail changes that have nothing to do with it.
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust crates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: src-tauri/Cargo.toml
+          arguments: --all-features --config src-tauri/deny.audit.toml
+          command: check advisories
+
+  javascript:
+    name: npm packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun run audit
