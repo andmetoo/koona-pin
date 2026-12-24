@@ -41,6 +41,7 @@ document.addEventListener = (...args) => {
   listen(...args);
 };
 
+let again;
 const sendMessage = vi.fn(async () => ({ url: URL_ }));
 async function open(first, stored = async (key) => ({ [key]: { url: URL_ } })) {
   vi.resetModules();
@@ -49,7 +50,7 @@ async function open(first, stored = async (key) => ({ [key]: { url: URL_ } })) {
   talk.mockReset().mockResolvedValueOnce(first);
   globalThis.chrome = {
     tabs: { create: vi.fn(async () => {}) },
-    runtime: { sendMessage },
+    runtime: { sendMessage, onMessage: { addListener: (listener) => (again = () => listener({ type: "editor-again", key: "editor-1" })) } },
     storage: { session: { get: vi.fn(stored) } },
   };
   window.matchMedia = () => ({ matches: false, addEventListener() {} });
@@ -143,6 +144,24 @@ describe("the editor of a saved link", () => {
     await submit();
     expect([get("title").value, get("failed").hidden, get("fields").inert]).toEqual(["Mine", false, false]);
   });
+  it("reads the link again when «Edit» comes back, but never over something typed", async () => {
+    talk.mockResolvedValueOnce(reply({ title: "Now", revision: 9 }));
+    again();
+    await settle();
+    expect(get("title").value).toBe("Now");
+    // Typed while the answer is on its way.
+    let answer;
+    talk.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    again();
+    type(get("title"), "Mine");
+    answer(reply({ title: "Later", revision: 10 }));
+    await settle();
+    expect(get("title").value).toBe("Mine");
+    // Something typed: the app is not even asked.
+    talk.mockClear();
+    again();
+    expect(talk).not.toHaveBeenCalled();
+  });
   it("takes no typing while the app is saving", async () => {
     type(get("title"), "Mine");
     let answer;
@@ -191,6 +210,14 @@ describe("the editor of a saved link", () => {
 });
 
 describe("without a link to show", () => {
+  it("shows the link when «Edit» comes back to a window that said it was not saved", async () => {
+    await open({ ok: true, saved: false });
+    expect(get("content").textContent).toContain("editorNotSaved");
+    talk.mockResolvedValueOnce(reply());
+    again();
+    await settle();
+    expect([get("form").hidden, get("content").hidden, get("title").value]).toEqual([false, true, "FTS5"]);
+  });
   it("asks the worker for an address the browser did not store", async () => {
     await open(reply(), async () => ({}));
     expect(sendMessage).toHaveBeenCalledExactlyOnceWith({ type: "editor-address", key: "editor-1" });

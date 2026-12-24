@@ -269,7 +269,11 @@ const openEditor = (url) => (opening = opening.then(() => showEditor(url)).catch
 async function showEditor(url) {
   // A link already being edited: its window comes forward, with what was typed.
   const open = (await editors()).find(([, kept]) => kept.url === url);
-  if (Number.isInteger(open?.[1].window) && (await ext.windows.update(open[1].window, { focused: true }).then(() => true, () => false))) return;
+  if (Number.isInteger(open?.[1].window) && (await ext.windows.update(open[1].window, { focused: true }).then(() => true, () => false))) {
+    // What it shows may be old: «not saved» of a page saved since. No answer comes.
+    await ext.runtime.sendMessage({ type: "editor-again", key: open[0] }).catch(() => {});
+    return;
+  }
   const page = await ext.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
   const place = Number.isInteger(page?.left) ? { left: Math.round(page.left + (page.width - EDITOR.width) / 2), top: page.top + 80 } : null;
   const key = EDITOR_KEY + crypto.randomUUID();

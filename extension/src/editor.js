@@ -34,10 +34,12 @@ function instead(...nodes) {
   content.hidden = false;
   content.replaceChildren(...nodes);
 }
+/** Something typed or chosen in the fields that the app does not have. */
+const unsaved = () => !form.hidden && (!!tag.value.trim() || Object.keys(changes(state.shown, values())).length > 0);
 /** The app comes forward; an editor with something unsaved stays. */
 const showApp = async () => {
   await talk({ type: "show" });
-  if (form.hidden || (!tag.value.trim() && !Object.keys(changes(state.shown, values())).length)) window.close();
+  if (!unsaved()) window.close();
 };
 
 function problem(kind) {
@@ -49,6 +51,7 @@ const notSaved = () => instead(card(t("editorNotSaved"), t("editorNotSavedText")
 async function load() {
   // The app may be starting in the tray: say so if the answer is slow.
   const slow = setTimeout(() => {
+    if (!form.hidden) return;
     const line = document.createElement("p");
     line.className = "status";
     line.textContent = t("searchStarting");
@@ -56,11 +59,15 @@ async function load() {
   }, 300);
   const reply = await talk({ type: "get_bookmark", url: state.url });
   clearTimeout(slow);
+  // Typed while the shown link was being read again: that stays.
+  if (unsaved() || state.saving) return;
   const kind = answerState(reply);
   if (kind !== "results") return problem(kind);
   if (!reply.saved) return notSaved();
   take(reply);
   fill(reply.bookmark);
+  say("note", "");
+  say("failed", "");
   content.hidden = true;
   form.hidden = false;
   title.focus();
@@ -281,6 +288,10 @@ async function address() {
   if (kept[key]?.url) return kept[key].url;
   return (await ext.runtime.sendMessage({ type: "editor-address", key }).catch(() => null))?.url ?? "";
 }
+// «Edit» again for a link whose editor is open: the window comes forward, and shows the link as it is now.
+ext.runtime.onMessage?.addListener((message) => {
+  if (message?.type === "editor-again" && message.key === key && state.url && !unsaved() && !state.saving) void load();
+});
 void address().then((url) => {
   state.url = url;
   return url ? load() : notSaved();

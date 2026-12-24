@@ -63,6 +63,8 @@ The page's own menu has «Save page to Reading» (on the page or a selection, ht
 - «Edit link» in the button's menu;
 - a click on the button of a saved page, with «Show that a page is already saved» on. The app is asked again at the click, so a link deleted meanwhile is saved anew.
 
+A link has one editor: opening it again brings its window forward, and the window reads the link again unless something is typed in it.
+
 There is no item in the page's own menu: with one more there, browsers fold all of them into a submenu, and saving to Reading takes a step more.
 
 The editor sends `get_bookmark` with the page's address, and `update_bookmark` with that address, the `revision` it showed and only the fields that changed ([architecture.md](architecture.md#protocol)). If the link changed in the app meanwhile, the app writes nothing and answers `conflict` with the values of now. An edit of a field nobody else touched is sent again with the new revision; tags added and taken off are applied to the ones there now; for another field changed on both sides the editor shows the app's value and says so. If the link was deleted or its address replaced, the window says so and keeps what was typed, to be copied. The site's own title, which the app reads just after a save, is no such change: the typed one wins. A note over 50,000 characters is not shown and stays as it is.
