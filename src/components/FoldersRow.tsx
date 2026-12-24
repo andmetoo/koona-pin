@@ -15,9 +15,10 @@ import { Menu } from "./ui/Menu";
  * bucket, then one line a destination with its last copy or «Can't reach», and «×». A folder has its
  * folder icon; a bucket says its archive's size, and a lock when its archives are encrypted. The list
  * keeps the room of three lines whatever it holds and scrolls past them, so the dialog keeps its
- * height. The full path is in the hint of each line.
+ * height. The full path is in the hint of each line. `onWork` says while a folder is being added or the
+ * storage form is open: a dialog that changes its content by itself waits for it.
  */
-export function FoldersRow({ onError }: { onError: (text: string | null) => void }) {
+export function FoldersRow({ onError, onWork }: { onError: (text: string | null) => void; onWork?: (working: boolean) => void }) {
   const { t, i18n } = useTranslation();
   const [folders, setFolders] = useState<BackupFolder[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,6 +47,12 @@ export function FoldersRow({ onError }: { onError: (text: string | null) => void
       off();
     };
   }, []);
+
+  const working = busy || bucketForm;
+  useEffect(() => {
+    onWork?.(working);
+    return () => onWork?.(false);
+  }, [working]);
 
   const act = async (action: () => Promise<BackupFolder[] | void>) => {
     setBusy(true);

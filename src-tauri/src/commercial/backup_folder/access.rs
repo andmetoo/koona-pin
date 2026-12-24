@@ -49,6 +49,14 @@ mod scoped {
     use objc2_foundation::{NSData, NSError, NSURLBookmarkCreationOptions, NSURLBookmarkResolutionOptions, NSURL};
     use std::path::Path;
 
+    /// Whether two paths lead to one folder now, whatever their spelling: compared on the disk, as
+    /// only the disk knows whether case matters there.
+    fn one_folder(a: &Path, b: &Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        let id = |path: &Path| std::fs::metadata(path).ok().map(|m| (m.dev(), m.ino()));
+        id(a).is_some_and(|a| Some(a) == id(b))
+    }
+
     /// `NSFileNoSuchFileError` and `NSFileReadNoSuchFileError` of `NSCocoaErrorDomain`.
     const NO_SUCH_FILE: [isize; 2] = [4, 260];
 
@@ -70,8 +78,11 @@ mod scoped {
         }
     }
 
-    fn denied(error: &NSError) -> Denied {
-        if NO_SUCH_FILE.contains(&error.code()) && error.domain().to_string() == "NSCocoaErrorDomain" {
+    /// Whatever the error says, a folder that is not at its path is gone: a share that is offline
+    /// need not answer as a disk that was taken out does.
+    fn denied(error: &NSError, folder: &Path) -> Denied {
+        let missing = std::fs::symlink_metadata(folder).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+        if missing || (NO_SUCH_FILE.contains(&error.code()) && error.domain().to_string() == "NSCocoaErrorDomain") {
             Denied::Gone
         } else {
             Denied::NoAccess
@@ -99,7 +110,7 @@ mod scoped {
             let options = NSURLBookmarkResolutionOptions::WithSecurityScope | NSURLBookmarkResolutionOptions::WithoutUI | NSURLBookmarkResolutionOptions::WithoutMounting;
             // SAFETY: `stale` outlives the call.
             let url = unsafe { NSURL::URLByResolvingBookmarkData_options_relativeToURL_bookmarkDataIsStale_error(&NSData::from_vec(data), options, None, &mut stale) }
-                .map_err(|error| denied(&error))?;
+                .map_err(|error| denied(&error, folder))?;
             let now = url.to_file_path().ok_or(Denied::NoAccess)?;
             // A deleted folder is followed into the Trash, where a backup would go with it.
             if in_trash(&now) {
@@ -108,8 +119,8 @@ mod scoped {
             let scope = Scope::start(url).ok_or(Denied::NoAccess)?;
             // Renewed with the access held: the sandbox gives a bookmark only of what is open.
             let renewed = stale.as_bool().then(|| bookmark_of(&scope.0)).and_then(|made| made.map_err(|error| eprintln!("A backup folder's bookmark could not be renewed: {error}")).ok());
-            // The spelling the person picked stays while it is the same place.
-            let folder = if super::super::place(&now) == super::super::place(folder) { folder.to_path_buf() } else { now };
+            // The spelling the person picked stays while it still leads there.
+            let folder = if one_folder(&now, folder) { folder.to_path_buf() } else { now };
             Ok(work(&Open { folder, renewed }))
         })
     }
@@ -163,6 +174,26 @@ mod tests {
         fs::remove_dir_all(&picked).unwrap();
         assert_eq!(within(&picked, Some(&kept), |_| ()), Err(Denied::Gone));
         assert!(bookmark(&picked).is_err(), "nothing to keep access to");
+    }
+
+    /// On a disk where case matters the old spelling is no folder any more (run with `TMPDIR` on one).
+    #[test]
+    fn a_folder_renamed_only_in_case_still_opens() {
+        let home = folder("case");
+        let picked = home.join("Backups");
+        fs::create_dir(&picked).unwrap();
+        let kept = bookmark(&picked).unwrap();
+        fs::rename(&picked, home.join("backups")).unwrap();
+        let there = within(&picked, Some(&kept), |open| open.folder.is_dir());
+        assert_eq!(there, Ok(true));
+        let _ = fs::remove_dir_all(home);
+    }
+
+    /// Any error, for a folder that is not at its path: gone, and picking it again would not help.
+    #[test]
+    fn a_folder_that_is_not_there_is_gone_whatever_the_error() {
+        let offline = Path::new("/Volumes/koonapin-no-such-share/Backups");
+        assert_eq!(within(offline, Some("bm90IGEgYm9va21hcms="), |_| ()), Err(Denied::Gone));
     }
 
     #[test]

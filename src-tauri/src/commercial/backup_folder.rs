@@ -65,11 +65,15 @@ struct FolderEntry {
     /// That build only: the system gives no access to the folder, picking it again does.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     no_access: bool,
+    /// That build only: `failed` says the folder did not open, not that a copy failed there. It
+    /// goes as soon as the folder opens again, without waiting for the next copy.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    unopened: bool,
 }
 
 impl FolderEntry {
     fn new(folder: PathBuf) -> Self {
-        FolderEntry { id: new_id(), folder, last_copy: None, failed: false, written: Vec::new(), bookmark: None, no_access: false }
+        FolderEntry { id: new_id(), folder, last_copy: None, failed: false, written: Vec::new(), bookmark: None, no_access: false, unopened: false }
     }
 }
 
@@ -402,29 +406,50 @@ pub fn start(app: &AppHandle) {
     }
     app.manage(state);
     #[cfg(macstore)]
-    look_at_folders(app);
+    look_soon(app);
 }
 
-/// The access to each folder at start, on a thread of its own: a stale bookmark is renewed, a
-/// moved folder shows where it is, and one gone or refused says so before the next copy is due.
+/// [`look_at_folders`] on a thread of its own.
+#[cfg(macstore)]
+fn look_soon(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || look_at_folders(&app));
+}
+
+/// The access to each folder at start, whenever the list is asked for and before a folder is
+/// added: a stale bookmark is renewed, a moved folder shows where it is, one gone or refused says
+/// so before the next copy is due, and one that is back says that too.
 #[cfg(macstore)]
 fn look_at_folders(app: &AppHandle) {
-    let app = app.clone();
-    std::thread::spawn(move || {
-        let state = app.state::<BackupFolderState>();
-        for entry in state.get().destinations.iter().filter_map(Destination::folder) {
-            let looked = access::within(&entry.folder, entry.bookmark.as_deref(), |open| {
-                open.folder.is_dir().then(|| open.clone()).ok_or(access::Denied::Gone)
-            });
-            let known = matches!(&looked, Ok(Ok(open)) if open.folder == entry.folder && open.renewed.is_none() && !entry.no_access);
-            if !known {
-                let _ = state.update(&app, |s| match &looked {
-                    Ok(Ok(open)) => keep_open(s, &entry.id, &entry.folder, open),
-                    Ok(Err(denied)) | Err(denied) => deny(s, &entry.id, &entry.folder, *denied),
-                });
-            }
+    let state = app.state::<BackupFolderState>();
+    for entry in state.get().destinations.iter().filter_map(Destination::folder) {
+        let looked = access::within(&entry.folder, entry.bookmark.as_deref(), |open| open.folder.is_dir().then(|| open.clone()))
+            .and_then(|open| open.ok_or(access::Denied::Gone));
+        if is_news(entry, &looked) {
+            let _ = state.update(app, |s| take_look(s, entry, &looked));
         }
-    });
+    }
+}
+
+/// Whether a look at `entry` found anything its line does not say yet.
+#[cfg(any(macstore, test))]
+fn is_news(entry: &FolderEntry, looked: &Result<access::Open, access::Denied>) -> bool {
+    match looked {
+        Ok(open) => open.folder != entry.folder || open.renewed.is_some() || entry.no_access || entry.unopened,
+        Err(denied) => !entry.failed || entry.no_access != (*denied == access::Denied::NoAccess),
+    }
+}
+
+/// Keeps what a look at `entry` found, unless the folder was picked again meanwhile.
+#[cfg(any(macstore, test))]
+fn take_look(stored: &mut Stored, entry: &FolderEntry, looked: &Result<access::Open, access::Denied>) {
+    if entry_of(stored, &entry.id, &entry.folder).is_none_or(|now| now.bookmark != entry.bookmark) {
+        return;
+    }
+    match looked {
+        Ok(open) => keep_open(stored, &entry.id, &entry.folder, open),
+        Err(denied) => deny(stored, &entry.id, &entry.folder, *denied),
+    }
 }
 
 /// A `.part` this old belongs to a copy cut short (the app quit, the computer slept).
@@ -471,7 +496,8 @@ fn entry_of<'a>(stored: &'a mut Stored, id: &str, folder: &Path) -> Option<&'a m
     })
 }
 
-/// A folder that opened: where it is now, and its renewed bookmark.
+/// A folder that opened: where it is now, and its renewed bookmark. It is in reach again if only
+/// opening it had failed; a copy that failed there stays said until one succeeds.
 fn keep_open(stored: &mut Stored, id: &str, folder: &Path, open: &access::Open) {
     let Some(d) = entry_of(stored, id, folder) else {
         return;
@@ -481,11 +507,13 @@ fn keep_open(stored: &mut Stored, id: &str, folder: &Path, open: &access::Open) 
         d.bookmark.clone_from(&open.renewed);
     }
     d.no_access = false;
+    d.failed &= !std::mem::take(&mut d.unopened);
 }
 
 /// A folder that did not open.
 fn deny(stored: &mut Stored, id: &str, folder: &Path, denied: access::Denied) {
     if let Some(d) = entry_of(stored, id, folder) {
+        d.unopened |= !d.failed;
         d.failed = true;
         d.no_access = denied == access::Denied::NoAccess;
     }
@@ -497,6 +525,7 @@ fn record(stored: &mut Stored, id: &str, folder: &Path, result: &std::io::Result
     let Some(d) = entry_of(stored, id, folder) else {
         return;
     };
+    d.unopened = false;
     d.failed = result.is_err();
     if let Ok(name) = result {
         d.last_copy = Some(at);
@@ -606,7 +635,12 @@ fn copy_now(app: &AppHandle, id: &str) {
 // ── Commands ─────────────────────────────────────────────────────────────────
 
 #[tauri::command]
-pub fn get_backup_folders(state: State<'_, BackupFolderState>) -> Vec<BackupFolder> {
+pub fn get_backup_folders(app: AppHandle, state: State<'_, BackupFolderState>) -> Vec<BackupFolder> {
+    // A disk that came back since the start says so while the list is open, through the event.
+    #[cfg(macstore)]
+    look_soon(&app);
+    #[cfg(not(macstore))]
+    let _ = app;
     shown(&state.get())
 }
 
@@ -643,6 +677,10 @@ fn add_checked(app: &AppHandle, folder: PathBuf) -> Result<String, CommandError>
     let state = app.state::<BackupFolderState>();
     let paths = &app.state::<Arc<Library>>().paths;
     let _adding = state.adding.lock().map_err(CommandError::internal)?;
+    // A folder of the list renamed since the last look is known by its new name before the picked
+    // one is compared with it.
+    #[cfg(macstore)]
+    look_at_folders(app);
     let current = state.get();
     // Kept while the picker's own access lasts, before anything else is changed.
     #[cfg(macstore)]
@@ -692,6 +730,7 @@ fn renew(stored: &mut Stored, id: &str, folder: PathBuf, bookmark: String) {
         d.bookmark = Some(bookmark);
         d.failed = false;
         d.no_access = false;
+        d.unopened = false;
     }
 }
 
@@ -1092,6 +1131,64 @@ mod tests {
         assert_eq!(stored.folder_at(0).written, ["koonapin.auto-20261101-090000.db"]);
         assert_eq!(stored.folder_at(0).bookmark.as_deref(), Some("new"));
         let _ = fs::remove_dir_all(disk);
+    }
+
+    #[test]
+    fn a_folder_that_did_not_open_is_in_reach_once_it_opens_and_a_failed_copy_stays_said() {
+        let disk = PathBuf::from("/Volumes/Disk/Koona Pin");
+        let mut stored = Stored { destinations: vec![Destination::Folder(FolderEntry { bookmark: Some("b".into()), ..FolderEntry::new(disk.clone()) })], ..Stored::default() };
+        let id = stored.folder_at(0).id.clone();
+        let opened = Ok(access::Open { folder: disk.clone(), renewed: None });
+        let look = |stored: &mut Stored, looked: &Result<access::Open, access::Denied>| {
+            let entry = stored.folder_at(0).clone();
+            let news = is_news(&entry, looked);
+            take_look(stored, &entry, looked);
+            assert!(!is_news(stored.folder_at(0), looked), "said once");
+            (news, shown_of(stored, 0).unreachable, shown_of(stored, 0).no_access)
+        };
+        // The disk was not there at login, then it was; the same for access refused and given back.
+        assert_eq!(look(&mut stored, &opened), (false, false, None));
+        for (denied, no_access) in [(access::Denied::Gone, None), (access::Denied::NoAccess, Some(true))] {
+            assert_eq!(look(&mut stored, &Err(denied)), (true, true, no_access));
+            assert_eq!(look(&mut stored, &opened), (true, false, None));
+        }
+        // Gone, then refused, then open: one mark, cleared whole.
+        look(&mut stored, &Err(access::Denied::Gone));
+        look(&mut stored, &Err(access::Denied::NoAccess));
+        assert_eq!(look(&mut stored, &opened), (true, false, None));
+        // A copy that failed there (the disk is full) is not taken back by the folder opening.
+        record(&mut stored, &id, &disk, &Err(std::io::Error::other("full")), Utc::now());
+        assert_eq!(look(&mut stored, &opened), (false, true, None));
+        look(&mut stored, &Err(access::Denied::Gone));
+        assert!(look(&mut stored, &opened).1);
+    }
+
+    /// Renamed while the app runs, then picked under its new name: known, not a second line.
+    #[cfg(macstore)]
+    #[test]
+    fn a_renamed_folder_is_refused_as_the_one_in_the_list() {
+        let home = folder("renamed");
+        let (before, after) = (home.join("Backups"), home.join("Koona"));
+        fs::create_dir(&before).unwrap();
+        let bookmark = access::bookmark(&before).unwrap();
+        let mut stored = Stored { destinations: vec![Destination::Folder(FolderEntry { bookmark: Some(bookmark), ..FolderEntry::new(before.clone()) })], ..Stored::default() };
+        fs::rename(&before, &after).unwrap();
+        let library = home.join("library");
+        let taken = |stored: &Stored| refusal(&after, &[stored.folder_at(0).folder.clone()], &library, &library.join("backups")).is_some();
+        assert!(!taken(&stored), "by the old name it looks new");
+        let entry = stored.folder_at(0).clone();
+        take_look(&mut stored, &entry, &access::within(&entry.folder, entry.bookmark.as_deref(), Clone::clone));
+        assert!(taken(&stored));
+        let _ = fs::remove_dir_all(home);
+    }
+
+    #[test]
+    fn a_look_that_ends_after_the_folder_was_picked_again_changes_nothing() {
+        let mut stored = Stored { destinations: vec![Destination::Folder(FolderEntry { bookmark: Some("old".into()), ..FolderEntry::new("/Volumes/Disk".into()) })], ..Stored::default() };
+        let before = stored.folder_at(0).clone();
+        renew(&mut stored, &before.id, before.folder.clone(), "new".into());
+        take_look(&mut stored, &before, &Err(access::Denied::NoAccess));
+        assert!(!stored.folder_at(0).failed);
     }
 
     fn bucket_entry(id: &str) -> BucketEntry {

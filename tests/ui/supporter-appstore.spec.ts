@@ -264,3 +264,33 @@ test("Mac App Store: what the Apple Account owns has the backup folders, and one
   expect(await height(page)).toBe(tall);
   await shoot(page, info, "folders");
 });
+
+test("Mac App Store: a purchase the app learns of leaves the storage form open; the last failure is the one said", async ({ page }) => {
+  await openStore(page, { storeEntitled: "on", backupFolder: "many", restore: "nothing_to_restore" });
+  await page.locator("[data-plan-row]").click();
+  const active = page.getByRole("dialog", { name: "Supporter", exact: true });
+  const add = async (item: RegExp) => {
+    await active.getByRole("button", { name: "Add…" }).click();
+    await page.getByRole("menuitem", { name: item }).click();
+  };
+  // Every folder of the preview is in the list: refused, until the purchase is asked about.
+  await add(/^Folder…/);
+  await expect(active.getByRole("alert")).toContainText("in the list already");
+  await active.getByRole("button", { name: "Restore purchases" }).click();
+  await expect(active.getByRole("alert")).toHaveText("This Apple Account has no Supporter purchase to restore.");
+  await add(/^Folder…/);
+  await expect(active.getByRole("alert")).toContainText("in the list already");
+
+  // Back from the browser with the key: the app's own look at the purchases found one waiting for its email.
+  await add(/^S3-compatible storage…/);
+  const form = page.getByRole("dialog", { name: "Add S3-compatible storage" });
+  await form.getByLabel("Endpoint").fill("https://s3.eu-central.example.com");
+  await page.evaluate(async () => {
+    const { api } = await import("/src/services/api.ts");
+    localStorage.setItem("koonapin.demo.restore", "email");
+    await api.restoreAppStorePurchases();
+  });
+  await expect(form.getByLabel("Endpoint")).toHaveValue("https://s3.eu-central.example.com");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog", { name: "Paper, Sepia and the heart are on" })).toBeVisible();
+});
