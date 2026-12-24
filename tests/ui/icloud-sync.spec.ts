@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { mkdirSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { catalog, settingsGroup, text } from "../fixtures/app";
+import { catalog, failOnce, settingsGroup, text } from "../fixtures/app";
 
 // iCloud sync in the Mac App Store build (`capabilities.icloud_sync`): the choice between iCloud
 // and the relay, turning it on (a library of the account to join, or a new one), the overview with
@@ -385,6 +385,22 @@ test("deleting the iCloud copy goes through: sync is off", async ({ page }) => {
   await page.getByRole("button", { name: "Delete from iCloud", exact: true }).click();
   await expect(view(page.getByRole("dialog", { name: "Sync" }))).toHaveAttribute("data-icloud-view", "mode");
 });
+
+for (const language of ["en", "de", "fr", "pl", "ru", "ja"]) {
+  test(`${language}: a failure in the owner's Supporter panel is whole in the smallest window @languages`, { tag: "@languages" }, async ({ page }) => {
+    await openStore(page, { ...OWNER, backupFolder: "many" }, { language, viewport: { width: 800, height: 550 } });
+    await page.getByRole("button", { name: text(catalog(language), "supporter.badge"), exact: true }).click();
+    const panel = page.locator("dialog[open]").last();
+    await expect(panel.locator("[data-store-active]")).toBeVisible();
+    // The longest one: a payment the server could not be asked about.
+    await failOnce(page, "restoreAppStorePurchases", "network");
+    await panel.getByRole("button", { name: text(catalog(language), "phone.supporter.appstore.restore"), exact: true }).click();
+    await expect(panel.getByRole("alert")).toHaveText(text(catalog(language), "phone.supporter.play.unreachable"));
+    await expect(panel.getByRole("alert")).toBeInViewport({ ratio: 1 });
+    await expect(panel.getByRole("contentinfo").getByRole("button").last()).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: `test-results/note-${language}.png`, animations: "disabled" });
+  });
+}
 
 test("the Supporter panel of the App Store's owner: iCloud sync with no account, the email offered as optional", async ({ page }, info) => {
   await openStore(page, OWNER);

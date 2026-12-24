@@ -145,4 +145,37 @@ describe("api event multiplexer", () => {
     offSibling();
     consoleErr.mockRestore();
   });
+
+  it("asks for the backup folders only once their event is heard, and at once with no listener", async () => {
+    vi.resetModules();
+    vi.stubGlobal("window", { __TAURI_INTERNALS__: {} });
+    const { invoke } = await import("@tauri-apps/api/core");
+    const asked = vi.mocked(invoke).mockReset().mockResolvedValue([]);
+    const { api } = await import("./api");
+    await api.getBackupFolders();
+    expect(asked).toHaveBeenCalledTimes(1);
+
+    let heard = () => {};
+    tauri.listen.mockImplementationOnce((event, cb) => new Promise((resolve) => {
+      heard = () => {
+        tauri.callbacks.set(event, cb);
+        resolve(() => tauri.unlisten());
+      };
+    }));
+    const told = vi.fn();
+    const off = api.onBackupFolders(told);
+    // The answer to asking may be an event at once: it must find the listener there.
+    asked.mockImplementation(async () => {
+      tauri.callbacks.get("backup-folder")?.({ payload: ["looked"] });
+      return [];
+    });
+    const list = api.getBackupFolders();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(asked).toHaveBeenCalledTimes(1);
+    heard();
+    await list;
+    expect(asked).toHaveBeenCalledTimes(2);
+    expect(told).toHaveBeenCalledWith(["looked"]);
+    off();
+  });
 });

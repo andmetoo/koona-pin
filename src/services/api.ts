@@ -434,7 +434,11 @@ const native = {
   /** The system's sheet of this app's subscriptions. */
   manageAppStoreSubscriptions: () => call<void>("manage_appstore_subscriptions"),
   // Supporter's backups to folders of one's choice (commercial/backup_folder.rs); every call answers the whole list.
-  getBackupFolders: () => call<BackupFolder[]>("get_backup_folders"),
+  /** After a listener added before it is heard by Rust: asking makes the Mac App Store build look at the folders at once, and what it finds comes as an event. */
+  getBackupFolders: async () => {
+    await channels.get("backup-folder")?.promise;
+    return call<BackupFolder[]>("get_backup_folders");
+  },
   onBackupFolders: (callback: (folders: BackupFolder[]) => void) => subscription("backup-folder", callback),
   /** «×»: no more copies into that folder; what is there stays. */
   removeBackupFolder: (id: string) => call<BackupFolder[]>("remove_backup_folder", { id }),

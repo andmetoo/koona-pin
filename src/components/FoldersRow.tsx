@@ -37,11 +37,12 @@ export function FoldersRow({ onError, onWork }: { onError: (text: string | null)
 
   useEffect(() => {
     let alive = true;
-    void api.getBackupFolders().then((current) => alive && answered(current), () => {});
+    // The listener first: the list is asked for once it is heard, so no event falls between them.
     const off = api.onBackupFolders((list) => {
       told.current = true;
       setFolders(list);
     });
+    void api.getBackupFolders().then((current) => alive && answered(current), () => {});
     return () => {
       alive = false;
       off();
@@ -102,7 +103,16 @@ export function FoldersRow({ onError, onWork }: { onError: (text: string | null)
               icon: Folder,
               onSelect: () => void act(() => desktopOnly().addBackupFolder(t("supporter.folder.pickerTitle"))),
             },
-            { id: "bucket", label: t("supporter.folder.addBucket"), description: t("supporter.folder.addBucketHint"), icon: Lock, onSelect: () => setBucketForm(true) },
+            {
+              id: "bucket",
+              label: t("supporter.folder.addBucket"),
+              description: t("supporter.folder.addBucketHint"),
+              icon: Lock,
+              onSelect: () => {
+                onError(null);
+                setBucketForm(true);
+              },
+            },
           ]}
           onClose={() => setMenu(null)}
         />
