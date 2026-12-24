@@ -11,13 +11,13 @@ const readingItems = (shortcut) => [
 describe("toolbar button menu", () => {
   it("offers the quick search with its shortcut, and the settings where the button has no Options", async () => {
     const firefox = menus();
-    expect(await registerMenu(firefox, { settings: true, shortcut: "Alt+Shift+D", readingShortcut: "Alt+Shift+R" })).toBe(true);
+    expect(await registerMenu(firefox, { settings: true, shortcut: "Alt+Shift+K", readingShortcut: "Alt+Shift+L" })).toBe(true);
     expect(firefox.removeAll).toHaveBeenCalledBefore(firefox.create);
     expect(firefox.create.mock.calls).toEqual([
-      [{ id: SEARCH_ID, title: "menuSearch (Alt+Shift+D)", contexts: ["action"] }],
+      [{ id: SEARCH_ID, title: "menuSearch (Alt+Shift+K)", contexts: ["action"] }],
       [{ id: EXPORT_TABS_ID, title: "menuExportTabs", contexts: ["action"] }],
       [{ id: MENU_ID, title: "menuOptions", contexts: ["action"] }],
-      ...readingItems("Alt+Shift+R"),
+      ...readingItems("Alt+Shift+L"),
     ]);
   });
 
@@ -34,10 +34,10 @@ describe("toolbar button menu", () => {
 
   it("names the app in Safari, which shows the items without the extension's icon (#319)", async () => {
     const safari = menus();
-    await registerMenu(safari, { settings: true, named: true, exportTabs: false, shortcut: "⌥⇧D", readingShortcut: "⌥⇧R" });
+    await registerMenu(safari, { settings: true, named: true, exportTabs: false, shortcut: "⌥⇧K", readingShortcut: "⌥⇧L" });
     expect(safari.create.mock.calls.map(([item]) => item.id)).not.toContain(EXPORT_TABS_ID);
     expect(safari.create.mock.calls.slice(2)).toEqual([
-      [{ id: READING_PAGE_ID, title: "commandReading (⌥⇧R)", contexts: ["page", "selection"], documentUrlPatterns: WEB }],
+      [{ id: READING_PAGE_ID, title: "commandReading (⌥⇧L)", contexts: ["page", "selection"], documentUrlPatterns: WEB }],
       [{ id: READING_LINK_ID, title: "menuReadingLinkNamed", contexts: ["link"], targetUrlPatterns: WEB }],
     ]);
   });

@@ -14,8 +14,8 @@ export function browserName(scope = globalThis) {
 }
 
 /**
- * A command's shortcut as a Mac shows it. Chrome on a Mac already gives «⌥⇧D»;
- * Safari gives the manifest's «Alt+Shift+D» (NP-119), which no Mac key says.
+ * A command's shortcut as a Mac shows it. Chrome on a Mac already gives «⌥⇧K»;
+ * Safari gives the manifest's «Alt+Shift+K» (NP-119), which no Mac key says.
  */
 const macKeys = { Alt: "⌥", Shift: "⇧", Ctrl: "⌃", MacCtrl: "⌃", Command: "⌘" };
 export function shownShortcut(shortcut, browser = browserName()) {

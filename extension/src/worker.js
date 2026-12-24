@@ -256,8 +256,8 @@ function openSearch() {
     return result.status === "fulfilled";
   });
 }
-// «Save to Reading» (NP-125). Alt+Shift+R: R sends to Reading in the app;
-// Chrome, Edge, Firefox and Safari have nothing of their own on it.
+// «Save to Reading» (NP-125), Alt+Shift+L: not the app's R, which Chrome keeps
+// for itself with Alt+Shift (scripts/build-extension.mjs).
 const READING_COMMAND = "save-to-reading";
 /** The shortcuts the browser has now, by command; the person may have changed them. */
 async function shortcuts() {

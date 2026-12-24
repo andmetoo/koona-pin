@@ -364,7 +364,9 @@ try {
   // app the same way; the shortcut is the browser's, the popup is set only
   // for one opening.
   const commands = await worker.evaluate(() => chrome.commands.getAll());
-  assert.equal(commands.find((c) => c.name === "quick-search")?.shortcut, "Alt+Shift+D");
+  // An empty one: this browser took the keys for itself (scripts/build-extension.mjs).
+  assert.equal(commands.find((c) => c.name === "quick-search")?.shortcut, "Alt+Shift+K");
+  assert.equal(commands.find((c) => c.name === "save-to-reading")?.shortcut, "Alt+Shift+L");
   await worker.evaluate(() => globalThis.__openSearchForTest());
   assert.equal(await worker.evaluate(() => chrome.action.getPopup({})), "", "the button saves again after the search");
   const search = await browser.newPage();

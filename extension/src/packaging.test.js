@@ -19,7 +19,7 @@ describe("manifests", () => {
     expect(safari.background).toEqual({ scripts: ["worker.js"], type: "module", persistent: false });
     expect(safari.permissions).toEqual(["activeTab", "scripting", "storage", "alarms", "nativeMessaging", "menus", "unlimitedStorage"]);
     expect(safari.optional_permissions).toEqual(["tabs"]);
-    expect(safari.commands["quick-search"].suggested_key).toEqual({ default: "Alt+Shift+D" });
+    expect(safari.commands["quick-search"].suggested_key).toEqual({ default: "Alt+Shift+K" });
     expect(safari.options_ui).toEqual({ page: "options.html", open_in_tab: true });
     expect(safari.default_locale).toBe("en");
     expect(safari.browser_specific_settings).toEqual({ safari: { strict_min_version: safariMinVersion } });
@@ -38,11 +38,13 @@ describe("manifests", () => {
     for (const browser of [...browsers, ...localBrowsers]) {
       const { commands } = manifest(browser);
       expect(commands["save-to-reading"], browser).toEqual({
-        suggested_key: { default: "Alt+Shift+R" },
+        suggested_key: { default: "Alt+Shift+L" },
         description: "__MSG_commandReading__",
       });
       const keys = Object.values(commands).map((command) => command.suggested_key.default);
       expect(new Set(keys).size, browser).toBe(keys.length);
+      // Chromium's own with Alt+Shift on Windows and Linux: it gives an extension none of them.
+      for (const key of keys) expect(key, browser).toMatch(/^Alt\+Shift\+[^ABCDINPRTWXZ]$/);
       // Chrome takes at most four suggested shortcuts.
       expect(keys.length, browser).toBeLessThanOrEqual(4);
     }

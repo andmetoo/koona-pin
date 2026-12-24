@@ -63,11 +63,13 @@ export function manifest(browser, { dev = false, key } = {}) {
     // person turns it on, so installing and updating show no warning.
     optional_permissions: ["tabs"],
     action: { default_title: "__MSG_actionTitle__", default_icon: icons },
-    // Quick search (NP-082, Р-40). Ctrl+Shift+D is the browsers' own «bookmark all tabs».
+    // Quick search (NP-082, Р-40): K as in the app. Not a letter Chromium has with Alt+Shift itself, or a new
+    // install gets no shortcut: A B C D I N P R T W X Z on Windows and Linux (Chrome 161, chrome/browser/ui/
+    // accelerator_table.cc; D came with 161). packaging.test.js keeps to it.
     commands: {
-      "quick-search": { suggested_key: { default: "Alt+Shift+D" }, description: "__MSG_commandSearch__" },
-      // «Save to Reading» (NP-125); R as in the app. No browser has Alt+Shift+R.
-      "save-to-reading": { suggested_key: { default: "Alt+Shift+R" }, description: "__MSG_commandReading__" },
+      "quick-search": { suggested_key: { default: "Alt+Shift+K" }, description: "__MSG_commandSearch__" },
+      // «Save to Reading» (NP-125): L for «read later», as R is taken.
+      "save-to-reading": { suggested_key: { default: "Alt+Shift+L" }, description: "__MSG_commandReading__" },
     },
     icons,
     options_ui: { page: "options.html", open_in_tab: true },

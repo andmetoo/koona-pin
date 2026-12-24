@@ -20,7 +20,7 @@ Safari: расширение для Safari приходит внутри при�
 
 Название и краткое описание (до 132 символов) каталоги берут из `_locales` пакета (`extensionName`, `extensionDescription`): они меняются только новой версией расширения.
 
-Что на скриншотах: 1 — статья в браузере и сообщение «Saved to Koona Pin» в углу после нажатия кнопки; 2 — быстрый поиск (Alt+Shift+D) поверх страницы, выдача по библиотеке; 3 — библиотека в приложении; 4 — настройки расширения: связь с приложением, что показывать после сохранения.
+Что на скриншотах: 1 — статья в браузере и сообщение «Saved to Koona Pin» в углу после нажатия кнопки; 2 — быстрый поиск (Alt+Shift+K) поверх страницы, выдача по библиотеке; 3 — библиотека в приложении; 4 — настройки расширения: связь с приложением, что показывать после сохранения.
 
 ## Подробное описание
 
@@ -30,9 +30,9 @@ Safari: расширение для Safari приходит внутри при�
 Koona Pin is a desktop bookmark library. This extension adds one button to your browser: click it on any page, and the page goes to the Koona Pin app on your computer, into its Inbox.
 
 • One click saves the page's address and title. A short note in the corner of the page confirms it.
-• Save to Reading: right-click a page or a link and choose "Save page to Reading" or "Save link to Reading", or press Alt+Shift+R. The article goes to the app's Reading list, to read later in reading mode, and waits in the Inbox too.
+• Save to Reading: right-click a page or a link and choose "Save page to Reading" or "Save link to Reading", or press Alt+Shift+L. The article goes to the app's Reading list, to read later in reading mode, and waits in the Inbox too.
 • If Koona Pin is closed, saving a page starts it in the tray.
-• Alt+Shift+D searches your saved links right from the browser: all of them, the Inbox or Favorites.
+• Alt+Shift+K searches your saved links right from the browser: all of them, the Inbox or Favorites.
 • Optionally, the button shows when the page you are on is already saved.
 • Export open tabs as a shareable .kpin 1.1 list from the button's right-click menu or extension options (optional tabs permission, requested only when you run it).
 • If the app can't take a link at the moment, the link waits in the browser and is sent again by itself.
@@ -55,15 +55,15 @@ Save the current page or a link (its address and title) to the Koona Pin desktop
 
 | Разрешение | Текст |
 |---|---|
-| `activeTab` | `When the user clicks the toolbar button, chooses «Save page to Reading» in the page's right-click menu, or presses Alt+Shift+R, the extension reads the address and title of that tab to save it. It reads no other tabs and no page content.` |
-| `scripting` | `Right after the user saves a page (the toolbar button, the right-click menu or Alt+Shift+R), the extension shows a short note in the corner of that tab: saved, saved to Reading, already saved, waiting for the app, or not saved. It runs only on that tab, through activeTab, reads nothing from the page, and the note can be turned off in the extension settings.` |
+| `activeTab` | `When the user clicks the toolbar button, chooses «Save page to Reading» in the page's right-click menu, or presses Alt+Shift+L, the extension reads the address and title of that tab to save it. It reads no other tabs and no page content.` |
+| `scripting` | `Right after the user saves a page (the toolbar button, the right-click menu or Alt+Shift+L), the extension shows a short note in the corner of that tab: saved, saved to Reading, already saved, waiting for the app, or not saved. It runs only on that tab, through activeTab, reads nothing from the page, and the note can be turned off in the extension settings.` |
 | `tabs` (optional) | `Optional, requested only when the user turns on "Show that a page is already saved" in the extension settings, or runs "Share open tabs as .kpin list" to export the current window's open tabs into a local .kpin file. When checking saved status, the extension checks each opened page address against the user's own Koona Pin library on the same computer through native messaging; turning the setting off removes the permission. When exporting open tabs, URLs stay local in the browser unless the user chooses to share the file. Nothing is sent anywhere else.` |
 | `contextMenus` | `Adds "Find a link" and "Share open tabs as .kpin list" to the right-click menu of the extension's toolbar button, "Save page to Reading" to the right-click menu of web pages, and "Save link to Reading" to the right-click menu of links. "Find a link" opens search over the user's own Koona Pin library; "Share open tabs as .kpin list" exports the current window's web tabs as a portable .kpin file; the other two save that page or link to the Reading list of the Koona Pin app on the same computer. No other menus are changed.` |
 | `nativeMessaging` | `The saved link is delivered to the Koona Pin desktop app on the same computer through native messaging. The app's installer or package registers the native host; the extension talks to nothing else.` |
 | `storage` | `Links wait in local extension storage until the app confirms them, so nothing is lost while the app is unavailable. Also keeps the extension's settings and the time of the last save shown on the settings page.` |
 | `alarms` | `Retries delivery of waiting links once a minute, and tells the app every 30 minutes that the browser is still connected.` |
 
-Это все разрешения манифестов Chrome и Edge (`scripts/build-extension.mjs`): `activeTab`, `scripting`, `storage`, `alarms`, `nativeMessaging`, `contextMenus` и необязательное `tabs`; сочетания Alt+Shift+D и Alt+Shift+R — `commands`, разрешения не требуют. В Firefox вместо `contextMenus` — `menus` (те же пункты и ещё «Настройки» в меню кнопки) и `data_collection_permissions: none`. `unlimitedStorage` есть только в манифесте Safari (#315), в каталожных пакетах его нет.
+Это все разрешения манифестов Chrome и Edge (`scripts/build-extension.mjs`): `activeTab`, `scripting`, `storage`, `alarms`, `nativeMessaging`, `contextMenus` и необязательное `tabs`; сочетания Alt+Shift+K и Alt+Shift+L — `commands`, разрешения не требуют. В Firefox вместо `contextMenus` — `menus` (те же пункты и ещё «Настройки» в меню кнопки) и `data_collection_permissions: none`. `unlimitedStorage` есть только в манифесте Safari (#315), в каталожных пакетах его нет.
 
 **Remote code:** `No, I am not using remote code.`
 
@@ -81,14 +81,14 @@ To test it with the app (Windows 11, x64):
 2. Install this extension and pin its toolbar button.
 3. Open any web page, for example https://example.com, and click the Koona Pin button. The button animates and a short note appears in the corner of the page: "Saved to Koona Pin". The page appears in the app's Inbox. If the app was closed, it starts in the system tray.
 4. Click the button again on the same page: the note says the page is already saved, and no duplicate is created.
-5. Open another page, right-click it and choose "Save page to Reading" (or press Alt+Shift+R). The note says "Saved to Reading", and the page appears in the app's Reading list and in Inbox. Right-clicking a link offers "Save link to Reading" for the linked page.
-6. Alt+Shift+D (or "Find a link" in the button's right-click menu) opens a popup that searches the same local library.
+5. Open another page, right-click it and choose "Save page to Reading" (or press Alt+Shift+L). The note says "Saved to Reading", and the page appears in the app's Reading list and in Inbox. Right-clicking a link offers "Save link to Reading" for the linked page.
+6. Alt+Shift+K (or "Find a link" in the button's right-click menu) opens a popup that searches the same local library.
 7. Right-click the button → "Share open tabs as .kpin list" (or open Options → Bundle): grants the optional `tabs` permission when asked, and lets you download or copy a `.kpin` list of the current window's open HTTP/HTTPS tabs.
 8. Right-click the button → Options: the settings page shows that the extension is connected to the app.
 
 Without the app, clicking the button keeps the link in a local queue, and the settings page says that Koona Pin isn't installed, with a download link. This is expected.
 
-Permissions: activeTab and scripting are used only on the tab the user saves (the button, the page's right-click menu or Alt+Shift+R), to read its address and title and to show the note. contextMenus adds "Find a link" and "Share open tabs as .kpin list" to the button's menu and "Save page to Reading" / "Save link to Reading" to the menus of pages and links. tabs is optional and requested only if the user turns on "Show that a page is already saved" or exports open tabs as a .kpin list. nativeMessaging talks only to the Koona Pin app on the same computer.
+Permissions: activeTab and scripting are used only on the tab the user saves (the button, the page's right-click menu or Alt+Shift+L), to read its address and title and to show the note. contextMenus adds "Find a link" and "Share open tabs as .kpin list" to the button's menu and "Save page to Reading" / "Save link to Reading" to the menus of pages and links. tabs is optional and requested only if the user turns on "Show that a page is already saved" or exports open tabs as a .kpin list. nativeMessaging talks only to the Koona Pin app on the same computer.
 ```
 
 Строки про SmartScreen больше нет: установщик релиза подписан Certum (NP-041, `scripts/release-windows.mjs`).
