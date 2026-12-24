@@ -249,8 +249,19 @@ async function forgetOffers(tabId) {
   const kept = Object.entries(await ext.storage.session.get(null));
   await ext.storage.session.remove(kept.filter(([key, offer]) => key.startsWith(OFFER_KEY) && offer.tab === tabId).map(([key]) => key));
 }
+/** The editors' addresses again, for a browser that refuses to store them (Safari's «Exceeded storage quota»). */
+const openEditors = new Map();
+async function keepEditor(key, kept) {
+  openEditors.set(key, kept);
+  await ext.storage.session.set({ [key]: kept }).catch(() => {});
+}
+async function forgetEditors(keys) {
+  for (const key of keys) openEditors.delete(key);
+  await ext.storage.session.remove(keys).catch(() => {});
+}
 async function editors() {
-  return Object.entries(await ext.storage.session.get(null)).filter(([key]) => key.startsWith(EDITOR_KEY));
+  const stored = Object.entries(await ext.storage.session.get(null).catch(() => ({}))).filter(([key]) => key.startsWith(EDITOR_KEY));
+  return [...new Map([...stored, ...openEditors])];
 }
 let opening = Promise.resolve();
 /** One at a time: a double click must find the window of the first. */
@@ -262,14 +273,19 @@ async function showEditor(url) {
   const page = await ext.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
   const place = Number.isInteger(page?.left) ? { left: Math.round(page.left + (page.width - EDITOR.width) / 2), top: page.top + 80 } : null;
   const key = EDITOR_KEY + crypto.randomUUID();
-  await ext.storage.session.set({ [key]: { url } });
+  await keepEditor(key, { url });
   const editor = { url: ext.runtime.getURL(`editor.html?for=${key}`), type: "popup", ...EDITOR };
   // A place mostly off the screen is refused: then the browser chooses it.
-  const created = await ext.windows.create({ ...editor, ...place }).catch(() => ext.windows.create(editor));
-  await ext.storage.session.set({ [key]: { url, window: created?.id } });
+  try {
+    const created = await ext.windows.create({ ...editor, ...place }).catch(() => ext.windows.create(editor));
+    await keepEditor(key, { url, window: created?.id });
+  } catch (error) {
+    await forgetEditors([key]);
+    throw error;
+  }
 }
 ext.windows.onRemoved.addListener((id) => {
-  void editors().then((kept) => ext.storage.session.remove(kept.filter(([, { window }]) => window === id).map(([key]) => key)));
+  void editors().then((kept) => forgetEditors(kept.filter(([, { window }]) => window === id).map(([key]) => key)));
 });
 /** «Edit this link» of the button's menu; a page that is not there says so in the editor. */
 const editPage = (tab) => openEditor(tab?.url ?? "");
@@ -454,6 +470,9 @@ ext.runtime.onMessage.addListener((message, sender, respond) => {
       case "open-editor":
         await openEditor(String(message.url));
         return { ok: true };
+      // An editor whose address is not in the storage.
+      case "editor-address":
+        return { url: (await editors()).find(([key]) => key === message.key)?.[1].url ?? "" };
       default:
         throw new Error(t("errorUnknownAction"));
     }

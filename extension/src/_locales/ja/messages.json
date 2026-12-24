@@ -605,10 +605,7 @@
     "message": "先に保存すると、ここで編集できます。"
   },
   "editorGone": {
-    "message": "このリンクはもう Koona Pin にありません"
-  },
-  "editorGoneText": {
-    "message": "その間に削除されたため、変更は保存されませんでした。"
+    "message": "このリンクは Koona Pin で削除されたか、アドレスが変わったため、変更は保存されませんでした。残しておきたい内容はコピーしてください。"
   },
   "editorUpdateApp": {
     "message": "リンクを編集するには Koona Pin を更新してください"

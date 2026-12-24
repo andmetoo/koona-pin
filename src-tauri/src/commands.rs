@@ -350,6 +350,9 @@ pub struct BookmarkPatch {
     pub is_favorite: Option<bool>,
     #[ts(optional)]
     pub tags: Option<Vec<String>>,
+    /// The tags the editor opened with: only what `tags` adds to them and takes off is written.
+    #[ts(optional)]
+    pub tags_before: Option<Vec<String>>,
     /// The interface always sends it; a missing one keeps the collection.
     #[serde(default)]
     pub collection: CollectionPatch,
@@ -379,6 +382,13 @@ pub async fn update_bookmark(
         CollectionPatch::Set(id) => Some(Some(id)),
     };
     journaled(&app, &state, action, id, move |conn| {
+        let tags = match (patch.tags, patch.tags_before) {
+            (Some(tags), Some(before)) => {
+                let now = db::get_bookmark_by_id(conn, id)?.tags.unwrap_or_default();
+                Some(db::edited_tags(&now, &before, &tags))
+            }
+            (tags, _) => tags,
+        };
         db::update_bookmark_with_description(
             conn,
             id,
@@ -387,7 +397,7 @@ pub async fn update_bookmark(
             patch.notes,
             patch.is_favorite,
             collection,
-            patch.tags,
+            tags,
         )
     })
     .await

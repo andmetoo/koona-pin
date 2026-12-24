@@ -34,6 +34,10 @@ pub struct Edit {
     pub title: Option<String>,
     #[serde(default)]
     pub tags: Option<Vec<String>>,
+    /// The tags the editor showed. Sync adds and removes a tag without a new revision, so the list is
+    /// not written over the one there is now ([`db::edited_tags`]).
+    #[serde(default)]
+    pub tags_before: Option<Vec<String>>,
     /// `null` is «no collection»; left out, it stays.
     #[serde(default, deserialize_with = "given")]
     pub collection_id: Option<Option<i64>>,
@@ -116,8 +120,12 @@ pub fn write(conn: &Connection, journal: &mut Journal, edit: Edit) -> rusqlite::
         return conflict(conn);
     }
     let title = title.map(str::to_owned);
+    let tags = match (edit.tags, edit.tags_before) {
+        (Some(tags), Some(shown)) => Some(db::edited_tags(before.tags.as_deref().unwrap_or_default(), &shown, &tags)),
+        (tags, _) => tags,
+    };
     let (mut bookmarks, command) = journal.record(conn, Action::Edit, &[before.id], |conn| {
-        db::update_bookmark(conn, before.id, title, edit.notes, None, edit.collection_id, edit.tags).map(|b| vec![b])
+        db::update_bookmark(conn, before.id, title, edit.notes, None, edit.collection_id, tags).map(|b| vec![b])
     })?;
     let bookmark = bookmarks.remove(0);
     let reply = json!({ "ok": true, "revision": bookmark.revision });
@@ -183,6 +191,22 @@ mod tests {
         }
         let back = read(&conn, URL).unwrap();
         assert_eq!((&back["bookmark"]["title"], &back["bookmark"]["tags"]), (&json!("FTS5"), &json!(["sqlite"])));
+    }
+
+    /// Sync writes a tag's link and leaves the revision (`koona_sync`'s `set_link`).
+    #[test]
+    fn a_tag_that_came_by_sync_meanwhile_stays() {
+        let conn = library();
+        let at = revision(&conn);
+        let id = find(&conn, URL).unwrap().unwrap().id;
+        db::link_tags(&conn, id, &["work".into()], &db::now()).unwrap();
+        assert_eq!(revision(&conn), at);
+        let message = json!({ "url": URL, "revision": at, "tags": ["search"], "tags_before": ["sqlite"] });
+        let (reply, changed) = write(&conn, &mut Journal::default(), edit(message)).unwrap();
+        assert_eq!(reply["ok"], true);
+        let mut tags = changed.unwrap().tags.unwrap();
+        tags.sort();
+        assert_eq!(tags, ["search", "work"]);
     }
 
     #[test]

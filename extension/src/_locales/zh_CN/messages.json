@@ -605,10 +605,7 @@
     "message": "请先保存，然后即可在此编辑。"
   },
   "editorGone": {
-    "message": "此链接已不在 Koona Pin 中"
-  },
-  "editorGoneText": {
-    "message": "它已被删除，因此你的更改未保存。"
+    "message": "此链接已在 Koona Pin 中被删除或更换了地址，因此你的更改未保存。请复制你想保留的内容。"
   },
   "editorUpdateApp": {
     "message": "请更新 Koona Pin 以编辑链接"

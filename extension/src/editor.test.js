@@ -41,15 +41,16 @@ document.addEventListener = (...args) => {
   listen(...args);
 };
 
-async function open(first) {
+const sendMessage = vi.fn(async () => ({ url: URL_ }));
+async function open(first, stored = async (key) => ({ [key]: { url: URL_ } })) {
   vi.resetModules();
   for (const args of left) document.removeEventListener(...args);
   left = [];
   talk.mockReset().mockResolvedValueOnce(first);
   globalThis.chrome = {
     tabs: { create: vi.fn(async () => {}) },
-    runtime: {},
-    storage: { session: { get: vi.fn(async (key) => ({ [key]: { url: URL_ } })) } },
+    runtime: { sendMessage },
+    storage: { session: { get: vi.fn(stored) } },
   };
   window.matchMedia = () => ({ matches: false, addEventListener() {} });
   window.close = vi.fn();
@@ -81,7 +82,7 @@ describe("the editor of a saved link", () => {
     talk.mockResolvedValueOnce({ ok: true, revision: 4 });
     await submit();
     expect(talk).toHaveBeenLastCalledWith({
-      type: "update_bookmark", url: URL_, revision: 3, title: "SQLite FTS5", tags: ["sqlite", "database", "search", "unfinished"],
+      type: "update_bookmark", url: URL_, revision: 3, title: "SQLite FTS5", tags: ["sqlite", "database", "search", "unfinished"], tags_before: ["sqlite"],
     });
     expect(window.close).toHaveBeenCalledOnce();
   });
@@ -171,16 +172,30 @@ describe("the editor of a saved link", () => {
     expect(chips()).toEqual(["sqlite"]);
     expect(document.querySelector(".tag button")).toBe(stays);
   });
-  it("says the link was deleted meanwhile", async () => {
+  it("keeps what was typed when the link was deleted or got another address", async () => {
     type(get("title"), "Mine");
     talk.mockResolvedValueOnce({ ok: false, code: "conflict", saved: false });
     await submit();
-    expect(get("form").hidden).toBe(true);
-    expect(get("content").textContent).toContain("editorGone");
+    expect([get("form").hidden, get("title").value, get("failed").textContent]).toEqual([false, "Mine", "editorGone"]);
+    expect(window.close).not.toHaveBeenCalled();
+  });
+  it("sends the tags added here among the ones there now", async () => {
+    type(get("tag"), "rust,");
+    talk.mockResolvedValueOnce({ ...reply({ tags: ["sqlite", "phone"], revision: 8 }), ok: false, code: "conflict" }).mockResolvedValueOnce({ ok: true });
+    await submit();
+    expect(talk).toHaveBeenLastCalledWith({
+      type: "update_bookmark", url: URL_, revision: 8, tags: ["sqlite", "phone", "rust"], tags_before: ["sqlite", "phone"],
+    });
+    expect(window.close).toHaveBeenCalledOnce();
   });
 });
 
 describe("without a link to show", () => {
+  it("asks the worker for an address the browser did not store", async () => {
+    await open(reply(), async () => ({}));
+    expect(sendMessage).toHaveBeenCalledExactlyOnceWith({ type: "editor-address", key: "editor-1" });
+    expect(get("title").value).toBe("FTS5");
+  });
   it.each([
     [{ ok: false, code: "invalid_request" }, "editorUpdateApp"],
     [{ ok: true, saved: false }, "editorNotSaved"],

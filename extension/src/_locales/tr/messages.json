@@ -605,10 +605,7 @@
     "message": "Önce kaydedin, sonra burada düzenleyebilirsiniz."
   },
   "editorGone": {
-    "message": "Bu bağlantı artık Koona Pin'de yok"
-  },
-  "editorGoneText": {
-    "message": "Siz düzenlerken silindiği için değişiklikleriniz kaydedilmedi."
+    "message": "Bu bağlantı Koona Pin'de silindi veya adresi değişti, bu yüzden değişiklikleriniz kaydedilmedi. Saklamak istediklerinizi kopyalayın."
   },
   "editorUpdateApp": {
     "message": "Bağlantıları düzenlemek için Koona Pin'i güncelleyin"

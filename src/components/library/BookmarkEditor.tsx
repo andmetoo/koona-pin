@@ -2,6 +2,7 @@ import { FormEvent, Fragment, KeyboardEvent, useEffect, useRef, useState } from 
 import { AlertCircle, ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Bookmark, Collection } from "../../types";
+import { type BookmarkChanges, changesOf } from "../../services/bookmarkChanges";
 import { describeError } from "../../services/errors";
 import { shortcut } from "../../services/keys";
 import { Icon } from "../icons";
@@ -11,14 +12,6 @@ import { Kbd } from "../ui/Hint";
 import { Preview, SiteMark } from "./Bookmarks";
 import { CollectionSelect, TagInput } from "./Fields";
 import { shortUrl } from "../reader/BookmarkCardHeader";
-
-export interface BookmarkChanges {
-  title: string;
-  description?: string;
-  notes: string;
-  collection_id: number | null;
-  tags: string[];
-}
 
 /** The last `fieldRequest` an editor served (`useEditing` numbers them and never reuses one). */
 let servedFieldRequest = 0;
@@ -66,6 +59,8 @@ export function BookmarkEditor({
     target.focus();
     if (target instanceof HTMLTextAreaElement) target.setSelectionRange(target.value.length, target.value.length);
   }, [fieldRequest]);
+  /** The draft starts from this one, whatever `bookmark` becomes later. */
+  const [opened] = useState(bookmark);
   const [title, setTitle] = useState(bookmark.title);
   const [description, setDescription] = useState(bookmark.description ?? "");
   const [notes, setNotes] = useState(bookmark.notes ?? "");
@@ -86,7 +81,7 @@ export function BookmarkEditor({
     setSaving(true);
     setError("");
     try {
-      await onSave({ title: title.trim(), description, notes, collection_id: collection, tags });
+      await onSave(changesOf(opened, { title, description, notes, collection_id: collection, tags }));
     } catch (err) {
       setError(describeError(err));
     } finally {

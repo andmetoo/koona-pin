@@ -23,7 +23,7 @@ export const oneLine = (title) => title.replace(/\s+/g, " ").trim();
 const plain = (value) => (typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim() : value);
 const same = (a, b) => (Array.isArray(a) ? a.length === b.length && [...a].sort().join("\n") === [...b].sort().join("\n") : plain(a) === plain(b));
 
-/** The fields the person changed: only they go to the app. */
+/** The fields the person changed: only they go to the app, the tags with the ones shown (`tags_before`). */
 export function changes(shown, values) {
   const changed = {};
   for (const name of FIELDS) {
@@ -33,6 +33,7 @@ export function changes(shown, values) {
     const value = title ? oneLine(values.title) : values[name];
     if (!same(title ? oneLine(shown.title) : shown[name], value)) changed[name] = value;
   }
+  if (changed.tags) changed.tags_before = shown.tags;
   return changed;
 }
 
@@ -41,13 +42,19 @@ export function changes(shown, values) {
  * what the editor showed, `now` the fresh values. An edit of a field nobody else touched stays and can be
  * sent again; of a field changed on both sides the app's value is shown and named in `lost`, and so is a
  * chosen collection that is gone. A title that came from the site just after the save (`untouched`) does
- * not count: the one the person typed wins, as in the app.
+ * not count: the one the person typed wins, as in the app. Nor do tags: the ones added and taken off here
+ * are added to and taken off the ones there now.
  */
 export function merge(before, edits, now, collections = []) {
   const values = {};
   const lost = [];
   for (const name of FIELDS) {
     const mine = name in edits;
+    if (name === "tags" && mine) {
+      const kept = now.tags.filter((tag) => edits.tags.includes(tag) || !before.tags.includes(tag));
+      values.tags = [...kept, ...edits.tags.filter((tag) => !before.tags.includes(tag) && !kept.includes(tag))];
+      continue;
+    }
     const missing = name === "collection_id" && mine && edits[name] !== null && !collections.some((c) => c.id === edits[name]);
     const site = name === "title" && now.untouched;
     const theirs = missing || (!site && !same(before[name] ?? "", now[name] ?? ""));

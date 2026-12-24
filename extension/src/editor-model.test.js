@@ -8,7 +8,7 @@ describe("the editor's fields", () => {
   it("sends only what the person changed", () => {
     expect(changes(shown, same)).toEqual({});
     expect(changes(shown, { ...same, title: " SQLite FTS5 " })).toEqual({ title: "SQLite FTS5" });
-    expect(changes(shown, { ...same, collection_id: null, tags: [], notes: "" })).toEqual({ collection_id: null, tags: [], notes: "" });
+    expect(changes(shown, { ...same, collection_id: null, tags: [], notes: "" })).toEqual({ collection_id: null, tags: [], tags_before: shown.tags, notes: "" });
   });
   it("does not take a title's line breaks for an edit", () => {
     expect(changes({ ...shown, title: "FTS5\n  Extension" }, { ...same, title: "FTS5 Extension" })).toEqual({});
@@ -30,12 +30,16 @@ describe("the editor's fields", () => {
 describe("a change made in the app meanwhile", () => {
   const now = { ...shown, title: "From the app", revision: 5 };
   it("leaves the person's edits of other fields to be sent again", () => {
-    expect(merge(shown, { tags: ["new"] }, now)).toEqual({ values: { ...shown, title: "From the app", tags: ["new"] }, lost: [] });
+    expect(merge(shown, { tags: ["new"], tags_before: shown.tags }, now)).toEqual({ values: { ...shown, title: "From the app", tags: ["new"] }, lost: [] });
   });
   it("wins over an edit of the same field, and says so", () => {
     const { values, lost } = merge(shown, { title: "Mine", notes: "c" }, now);
     expect([values.title, values.notes, lost]).toEqual(["From the app", "c", ["title"]]);
     expect(merge(shown, { title: "From the app" }, now).lost).toEqual([]);
+  });
+  it("adds and takes off tags among the ones there now", () => {
+    const { values, lost } = merge(shown, { tags: ["sqlite", "new"] }, { ...now, tags: ["sqlite", "search", "from the phone"] });
+    expect([values.tags, lost]).toEqual([["sqlite", "from the phone", "new"], []]);
   });
   it("does not take the site's own title over a typed one", () => {
     expect(merge(shown, { title: "Mine" }, { ...now, untouched: true })).toMatchObject({ values: { title: "Mine" }, lost: [] });

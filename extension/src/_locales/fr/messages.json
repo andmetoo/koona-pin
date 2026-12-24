@@ -605,10 +605,7 @@
     "message": "Enregistrez-la d’abord, puis vous pourrez la modifier ici."
   },
   "editorGone": {
-    "message": "Ce lien n’est plus dans Koona Pin"
-  },
-  "editorGoneText": {
-    "message": "Il a été supprimé entre-temps : vos modifications n’ont pas été enregistrées."
+    "message": "Ce lien a été supprimé ou a changé d’adresse dans Koona Pin : vos modifications n’ont pas été enregistrées. Copiez ce que vous voulez garder."
   },
   "editorUpdateApp": {
     "message": "Mettez à jour Koona Pin pour modifier les liens"

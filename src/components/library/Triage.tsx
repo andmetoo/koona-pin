@@ -10,7 +10,7 @@ import { short, undoNotice } from "../../services/undo";
 import { Bookmark, BookmarkPage, Changed, Collection, PageCursor, Suggestion } from "../../types";
 import { Icon } from "../icons";
 import { Hint } from "../ui/Hint";
-import { BookmarkChanges } from "./BookmarkEditor";
+import type { BookmarkChanges } from "../../services/bookmarkChanges";
 import { PageTitle, pageRow, pageScrollInset, pageTop } from "../shell/PageTitle";
 import { Preview, SiteMark } from "./Bookmarks";
 import { TagField } from "./Fields";

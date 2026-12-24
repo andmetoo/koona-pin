@@ -2132,17 +2132,24 @@ export const demo = {
   },
   async updateBookmark(
     id: number,
-    data: {
+    { tags_before, ...data }: {
       title?: string;
       description?: string;
       notes?: string;
       is_favorite?: boolean;
       collection_id?: number | null;
       tags?: string[];
+      tags_before?: string[];
     },
   ) {
     const previous = bookmarks.find((b) => b.id === id);
     if (!previous) throw new CommandError("not_found", "Query returned no rows");
+    // As `db::edited_tags`: a tag that came meanwhile stays.
+    if (data.tags && tags_before) {
+      const { tags } = data;
+      const kept = (previous.tags ?? []).filter((tag) => tags.includes(tag) || !tags_before.includes(tag));
+      data = { ...data, tags: [...kept, ...tags.filter((tag) => !tags_before.includes(tag) && !kept.includes(tag))] };
+    }
     const now = new Date().toISOString();
     const cleanedDesc = data.description === undefined ? previous.description : data.description.trim() || null;
     // Any decision sorts the bookmark, as `update_bookmark` does.

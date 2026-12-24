@@ -605,10 +605,7 @@
     "message": "Guárdala primero y luego podrás editarla aquí."
   },
   "editorGone": {
-    "message": "Este enlace ya no está en Koona Pin"
-  },
-  "editorGoneText": {
-    "message": "Se eliminó mientras tanto, así que tus cambios no se guardaron."
+    "message": "Este enlace se eliminó o cambió de dirección en Koona Pin, así que tus cambios no se guardaron. Copia lo que quieras conservar."
   },
   "editorUpdateApp": {
     "message": "Actualiza Koona Pin para editar enlaces"

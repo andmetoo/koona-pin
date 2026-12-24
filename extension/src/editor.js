@@ -45,7 +45,6 @@ function problem(kind) {
   instead(problemCard(kind, { linux, again: () => void load(), showApp: () => void showApp(), words }));
 }
 const notSaved = () => instead(card(t("editorNotSaved"), t("editorNotSavedText"), button(t("editorClose"), () => window.close())));
-const gone = () => instead(card(t("editorGone"), t("editorGoneText"), button(t("editorClose"), () => window.close())));
 
 async function load() {
   // The app may be starting in the tray: say so if the answer is slow.
@@ -179,15 +178,16 @@ async function save() {
       const reply = await talk({ type: "update_bookmark", url: state.url, revision: state.shown.revision, ...edits });
       if (reply.ok) return window.close();
       if (reply.code !== "conflict") return say("failed", t("editorFailed"));
-      if (!reply.saved) return gone();
+      // Deleted, or its address replaced after a link check: what was typed stays, to be copied.
+      if (!reply.saved) return say("failed", t("editorGone"));
       const before = state.shown;
       const merged = merge(before, edits, reply.bookmark, reply.collections);
       take(reply);
       fill(merged.values);
       if (merged.lost.length) {
-        const names = { title: "editorName", collection_id: "editorCollection", tags: "editorTags", notes: "editorNotes" };
+        const names = { title: "editorName", collection_id: "editorCollection", notes: "editorNotes" };
         const list = new Intl.ListFormat(language, { type: "conjunction" }).format(merged.lost.map((field) => t(names[field])));
-        focus = { title, collection_id: collection, tags: tag, notes }[merged.lost[0]];
+        focus = { title, collection_id: collection, notes }[merged.lost[0]];
         return say("note", t("editorChanged", list));
       }
     }
@@ -275,7 +275,13 @@ get("open").addEventListener("click", () => void showApp());
 
 translate();
 const key = new URLSearchParams(location.search).get("for");
-void ext.storage.session.get(key).then((kept) => {
-  state.url = kept[key]?.url ?? "";
-  return state.url ? load() : notSaved();
+/** From the worker itself when the browser refused to store it. */
+async function address() {
+  const kept = await ext.storage.session.get(key).catch(() => ({}));
+  if (kept[key]?.url) return kept[key].url;
+  return (await ext.runtime.sendMessage({ type: "editor-address", key }).catch(() => null))?.url ?? "";
+}
+void address().then((url) => {
+  state.url = url;
+  return url ? load() : notSaved();
 });

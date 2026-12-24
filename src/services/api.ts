@@ -219,6 +219,8 @@ const native = {
       is_favorite?: boolean;
       collection_id?: number | null;
       tags?: string[];
+      /** The tags the editor opened with: one that came meanwhile stays. */
+      tags_before?: string[];
     },
   ) =>
     call<Changed>("update_bookmark", {
@@ -229,6 +231,7 @@ const native = {
         notes: data.notes,
         is_favorite: data.is_favorite,
         tags: data.tags,
+        tags_before: data.tags_before,
         collection:
           data.collection_id === undefined
             ? { action: "keep" }
