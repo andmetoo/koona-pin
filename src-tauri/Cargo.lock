@@ -2430,7 +2430,7 @@ dependencies = [
 
 [[package]]
 name = "koonapin"
-version = "2.34.0"
+version = "2.35.0"
 dependencies = [
  "argon2",
  "base64 0.23.1",
