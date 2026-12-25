@@ -162,7 +162,7 @@ export function StoreSupporterDialog({
       // that buys is never out of sight.
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-px" data-store-plans={sizing ? undefined : true}>
-          <p className="text-sm text-muted">{t("supporter.intro")}</p>
+          <p className="text-sm text-muted">{t("supporter.appstore.intro")}</p>
           <ul className="mt-2.5 flex flex-col gap-1.5 text-sm">
             {PERKS.map((perk) => (
               <li key={perk} className="flex items-start gap-2">

@@ -1950,7 +1950,8 @@
       "emailOptional": "Supporter jest aktywny na tym Macu. E-mail jest potrzebny tylko do włączenia synchronizacji i zachowania Supportera na innych urządzeniach. Wyślemy 6-cyfrowy kod, żeby go potwierdzić — możesz też zrobić to później.",
       "activeTitle": "Supporter jest aktywny na tym Macu",
       "activeText": "Papier, Sepia i serce są włączone. Dodaj e-mail, żeby synchronizować z innymi urządzeniami.",
-      "suspendedTerms": "Plan odnowi się, gdy płatność przejdzie. Anuluj w dowolnej chwili w subskrypcjach konta Apple w App Store."
+      "suspendedTerms": "Plan odnowi się, gdy płatność przejdzie. Anuluj w dowolnej chwili w subskrypcjach konta Apple w App Store.",
+      "intro": "Koona Pin pozostaje darmowa: biblioteka, przycisk w przeglądarce, wyszukiwanie i kopie. Supporterzy utrzymują projekt i dostają:"
     },
     "alsoRenewsAppStoreComputer": "Subskrypcja nadal się odnawia — anuluj ją w subskrypcjach konta Apple w App Store"
   },

@@ -93,6 +93,8 @@ export function checkIpa(ipa, { team, version, build, work, dist }) {
   expect("CFBundleVersion", plist(info, "CFBundleVersion"), build);
   expect("MinimumOSVersion", plist(info, "MinimumOSVersion"), "18.0");
   expect("ITSAppUsesNonExemptEncryption", plist(info, "ITSAppUsesNonExemptEncryption"), undefined);
+  // Every app with document types must answer it (ITMS-90737): the app reads a copy of a list.
+  expect("LSSupportsOpeningDocumentsInPlace", plist(info, "LSSupportsOpeningDocumentsInPlace"), "false");
   const privacy = path.join(bundle, "PrivacyInfo.xcprivacy");
   if (!existsSync(privacy)) failures.push("PrivacyInfo.xcprivacy is missing");
   else if (spawnSync("plutil", ["-lint", "-s", privacy]).status !== 0) failures.push("PrivacyInfo.xcprivacy is not a valid plist");
