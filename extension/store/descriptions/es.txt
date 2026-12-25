@@ -1,0 +1,14 @@
+Koona Pin guarda tus marcadores en una biblioteca en tu propio equipo. Esta extensión es la forma más rápida de añadir cosas.
+
+Haz clic en el botón y la página abierta queda guardada. Un pequeño aviso te lo confirma, y con su botón «Editar» puedes cambiar el título, elegir una colección, añadir etiquetas o dejarte una nota. También puedes no tocar nada y ordenar los enlaces nuevos más tarde, en la aplicación.
+
+Si quieres leer un artículo con calma, haz clic derecho en la página y elige «Guardar página en Para leer». La aplicación lo muestra sin menús ni banners. También puedes hacerlo con un enlace.
+
+Cuando necesites algo que guardaste, haz clic derecho en el botón, elige «Buscar un enlace» y escribe una o dos palabras. Puedes abrir el enlace o editarlo sin pasar a la aplicación.
+
+Si quieres, el botón te indica si una página ya está en tu biblioteca. Desde su menú también puedes reunir las pestañas de una ventana en una lista para compartir.
+
+Si Koona Pin está cerrado, se abre en segundo plano al guardar una página. Si no responde, el enlace espera en el navegador y se guarda automáticamente más tarde.
+
+Necesitas la aplicación gratuita Koona Pin para Windows, macOS o Linux: https://koona.app/pin/
+La extensión solo se comunica con ella, en tu equipo. No envía nada, ni a nosotros ni a nadie más.

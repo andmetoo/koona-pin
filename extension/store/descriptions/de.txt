@@ -1,0 +1,14 @@
+Koona Pin bewahrt Ihre Lesezeichen in einer Bibliothek auf Ihrem eigenen Computer auf. Mit dieser Erweiterung fügen Sie am schnellsten etwas Neues hinzu.
+
+Ein Klick auf die Schaltfläche, und die geöffnete Seite ist gespeichert. Eine kleine Meldung bestätigt das. Über „Bearbeiten“ können Sie dort gleich den Titel ändern, eine Sammlung wählen, Tags vergeben oder sich eine Notiz schreiben. Oder Sie lassen alles, wie es ist, und sortieren neue Links später in der App.
+
+Artikel, die Sie in Ruhe lesen möchten, speichern Sie per Rechtsklick auf die Seite mit „Seite in der Leseliste speichern“. Die App zeigt sie ohne Menüs und Banner an. Das geht auch per Rechtsklick auf einen Link.
+
+Wenn Sie etwas Gespeichertes brauchen, klicken Sie mit der rechten Maustaste auf die Schaltfläche, wählen „Link finden“ und geben ein oder zwei Wörter ein. Sie können den Link öffnen oder bearbeiten, ohne zur App zu wechseln.
+
+Auf Wunsch zeigt die Schaltfläche an, ob eine Seite schon in Ihrer Bibliothek ist. Über ihr Rechtsklickmenü lassen sich außerdem die Tabs eines Fensters als Liste weitergeben.
+
+Ist Koona Pin geschlossen, startet es beim Speichern unauffällig im Hintergrund. Antwortet die App nicht, wartet der Link im Browser und wird später von selbst übernommen.
+
+Sie brauchen dazu die kostenlose App Koona Pin für Windows, macOS oder Linux: https://koona.app/pin/
+Die Erweiterung spricht nur mit dieser App auf Ihrem Computer. Sie sendet nichts an uns und auch an niemanden sonst.

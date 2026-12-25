@@ -1,0 +1,14 @@
+Koona Pin yer imlerinizi kendi bilgisayarınızdaki bir kitaplıkta tutar. Bu uzantı, oraya bir şey eklemenin en hızlı yoludur.
+
+Düğmeye tıklayın, açık sayfa kaydedilsin. Küçük bir mesaj bunu bildirir. Mesajdaki “Düzenle” düğmesiyle başlığı hemen değiştirebilir, koleksiyon seçebilir, etiket ekleyebilir ya da kendinize bir not bırakabilirsiniz. İsterseniz hiçbir şeye dokunmayın, yeni bağlantıları sonra uygulamada düzenleyin.
+
+Sakin kafayla okumak istediğiniz bir yazı varsa sayfaya sağ tıklayıp “Sayfayı Okuma Listesi'ne kaydet” seçeneğini seçin. Uygulama yazıyı menüler ve reklam bantları olmadan gösterir. Bağlantıları da aynı şekilde kaydedebilirsiniz.
+
+Kaydettiğiniz bir şeye ihtiyacınız olduğunda uzantının düğmesine sağ tıklayın, “Bağlantı bul” seçeneğini seçip bir iki sözcük yazın. Uygulamaya geçmeden bağlantıyı açabilir veya düzenleyebilirsiniz.
+
+İsterseniz düğme, bir sayfanın kitaplığınızda zaten bulunduğunu gösterir. Düğmenin sağ tıklama menüsünden de bir penceredeki sekmeleri liste hâline getirip paylaşabilirsiniz.
+
+Koona Pin kapalıysa sayfa kaydettiğinizde arka planda kendiliğinden açılır. Yanıt vermezse bağlantı tarayıcıda bekler ve daha sonra kendiliğinden kaydedilir.
+
+Windows, macOS veya Linux için ücretsiz Koona Pin uygulaması gerekir: https://koona.app/pin/
+Uzantı yalnızca bilgisayarınızdaki bu uygulamayla iletişim kurar. Ne bize ne de başkasına bir şey gönderir.

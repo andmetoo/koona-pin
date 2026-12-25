@@ -1,0 +1,14 @@
+Koona Pin garde vos favoris dans une bibliothèque, sur votre propre ordinateur. Cette extension est le moyen le plus rapide d’y ajouter quelque chose.
+
+Cliquez sur le bouton et la page ouverte est enregistrée. Un petit message vous le confirme, avec un bouton « Modifier » si vous voulez tout de suite changer le titre, choisir une collection, ajouter des étiquettes ou vous laisser une note. Vous pouvez aussi ne rien toucher et trier vos nouveaux liens plus tard, dans l’application.
+
+Pour un article à lire au calme, faites un clic droit sur la page et choisissez « Enregistrer la page dans “À lire” ». L’application l’affiche sans menus ni bannières. Cela marche aussi avec un lien.
+
+Pour retrouver un lien enregistré, faites un clic droit sur le bouton, choisissez « Trouver un lien » et tapez un mot ou deux. Vous pouvez l’ouvrir ou modifier ses informations sans passer par l’application.
+
+Si vous le souhaitez, le bouton indique qu’une page est déjà dans votre bibliothèque. Son menu permet aussi de réunir les onglets d’une fenêtre dans une liste à partager.
+
+Si Koona Pin est fermé, il démarre discrètement en arrière-plan quand vous enregistrez une page. S’il ne répond pas, le lien attend dans le navigateur et est transmis tout seul à l’application un peu plus tard.
+
+Il vous faut l’application gratuite Koona Pin pour Windows, macOS ou Linux : https://koona.app/pin/
+L’extension ne communique qu’avec elle, sur votre ordinateur. Elle n’envoie rien, ni à nous ni à personne d’autre.
