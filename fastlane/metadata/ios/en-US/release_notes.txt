@@ -1,5 +1,3 @@
-What's new in 2.33:
-• Share a collection, Favorites, or a feed as a .kpin list, formatted Markdown, or a shareable link on addme.dev/pin.
-• Add per-link curator notes and publish Unlisted, Community, or Supporter Author lists right from your iPhone.
-• Open .kpin files or addme.dev links to preview and selectively import links and RSS feeds in one tap.
-• Opening a link in Reading now shows its Bookmark Card right away while the article loads.
+• Fixed: a specially made .kpin file or JSON feed could crash the app. Please update if you open lists or follow feeds from people you don't know.
+• Editing a link saves only what you changed, so a tag or note added meanwhile on another device stays.
+• Reading mode keeps every picture of a gallery, not just the first one.

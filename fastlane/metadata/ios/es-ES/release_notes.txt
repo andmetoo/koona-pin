@@ -1,5 +1,3 @@
-Novedades en 2.33:
-• Comparte una colección, tus Favoritos o un feed como lista .kpin, en Markdown con formato o mediante un enlace en addme.dev/pin.
-• Añade notas por enlace y publica listas como No listado, Comunidad o Autor Supporter directamente desde tu iPhone.
-• Abre archivos .kpin o enlaces de addme.dev para previsualizar e importar de forma selectiva enlaces y feeds RSS en un toque.
-• Al abrir un enlace en Para leer, ahora aparece su tarjeta de marcador al instante mientras se carga el artículo.
+• Corregido: un archivo .kpin o un feed JSON manipulado podía cerrar la app. Actualiza si abres listas o sigues feeds de desconocidos.
+• Al editar un enlace se guarda solo lo que has cambiado, así que una etiqueta o una nota añadida mientras tanto en otro dispositivo no se pierde.
+• El modo lectura conserva todas las imágenes de una galería, no solo la primera.

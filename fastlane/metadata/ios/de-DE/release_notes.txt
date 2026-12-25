@@ -1,5 +1,3 @@
-Neu in 2.33:
-• Teilen Sie eine Sammlung, Ihre Favoriten oder einen Feed als .kpin-Liste, formatiertes Markdown oder teilbaren Link auf addme.dev/pin.
-• Ergänzen Sie Notizen zu einzelnen Links und veröffentlichen Sie Listen als Nicht gelistet, Community oder Supporter-Autor direkt vom iPhone.
-• Öffnen Sie .kpin-Dateien oder addme.dev-Links, um Links und RSS-Feeds in der Vorschau zu prüfen und gezielt mit einem Tipp zu importieren.
-• Beim Öffnen eines Links in der Leseliste erscheint die Lesezeichen-Karte jetzt sofort, während der Artikel lädt.
+• Behoben: Eine manipulierte .kpin-Datei oder ein manipulierter JSON-Feed konnte die App zum Absturz bringen. Bitte aktualisieren Sie, wenn Sie Listen oder Feeds von Unbekannten öffnen.
+• Beim Bearbeiten eines Links wird nur gespeichert, was Sie geändert haben. Tags oder Notizen, die inzwischen auf einem anderen Gerät hinzugekommen sind, bleiben erhalten.
+• Der Lesemodus zeigt jetzt alle Bilder einer Galerie, nicht nur das erste.
