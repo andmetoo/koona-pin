@@ -1,0 +1,14 @@
+Koona Pin trzyma twoje zakładki w bibliotece na twoim komputerze. Dzięki temu rozszerzeniu najszybciej dodasz do niej coś nowego.
+
+Kliknij przycisk, a otwarta strona zostanie zapisana. Zobaczysz krótki komunikat z przyciskiem „Edytuj”: możesz od razu poprawić tytuł, wybrać kolekcję, dodać tagi albo zostawić sobie notatkę. Możesz też niczego nie zmieniać i uporządkować nowe linki później, w aplikacji.
+
+Jeśli chcesz spokojnie przeczytać artykuł, kliknij stronę prawym przyciskiem myszy i wybierz „Zapisz stronę w »Do przeczytania«”. Aplikacja pokaże go bez menu i banerów. Tak samo możesz zapisać link.
+
+Gdy szukasz czegoś, co masz już zapisane, kliknij przycisk rozszerzenia prawym przyciskiem myszy, wybierz „Znajdź link” i wpisz jedno lub dwa słowa. Link możesz otworzyć albo edytować bez przechodzenia do aplikacji.
+
+Jeśli chcesz, przycisk pokaże, czy strona jest już w twojej bibliotece. Z jego menu możesz też zrobić z kart okna listę do udostępnienia.
+
+Gdy Koona Pin jest zamknięty, przy zapisywaniu strony sam uruchomi się w tle. Jeśli nie odpowiada, link poczeka w przeglądarce i później sam trafi do biblioteki.
+
+Potrzebujesz bezpłatnej aplikacji Koona Pin na Windows, macOS lub Linux: https://koona.app/pin/
+Rozszerzenie łączy się tylko z nią, na twoim komputerze. Nie wysyła niczego ani nam, ani nikomu innemu.

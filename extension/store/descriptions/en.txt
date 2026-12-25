@@ -1,0 +1,14 @@
+Koona Pin keeps your bookmarks in a library on your own computer. This extension is the quick way to put things into it.
+
+Click the button and the page you're on is saved. A small message says so, with an Edit button in case you want to give the link a better title, put it in a collection, add tags or leave yourself a note. You can also leave it as it is and sort your new links later in the app.
+
+For articles you'd rather read in peace, right-click the page and choose "Save page to Reading". The app shows them in a clean reading view, without menus and banners. It works on links too.
+
+When you need something you saved, right-click the button, pick "Find a link" and type a word or two. You can open the link or fix its details without switching to the app.
+
+If you like, the button can show when a page is already in your library. Its right-click menu can also turn the tabs of a window into a list to share.
+
+If Koona Pin is closed, saving a page starts it quietly in the background. If the app doesn't answer, the link waits in your browser and goes in by itself later.
+
+You'll need the free Koona Pin app for Windows, macOS or Linux: https://koona.app/pin/
+The extension only talks to that app, on your computer. It sends nothing to us or anyone else.

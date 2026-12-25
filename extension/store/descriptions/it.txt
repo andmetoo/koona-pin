@@ -1,0 +1,14 @@
+Koona Pin conserva i tuoi segnalibri in una libreria sul tuo computer. Questa estensione è il modo più veloce per aggiungerne di nuovi.
+
+Fai clic sul pulsante e la pagina aperta è salvata. Un piccolo messaggio te lo conferma e, con il pulsante «Modifica», puoi cambiare subito il titolo, scegliere una raccolta, aggiungere tag o lasciarti una nota. Oppure puoi non toccare nulla e sistemare i nuovi link più tardi, nell’app.
+
+Per leggere un articolo con calma, fai clic con il tasto destro sulla pagina e scegli «Salva pagina in Da leggere». L’app lo mostra senza menu né banner. Funziona anche con i link.
+
+Quando ti serve qualcosa che hai salvato, fai clic con il tasto destro sul pulsante, scegli «Trova un link» e scrivi una o due parole. Puoi aprire il link o modificarlo senza passare all’app.
+
+Se vuoi, il pulsante ti segnala se una pagina è già nella tua libreria. Dal suo menu puoi anche riunire le schede di una finestra in una lista da condividere.
+
+Se Koona Pin è chiuso, quando salvi una pagina si avvia da solo in background. Se non risponde, il link aspetta nel browser e viene salvato automaticamente più tardi.
+
+Ti serve l’app gratuita Koona Pin per Windows, macOS o Linux: https://koona.app/pin/
+L’estensione comunica solo con quell’app, sul tuo computer. Non invia nulla né a noi né ad altri.
