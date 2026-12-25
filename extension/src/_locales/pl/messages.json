@@ -3,10 +3,10 @@
     "message": "Koona Pin — zapisz link"
   },
   "extensionDescription": {
-    "message": "Zapisuj dowolną stronę w aplikacji Koona Pin na komputerze jednym kliknięciem, odkładaj artykuły do przeczytania i szukaj linków."
+    "message": "Zapisuj strony w Koona Pin na swoim komputerze, odkładaj artykuły na później i odnajduj zapisane linki."
   },
   "extensionDescriptionSafari": {
-    "message": "Zapisuj dowolną stronę w Koona Pin jednym kliknięciem, odkładaj artykuły do przeczytania i szukaj linków."
+    "message": "Zapisuj strony w Koona Pin, odkładaj artykuły na później i odnajduj zapisane linki."
   },
   "menuOptions": {
     "message": "Ustawienia i kolejka"

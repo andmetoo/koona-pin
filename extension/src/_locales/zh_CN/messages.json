@@ -3,10 +3,10 @@
     "message": "Koona Pin — 保存链接"
   },
   "extensionDescription": {
-    "message": "一键将任意页面保存到本机的 Koona Pin 应用，把文章存入稍后读，并在浏览器中搜索已保存的链接。"
+    "message": "把网页保存到你电脑上的 Koona Pin，文章可以留着稍后读，需要时再把链接找出来。"
   },
   "extensionDescriptionSafari": {
-    "message": "一键将任意页面保存到本机的 Koona Pin 应用，把文章存入稍后读，并在浏览器中搜索已保存的链接。"
+    "message": "把网页保存到 Koona Pin，文章可以留着稍后读，需要时再把链接找出来。"
   },
   "menuOptions": {
     "message": "设置和队列"
