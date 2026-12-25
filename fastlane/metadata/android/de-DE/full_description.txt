@@ -27,7 +27,7 @@ Websites per RSS folgen
 
 Kuratierte Listen teilen und importieren
 • Teilen Sie eine Sammlung, Ihre Favoriten oder einen Feed als .kpin-Datei, Markdown oder Link auf addme.dev/pin.
-• Öffnen Sie .kpin-Dateien oder geteilte Links, um eine Vorschau zu sehen und gezielt nur gewünschte Links und Feeds zu importieren.
+• Öffnen Sie eine geteilte Liste über ihren Link, sehen Sie sich die Vorschau an und importieren Sie nur die gewünschten Links und Feeds.
 
 Privat und lokal auf Ihrem Smartphone
 • Ihre Bibliothek bleibt in einer einzigen Datei auf Ihrem Gerät, mit automatischen täglichen Sicherungen zum jederzeitigen Wiederherstellen.

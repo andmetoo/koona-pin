@@ -27,7 +27,7 @@ Segui i siti con RSS
 
 Condividi e importa liste curate
 • Condividi una raccolta, i Preferiti o un feed come file .kpin, in Markdown o tramite link su addme.dev/pin.
-• Apri file .kpin o link condivisi per vedere l’anteprima e importare solo i link e i feed che desideri.
+• Apri una lista condivisa dal suo link per vederne l’anteprima e importare solo i link e i feed che desideri.
 
 Privato per scelta, sul tuo telefono
 • La tua libreria resta in un unico file sul dispositivo, con backup giornalieri automatici pronti da ripristinare quando vuoi.

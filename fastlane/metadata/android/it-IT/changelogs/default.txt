@@ -1,5 +1,5 @@
-Novità 2.33:
-• Condividi una raccolta, i Preferiti o un feed come lista .kpin, Markdown o link su addme.dev/pin.
-• Aggiungi note per singolo link e pubblica come Non in elenco, Community o Autore Supporter dal telefono.
-• Apri file .kpin o link addme.dev per vedere l’anteprima e importare selettivamente link e feed RSS.
-• Aprendo un link nella lista «Da leggere», la scheda del segnalibro appare subito mentre l’articolo carica.
+Novità dalla 2.30:
+• Corretto: un feed JSON creato ad arte poteva mandare in crash l’app. Aggiornala se segui feed di sconosciuti.
+• Condividi una raccolta, i Preferiti o un feed come file o link, e apri le liste che altri condividono tramite link.
+• Più siti mostrano la propria icona invece di una lettera.
+• La modalità lettura conserva tutte le immagini di una galleria, non solo la prima.

@@ -27,7 +27,7 @@ Siteleri RSS ile takip edin
 
 Seçki listeleri paylaşın ve içe aktarın
 • Bir koleksiyonu, Favoriler’i veya bir akışı .kpin dosyası, Markdown metni ya da addme.dev/pin bağlantısı olarak paylaşın.
-• .kpin dosyalarını veya paylaşılan bağlantıları açıp içeriği önizleyin; yalnızca istediğiniz bağlantıları ve akışları içe aktarın.
+• Paylaşılan bir listeyi bağlantısından açıp önizleyin; yalnızca istediğiniz bağlantıları ve akışları içe aktarın.
 
 Tasarımı gereği gizlilik odaklı, telefonunuzda kalır
 • Kitaplığınız aygıtınızda tek bir dosyada durur ve dilediğiniz zaman geri yükleyebileceğiniz günlük otomatik yedekler alınır.

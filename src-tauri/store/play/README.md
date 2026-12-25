@@ -93,13 +93,15 @@ Category: **Utility, Productivity, Communication, or Other** (or "All Other App 
 | --- | --- |
 | Violence, fear, sexuality, nudity, language, controlled substances, crude humour | No |
 | Gambling, simulated gambling | No |
-| Users interact or exchange content with other users | No (sync goes between one person's own devices) |
+| Users interact or exchange content with other users | **Yes**, from the first release after 2.30.1: since 2.33 a person can publish a list of links on addme.dev/pin from the app, and open a list someone else published. There are no comments, messages or profiles to follow. It was No up to 2.30.1 (sync goes between one person's own devices), so the questionnaire must be filled again with that release |
 | Shares the user's current location with other users | No |
 | Allows purchases of digital goods | Yes: Supporter, as subscriptions (monthly, yearly) and a one-time purchase, through Google Play Billing |
 | Web browser or search engine | No |
 | Unrestricted internet access, if asked | Yes: reading mode and feeds show pages and posts of any site the person chooses |
 
 ## Data safety (proposal)
+
+**Lists since 2.33.** Publishing a list on addme.dev/pin sends that one list to a server of ours, at the person's request: its title, addresses, notes, tags and the author name, bio and links if the person typed them. A Community or Author list also needs a sign-in with an email and a code. The rows below include it; the form in Play Console must be updated with the first release after 2.30.1.
 
 What a phone build sends, from the README's "Privacy and where your data lives" and the phone code at 2.8.0. The answers are the owner's; Play's definitions ("collected", "shared", the exemptions) should be read once more before submitting.
 
@@ -109,8 +111,9 @@ What a phone build sends, from the README's "Privacy and where your data lives" 
 
 | Data type | Collected | Shared | Optional | Purpose | Why |
 | --- | --- | --- | --- | --- | --- |
-| Personal info → Email address | Yes | No | Yes | Account management; App functionality | The email that claims a Google Play purchase (an account is made for it) and the sign-in of a Supporter with an email code; the reply address a person may add to feedback |
-| App activity → Other user-generated content | Yes | No | Yes | App functionality | The text of feedback, only when the person sends it |
+| Personal info → Email address | Yes | No | Yes | Account management; App functionality | The email that claims a Google Play purchase (an account is made for it) and the sign-in of a Supporter with an email code; the sign-in to addme.dev with an email code to publish a Community or Author list; the reply address a person may add to feedback |
+| Personal info → Name | Yes | No | Yes | App functionality | The author name a person may type into a list they publish |
+| App activity → Other user-generated content | Yes | No | Yes | App functionality | The text of feedback, only when the person sends it; a list the person publishes on addme.dev/pin (public in the catalogue, or open to anyone with the link) |
 | App info and performance → Diagnostics | Yes | No | Yes | App functionality | The report a person may attach to feedback: app and system versions; no links, titles, tags or notes |
 | Financial info → Purchase history | Yes | No | Yes | App functionality; Account management | A Google Play purchase: the app sends its purchase token and product to Koona's server, which checks it with Google and keeps the token, the product, the order id, its state and paid period, and the account it belongs to. No card or payment details: Google keeps those |
 

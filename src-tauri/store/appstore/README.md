@@ -143,7 +143,8 @@ Apple's questionnaire of 2025/2026. The answers, with the reason; the rating the
 | Medical or treatment information; health or wellness topics | None / No | |
 | Loot boxes | No | |
 | Unrestricted web access | **Yes** | The same answer as on Play (below) |
-| User-generated content; messaging and chat; advertising | No / No / No | Sync and sharing go between one person's own devices; no ads |
+| User-generated content | **Yes** (since 2.35.0) | Since 2.33 a person can publish a list of links on addme.dev/pin from the app, and open a list someone else published |
+| Messaging and chat; advertising | No / No | People cannot write to each other; no ads |
 | Social media capabilities (asked since September 2026, for Time Allowances) | No | No profiles, feeds of other people or sharing to others |
 | Shared Location (asked from 16 November 2026) | No | The app never reads the location |
 | Dating and Relationships (asked from 16 November 2026) | No | |

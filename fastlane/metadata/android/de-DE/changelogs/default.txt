@@ -1,5 +1,5 @@
-Neu in 2.33:
-• Eine Sammlung, die Favoriten oder einen Feed als .kpin-Liste, Markdown oder Link auf addme.dev/pin teilen.
-• Notizen pro Link ergänzen und Listen als Nicht gelistet, Community oder Supporter-Autor vom Smartphone veröffentlichen.
-• .kpin-Dateien oder addme.dev-Links in der Vorschau prüfen und Links sowie RSS-Feeds gezielt importieren.
-• In der Leseliste erscheint beim Öffnen eines Links sofort die Lesezeichen-Karte, während der Artikel lädt.
+Neu seit 2.30:
+• Behoben: Ein manipulierter JSON-Feed konnte die App zum Absturz bringen. Bitte aktualisieren Sie die App, wenn Sie Feeds von Unbekannten folgen.
+• Teilen Sie eine Sammlung, Favoriten oder einen Feed als Datei oder Link und öffnen Sie Listen, die andere per Link teilen.
+• Mehr Websites zeigen ihr eigenes Symbol statt eines Buchstabens.
+• Der Lesemodus zeigt alle Bilder einer Galerie, nicht nur das erste.
