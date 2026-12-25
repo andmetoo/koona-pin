@@ -3,10 +3,10 @@
     "message": "Koona Pin — リンクを保存"
   },
   "extensionDescription": {
-    "message": "ワンクリックでページをこのコンピューターの Koona Pin アプリに保存。記事を「あとで読む」に送り、保存したリンクをブラウザーから検索できます。"
+    "message": "見ているページをこのコンピューターの Koona Pin に保存。記事は「あとで読む」に取っておけて、保存したリンクもすぐに見つかります。"
   },
   "extensionDescriptionSafari": {
-    "message": "ワンクリックでページをこのコンピューターの Koona Pin アプリに保存。記事を「あとで読む」に送り、保存したリンクをブラウザーから検索できます。"
+    "message": "見ているページを Koona Pin に保存。記事は「あとで読む」に取っておけて、保存したリンクもすぐに見つかります。"
   },
   "menuOptions": {
     "message": "設定とキュー"

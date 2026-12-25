@@ -3,10 +3,10 @@
     "message": "Koona Pin — bağlantıyı kaydet"
   },
   "extensionDescription": {
-    "message": "Sayfaları tek tıkla bilgisayarınızdaki Koona Pin uygulamasına kaydedin, makaleleri Okuma Listesi'ne gönderin, bağlantılarda arayın."
+    "message": "Sayfaları bilgisayarınızdaki Koona Pin'e kaydedin, yazıları sonra okumak için ayırın ve gerektiğinde bağlantılarınızı bulun."
   },
   "extensionDescriptionSafari": {
-    "message": "Sayfaları tek tıkla Koona Pin'e kaydedin, makaleleri Okuma Listesi'ne gönderin, bağlantılarda arayın."
+    "message": "Sayfaları Koona Pin'e kaydedin, yazıları sonra okumak için ayırın ve gerektiğinde bağlantılarınızı bulun."
   },
   "menuOptions": {
     "message": "Ayarlar ve sıra"
