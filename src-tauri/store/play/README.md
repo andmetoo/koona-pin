@@ -120,7 +120,7 @@ What a phone build sends, from the README's "Privacy and where your data lives" 
 
 Not declared, with the reason (check each against Play's help before submitting):
 
-- **Device or other IDs:** a Google Play purchase carries a random id made on the phone for that purchase (the hash of a secret), not a device or advertising id; it only ties the purchase to its claim.
+- **Device or other IDs** (declared as collected in Play Console all the same, and left so with 2.35.0): a Google Play purchase carries a random id made on the phone for that purchase (the hash of a secret), not a device or advertising id; it only ties the purchase to its claim.
 - **The library through sync:** end-to-end encrypted with a key only the person's devices have; the relay passes it between devices online at the same time and keeps nothing.
 - **The pages, feeds and pictures of links:** requested from those sites at the person's action (saving a link, following a feed, opening reading mode); they never pass through Koona.
 - **Site icons:** for a site that names no icon the app asks Google's favicon service by the site's name, as every Koona Pin app does (owner, 14 December 2026; from 25 October until then the phones asked only the site). Google answers the request at once and the app keeps the picture; nothing links it to the person or to an account. **Check this against Play's data safety definitions before the next release**: a request that only says a site's name, made to serve the picture, reads as neither "collected" nor "shared" user data, but the answer is the owner's, and the privacy policy must say that the service is asked.
