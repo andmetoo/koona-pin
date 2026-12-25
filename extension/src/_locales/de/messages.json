@@ -314,7 +314,7 @@
     "message": "Eine Meldung auf der Seite zeigen"
   },
   "settingMessageText": {
-    "message": "Ein kurzer Hinweis in der Ecke, nachdem Sie auf die Schaltfläche geklickt haben. Er verschwindet nach 3 Sekunden von selbst."
+    "message": "Ein kurzer Hinweis in der Ecke, nachdem Sie auf die Schaltfläche geklickt haben. Er verschwindet nach wenigen Sekunden von selbst."
   },
   "settingKnown": {
     "message": "Zeigen, dass eine Seite schon gespeichert ist"

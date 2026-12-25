@@ -314,7 +314,7 @@
     "message": "페이지에 메시지 표시"
   },
   "settingMessageText": {
-    "message": "버튼을 클릭하면 모서리에 짧은 알림이 나타났다가 3초 후 저절로 사라져요."
+    "message": "버튼을 클릭하면 모서리에 짧은 알림이 나타났다가 몇 초 후 저절로 사라져요."
   },
   "settingKnown": {
     "message": "이미 저장한 페이지 표시"

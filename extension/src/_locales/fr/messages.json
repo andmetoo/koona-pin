@@ -314,7 +314,7 @@
     "message": "Afficher un message sur la page"
   },
   "settingMessageText": {
-    "message": "Une courte note dans le coin après avoir cliqué sur le bouton. Elle disparaît d’elle-même après 3 secondes."
+    "message": "Une courte note dans le coin après avoir cliqué sur le bouton. Elle disparaît d’elle-même après quelques secondes."
   },
   "settingKnown": {
     "message": "Indiquer qu’une page est déjà enregistrée"

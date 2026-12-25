@@ -314,7 +314,7 @@
     "message": "Show a message on the page"
   },
   "settingMessageText": {
-    "message": "A short note in the corner after you click the button. It leaves by itself after 3 seconds."
+    "message": "A short note in the corner after you click the button. It leaves by itself after a few seconds."
   },
   "settingKnown": {
     "message": "Show that a page is already saved"
