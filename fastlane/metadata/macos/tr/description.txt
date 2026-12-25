@@ -41,6 +41,7 @@ Tasarımı gereği gizlilik odaklı, Mac’inizde kalır
 Yukarıdaki her şey hesapsız ve ücretsizdir. İsteğe bağlı Supporter şunları ekler:
 • Mac ve iPhone arasında uçtan uca şifreli eşitleme
 • Veya kendi iCloud’unuz üzerinden: Koona hesabı gerekmez, Koona okuyamaz
+• Seçtiğiniz klasöre veya S3 uyumlu depolamaya otomatik yedekler
 • Kâğıt ve Sepya okuma temaları
 • addme.dev/pin üzerinde Yazar listeleri (en fazla 5 etkin liste)
 • Supporter kalp rozeti

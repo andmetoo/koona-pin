@@ -1,0 +1,5 @@
+• Edit links right in Safari: after saving a page, click “Edit” in the message to change its title, collection, tags or note. It works in the quick search too.
+• Supporter now includes automatic backups to a folder you choose or to S3-compatible storage. The folder stays connected after a restart, and when you rename or move it.
+• Reading mode keeps every picture of a gallery, not just the first one.
+• In Safari, the quick search is now Option+Shift+K and Save to Reading is Option+Shift+L.
+• Fixed: a specially made .kpin file or JSON feed could crash the app. Please update if you open lists or follow feeds from people you don't know.

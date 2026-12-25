@@ -1,0 +1,5 @@
+• Edytuj linki bezpośrednio w Safari: po zapisaniu strony kliknij „Edytuj” w komunikacie i zmień tytuł, kolekcję, tagi lub notatkę. Działa to też w szybkim wyszukiwaniu.
+• Supporter obejmuje teraz automatyczne kopie w wybranym folderze lub w magazynie zgodnym z S3. Folder pozostaje podłączony po ponownym uruchomieniu, także gdy zmienisz jego nazwę lub go przeniesiesz.
+• Tryb czytania zachowuje wszystkie zdjęcia z galerii, a nie tylko pierwsze.
+• W Safari szybkie wyszukiwanie otworzysz teraz skrótem Option+Shift+K, a skrótem Option+Shift+L zapiszesz stronę w „Do przeczytania”.
+• Naprawiono: specjalnie spreparowany plik .kpin lub kanał JSON mógł spowodować awarię aplikacji. Zaktualizuj ją, jeśli otwierasz listy lub obserwujesz kanały nieznajomych.

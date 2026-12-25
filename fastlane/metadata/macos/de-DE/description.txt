@@ -22,7 +22,7 @@ Sofort beim Tippen finden
 
 Später lesen und offline sichern
 • Die Leseliste merkt sich Ihre Position. Der Lesemodus zeigt klaren Text mit Schriftart, Breite, Größe und Design nach Wahl.
-• Sichern Sie Offline-Kopien (Text und Bilder) auf Ihrem Mac für das Lesen ohne Verbindung.
+• Sichern Sie Offline-Kopien (Text und Bilder) auf Ihrem Mac.
 
 Websites in drei Spalten folgen
 • Folgen Sie RSS-, Atom- und JSON-Feeds direkt bei jeder Website, ohne Server dazwischen.
@@ -41,13 +41,14 @@ Kostenlos, mit optionalem Supporter
 Alles oben ist kostenlos und ohne Konto nutzbar. Supporter bietet:
 • Ende-zu-Ende-verschlüsselte Synchronisierung zwischen Mac und iPhone
 • Oder über Ihre eigene iCloud: ohne Koona-Konto, für Koona nicht lesbar
+• Automatische Sicherungen in einen Ordner oder S3-kompatiblen Speicher
 • Lesedesigns Papier und Sepia
 • Autorenlisten auf addme.dev/pin (bis zu 5 aktive Listen)
 • Das Supporter-Herzsymbol
 
 Ein Supporter-Kauf auf dem Mac gilt auch auf dem iPhone. Wählen Sie Supporter Monatlich, Supporter Jährlich (automatische Verlängerung) oder Supporter Einmalig (keine Verlängerung). Preise erscheinen vor Bestätigung in der App.
 
-Die Zahlung erfolgt bei Bestätigung über Ihren Apple Account. Abos verlängern sich automatisch, wenn sie nicht mindestens 24 Stunden vor Ablauf gekündigt werden; die Verlängerung wird innerhalb von 24 Stunden vor Ablauf berechnet. Verwalten oder kündigen Sie jederzeit unter App Store > Ihr Name > Account-Einstellungen > Abonnements oder über Im App Store verwalten im Supporter-Dialog. Käufe wiederherstellen finden Sie im Supporter-Dialog.
+Die Zahlung erfolgt bei Bestätigung über Ihren Apple Account. Abos verlängern sich automatisch, wenn sie nicht mindestens 24 Stunden vor Ablauf gekündigt werden; die Verlängerung wird innerhalb von 24 Stunden vor Ablauf berechnet. Verwalten oder kündigen Sie unter App Store > Ihr Name > Account-Einstellungen > Abonnements oder über Im App Store verwalten im Supporter-Dialog. Dort finden Sie auch Käufe wiederherstellen.
 
 Nutzungsbedingungen: https://koona.app/pin/terms/
 Datenschutzerklärung: https://koona.app/pin/privacy

@@ -1,0 +1,5 @@
+• Edite links direto no Safari: depois de salvar uma página, clique em “Editar” na mensagem e mude o título, a coleção, as tags ou a nota. Também funciona na busca rápida.
+• O Supporter agora inclui backups automáticos em uma pasta à sua escolha ou em um armazenamento compatível com S3. A pasta continua conectada depois de reiniciar, mesmo que você a renomeie ou mova.
+• O modo leitura mantém todas as imagens de uma galeria, não só a primeira.
+• No Safari, a busca rápida agora abre com Option+Shift+K, e Option+Shift+L salva em “Para ler”.
+• Corrigido: um arquivo .kpin ou feed JSON criado com má intenção podia fazer o app fechar. Atualize se você abre listas ou segue feeds de desconhecidos.
