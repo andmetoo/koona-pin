@@ -1,5 +1,3 @@
-2.33 sürümündeki yenilikler:
-• Bir koleksiyonu, Favoriler’i veya bir akışı .kpin listesi, biçimlendirilmiş Markdown ya da addme.dev/pin bağlantısı olarak paylaşın.
-• Her bağlantıya küratör notları ekleyin; Liste dışı, Topluluk veya Supporter Yazar listelerini doğrudan iPhone’unuzdan yayımlayın.
-• .kpin dosyalarını veya addme.dev bağlantılarını açarak bağlantıları ve RSS akışlarını önizleyin, tek dokunuşla seçerek içe aktarın.
-• Okuma Listesi’nde bir bağlantıyı açtığınızda makale yüklenirken Yer İmi Kartı artık anında görünür.
+• Düzeltildi: özel olarak hazırlanmış bir .kpin dosyası veya JSON akışı uygulamayı çökertebiliyordu. Tanımadığınız kişilerin listelerini açıyor veya akışlarını takip ediyorsanız lütfen güncelleyin.
+• Bir bağlantıyı düzenlediğinizde yalnızca değiştirdikleriniz kaydedilir; bu sırada başka bir cihazda eklenen etiket veya not kaybolmaz.
+• Okuma modu artık bir galerinin yalnızca ilk görselini değil, tüm görsellerini korur.
