@@ -1736,7 +1736,8 @@
       "emailOptional": "Supporter bu Mac'te etkin. E-postanız yalnızca eşitlemeyi açmak ve Supporter'ı diğer cihazlarınızda korumak için gerekli. Onaylamak için 6 haneli bir kod göndereceğiz; isterseniz bunu sonra yapın.",
       "activeTitle": "Supporter bu Mac'te etkin",
       "activeText": "Kâğıt, Sepya ve kalp açık. Diğer cihazlarınızla eşitlemek için e-postanızı ekleyin.",
-      "suspendedTerms": "Ödeme geçtiğinde planınız yenilenir. İstediğiniz zaman App Store'daki Apple Hesabınızın aboneliklerinden iptal edin."
+      "suspendedTerms": "Ödeme geçtiğinde planınız yenilenir. İstediğiniz zaman App Store'daki Apple Hesabınızın aboneliklerinden iptal edin.",
+      "intro": "Koona Pin ücretsiz kalır: kütüphane, tarayıcı düğmesi, arama ve yedekler. Supporter'lar projeyi sürdürür ve şunları alır:"
     },
     "alsoRenewsAppStoreComputer": "Aboneliğiniz hâlâ yenileniyor — App Store'daki Apple Hesabınızın aboneliklerinden iptal edin"
   },

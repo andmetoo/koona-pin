@@ -67,6 +67,9 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Owner
             LSItemContentTypes: [app.koona.pin.list]
+        # The app imports a list and never edits its file, so iOS hands it a copy. App Store Connect asks
+        # for the answer from every app with document types (ITMS-90737).
+        LSSupportsOpeningDocumentsInPlace: false
         CFBundleURLTypes:
           - CFBundleURLName: app.koona.pin
             CFBundleURLSchemes: [koonapin]

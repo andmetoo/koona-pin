@@ -1736,7 +1736,8 @@
       "emailOptional": "Supporter ist auf diesem Mac aktiv. Ihre E-Mail-Adresse brauchen wir nur, um die Synchronisierung einzuschalten und Supporter auf Ihren anderen Geräten zu behalten. Wir senden einen 6-stelligen Code zur Bestätigung – oder Sie machen das später.",
       "activeTitle": "Supporter ist auf diesem Mac aktiv",
       "activeText": "Papier, Sepia und das Herz sind an. Geben Sie Ihre E-Mail-Adresse an, um mit Ihren anderen Geräten zu synchronisieren.",
-      "suspendedTerms": "Ihr Plan verlängert sich, sobald die Zahlung durchgeht. Kündigen Sie jederzeit in den Abonnements Ihres Apple Account im App Store."
+      "suspendedTerms": "Ihr Plan verlängert sich, sobald die Zahlung durchgeht. Kündigen Sie jederzeit in den Abonnements Ihres Apple Account im App Store.",
+      "intro": "Koona Pin bleibt kostenlos: die Bibliothek, der Browser-Button, die Suche und Sicherungen. Supporter halten das Projekt am Laufen und bekommen:"
     },
     "alsoRenewsAppStoreComputer": "Ihr Abo verlängert sich weiterhin – kündigen Sie es in den Abonnements Ihres Apple Account im App Store"
   },

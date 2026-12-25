@@ -1843,7 +1843,8 @@
       "emailOptional": "Supporter è attivo su questo Mac. La tua email serve solo ad attivare la sincronizzazione e a mantenere Supporter sugli altri dispositivi. Ti invieremo un codice di 6 cifre per confermarla, oppure fallo più tardi.",
       "activeTitle": "Supporter è attivo su questo Mac",
       "activeText": "Carta, Seppia e il cuore sono attivi. Aggiungi la tua email per sincronizzare con i tuoi altri dispositivi.",
-      "suspendedTerms": "Il tuo piano si rinnova appena il pagamento va a buon fine. Annulla quando vuoi negli abbonamenti del tuo Apple Account nell’App Store."
+      "suspendedTerms": "Il tuo piano si rinnova appena il pagamento va a buon fine. Annulla quando vuoi negli abbonamenti del tuo Apple Account nell’App Store.",
+      "intro": "Koona Pin resta gratuito: la libreria, il pulsante del browser, la ricerca e i backup. I Supporter mandano avanti il progetto e ricevono:"
     },
     "alsoRenewsAppStoreComputer": "Il tuo abbonamento si rinnova ancora: annullalo negli abbonamenti del tuo Apple Account nell’App Store"
   },

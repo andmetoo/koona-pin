@@ -1736,7 +1736,8 @@
       "emailOptional": "Supporter is active on this Mac. Your email is only for turning on sync and keeping Supporter on your other devices. We'll send a 6-digit code to confirm it — or do it later.",
       "activeTitle": "Supporter is active on this Mac",
       "activeText": "Paper, Sepia and the heart are on. Add your email to sync with your other devices.",
-      "suspendedTerms": "Your plan renews once the payment goes through. Cancel any time in your Apple Account's subscriptions in the App Store."
+      "suspendedTerms": "Your plan renews once the payment goes through. Cancel any time in your Apple Account's subscriptions in the App Store.",
+      "intro": "Koona Pin stays free: the library, the browser button, search and backups. Supporters keep it going and get:"
     },
     "alsoRenewsAppStoreComputer": "Your subscription still renews — cancel it in your Apple Account's subscriptions in the App Store"
   },

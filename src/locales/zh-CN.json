@@ -1629,7 +1629,8 @@
       "emailOptional": "Supporter 已在这台 Mac 上生效。邮箱只用于开启同步，并在你的其他设备上保留 Supporter。我们会发送 6 位验证码来确认，你也可以稍后再做。",
       "activeTitle": "Supporter 已在这台 Mac 上生效",
       "activeText": "纸张、棕褐和心形标志已开启。添加邮箱即可与其他设备同步。",
-      "suspendedTerms": "付款成功后你的方案会续订。你可以随时在 App Store 中你的 Apple 账户的订阅里取消。"
+      "suspendedTerms": "付款成功后你的方案会续订。你可以随时在 App Store 中你的 Apple 账户的订阅里取消。",
+      "intro": "Koona Pin 依然免费：资料库、浏览器按钮、搜索和备份。Supporter 支持项目持续发展，并获得："
     },
     "alsoRenewsAppStoreComputer": "你的订阅仍会续订——请在 App Store 中你的 Apple 账户的订阅里取消"
   },
