@@ -314,7 +314,7 @@
     "message": "Sayfada bir mesaj göster"
   },
   "settingMessageText": {
-    "message": "Düğmeye tıkladıktan sonra köşede kısa bir not. 3 saniye sonra kendiliğinden kaybolur."
+    "message": "Düğmeye tıkladıktan sonra köşede kısa bir not. Birkaç saniye sonra kendiliğinden kaybolur."
   },
   "settingKnown": {
     "message": "Bir sayfanın zaten kayıtlı olduğunu göster"

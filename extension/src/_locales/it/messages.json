@@ -314,7 +314,7 @@
     "message": "Mostra un messaggio nella pagina"
   },
   "settingMessageText": {
-    "message": "Una breve nota nell’angolo dopo che fai clic sul pulsante. Se ne va da sola dopo 3 secondi."
+    "message": "Una breve nota nell’angolo dopo che fai clic sul pulsante. Se ne va da sola dopo qualche secondo."
   },
   "settingKnown": {
     "message": "Mostra che una pagina è già salvata"

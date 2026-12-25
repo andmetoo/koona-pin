@@ -314,7 +314,7 @@
     "message": "Mostrar uma mensagem na página"
   },
   "settingMessageText": {
-    "message": "Um aviso curto no canto depois que você clica no botão. Ele some sozinho após 3 segundos."
+    "message": "Um aviso curto no canto depois que você clica no botão. Ele some sozinho após alguns segundos."
   },
   "settingKnown": {
     "message": "Mostrar que uma página já está salva"

@@ -314,7 +314,7 @@
     "message": "Pokazuj komunikat na stronie"
   },
   "settingMessageText": {
-    "message": "Krótka notka w rogu po kliknięciu przycisku. Znika sama po 3 sekundach."
+    "message": "Krótka notka w rogu po kliknięciu przycisku. Znika sama po kilku sekundach."
   },
   "settingKnown": {
     "message": "Pokazuj, że strona jest już zapisana"

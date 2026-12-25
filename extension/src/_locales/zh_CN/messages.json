@@ -314,7 +314,7 @@
     "message": "在页面上显示提示"
   },
   "settingMessageText": {
-    "message": "点击按钮后，角落里会出现一条简短提示，3 秒后自动消失。"
+    "message": "点击按钮后，角落里会出现一条简短提示，几秒后自动消失。"
   },
   "settingKnown": {
     "message": "显示页面是否已保存"
