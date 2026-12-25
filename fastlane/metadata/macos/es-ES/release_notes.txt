@@ -1,0 +1,5 @@
+• Edita enlaces sin salir de Safari: después de guardar una página, haz clic en «Editar» en el mensaje y cambia el título, la colección, las etiquetas o la nota. También funciona en la búsqueda rápida.
+• Supporter incluye ahora copias automáticas en la carpeta que elijas o en un almacenamiento compatible con S3. La carpeta sigue conectada tras reiniciar y también si la mueves o le cambias el nombre.
+• El modo lectura conserva todas las imágenes de una galería, no solo la primera.
+• En Safari, la búsqueda rápida se abre ahora con Opción+Mayús+K, y Opción+Mayús+L guarda en «Para leer».
+• Corregido: un archivo .kpin o un feed JSON manipulado podía cerrar la app. Actualiza si abres listas o sigues feeds de desconocidos.

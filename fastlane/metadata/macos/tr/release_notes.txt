@@ -1,0 +1,5 @@
+• Bağlantıları doğrudan Safari'de düzenleyin: sayfayı kaydettikten sonra mesajdaki “Düzenle” düğmesine tıklayıp başlığı, koleksiyonu, etiketleri veya notu değiştirin. Hızlı aramada da çalışır.
+• Supporter artık otomatik yedekleri de içeriyor: seçtiğiniz bir klasöre veya S3 uyumlu depolamaya. Uygulamayı yeniden başlatsanız da klasörün adını veya yerini değiştirseniz de bağlantı korunur.
+• Okuma modu artık bir galerinin yalnızca ilk görselini değil, tüm görsellerini korur.
+• Safari'de hızlı arama artık Option+Shift+K ile açılıyor, Option+Shift+L ise Koona Pin Okuma Listesi'ne kaydediyor.
+• Düzeltildi: özel olarak hazırlanmış bir .kpin dosyası veya JSON akışı uygulamayı çökertebiliyordu. Tanımadığınız kişilerin listelerini açıyor veya akışlarını takip ediyorsanız lütfen güncelleyin.

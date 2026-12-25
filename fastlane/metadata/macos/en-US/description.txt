@@ -41,6 +41,7 @@ Free to use, with optional Supporter
 Everything above is free, with no account needed. Optional Supporter adds:
 • End-to-end encrypted sync between your Mac and iPhone
 • Or through your own iCloud: no Koona account, nothing Koona can read
+• Automatic backups to a folder you choose or to S3-compatible storage
 • Paper and Sepia reading themes
 • Author lists on addme.dev/pin (up to 5 active lists)
 • The Supporter heart badge

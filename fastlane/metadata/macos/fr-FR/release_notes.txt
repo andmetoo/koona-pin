@@ -1,0 +1,5 @@
+• Modifiez vos liens directement dans Safari : après avoir enregistré une page, cliquez sur « Modifier » dans le message pour changer le titre, la collection, les étiquettes ou la note. Cela fonctionne aussi dans la recherche rapide.
+• Supporter comprend désormais des sauvegardes automatiques dans le dossier de votre choix ou dans un stockage compatible S3. Le dossier reste connecté après un redémarrage, même si vous le renommez ou le déplacez.
+• Le mode lecture garde toutes les images d’une galerie, et plus seulement la première.
+• Dans Safari, la recherche rapide s’ouvre maintenant avec Option+Maj+K, et Option+Maj+L enregistre dans « À lire ».
+• Corrigé : un fichier .kpin ou un flux JSON conçu exprès pouvait faire planter l’app. Mettez-la à jour si vous ouvrez des listes ou suivez des flux d’inconnus.

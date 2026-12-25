@@ -41,6 +41,7 @@ Gratuito, com Supporter opcional
 Tudo acima é grátis e sem conta. O Supporter adiciona:
 • Sincronização criptografada de ponta a ponta entre Mac e iPhone
 • Ou pelo seu próprio iCloud: sem conta Koona, ilegível para o Koona
+• Backups automáticos em uma pasta à sua escolha ou em um armazenamento compatível com S3
 • Temas de leitura Papel e Sépia
 • Listas de autor em addme.dev/pin (até 5 listas ativas)
 • O selo de coração Supporter

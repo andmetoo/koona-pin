@@ -1,0 +1,5 @@
+• Modifica i link direttamente in Safari: dopo aver salvato una pagina, fai clic su «Modifica» nel messaggio e cambia titolo, raccolta, tag o nota. Funziona anche nella ricerca rapida.
+• Supporter ora include i backup automatici in una cartella a tua scelta o in uno spazio di archiviazione compatibile con S3. La cartella resta collegata dopo il riavvio, anche se la rinomini o la sposti.
+• La modalità lettura conserva tutte le immagini di una galleria, non solo la prima.
+• In Safari la ricerca rapida ora si apre con Opzione+Maiusc+K, mentre Opzione+Maiusc+L salva in «Da leggere».
+• Corretto: un file .kpin o un feed JSON creato ad arte poteva mandare in crash l’app. Aggiornala se apri liste o segui feed di sconosciuti.

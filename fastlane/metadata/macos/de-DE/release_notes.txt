@@ -1,0 +1,5 @@
+• Links direkt in Safari bearbeiten: Klicken Sie nach dem Speichern einer Seite in der Meldung auf „Bearbeiten“ und ändern Sie Titel, Sammlung, Tags oder Notiz. Das geht auch in der Schnellsuche.
+• Supporter enthält jetzt automatische Sicherungen in einen Ordner Ihrer Wahl oder in S3-kompatiblen Speicher. Der Ordner bleibt nach einem Neustart verbunden, auch wenn Sie ihn umbenennen oder verschieben.
+• Der Lesemodus zeigt jetzt alle Bilder einer Galerie, nicht nur das erste.
+• In Safari öffnen Sie die Schnellsuche jetzt mit Option+Umschalt+K und speichern mit Option+Umschalt+L in der Leseliste von Koona Pin.
+• Behoben: Eine manipulierte .kpin-Datei oder ein manipulierter JSON-Feed konnte die App zum Absturz bringen. Bitte aktualisieren Sie, wenn Sie Listen oder Feeds von Unbekannten öffnen.
