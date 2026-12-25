@@ -1,5 +1,5 @@
-2.33 yenilikleri:
-• Bir koleksiyonu, Favoriler’i veya bir akışı .kpin listesi, Markdown ya da addme.dev/pin bağlantısı olarak paylaşın.
-• Her bağlantıya küratör notları ekleyin; Liste dışı, Topluluk veya Supporter Yazar listelerini telefonunuzdan yayımlayın.
-• .kpin dosyalarını veya addme.dev bağlantılarını açarak bağlantıları ve RSS akışlarını önizleyin, seçerek içe aktarın.
-• Okuma Listesi’nde bir bağlantıyı açtığınızda makale yüklenirken Yer İmi Kartı anında görünür.
+2.30’dan bu yana yenilikler:
+• Düzeltildi: özel olarak hazırlanmış bir JSON akışı uygulamayı çökertebiliyordu. Tanımadığınız kişilerin akışlarını takip ediyorsanız lütfen güncelleyin.
+• Bir koleksiyonu, Favoriler’i veya bir akışı dosya ya da bağlantı olarak paylaşın; başkalarının bağlantıyla paylaştığı listeleri açın.
+• Daha çok site, harf yerine kendi simgesiyle görünüyor.
+• Okuma modu bir galerinin yalnızca ilk görselini değil, tüm görsellerini korur.

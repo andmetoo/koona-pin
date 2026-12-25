@@ -27,7 +27,7 @@ Czytanie bez rozpraszaczy
 
 Udostępnianie i import wybranych list
 • Udostępniaj kolekcję, „Ulubione” lub kanał jako plik .kpin, Markdown albo link na addme.dev/pin.
-• Otwieraj pliki .kpin lub udostępnione linki, aby podejrzeć zawartość i zaimportować tylko te linki i kanały, które wybierzesz.
+• Otwórz udostępnioną listę z jej linku, aby podejrzeć zawartość i zaimportować tylko te linki i kanały, które wybierzesz.
 
 Prywatność na twoim telefonie
 • Cała biblioteka mieści się w jednym pliku na twoim urządzeniu, z automatycznymi codziennymi kopiami zapasowymi, które możesz przywrócić w każdej chwili.

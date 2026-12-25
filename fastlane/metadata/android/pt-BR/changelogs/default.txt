@@ -1,5 +1,5 @@
-Novidades na 2.33:
-• Compartilhe uma coleção, seus Favoritos ou um feed como lista .kpin, Markdown ou link em addme.dev/pin.
-• Adicione notas por link e publique listas como Não listado, Comunidade ou Autor Supporter pelo celular.
-• Abra arquivos .kpin ou links do addme.dev para pré-visualizar e importar links e feeds RSS de forma seletiva.
-• Ao abrir um link na lista “Para ler”, o cartão do marcador agora aparece na hora enquanto o artigo carrega.
+Novidades desde a 2.30:
+• Corrigido: um feed JSON malicioso podia fazer o app fechar. Atualize se você segue feeds de desconhecidos.
+• Compartilhe uma coleção, seus Favoritos ou um feed como arquivo ou link, e abra listas que outras pessoas compartilham por link.
+• Mais sites mostram o próprio ícone em vez de uma letra.
+• O modo leitura mantém todas as imagens de uma galeria, não só a primeira.

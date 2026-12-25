@@ -27,7 +27,7 @@ Acompanhe sites com RSS
 
 Compartilhe e importe listas selecionadas
 • Compartilhe uma coleção, seus Favoritos ou um feed como arquivo .kpin, em Markdown ou por um link em addme.dev/pin.
-• Abra arquivos .kpin ou links compartilhados para pré-visualizar e importar apenas os links e feeds que quiser.
+• Abra uma lista compartilhada pelo link para pré-visualizar e importar apenas os links e feeds que quiser.
 
 Privado desde a origem, no seu celular
 • Sua biblioteca fica em um único arquivo no aparelho, com backups diários automáticos que você pode restaurar quando quiser.

@@ -1,6 +1,6 @@
 # Google Play listing
 
-What Play Console asks for, for the app `app.koona.pin` (English (US) by default, free). The owner fills the console; this folder keeps the texts and the pictures as they were submitted. Public listing: [Koona Pin on Google Play](https://play.google.com/store/apps/details?id=app.koona.pin). Current for app 2.19.1 (697): production released on 31 October 2026 (the closed test with this listing passed review on 26 October 2026). When the app changes what it does, change the texts here and in the console together.
+What Play Console asks for, for the app `app.koona.pin` (English (US) by default, free). The owner fills the console; this folder keeps the texts and the pictures as they were submitted. Public listing: [Koona Pin on Google Play](https://play.google.com/store/apps/details?id=app.koona.pin). Current for app 2.19.1 (697): production released on 31 October 2026 (the closed test with this listing passed review on 26 October 2026). When the app changes what it does, change the texts here and in the console together. 2.35.0 (824) was sent for review on 25 December 2026, straight to Production, with the listing in 14 languages from `fastlane/metadata/android`.
 
 **Before a build with Play Billing goes up** (`bun run build:android -- --play`), Play Console's Monetisation setup must exist: the organization's payments profile, the subscription `supporter` with the auto-renewing base plans `monthly` and `annual` (yearly; `yearly` and `yearly-pin` were saved as monthly by mistake and are inactive), and the one-time product `supporter_5_years` (the one-time purchase, $29.99; the five-year plan's product, renamed «One-time purchase» in Play on 2026-10-25 — it was never bought, and Play does not let an id be renamed). Those ids are the app's (`src-tauri/src/billing/play.rs`) and the server's secrets; a product Play does not know is simply not offered.
 
@@ -84,6 +84,7 @@ Later releases summarise what changed since the previous one, from the changelog
 - **News app:** No (it reads feeds the person chooses; it publishes no news).
 - **Data safety:** below.
 - **Government apps, financial features, health:** No.
+- **AI-made assets** (asked when the listing is saved): the preview video is labelled as made with AI; the icon, the feature graphic and the screenshots are not.
 
 ## Content rating (IARC)
 
@@ -93,13 +94,15 @@ Category: **Utility, Productivity, Communication, or Other** (or "All Other App 
 | --- | --- |
 | Violence, fear, sexuality, nudity, language, controlled substances, crude humour | No |
 | Gambling, simulated gambling | No |
-| Users interact or exchange content with other users | No (sync goes between one person's own devices) |
+| Users interact or exchange content with other users | **Yes**, from the first release after 2.30.1: since 2.33 a person can publish a list of links on addme.dev/pin from the app, and open a list someone else published. There are no comments, messages or profiles to follow. It was No up to 2.30.1 (sync goes between one person's own devices), so the questionnaire was filled again on 25 December 2026. Its follow-ups: user content is not the main content; no public nudity or violence; no blocking, reporting or chat moderation in the app; not limited to invited friends. The ratings stayed as they were, except Germany (USK), now 16+ |
 | Shares the user's current location with other users | No |
 | Allows purchases of digital goods | Yes: Supporter, as subscriptions (monthly, yearly) and a one-time purchase, through Google Play Billing |
 | Web browser or search engine | No |
 | Unrestricted internet access, if asked | Yes: reading mode and feeds show pages and posts of any site the person chooses |
 
 ## Data safety (proposal)
+
+**Lists since 2.33.** Publishing a list on addme.dev/pin sends that one list to a server of ours, at the person's request: its title, addresses, notes, tags and the author name, bio and links if the person typed them. A Community or Author list also needs a sign-in with an email and a code. The rows below include it, and the form in Play Console was updated with 2.35.0 (Name and Diagnostics added).
 
 What a phone build sends, from the README's "Privacy and where your data lives" and the phone code at 2.8.0. The answers are the owner's; Play's definitions ("collected", "shared", the exemptions) should be read once more before submitting.
 
@@ -109,14 +112,15 @@ What a phone build sends, from the README's "Privacy and where your data lives" 
 
 | Data type | Collected | Shared | Optional | Purpose | Why |
 | --- | --- | --- | --- | --- | --- |
-| Personal info → Email address | Yes | No | Yes | Account management; App functionality | The email that claims a Google Play purchase (an account is made for it) and the sign-in of a Supporter with an email code; the reply address a person may add to feedback |
-| App activity → Other user-generated content | Yes | No | Yes | App functionality | The text of feedback, only when the person sends it |
+| Personal info → Email address | Yes | No | Yes | Account management; App functionality | The email that claims a Google Play purchase (an account is made for it) and the sign-in of a Supporter with an email code; the sign-in to addme.dev with an email code to publish a Community or Author list; the reply address a person may add to feedback |
+| Personal info → Name | Yes | No | Yes | App functionality | The author name a person may type into a list they publish |
+| App activity → Other user-generated content | Yes | No | Yes | App functionality | The text of feedback, only when the person sends it; a list the person publishes on addme.dev/pin (public in the catalogue, or open to anyone with the link) |
 | App info and performance → Diagnostics | Yes | No | Yes | App functionality | The report a person may attach to feedback: app and system versions; no links, titles, tags or notes |
 | Financial info → Purchase history | Yes | No | Yes | App functionality; Account management | A Google Play purchase: the app sends its purchase token and product to Koona's server, which checks it with Google and keeps the token, the product, the order id, its state and paid period, and the account it belongs to. No card or payment details: Google keeps those |
 
 Not declared, with the reason (check each against Play's help before submitting):
 
-- **Device or other IDs:** a Google Play purchase carries a random id made on the phone for that purchase (the hash of a secret), not a device or advertising id; it only ties the purchase to its claim.
+- **Device or other IDs** (declared as collected in Play Console all the same, and left so with 2.35.0): a Google Play purchase carries a random id made on the phone for that purchase (the hash of a secret), not a device or advertising id; it only ties the purchase to its claim.
 - **The library through sync:** end-to-end encrypted with a key only the person's devices have; the relay passes it between devices online at the same time and keeps nothing.
 - **The pages, feeds and pictures of links:** requested from those sites at the person's action (saving a link, following a feed, opening reading mode); they never pass through Koona.
 - **Site icons:** for a site that names no icon the app asks Google's favicon service by the site's name, as every Koona Pin app does (owner, 14 December 2026; from 25 October until then the phones asked only the site). Google answers the request at once and the app keeps the picture; nothing links it to the person or to an account. **Check this against Play's data safety definitions before the next release**: a request that only says a site's name, made to serve the picture, reads as neither "collected" nor "shared" user data, but the answer is the owner's, and the privacy policy must say that the service is asked.

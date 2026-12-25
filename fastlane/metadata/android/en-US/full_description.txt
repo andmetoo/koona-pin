@@ -27,7 +27,7 @@ Follow sites with RSS
 
 Share and import curated lists
 • Share a collection, Favorites, or a feed as a .kpin file, Markdown, or a link on addme.dev/pin.
-• Open .kpin files or shared links to preview and import only the links and feeds you want.
+• Open a shared list by its link to preview it and import only the links and feeds you want.
 
 Private by design, on your phone
 • Your library stays in a single file on your device, with automatic daily backups you can restore anytime.
