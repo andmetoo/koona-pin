@@ -266,15 +266,19 @@ async function compile() {
   }
   // Void keeps ICU's data out of libicudata, in /usr/share/icu/<version>/icudt<major>l.dat, and linuxdeploy
   // collects libraries only. Without the file WebKitGTK's page process aborts and the window stays blank on
-  // every other distribution, as in 2.33.0. The app names the folder at its start (appimage.rs).
-  const icu = (await filesUnder("/usr/share/icu").catch(() => [])).filter((file) => /^icudt\d+l\.dat$/.test(path.basename(file)));
+  // every other distribution, as in 2.33.0. The app names the folder at its start (appimage.rs). While Void
+  // moves to a new ICU both are installed (SQLite on 79, WebKitGTK still on 78): the data is WebKitGTK's.
+  const linked = output("ldd", [binaries[0]]);
+  const webkit = linked.match(/\blibwebkit2gtk-4\.1\.so\.\d+ => (\/\S+)/)?.[1];
+  if (!webkit) fail(`${path.relative(root, binaries[0])}: ldd names no libwebkit2gtk-4.1`);
+  const icuName = `icudt${icuMajor(webkit)}l.dat`;
+  const icu = (await filesUnder("/usr/share/icu").catch(() => [])).filter((file) => path.basename(file) === icuName);
   if (icu.length > 1) fail(`Several ICU data files, 33 MB each, and the AppImage needs one: ${icu.join(", ")}`);
   // linuxdeploy leaves libgpg-error to the system, but Void's libgcrypt, which it does bring, needs a newer one
   // than Ubuntu 24.04 has: the app ended at once with «undefined symbol: gpgrt_add_post_log_func». The two
   // go together: a libgpg-error without its libgcrypt would be older than a newer system's libgcrypt needs
   // (why linuxdeploy's list leaves it out). The linker says whether the app loads libgcrypt and where this
   // system keeps the other: /usr/lib on Void, /usr/lib64 on Fedora, /usr/lib/x86_64-linux-gnu on Debian.
-  const linked = output("ldd", [binaries[0]]);
   const gpgError = /\blibgcrypt\.so\.\d+ => /.test(linked) ? linked.match(/\blibgpg-error\.so\.\d+ => (\/\S+)/)?.[1] : undefined;
   const extra = Object.fromEntries(icu.map((file) => [`/usr/${ICU_FOLDER}/${path.basename(file)}`, file]));
   if (gpgError) extra[`/usr/lib/${path.basename(gpgError)}`] = await realpath(gpgError);
@@ -293,16 +297,26 @@ async function compile() {
   run("bash", [path.join(root, "scripts", "linux", "check-glibc.sh"), "--libraries", ...libraries]);
   const inside = (name) => libraries.some((file) => name.test(path.basename(file)));
   if (inside(/^libgcrypt\.so\.\d+$/) !== inside(/^libgpg-error\.so\.\d+$/)) fail(`${path.relative(root, files.appimage)}: libgcrypt and libgpg-error are not both inside`);
-  // The ICU data the image's own libicudata needs: inside the library (tens of megabytes) or beside it.
-  const icudata = libraries.find((file) => /^libicudata\.so\.\d+/.test(path.basename(file)));
-  if (!icudata) fail(`${path.relative(root, files.appimage)}: no libicudata inside`);
-  const icuFile = `icudt${path.basename(icudata).match(/\d+/)[0]}l.dat`;
+  // The ICU data the image's own WebKitGTK needs: inside its libicudata (tens of megabytes) or beside it.
+  const ownWebkit = libraries.find((file) => /^libwebkit2gtk-4\.1\.so\.\d+/.test(path.basename(file)));
+  if (!ownWebkit) fail(`${path.relative(root, files.appimage)}: no libwebkit2gtk-4.1 inside`);
+  const major = icuMajor(ownWebkit);
+  const icudata = libraries.find((file) => path.basename(file).startsWith(`libicudata.so.${major}`));
+  if (!icudata) fail(`${path.relative(root, files.appimage)}: no libicudata.so.${major} inside`);
+  const icuFile = `icudt${major}l.dat`;
   if ((await stat(icudata)).size < 1024 ** 2 && !existsSync(path.join(extracted, "squashfs-root", "usr", ICU_FOLDER, icuFile))) {
     fail(`${path.relative(root, files.appimage)}: libicudata is empty and ${icuFile} is not inside: the window would stay blank`);
   }
   console.log(`ok: ICU's data is inside (${icuFile})`);
   await rm(extracted, { recursive: true, force: true });
   console.log(`\n${path.relative(root, files.raw)}: ${await mb(files.raw)}\n${path.relative(root, files.appimage)}: ${await mb(files.appimage)}`);
+}
+
+/** The major version of ICU that a library links itself, not through another one. */
+function icuMajor(library) {
+  const major = output("objdump", ["-p", library]).match(/NEEDED\s+libicuuc\.so\.(\d+)/)?.[1];
+  if (!major) fail(`${library} does not link libicuuc`);
+  return major;
 }
 
 /**
