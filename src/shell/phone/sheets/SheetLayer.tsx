@@ -1,4 +1,4 @@
-import { type ComponentType, useCallback, useEffect, useMemo, useRef } from "react";
+import { type ComponentType, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { onBack } from "../../../platform/back";
 import { type SheetClosePolicy, type SheetHandle, SheetHandleContext } from "../ui/Sheet";
 import { SHEETS } from "./registry";
@@ -89,8 +89,9 @@ function SheetHost({
   const { id, place, leaving, kind } = entry;
   useEffect(() => () => setClosePolicy(id, null), [id, setClosePolicy]);
   // Back closes it while it is open, at the place it took when it opened: above the stack and
-  // what was open before it.
-  useEffect(() => {
+  // what was open before it. A layout effect: from its first frame on, not a moment after it, when
+  // Back would still go to the screen underneath.
+  useLayoutEffect(() => {
     if (leaving) return;
     return onBack(() => requestClose(id), place);
   }, [id, place, leaving, requestClose]);

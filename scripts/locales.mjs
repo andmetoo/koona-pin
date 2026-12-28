@@ -78,6 +78,8 @@ export function setNested(obj, dottedKey, value) {
   let cur = obj;
   for (let i = 0; i < parts.length - 1; i++) {
     const p = parts[i];
+    // validateDottedKey already refuses these; CodeQL only sees a guard next to the assignment.
+    if (p === "__proto__" || p === "constructor" || p === "prototype") continue;
     if (!Object.prototype.hasOwnProperty.call(cur, p) || cur[p] === undefined) {
       cur[p] = {};
     } else if (!isPlainObject(cur[p])) {
