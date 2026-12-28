@@ -183,7 +183,7 @@ fn placeholder_clocks_are_left_out() {
     let mut batch = koona_sync::record_state(&a, Entity::Collection, uid(50)).unwrap();
     batch.extend(joined);
     let applied = koona_sync::apply(&fresh, &batch).unwrap();
-    assert!(applied.deferred_uids.is_empty(), "{:?}", applied.deferred_uids);
+    assert_eq!(applied.deferred_uids, Vec::<Uuid>::new());
     assert_eq!(
         one::<String>(&fresh, "SELECT c.name || ' in ' || p.name FROM collections c JOIN collections p ON p.id = c.parent_id"),
         "Renamed in Parent"
@@ -296,7 +296,7 @@ fn deferred_uids_name_the_waiting_records_until_what_they_need_arrives() {
     batch.extend(state(Entity::Bookmark, 10));
     batch.extend(state(Entity::Bookmark, 11));
     let applied = koona_sync::apply(&b, &batch).unwrap();
-    assert!(applied.deferred_uids.is_empty(), "{:?}", applied.deferred_uids);
+    assert_eq!(applied.deferred_uids, Vec::<Uuid>::new());
     assert_eq!(applied.deferred, 0);
     assert_eq!(dump(&a), dump(&b));
 }
@@ -347,7 +347,7 @@ fn every_records_state_rebuilds_the_library() {
 
     let c = library(replica_id(3));
     let applied = koona_sync::apply(&c, &every_state(&a)).unwrap();
-    assert!(applied.deferred_uids.is_empty(), "{:?}", applied.deferred_uids);
+    assert_eq!(applied.deferred_uids, Vec::<Uuid>::new());
     assert_eq!(dump(&a), dump(&c));
     check_invariants(&c);
 }
