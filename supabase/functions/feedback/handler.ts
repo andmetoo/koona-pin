@@ -16,7 +16,7 @@ export const TRAP = "hp_7q";
 
 export type Kind = "bug" | "idea" | "question";
 export type InputKind = Kind | "delete_data";
-export type AppId = "koona" | "pin" | "notes" | "books" | "lightcal";
+export type AppId = "koona" | "pin" | "notes" | "books" | "lightcal" | "packtrail";
 export type ReturnTo = "pin-feedback" | "contact" | "books-delete" | "notes-support";
 export type FeedbackMeta = {
   app: AppId;
@@ -57,7 +57,7 @@ type Failure = "invalid" | "rate_limited" | "server";
 type Parsed = { row: Row; meta: FeedbackMeta; trap: boolean } | { invalid: string; tooLong?: true };
 
 const inputKinds: InputKind[] = ["bug", "idea", "question", "delete_data"];
-const appIds: AppId[] = ["koona", "pin", "notes", "books", "lightcal"];
+const appIds: AppId[] = ["koona", "pin", "notes", "books", "lightcal", "packtrail"];
 const returnTargets: ReturnTo[] = ["pin-feedback", "contact", "books-delete", "notes-support"];
 // A practical check, not RFC 5322: something@something.tld without spaces.
 const emailShape = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -113,7 +113,7 @@ export function parse(fields: Record<string, unknown>, source: "app" | "site"): 
 }
 
 const kindName: Record<InputKind, string> = { bug: "Bug", idea: "Idea", question: "Question", delete_data: "Delete data" };
-const appName: Record<AppId, string> = { koona: "Koona", pin: "Koona Pin", notes: "Ko Notes", books: "Koona Books", lightcal: "Lightcal" };
+const appName: Record<AppId, string> = { koona: "Koona", pin: "Koona Pin", notes: "Ko Notes", books: "Koona Books", lightcal: "Lightcal", packtrail: "PackTrail" };
 
 /**
  * What the owner reads in Telegram (Р-9): the type, the versions and the length —

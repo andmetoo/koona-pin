@@ -237,6 +237,18 @@ describe("feedback function", () => {
     expect(emails).toHaveLength(0);
   });
 
+  it("takes PackTrail from /contact and names it to the owner", async () => {
+    const { deps, rows, notes, emails } = fakes();
+    const response = await handle(
+      site({ app: "packtrail", kind: "bug", message: "The map stays grey", email: "user@example.com", lang: "en", return_to: "contact" }),
+      deps,
+    );
+    expect([response.status, response.headers.get("location")]).toEqual([303, "https://koona.app/contact/sent"]);
+    expect(rows[0].message).toBe("[packtrail] The map stays grey");
+    expect(notes[0]).toContain("PackTrail · Bug");
+    expect(emails[0].subject).toBe("[PackTrail · Bug]");
+  });
+
   it("supports unified /contact, /books/delete-data and /notes/support return_to + EmailFlare", async () => {
     const { deps, rows, notes, emails } = fakes();
     const contactRes = await handle(
