@@ -211,6 +211,27 @@ test("a search result opens the reader, and its long press the menu", async ({ p
   await expect(topScreen(page).locator("[data-bookmark-id]")).toHaveCount(0);
 });
 
+test("Back right as a menu appears closes the menu, not the screen under it", async ({ page }) => {
+  await openPhone(page);
+  await topScreen(page).getByRole("button", { name: /^Search/ }).click();
+  await topScreen(page).getByRole("searchbox", { name: "Search" }).fill("design");
+  const result = topScreen(page).locator(".lib-row[data-bookmark-id]").first();
+  await expect(result).toBeVisible();
+  // Back in the same moment the sheet enters the DOM, before the browser paints it.
+  await page.evaluate(() => {
+    const bridge = (window as unknown as { __KOONA_MOBILE__: { back: () => boolean } }).__KOONA_MOBILE__;
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector("[data-sheet-id]")) return;
+      observer.disconnect();
+      document.documentElement.dataset.wentBack = String(bridge.back());
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await longPress(page, result, page.locator('html[data-went-back="true"]'), { x: 40, y: 20 });
+  await expect(page.locator("[data-sheet-id]")).toHaveCount(0);
+  await expect(topScreen(page)).toHaveAttribute("data-route");
+  await expect(result).toBeVisible();
+});
+
 test("an empty library says so and offers New link", async ({ page }) => {
   await openPhone(page);
   await seed(page, []);
