@@ -3384,9 +3384,10 @@ mod tests {
         assert_eq!(tag_cleanup_log(&conn).unwrap().len(), 3);
         assert_eq!(setting(&conn, &format!("{TAG_CLEANUP_LOG}0000/000000/x")).unwrap(), "{not json");
 
-        // The latest entries are kept, as many as the record holds.
+        // The latest entries are kept, as many as the record holds. Dated far ahead: the entries
+        // above carry today's date and must stay older than these.
         let entry = |n: usize| TagCleanup {
-            at: format!("2027-01-01T00:00:00.{n:06}Z"),
+            at: format!("9999-01-01T00:00:00.{n:06}Z"),
             action: TagCleanupAction::Renamed,
             uid: format!("u{n}"),
             name: "x".into(),
