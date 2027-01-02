@@ -453,6 +453,11 @@ pub struct Session {
     start_over_token: Option<String>,
     /// `start_over` went out: the 4005 that follows is this device's own.
     starting_over: bool,
+    /// The 4005 of this device's own start over came: the next `welcome` is its first as the new
+    /// hub. Not kept across a restart of the app.
+    started_over_now: bool,
+    /// This connection already said that the hub's frames can't be read ([`SessionError::UntrustedHub`]).
+    told_untrusted: bool,
     /// The account was started over elsewhere: held until the person joins again. Kept across
     /// connections, unlike the rest of the relay's state.
     held: bool,
@@ -538,6 +543,8 @@ impl Session {
             busy_since: None,
             start_over_token: None,
             starting_over: false,
+            started_over_now: false,
+            told_untrusted: false,
             held: false,
             joining: false,
             phase: None,
@@ -993,6 +1000,7 @@ impl Session {
         self.peers.clear();
         self.online.clear();
         self.skewed = false;
+        self.told_untrusted = false;
         // The hub forgets an offer with either connection: the interface is told, so it asks
         // again once this one is back instead of waiting for an answer that can't come.
         if let Some(asking) = self.asking.take() {
@@ -1050,6 +1058,7 @@ impl Session {
                 // This device's own start over reconnects as the new hub (2.6 step 5); another
                 // one's holds a device that took part in sync until the person joins again.
                 let own = std::mem::take(&mut self.starting_over);
+                self.started_over_now = own;
                 if !own && !self.joining && self.meta.key.is_some() {
                     self.held = true;
                 }
@@ -1205,6 +1214,7 @@ impl Session {
                 if let Some(started_over) = started_over {
                     self.on_started_over(lib, started_over, status, hub, epoch);
                 }
+                self.started_over_now = false;
                 self.set_account(lib, hub, epoch, true);
                 // After the hub is known: the interface asks to pair once the hub is online.
                 self.emit_devices();
@@ -1234,14 +1244,25 @@ impl Session {
     fn on_started_over(&mut self, lib: &mut dyn Library, started_over: StartedOver, status: DeviceStatus, hub: Uuid, epoch: u32) {
         let me = self.cfg.device;
         if started_over.by == me {
-            if status == DeviceStatus::Active && hub == me && self.newest_epoch().is_none_or(|e| e < started_over.epoch) {
+            if status != DeviceStatus::Active || hub != me || self.newest_epoch().is_some_and(|e| e >= started_over.epoch) {
+                return;
+            }
+            self.keys.clear();
+            if self.started_over_now && epoch == started_over.epoch {
                 // The new hub's first welcome: a new library key at the relay's epoch, and a
                 // roster of this device alone (the others pair again).
-                self.keys.clear();
                 self.meta.roster = None;
                 self.relay_epoch = epoch;
                 let key = self.generate_key();
                 self.add_key(lib, epoch, key);
+            } else if let Some(roster) = self.meta.roster.as_mut() {
+                // The relay names the latest start over in every welcome, for good: it may be long
+                // past, the key lost since, and the others may hold a key of this epoch. A second
+                // one under the same number would part them in silence, so `hub_keys` makes the
+                // next epoch's. A device the relay doesn't list as active was left behind by the
+                // start over.
+                let devices = &self.devices;
+                roster.devices.retain(|d| devices.get(&d.id).is_some_and(|known| known.status == DeviceStatus::Active));
             }
             return;
         }
@@ -1997,7 +2018,16 @@ impl Session {
         let plain = match crypto::open_for(&key, from, self.cfg.device, body) {
             Ok((_, plain)) => plain,
             Err(CryptoError::Truncated) => return self.dropped(from, DropReason::Malformed),
-            Err(_) => return self.dropped(from, DropReason::Unauthentic),
+            Err(_) => {
+                self.dropped(from, DropReason::Unauthentic);
+                // The hub seals under another key of an epoch this device has one for: nothing
+                // passes between them until it is paired again, and no rekey is due.
+                if self.hub == Some(from) && !self.told_untrusted {
+                    self.told_untrusted = true;
+                    self.error(SessionError::UntrustedHub(from));
+                }
+                return;
+            }
         };
         if !self.fresh(from, &header) {
             return;
@@ -2363,6 +2393,11 @@ impl Session {
                     return self.dropped(from, DropReason::Unexpected);
                 } else if self.rekey.as_ref().is_some_and(|r| r.hub == from) {
                     self.rekey = None;
+                    if code == ErrorCode::BadSignature {
+                        // The hub doesn't know this device's key any more: no new library key
+                        // comes until it is paired again.
+                        return self.error(SessionError::UntrustedHub(from));
+                    }
                 }
                 self.error(SessionError::Peer { device: from, code });
             }
