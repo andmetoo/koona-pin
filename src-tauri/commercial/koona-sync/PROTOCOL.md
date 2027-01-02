@@ -287,6 +287,12 @@ pending device may then start the account over, proving it holds the account's e
    library, and the first sync merges it back. Meanwhile the new hub lists it as pending. A device
    that was offline during the start over ends up the same way when it next connects.
 
+`welcome.started_over` names the latest start over for good, not only right after it. The sender of
+`start_over` makes the key under the epoch of that start over only in the first `welcome` after its
+own 4005. A hub that finds itself without a key at any later time (lost, or another library in its
+place) takes the next epoch (section 4.3), never one the others may already hold a key for: two
+keys under one epoch would part the devices with no sign of it.
+
 The new hub's key is pinned by the pairing, as for any new device. Nothing about devices that
 don't reconnect is kept beyond the revoked entries.
 
@@ -624,6 +630,8 @@ After the hub revokes a device it rotates the key, so the revoked device can't r
    `sealed`.
 
 A device that is not active, or whose key the hub doesn't hold, gets `error{code: "bad_signature"}`.
+That device, and one that can't open what its hub seals under an epoch it holds a key for, tells the
+person: only removing it on the hub and pairing it again brings them together.
 Kind-2 bodies of a rekey carry the sender's current (old) epoch in the header.
 
 The same flow serves a device that was offline during an earlier rotation. If the hub is offline,

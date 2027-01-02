@@ -2167,3 +2167,118 @@ fn a_busy_run_ends_when_the_hub_goes_away_and_a_later_offer_has_its_own_time() {
     w.run();
     assert_eq!(w.phase(b), Phase::Online);
 }
+
+/// A hub that had once started over and two devices paired with it, later on: another device was
+/// removed since, so the relay's epoch is past the one of the start over.
+fn long_after_a_start_over() -> (World, usize, usize) {
+    let (mut w, a, b) = two_paired();
+    w.act(a, Action::StartOver { token: FRESH_SIGN_IN.into() });
+    w.run();
+    w.connect(a);
+    w.run();
+    w.connect(b);
+    w.run();
+    w.act(b, Action::JoinAgain);
+    w.run();
+    let device = w.devices[b].id;
+    w.act(a, Action::ApprovePairing { device });
+    w.run();
+    let c = w.add("Old phone", 9, 64 << 10);
+    w.pair(c, a);
+    let device = w.devices[c].id;
+    w.act(a, Action::RemoveDevice { device });
+    w.run();
+    w.assert_converged(&[a, b]);
+    assert!(w.relay.epoch > w.relay.started_over.unwrap().epoch);
+    (w, a, b)
+}
+
+/// Seen on a real account: the hub had started over once, and much later came back without
+/// its key and roster (another library in place of its own). The relay names the latest start over
+/// in every `welcome`, so the hub took it for a new one and made a second key under the epoch the
+/// others already had a key for: every frame between them was dropped, and both said Online.
+#[test]
+fn a_hub_that_lost_its_key_long_after_a_start_over_never_reuses_its_epoch() {
+    let (mut w, a, b) = long_after_a_start_over();
+    let (epoch, old_key) = load_meta(w.lib(a)).unwrap().key.unwrap();
+    w.drop_link(a);
+    w.run();
+    koona_sync::library::store_meta(w.lib(a), &Default::default()).unwrap();
+    w.connect(a);
+    w.run();
+
+    let (now, key) = load_meta(w.lib(a)).unwrap().key.unwrap();
+    assert_ne!(key, old_key);
+    assert_eq!(now, epoch + 1, "a new key is a new epoch");
+    assert_eq!(w.relay.epoch, epoch + 1);
+    // The hub knows nobody's key any more, so it gives the new one to nobody unasked: the other
+    // device says so instead of looking online and synced.
+    assert!(untrusted(&w, b), "the other device shows that it can't sync with the hub");
+}
+
+/// Only the key is lost (its file was damaged); the roster is there. The others get the new key
+/// by themselves.
+#[test]
+fn a_hub_that_lost_only_its_key_after_a_start_over_rekeys_the_others() {
+    let (mut w, a, b) = long_after_a_start_over();
+    let mut meta = load_meta(w.lib(a)).unwrap();
+    let (epoch, _) = meta.key.take().unwrap();
+    w.drop_link(a);
+    w.run();
+    koona_sync::library::store_meta(w.lib(a), &meta).unwrap();
+    w.connect(a);
+    w.run();
+    assert_eq!(load_meta(w.lib(a)).unwrap().key.unwrap().0, epoch + 1);
+    assert_eq!(load_meta(w.lib(a)).unwrap().key, load_meta(w.lib(b)).unwrap().key);
+    fill(w.lib(a), 2, "after");
+    w.act(a, Action::LocalChange);
+    w.run();
+    w.assert_converged(&[a, b]);
+    assert!(!untrusted(&w, b));
+}
+
+/// Two libraries already apart this way (made by a version before the fix): the device says so,
+/// and removing it on the hub and pairing it again brings them together.
+#[test]
+fn a_device_whose_hub_has_another_key_of_the_same_epoch_says_so() {
+    let (mut w, a, b) = long_after_a_start_over();
+    let mut meta = load_meta(w.lib(a)).unwrap();
+    let epoch = meta.key.unwrap().0;
+    meta.key = Some((epoch, [42; 32]));
+    w.drop_link(a);
+    w.run();
+    koona_sync::library::store_meta(w.lib(a), &meta).unwrap();
+    assert!(!untrusted(&w, b));
+    w.connect(a);
+    w.run();
+    assert!(w.dropped(b, DropReason::Unauthentic) > 0);
+    assert!(untrusted(&w, b));
+}
+
+/// The start over reached the relay, and the app was closed before its next `welcome`: the key is
+/// made at the next start, under an epoch of its own, and the roster names this device alone.
+#[test]
+fn a_start_over_cut_short_by_a_restart_still_ends_with_a_new_key() {
+    let (mut w, a, b) = two_paired();
+    let (epoch, old_key) = load_meta(w.lib(a)).unwrap().key.unwrap();
+    w.drop_link(a);
+    w.drop_link(b);
+    w.run();
+    w.relay.devices.retain(|id, _| *id == w.devices[a].id);
+    w.relay.epoch = epoch + 1;
+    w.relay.started_over = Some(StartedOver { by: w.devices[a].id, at: w.relay.now, epoch: epoch + 1 });
+    w.connect(a);
+    w.run();
+    let meta = load_meta(w.lib(a)).unwrap();
+    assert!(meta.key.unwrap().0 > epoch);
+    assert_ne!(meta.key.unwrap().1, old_key);
+    assert_eq!(w.devices[a].session.epochs(), (w.relay.epoch, Some(w.relay.epoch)));
+    let roster = meta.roster.unwrap();
+    assert_eq!(roster.devices.len(), 1, "the roster names the new hub alone");
+    assert!(roster.key_of(w.devices[b].id).is_none());
+}
+
+/// Whether device `i` was told that it can't trust its main computer.
+fn untrusted(w: &World, i: usize) -> bool {
+    w.devices[i].events.iter().any(|e| matches!(e, Effect::Error(SessionError::UntrustedHub(_))))
+}
