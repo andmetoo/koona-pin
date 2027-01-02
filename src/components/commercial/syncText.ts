@@ -34,11 +34,11 @@ export function ago(ms: number, t: TFunction, language: string, now = Date.now()
   return format.format(-Math.round(seconds / 86_400), "day");
 }
 
-/** The system a device said it runs: «macOS», «Windows», «Linux», another word as it came; none unknown. */
+/** The system a device said it runs: «macOS», «Windows», «Android», another word as it came; none unknown. */
 export function platformName(platform: string | null | undefined): string | null {
   const word = platform?.trim();
   if (!word) return null;
-  return { macos: "macOS", windows: "Windows", linux: "Linux" }[word.toLowerCase()] ?? word;
+  return { macos: "macOS", windows: "Windows", linux: "Linux", android: "Android", ios: "iOS", ipados: "iPadOS" }[word.toLowerCase()] ?? word;
 }
 
 /** What kind of device it is, for its icon: a phone or a tablet if it says so, else a computer. */

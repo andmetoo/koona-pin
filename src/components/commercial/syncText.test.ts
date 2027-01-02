@@ -311,6 +311,7 @@ describe("sync texts (sheet 46)", () => {
     const now = Date.UTC(2026, 9, 14, 12);
     expect(platformName("macos")).toBe("macOS");
     expect(platformName("Windows")).toBe("Windows");
+    expect(["android", "ios", "ipados"].map(platformName)).toEqual(["Android", "iOS", "iPadOS"]);
     expect(platformName("freebsd")).toBe("freebsd");
     expect(platformName(null)).toBeNull();
     expect(deviceKind("linux")).toBe("computer");
