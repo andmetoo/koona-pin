@@ -2,7 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- The keyboard overlays the page: on Android its height comes as an inset (koona-mobile) and the sheets
+         rise by it. A newer WebView also scrolls the page up to a focused field, and both put it under the status bar. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=overlays-content" />
     <title>Koona Pin</title>
     <style>
       html:not([data-theme]),
